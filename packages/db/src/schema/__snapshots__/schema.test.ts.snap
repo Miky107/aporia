@@ -1,0 +1,331 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`schema definitions > matches the committed column snapshot 1`] = `
+"interaction.activities
+  id uuid not null
+  session_id uuid not null
+  objective_id uuid
+  moment_id uuid
+  schema jsonb not null
+  strategy text
+  phase text
+  created_at timestamp with time zone not null
+interaction.annotations
+  id uuid not null
+  moment_id uuid not null
+  layer jsonb not null
+  author text not null
+  created_at timestamp with time zone not null
+interaction.decisions
+  id uuid not null
+  session_id uuid not null
+  activity_id uuid
+  decision jsonb not null
+  policies_applied text[]
+  rejected jsonb
+  model text
+  cost real
+interaction.events
+  id text not null
+  session_id uuid not null
+  ts timestamp with time zone not null
+  type text not null
+  payload jsonb not null
+  causation_id text
+interaction.jobs
+  id uuid not null
+  kind text not null
+  owner_id uuid not null
+  status text not null
+  progress real
+  budget jsonb
+  spent jsonb
+  result_ref text
+  created_at timestamp with time zone not null
+interaction.moments
+  id uuid not null
+  thread_id uuid not null
+  session_id uuid not null
+  parent_moment_id uuid
+  turn_event_id text not null
+  fig_number integer not null
+  title text not null
+  spec jsonb not null
+  user_params jsonb not null
+  thumb_ref text
+  pinned_name text
+  created_at timestamp with time zone not null
+interaction.reflections
+  id uuid not null
+  session_id uuid not null
+  from_event_id text
+  to_event_id text
+  summary text not null
+  pointers uuid[]
+  created_at timestamp with time zone not null
+interaction.sessions
+  id uuid not null
+  thread_id uuid not null
+  learner_id uuid not null
+  project_id uuid
+  contract_id uuid
+  mode text not null
+  autonomy text
+  started_at timestamp with time zone not null
+  ended_at timestamp with time zone
+  summary jsonb
+interaction.threads
+  id uuid not null
+  learner_id uuid not null
+  title text not null
+  mode thread_mode not null
+  state thread_state not null
+  contract_id uuid
+  root_goal_node_id uuid
+  last_moment_id uuid
+  experiment_arm experiment_arm
+  archived_at timestamp with time zone
+  created_at timestamp with time zone not null
+  updated_at timestamp with time zone not null
+interaction.tool_executions
+  id uuid not null
+  session_id uuid not null
+  capability_id text not null
+  version text
+  inputs_ref text
+  outputs_ref text
+  env jsonb
+  duration_ms integer
+  cost real
+  status text not null
+knowledge.knowledge_edges
+  id uuid not null
+  from_id uuid not null
+  to_id uuid not null
+  type text not null
+  weight real
+  origin text
+  source_span_id uuid
+knowledge.knowledge_nodes
+  id uuid not null
+  type text not null
+  title text not null
+  summary jsonb
+  domain text[]
+  origin text
+  verification text
+  cognitive_ops text[]
+  representations text[]
+  misconceptions jsonb
+  created_by uuid
+knowledge.learning_objectives
+  id uuid not null
+  node_id uuid not null
+  statement text not null
+  requires text[]
+  competencies text[]
+  evidence_required jsonb
+  depth_branch boolean not null
+  mandatory boolean not null
+knowledge.node_sources
+  node_id uuid not null
+  document_id uuid not null
+  span_id uuid not null
+  section text[]
+  page integer
+knowledge.source_documents
+  id uuid not null
+  owner_id uuid not null
+  title text not null
+  kind text not null
+  license text
+  origin_url text
+  storage_ref text
+  hash text
+  status text not null
+  created_at timestamp with time zone not null
+knowledge.source_spans
+  id uuid not null
+  document_id uuid not null
+  section_path text[]
+  page integer
+  kind text
+  content text not null
+  tsv tsvector
+  embedding vector(1024)
+  position integer not null
+learner.assessment_evidence
+  id uuid not null
+  learner_id uuid not null
+  competency_id text not null
+  activity_id uuid
+  session_id uuid
+  kind text not null
+  outcome text
+  weight real
+  confidence real
+  help_level integer
+  verifier jsonb
+  interpretation jsonb
+  response jsonb
+  created_at timestamp with time zone not null
+learner.coverage_ledger
+  learner_id uuid not null
+  document_id uuid not null
+  section_path text[] not null
+  introduced_at timestamp with time zone
+  practiced_at timestamp with time zone
+  demonstrated_at timestamp with time zone
+  reviewed_at timestamp with time zone
+learner.kcs
+  id uuid not null
+  learner_id uuid not null
+  name text not null
+  p_mastery real
+  evidence_ids uuid[]
+  updated_at timestamp with time zone not null
+learner.learner_competencies
+  learner_id uuid not null
+  competency_id text not null
+  state text not null
+  estimate real
+  uncertainty real
+  next_review_at timestamp with time zone
+  help_profile jsonb
+  self_report jsonb
+  updated_at timestamp with time zone not null
+learner.learners
+  id uuid not null
+  user_id uuid not null
+  profile jsonb not null
+learner.learning_attempts
+  id uuid not null
+  learner_id uuid not null
+  activity_id uuid not null
+  phase text
+  response jsonb
+  duration_ms integer
+  created_at timestamp with time zone not null
+learner.learning_contracts
+  id uuid not null
+  learner_id uuid not null
+  objective text not null
+  document_ids text[]
+  mandatory_objectives text[]
+  branches text[]
+  final_eval jsonb
+  close_condition jsonb
+  version integer not null
+  created_at timestamp with time zone not null
+project.artifact_versions
+  id uuid not null
+  artifact_id uuid not null
+  storage_ref text not null
+  hash text not null
+  generated_from text[]
+  created_at timestamp with time zone not null
+project.artifacts
+  id uuid not null
+  project_id uuid not null
+  node_id uuid
+  kind text not null
+  current_version_id uuid
+project.claims
+  id uuid not null
+  project_id uuid not null
+  node_id uuid not null
+  statement text not null
+  falsifier text
+  status text not null
+project.deliverables
+  id uuid not null
+  project_id uuid not null
+  type text not null
+  version integer not null
+  storage_ref text
+  generated_from text[]
+project.experiments
+  id uuid not null
+  project_id uuid not null
+  node_id uuid not null
+  protocol_snapshot_id uuid
+  env jsonb
+  inputs_ref text
+  outputs_ref text
+  status text not null
+  negative boolean not null
+project.graph_edges
+  id uuid not null
+  project_id uuid not null
+  from_id uuid not null
+  to_id uuid not null
+  type text not null
+  weight real
+  t_valid timestamp with time zone not null
+  t_invalid timestamp with time zone
+project.graph_nodes
+  id uuid not null
+  learner_id uuid not null
+  project_id uuid not null
+  thread_id uuid
+  type text not null
+  title text not null
+  body jsonb
+  provenance jsonb
+  state text not null
+  created_in jsonb
+  importance real
+  embedding vector(1024)
+  t_valid timestamp with time zone not null
+  t_invalid timestamp with time zone
+  created_at timestamp with time zone not null
+project.objections
+  id uuid not null
+  project_id uuid not null
+  perspective text not null
+  text text not null
+  response jsonb
+  status text not null
+project.projects
+  id uuid not null
+  owner_id uuid not null
+  mode text not null
+  autonomy text
+  title text not null
+  brief jsonb
+  privacy text
+  created_at timestamp with time zone not null
+project.protocol_snapshots
+  id uuid not null
+  experiment_id uuid not null
+  content jsonb not null
+  frozen_at timestamp with time zone not null
+security.companion_devices
+  id uuid not null
+  user_id uuid not null
+  name text not null
+  public_key text not null
+  last_seen_at timestamp with time zone
+security.consents
+  id uuid not null
+  learner_id uuid not null
+  kind consent_kind not null
+  scope jsonb
+  granted_at timestamp with time zone not null
+  revoked_at timestamp with time zone
+security.permissions
+  id uuid not null
+  user_id uuid not null
+  project_id uuid
+  capability_id text not null
+  scope jsonb
+  granted_at timestamp with time zone not null
+  revoked_at timestamp with time zone
+security.provider_credentials
+  id uuid not null
+  user_id uuid not null
+  provider text not null
+  encrypted_key text not null
+  created_at timestamp with time zone not null
+  last_validated_at timestamp with time zone"
+`;

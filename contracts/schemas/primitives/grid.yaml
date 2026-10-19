@@ -9,7 +9,7 @@ frame: self
 props:
   rows: { type: integer, minimum: 1, maximum: 64 }
   cols: { type: integer, minimum: 1, maximum: 64 }
-  cellLabel: { type: string, description: Expression over (i, j) }
+  cellLabel: { type: string, description: "Expression over (i, j)" }
 bindable: [rows, cols]
 derived: []
 a11y:

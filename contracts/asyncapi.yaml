@@ -56,7 +56,7 @@ components:
             required: [text]
             properties:
               text: { type: string, description: Streaming text fragment }
-              momentRef: { type: string, description: Moment id the tutor names in this fragment, if any (ADR-018 §11) }
+              momentRef: { type: string, description: "Moment id the tutor names in this fragment, if any (ADR-018 §11)" }
     tutorInterrupted:
       payload:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [spokenUntil], properties: { spokenUntil: { type: integer, description: Character offset actually spoken } } }]

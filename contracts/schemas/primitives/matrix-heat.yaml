@@ -8,7 +8,7 @@ renderer: canvas
 frame: grid
 props:
   on: { type: string }
-  values: { type: string, description: model.data key or expression over (i, j) }
+  values: { type: string, description: "model.data key or expression over (i, j)" }
   rowLabels: { type: array, items: { type: string } }
   colLabels: { type: array, items: { type: string } }
   selected: { type: [integer, string], description: row index or $param }

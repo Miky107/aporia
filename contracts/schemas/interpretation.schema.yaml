@@ -27,7 +27,7 @@ properties:
           properties:
             text: { type: string }
             span: { type: string }
-            mechanism: { type: string, description: Causal mechanism named, if any (ADR-016) }
+            mechanism: { type: string, description: "Causal mechanism named, if any (ADR-016)" }
       refersTo: { type: array, items: { type: string, description: momentId or conceptId } }
   navigateTo: { type: string, description: momentId when intent is navigate_moment }
   confidence: { type: number, minimum: 0, maximum: 1 }

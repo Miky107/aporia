@@ -1,0 +1,11 @@
+export { defineCase, groupByTask, loadCases, parseCase, EvalCaseSchema, type EvalCase, type EvalCaseInput } from "./cases/index";
+export { GRADERS } from "./graders/registry";
+export { GRADER_IDS, type GraderId } from "./graders/ids";
+export type { Grader, GradeResult } from "./graders/types";
+export { runL0 } from "./runners/l0/run";
+export { createFixtureExecutor, createRecordingExecutor, runL1, type RunL1Options } from "./runners/l1/index";
+export type { TaskExecutor, TaskInput } from "./runners/l1/task-executor";
+export { loadSessions, runL2, type RunL2Options, type SessionDriver, type GoldenSession } from "./runners/l2/index";
+export { passesGate, summarize, toJson, toMarkdown, type ReportSummary } from "./report/index";
+export type { CheckResult, Level, RunReport } from "./report/types";
+export { main } from "./cli/main";

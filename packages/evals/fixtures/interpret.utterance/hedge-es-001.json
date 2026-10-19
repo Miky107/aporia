@@ -1,0 +1,12 @@
+{
+  "utteranceId": "01J9Z0X0Y0Z0A0B0C0D0E0F0G1",
+  "intent": "prediction",
+  "prediction": {
+    "kind": "direction",
+    "value": "up",
+    "span": "creo que sube"
+  },
+  "confidence": 0.6,
+  "needsClarification": true,
+  "clarificationHint": "¿Te refieres a que la suma sube o a que sube el error?"
+}
