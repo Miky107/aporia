@@ -9,3 +9,6 @@ coverage/
 packages/core/generated/
 apps/web/dist/
 .DS_Store
+packages/contracts-codegen/.tmp/
+**/coverage/
+.pnpm-store/
