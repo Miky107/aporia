@@ -12,3 +12,6 @@ apps/web/dist/
 packages/contracts-codegen/.tmp/
 **/coverage/
 .pnpm-store/
+apps/web/test-results/
+apps/web/playwright-report/
+**/.tmp/
