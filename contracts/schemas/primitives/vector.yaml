@@ -1,0 +1,22 @@
+# Primitive `vector` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: vector
+version: 1
+status: experimental
+family: mark
+description: Vector with origin and components; the only arrow allowed in the catalog, because it denotes a quantity.
+renderer: svg
+frame: axes|iso-frame|number-line
+props:
+  on: { type: string }
+  origin: { type: object }
+  components: { type: object }
+  label: { type: string }
+  tone: { type: string, enum: [ink, accent, tension], default: accent }
+bindable: [origin, components]
+derived: { norm: "norm(components)", angle: "angle from x axis" }
+a11y:
+  describe: "Vector {label} de módulo {derived.norm} y ángulo {derived.angle}"
+  verifiedWith: []
+degradesTo: segment
+examples:
+  - { type: vector, id: v, origin: { x: 0, y: 0 }, components: { x: "$vx", y: 2 }, on: ax }

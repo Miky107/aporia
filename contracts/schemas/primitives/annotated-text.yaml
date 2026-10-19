@@ -1,0 +1,22 @@
+# Primitive `annotated-text` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: annotated-text
+version: 1
+status: experimental
+family: structure
+description: Text with addressable spans; the truth model is the structure of the text (R-02).
+renderer: svg
+frame: text-frame
+props:
+  on: { type: string }
+  spans: { type: array, items: { type: object, required: [id, start, end], properties: { id: { type: string }, start: { type: integer }, end: { type: integer }, role: { type: string } } }, maxItems: 80 }
+  hidden: { type: array, items: { type: string } }
+  links: { type: array, items: { type: object, required: [from, to], properties: { from: { type: string }, to: { type: string }, label: { type: string } } } }
+bindable: [hidden]
+derived: { hiddenCount: "hidden spans" }
+a11y:
+  describe: "Texto con {spans.length} fragmentos marcados, {derived.hiddenCount} ocultos"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - { type: annotated-text, id: at, on: tf, spans: [{ id: s1, start: 0, end: 7, role: subject }] }
+structuralChecks: [acyclic, connected, spans_all_tokens]

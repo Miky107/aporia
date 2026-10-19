@@ -1,0 +1,17 @@
+# Catalog index (R-05 §2, §6). `pnpm contracts:check` fails if a primitive file is missing here or vice versa.
+version: 1
+families:
+  frame:      [axes, number-line, grid, iso-frame, document, text-frame]
+  mark:       [curve, area, point, segment, vector, bar, scatter, matrix-heat, particle-flow, shape]
+  structure:  [graph-nodes, state-machine, timeline, tree, argument-map, annotated-text, table]
+  annotation: [label-readout, highlight, prediction-overlay, sketch-layer]
+rules:
+  maxPrimitives: 12
+  maxControls: 1
+  maxReadouts: 3
+  maxTones: 2
+  maxPredictionOverlays: 1
+  oneFrameUnlessSelfFramed: true
+  everyMarkNeedsFrame: true
+tones: { ink: "#141a21", accent: "#0f8b7a", accentSoft: "#d8f0ec", tension: "#d85a3a", muted: "#9aa5b1" }
+fonts: { ui: Manrope, mono: JetBrains Mono }

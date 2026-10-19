@@ -1,0 +1,125 @@
+asyncapi: 3.0.0
+info:
+  title: Aporia session stream
+  version: 0.1.0
+  description: |
+    Server→client events over SSE (ADR-004, ADR-018). Every event carries `schemaVersion`, `seq` (monotonic per session) and `turnId`.
+    Client→server messages travel over HTTP (openapi.yaml) except voice audio frames (WebSocket channel `voice-audio`).
+defaultContentType: application/json
+channels:
+  session-stream:
+    address: /sessions/{sessionId}/stream
+    description: SSE stream of one session
+    parameters: { sessionId: { description: Session id } }
+    messages:
+      tutor.delta: { $ref: "#/components/messages/tutorDelta" }
+      tutor.interrupted: { $ref: "#/components/messages/tutorInterrupted" }
+      tutor.fallback: { $ref: "#/components/messages/tutorFallback" }
+      moment.created: { $ref: "#/components/messages/momentCreated" }
+      moment.patch: { $ref: "#/components/messages/momentPatch" }
+      moment.slow_ready: { $ref: "#/components/messages/momentSlowReady" }
+      scene.degraded: { $ref: "#/components/messages/sceneDegraded" }
+      scene.invalid: { $ref: "#/components/messages/sceneInvalid" }
+      catalog.gap: { $ref: "#/components/messages/catalogGap" }
+      annotation.add: { $ref: "#/components/messages/annotationAdd" }
+      interpretation.made: { $ref: "#/components/messages/interpretationMade" }
+      memory.recalled: { $ref: "#/components/messages/memoryRecalled" }
+      review.pending: { $ref: "#/components/messages/reviewPending" }
+      voice.degraded: { $ref: "#/components/messages/voiceDegraded" }
+      job.completed: { $ref: "#/components/messages/jobCompleted" }
+  voice-audio:
+    address: /sessions/{sessionId}/voice
+    description: WebSocket; client sends Opus frames, server returns STT partials and TTS audio (ADR-022)
+    messages:
+      voice.transcript: { $ref: "#/components/messages/voiceTranscript" }
+      voice.tts_chunk: { $ref: "#/components/messages/voiceTtsChunk" }
+operations:
+  receiveSessionEvents:
+    action: receive
+    channel: { $ref: "#/channels/session-stream" }
+components:
+  schemas:
+    envelope:
+      type: object
+      required: [schemaVersion, seq, turnId, ts]
+      properties:
+        schemaVersion: { type: string, const: "1" }
+        seq: { type: integer, minimum: 0 }
+        turnId: { type: string }
+        ts: { type: string, format: date-time }
+  messages:
+    tutorDelta:
+      payload:
+        allOf:
+          - { $ref: "#/components/schemas/envelope" }
+          - type: object
+            required: [text]
+            properties:
+              text: { type: string, description: Streaming text fragment }
+              momentRef: { type: string, description: Moment id the tutor names in this fragment, if any (ADR-018 §11) }
+    tutorInterrupted:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [spokenUntil], properties: { spokenUntil: { type: integer, description: Character offset actually spoken } } }]
+    tutorFallback:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [strategy, reason], properties: { strategy: { type: string }, reason: { type: string, enum: [provider_down, invalid_output, budget] } } }]
+    momentCreated:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { $ref: "./schemas/moment.schema.yaml" }]
+    momentPatch:
+      payload:
+        allOf:
+          - { $ref: "#/components/schemas/envelope" }
+          - type: object
+            required: [momentId, patchSeq, ops]
+            properties:
+              momentId: { type: string, format: uuid }
+              patchSeq: { type: integer, description: Order within the moment; the runtime buffers gaps }
+              ops: { type: array, description: RFC 6902 JSON-Patch over the SceneSpec, items: { type: object } }
+              final: { type: boolean, description: Spec is complete after this patch }
+    momentSlowReady:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, sandboxRef], properties: { momentId: { type: string }, sandboxRef: { type: string } } }]
+    sceneDegraded:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, reason, fallbackTemplate], properties: { momentId: { type: string }, reason: { type: string }, fallbackTemplate: { type: string } } }]
+    sceneInvalid:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, errors], properties: { momentId: { type: string }, errors: { type: array, items: { type: string } } } }]
+    catalogGap:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [concept, wanted], properties: { concept: { type: string }, wanted: { type: string, description: What the composer asked for and the catalog lacks } } }]
+    annotationAdd:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, layer], properties: { momentId: { type: string }, layer: { type: object, description: SVG layer in model/document coordinates (SPEC-03 §7) } } }]
+    interpretationMade:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { $ref: "./schemas/interpretation.schema.yaml" }]
+    memoryRecalled:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [nodeIds, summary], properties: { nodeIds: { type: array, items: { type: string } }, summary: { type: string, description: "What the tutor says after the phrase Aporia remembers" }, fromThreadId: { type: string } } }]
+    reviewPending:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [hypothesisId, question], properties: { hypothesisId: { type: string }, question: { type: string, description: Merge question (ADR-018 §6) } } }]
+    voiceDegraded:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [reason], properties: { reason: { type: string, enum: [tts_timeout, stt_down, offline] } } }]
+    jobCompleted:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [jobId, kind, status], properties: { jobId: { type: string }, kind: { type: string }, status: { type: string, enum: [ok, failed] }, resultUrl: { type: string, format: uri } } }]
+    voiceTranscript:
+      payload:
+        type: object
+        required: [text, partial]
+        properties:
+          text: { type: string }
+          partial: { type: boolean, description: Partials are never persisted (ADR-025) }
+          words: { type: array, items: { type: object, properties: { w: { type: string }, start: { type: number }, end: { type: number }, conf: { type: number } } } }
+    voiceTtsChunk:
+      payload:
+        type: object
+        required: [turnId, audioBase64, textOffset]
+        properties:
+          turnId: { type: string }
+          audioBase64: { type: string }
+          textOffset: { type: integer, description: Offset in the tutor text this chunk covers (for barge-in) }

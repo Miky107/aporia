@@ -1,0 +1,20 @@
+# Primitive `sketch-layer` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+type: sketch-layer
+version: 1
+status: experimental
+family: annotation
+description: Learner strokes as normalized polylines in model coordinates; input, not output.
+renderer: svg
+frame: any
+props:
+  on: { type: string }
+  strokes: { type: array, items: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } } }
+  tone: { type: string, default: tension }
+bindable: []
+derived: { bbox: "bounding box of strokes" }
+a11y:
+  describe: "{strokes.length} trazos del usuario"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: sketch-layer, id: sk, on: ax, strokes: [] }

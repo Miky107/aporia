@@ -1,0 +1,20 @@
+# Primitive `grid` (R-05 §2, family frame). Enters the catalog per R-05 §6.
+type: grid
+version: 1
+status: experimental
+family: frame
+description: Discrete lattice frame (cells, pixels, matrices as positions).
+renderer: svg
+frame: self
+props:
+  rows: { type: integer, minimum: 1, maximum: 64 }
+  cols: { type: integer, minimum: 1, maximum: 64 }
+  cellLabel: { type: string, description: Expression over (i, j) }
+bindable: [rows, cols]
+derived: []
+a11y:
+  describe: "Cuadrícula de {rows} por {cols}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: grid, id: g, rows: 8, cols: 8 }

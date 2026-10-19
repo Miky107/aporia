@@ -1,0 +1,22 @@
+# Primitive `prediction-overlay` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+type: prediction-overlay
+version: 1
+status: experimental
+family: annotation
+description: The learner's prediction drawn as a ghost against the truth; tension uses coral, dashed stroke and the word 'difiere' (ADR-029 §9).
+renderer: svg
+frame: axes|number-line|table
+props:
+  on: { type: string }
+  kind: { type: string, enum: [direction, value, order, shape] }
+  value: {}
+  polyline: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } }
+  compareTo: { type: string, description: primitive id or derived ref }
+bindable: [value, polyline]
+derived: { differs: "prediction vs truth beyond tolerance", delta: "signed difference" }
+a11y:
+  describe: "Tu predicción {value} frente a {compareTo}: {derived.differs ? 'difiere' : 'coincide'}, diferencia {derived.delta}"
+  verifiedWith: []
+degradesTo: highlight
+examples:
+  - { type: prediction-overlay, id: po, on: ax, kind: value, value: 2.5, compareTo: r.value }

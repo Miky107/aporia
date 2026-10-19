@@ -1,0 +1,22 @@
+# Primitive `scatter` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: scatter
+version: 1
+status: experimental
+family: mark
+description: Points from a dataset with optional fitted line.
+renderer: svg
+frame: axes
+props:
+  on: { type: string }
+  data: { type: string }
+  x: { type: string }
+  y: { type: string }
+  fit: { type: string, enum: [none, linear], default: none }
+bindable: [data]
+derived: { r: "pearson r", slope: "fit slope" }
+a11y:
+  describe: "{n} puntos, correlación {derived.r}"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - { type: scatter, id: sc, data: pts, x: h, y: w, fit: linear, on: ax }

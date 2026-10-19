@@ -1,0 +1,12 @@
+id: riemann-area
+for: { kind: function, intent: integral }
+spec:
+  version: "1"
+  model: { kind: function, expr: "{{expr}}", domain: "{{domain}}", checks: "{{checks}}" }
+  primitives:
+    - { type: axes, id: ax, x: { range: "{{domain}}" }, y: { range: "{{yRange}}" } }
+    - { type: curve, id: f, of: model, on: ax }
+    - { type: area, id: r, under: f, method: left, n: "$n", interval: "{{domain}}", on: ax, tone: accent }
+    - { type: label-readout, id: sum, value: r.value, label: suma, corner: top-right }
+  control: { type: slider, param: n, range: [1, 64], step: 1, label: rectángulos }
+  bindings: [{ param: n, to: [r.n, sum.value] }]

@@ -1,0 +1,56 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/moment
+title: Moment
+description: A reproducible panel state (ADR-018). Replaying a moment never calls a model.
+type: object
+required: [id, threadId, sessionId, turnId, title, spec, userParams, createdAt]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  threadId: { type: string, format: uuid }
+  sessionId: { type: string, format: uuid }
+  parentMomentId: { type: [string, "null"], format: uuid, description: Set when the turn was asked "from Fig. N" }
+  turnId: { type: string, description: Event id of the turn that produced it }
+  title: { type: string, maxLength: 80, description: Shown as "Fig. N · title" }
+  figNumber: { type: integer, minimum: 1, description: Sequential within the thread }
+  thumbRef: { type: [string, "null"], description: Storage ref of a 240px PNG rendered client-side }
+  pinnedName: { type: [string, "null"], maxLength: 60 }
+  spec: { $ref: "./scene-spec.schema.yaml" }
+  userParams:
+    type: object
+    description: Value of the single control, if any, at the time of the moment
+    additionalProperties: { type: [number, string, boolean] }
+  activityId: { type: [string, "null"], format: uuid }
+  createdAt: { type: string, format: date-time }
+examples:
+  - id: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f
+    threadId: 1a2b3c4d-0000-4000-8000-000000000001
+    sessionId: 1a2b3c4d-0000-4000-8000-000000000002
+    parentMomentId: null
+    turnId: 01J9Z0X0Y0Z0A0B0C0D0E0F0G0
+    title: Área bajo la curva con 4 rectángulos
+    figNumber: 3
+    thumbRef: null
+    pinnedName: null
+    userParams: { n: 4 }
+    activityId: null
+    createdAt: "2026-10-19T15:00:00Z"
+    spec:
+      version: "1"
+      model:
+        kind: function
+        expr: "x^2"
+        domain: [0, 2]
+        checks:
+          - { at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }
+          - { invariant: "riemann_left(n) <= integral", tol: 1e-9 }
+      primitives:
+        - { type: axes, id: ax, x: { range: [0, 2], label: "x" }, y: { range: [0, 4], label: "f(x)" } }
+        - { type: curve, id: f, of: model, on: ax }
+        - { type: area, id: riemann, under: f, method: left, n: "$n", on: ax, tone: accent }
+        - { type: label-readout, id: sum, value: "riemann_left($n)", unit: "", corner: top-right }
+      control: { type: slider, param: n, range: [1, 64], step: 1, label: "rectángulos" }
+      bindings: [{ param: n, to: [riemann.n, sum.value] }]
+      question: { text: "Si duplicas n, ¿la suma sube, baja o se queda?", expects: { kind: direction } }
+      annotations: []
+      tour: []

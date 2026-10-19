@@ -1,0 +1,19 @@
+# Primitive `iso-frame` (R-05 §2, family frame). Enters the catalog per R-05 §6.
+type: iso-frame
+version: 1
+status: experimental
+family: frame
+description: Isometric 30° frame for simple spatial scenes (springs, beams, lattices); canvas-based.
+renderer: canvas
+frame: self
+props:
+  extent: { type: array, items: { type: number }, minItems: 3, maxItems: 3, description: "[dx, dy, dz] in model units" }
+  unit: { type: string }
+bindable: [extent]
+derived: []
+a11y:
+  describe: "Vista isométrica de {extent[0]} por {extent[1]} por {extent[2]} {unit}"
+  verifiedWith: []
+degradesTo: axes
+examples:
+  - { type: iso-frame, id: iso, extent: [4, 2, 2], unit: m }

@@ -1,0 +1,21 @@
+# Primitive `point` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: point
+version: 1
+status: experimental
+family: mark
+description: A labelled point; draggable only if bound to the single control.
+renderer: svg
+frame: axes|number-line|grid
+props:
+  on: { type: string }
+  at: { type: object, additionalProperties: { type: [number, string] } }
+  label: { type: string }
+  tone: { type: string, enum: [ink, accent, tension], default: ink }
+bindable: [at]
+derived: []
+a11y:
+  describe: "Punto {label} en {at}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: point, id: p, at: { x: 1, y: 1 }, label: P, on: ax }

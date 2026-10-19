@@ -1,0 +1,92 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/scene-spec
+title: SceneSpec
+description: Declarative figure composed from catalog primitives (ADR-018 §8, R-05). Validated before the first paint; `model.checks` must pass (ADR-028 §2).
+type: object
+required: [version, model, primitives]
+additionalProperties: false
+properties:
+  version: { type: string, const: "1" }
+  model:
+    type: object
+    description: Truth model the primitives read from and the learner's prediction is compared against
+    required: [kind, checks]
+    properties:
+      kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, custom] }
+      expr: { type: string, description: Expression in the scene expression language with explicit units (ADR-029 §3) }
+      domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+      data: { type: object, description: Inline data for dataset/graph/timeline kinds }
+      checks:
+        type: array
+        minItems: 1
+        description: Deterministic assertions evaluated by scene-runtime in <50 ms
+        items:
+          type: object
+          properties:
+            at: { type: object, additionalProperties: { type: number } }
+            expect: { type: object, additionalProperties: { type: number } }
+            invariant: { type: string }
+            tol: { type: number, default: 1e-6 }
+  primitives:
+    type: array
+    minItems: 1
+    maxItems: 12
+    description: Instances of catalog primitives; each `type` must exist in schemas/primitives/
+    items:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string }
+        id: { type: string, pattern: "^[a-z][a-z0-9_-]{0,30}$" }
+      additionalProperties: true
+  control:
+    type: [object, "null"]
+    description: At most one control per figure (ADR-018 §11); also the keyboard control (ADR-029 §6)
+    required: [type, param, label]
+    properties:
+      type: { type: string, enum: [slider, stepper, toggle] }
+      param: { type: string }
+      range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+      step: { type: number }
+      label: { type: string }
+      unit: { type: string }
+  bindings:
+    type: array
+    items:
+      type: object
+      required: [param, to]
+      properties:
+        param: { type: string }
+        to: { type: array, items: { type: string, description: "<primitiveId>.<prop>" } }
+  question:
+    type: [object, "null"]
+    description: The predict step; `expects.kind` tells the interpreter what to extract (ADR-023)
+    required: [text, expects]
+    properties:
+      text: { type: string }
+      expects:
+        type: object
+        required: [kind]
+        properties:
+          kind: { type: string, enum: [direction, value, order, shape, choice_free] }
+          unit: { type: string }
+  annotations:
+    type: array
+    description: Declarative SVG annotations by Aporia in model coordinates (SPEC-03 §7)
+    items: { type: object }
+  tour:
+    type: array
+    description: Ordered steps; under reduced motion they become discrete steps (ADR-029 §8)
+    items:
+      type: object
+      required: [say, focus]
+      properties:
+        say: { type: string }
+        focus: { type: string, description: primitive id }
+        set: { type: object, additionalProperties: { type: [number, string, boolean] } }
+  slowLayer:
+    type: [object, "null"]
+    properties:
+      kind: { type: string, enum: [p5, three, d3] }
+      sandboxRef: { type: string }
+      contract: { type: string, const: model-json-v1 }

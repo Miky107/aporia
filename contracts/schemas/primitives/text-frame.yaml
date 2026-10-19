@@ -1,0 +1,19 @@
+# Primitive `text-frame` (R-05 §2, family frame). Enters the catalog per R-05 §6.
+type: text-frame
+version: 1
+status: experimental
+family: frame
+description: Plain text block frame for annotated-text; spans addressed by character offsets.
+renderer: svg
+frame: self
+props:
+  text: { type: string, maxLength: 4000 }
+  lang: { type: string }
+bindable: []
+derived: []
+a11y:
+  describe: "Texto de {text.length} caracteres"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: text-frame, id: tf, text: "El gato duerme", lang: es }

@@ -1,0 +1,23 @@
+# Primitive `shape` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: shape
+version: 1
+status: experimental
+family: mark
+description: Polygon, circle or rectangle in model coordinates.
+renderer: svg
+frame: axes|iso-frame|grid
+props:
+  on: { type: string }
+  kind: { type: string, enum: [polygon, circle, rect] }
+  points: { type: array, items: { type: object } }
+  center: { type: object }
+  radius: { type: [number, string] }
+  tone: { type: string, default: muted }
+bindable: [points, radius, center]
+derived: { area: "area of shape", perimeter: "perimeter" }
+a11y:
+  describe: "{kind} de área {derived.area}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: shape, id: c, kind: circle, center: { x: 0, y: 0 }, radius: "$r", on: ax }

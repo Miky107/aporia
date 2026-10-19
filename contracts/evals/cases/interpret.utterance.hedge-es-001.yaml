@@ -1,0 +1,18 @@
+id: interpret.utterance/hedge-es-001
+task: interpret.utterance
+tags: [es, voice, hedge]
+input:
+  clientSeq: 1
+  modality: voice
+  lang: es
+  text: "creo que sube pero no sé si mucho"
+context:
+  question: { text: "Si duplicas n, ¿la suma sube, baja o se queda?", expects: { kind: direction } }
+  moment: { figNumber: 3, title: "Área bajo la curva con 4 rectángulos" }
+  vocabulary: [suma de Riemann, rectángulo, área, error]
+expect:
+  intent: prediction
+  prediction.kind: direction
+  prediction.value: up
+  confidence: { max: 0.75 }
+graders: [schema, field-match, range]

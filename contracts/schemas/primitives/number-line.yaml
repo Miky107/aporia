@@ -1,0 +1,21 @@
+# Primitive `number-line` (R-05 §2, family frame). Enters the catalog per R-05 §6.
+type: number-line
+version: 1
+status: experimental
+family: frame
+description: One-dimensional frame for points, intervals and vectors on a line.
+renderer: svg
+frame: self
+props:
+  range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  label: { type: string }
+  unit: { type: string }
+  ticks: { type: number }
+bindable: [range]
+derived: []
+a11y:
+  describe: "Recta numérica de {range[0]} a {range[1]}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: number-line, id: nl, range: [-5, 5] }

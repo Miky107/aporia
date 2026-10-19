@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/notebook
+title: Notebook
+description: Three flat readings of a thread (ADR-024 §5). No graph canvas.
+type: object
+required: [discovered, toReview, pending]
+properties:
+  discovered: { type: array, items: { $ref: "#/$defs/line" } }
+  toReview: { type: array, items: { allOf: [{ $ref: "#/$defs/line" }, { type: object, properties: { mergeQuestion: { type: string } } }] } }
+  pending: { type: array, items: { $ref: "#/$defs/line" } }
+$defs:
+  line:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string }
+      momentId: { type: [string, "null"], format: uuid }
+      figNumber: { type: [integer, "null"] }
+      nodeId: { type: string }
+      fromThreadId: { type: [string, "null"], format: uuid, description: Only set in the cross-thread "to review" reading }
+examples:
+  - discovered: [{ text: "Más rectángulos → la suma se acerca al área", momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f, figNumber: 3, nodeId: h_12 }]
+    toReview: []
+    pending: [{ text: "¿Qué pasa si la función baja por debajo de cero?", momentId: null, figNumber: null, nodeId: q_03 }]

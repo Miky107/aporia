@@ -1,0 +1,20 @@
+# Primitive `document` (R-05 §2, family frame). Enters the catalog per R-05 §6.
+type: document
+version: 1
+status: experimental
+family: frame
+description: A page of a source document rendered with PDF.js or markdown; coordinates are document spans (SPEC-03 §7).
+renderer: canvas
+frame: self
+props:
+  artifactId: { type: string }
+  page: { type: integer, minimum: 1 }
+  zoom: { type: number, default: 1 }
+bindable: [page]
+derived: []
+a11y:
+  describe: "Página {page} del documento"
+  verifiedWith: []
+degradesTo: text-frame
+examples:
+  - { type: document, id: doc, artifactId: art_01, page: 3 }

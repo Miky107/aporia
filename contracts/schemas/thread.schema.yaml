@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/thread
+title: Thread
+description: A goal and everything that descends from it (ADR-024).
+type: object
+required: [id, title, mode, state, createdAt]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  title: { type: string, maxLength: 80 }
+  mode: { type: string, enum: [learn, practice, studio, research, debug], description: Intellectual mode (ADR-001) }
+  state: { type: string, enum: [active, paused, closed, archived] }
+  contractId: { type: [string, "null"], format: uuid }
+  rootGoalNodeId: { type: string }
+  lastMomentId: { type: [string, "null"], format: uuid }
+  experimentArm: { type: [string, "null"], enum: [aporia, aporia-chat, null], description: ADR-026 §3 }
+  createdAt: { type: string, format: date-time }
+examples:
+  - { id: 1a2b3c4d-0000-4000-8000-000000000001, title: "Integrales de verdad", mode: learn, state: active, contractId: null, rootGoalNodeId: g_01, lastMomentId: null, experimentArm: null, createdAt: "2026-10-19T14:00:00Z" }

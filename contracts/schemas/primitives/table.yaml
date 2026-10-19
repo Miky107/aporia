@@ -1,0 +1,21 @@
+# Primitive `table` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: table
+version: 1
+status: experimental
+family: structure
+description: Small sortable table; last-resort structure and universal degradation target.
+renderer: svg
+frame: self
+props:
+  columns: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string }, unit: { type: string } } }, maxItems: 8 }
+  rows: { type: array, items: { type: object }, maxItems: 50 }
+  sortBy: { type: string }
+  highlightRow: { type: [integer, string] }
+bindable: [highlightRow, sortBy]
+derived: []
+a11y:
+  describe: "Tabla de {rows.length} filas y {columns.length} columnas"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: table, id: tb, columns: [{ key: n, label: n }, { key: s, label: suma }], rows: [{ n: 4, s: 1.75 }] }

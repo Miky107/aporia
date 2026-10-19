@@ -1,0 +1,42 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/interpretation
+title: Interpretation
+description: Structured reading of a free utterance (ADR-023). Thresholds live in policies.yaml, not here.
+type: object
+required: [utteranceId, intent, confidence, needsClarification]
+additionalProperties: false
+properties:
+  utteranceId: { type: string }
+  intent: { type: string, enum: [prediction, justification, question, request_hint, navigate_moment, meta, off_topic, unclear] }
+  prediction:
+    type: object
+    required: [kind, value, span]
+    properties:
+      kind: { type: string, enum: [direction, value, order, shape, choice_free] }
+      value: {}
+      unit: { type: string }
+      span: { type: string, description: Literal quote from the utterance that supports the extraction }
+  justification:
+    type: object
+    properties:
+      claims:
+        type: array
+        items:
+          type: object
+          required: [text, span]
+          properties:
+            text: { type: string }
+            span: { type: string }
+            mechanism: { type: string, description: Causal mechanism named, if any (ADR-016) }
+      refersTo: { type: array, items: { type: string, description: momentId or conceptId } }
+  navigateTo: { type: string, description: momentId when intent is navigate_moment }
+  confidence: { type: number, minimum: 0, maximum: 1 }
+  needsClarification: { type: boolean }
+  clarificationHint: { type: string, description: One closed question in natural language; never options }
+examples:
+  - utteranceId: 01J9Z0X0Y0Z0A0B0C0D0E0F0H1
+    intent: prediction
+    prediction: { kind: direction, value: up, span: "creo que sube" }
+    confidence: 0.55
+    needsClarification: true
+    clarificationHint: "¿Dices que sube la suma de áreas o que sube el error?"

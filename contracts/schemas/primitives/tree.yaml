@@ -1,0 +1,21 @@
+# Primitive `tree` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: tree
+version: 1
+status: experimental
+family: structure
+description: "Rooted tree: derivations, hierarchies, decision trees."
+renderer: svg
+frame: self
+props:
+  root: { type: string }
+  nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, parent: { type: string } } }, maxItems: 80 }
+  collapsedBelow: { type: integer }
+bindable: [collapsedBelow]
+derived: { depth: "tree depth", leaves: "leaf count" }
+a11y:
+  describe: "Árbol de profundidad {derived.depth} con {derived.leaves} hojas"
+  verifiedWith: []
+degradesTo: graph-nodes
+examples:
+  - { type: tree, id: t, root: S, nodes: [{ id: S }, { id: NP, parent: S }] }
+structuralChecks: [acyclic, connected, spans_all_tokens]

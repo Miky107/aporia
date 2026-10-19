@@ -1,0 +1,21 @@
+# Primitive `state-machine` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: state-machine
+version: 1
+status: experimental
+family: structure
+description: States, transitions and the current state; stepping follows the model's transition table.
+renderer: svg
+frame: self
+props:
+  states: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, accepting: { type: boolean } } } }
+  transitions: { type: array, items: { type: object, required: [from, to, on], properties: { from: { type: string }, to: { type: string }, on: { type: string } } } }
+  current: { type: [string], description: state id or $param }
+  input: { type: string, description: input string being consumed }
+bindable: [current, input]
+derived: { accepted: "whether input is accepted" }
+a11y:
+  describe: "Autómata de {states.length} estados, en {current}, entrada {input}"
+  verifiedWith: []
+degradesTo: graph-nodes
+examples:
+  - { type: state-machine, id: sm, states: [{ id: q0 }, { id: q1, accepting: true }], transitions: [{ from: q0, to: q1, on: a }], current: q0 }

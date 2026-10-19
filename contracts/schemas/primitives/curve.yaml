@@ -1,0 +1,23 @@
+# Primitive `curve` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: curve
+version: 1
+status: experimental
+family: mark
+description: Graph of an expression or of the scene model over the frame domain.
+renderer: svg
+frame: axes
+props:
+  on: { type: string }
+  of: { type: string, description: "'model' or an expression in x" }
+  domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  samples: { type: integer, default: 200, maximum: 2000 }
+  tone: { type: string, enum: [ink, accent, tension, muted], default: ink }
+  dashed: { type: boolean, default: false }
+bindable: [of, domain]
+derived: { max: "max of f on domain", min: "min of f on domain", zeros: "roots on domain" }
+a11y:
+  describe: "Curva {of}, {trend} de {domain[0]} a {domain[1]}, máximo {derived.max}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: curve, id: f, of: model, on: ax }

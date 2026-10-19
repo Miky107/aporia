@@ -1,0 +1,24 @@
+# Primitive `area` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: area
+version: 1
+status: experimental
+family: mark
+description: Region under a curve, between two curves, or a Riemann/trapezoid approximation.
+renderer: svg
+frame: axes
+props:
+  on: { type: string }
+  under: { type: string, description: curve id }
+  above: { type: string, description: optional second curve id }
+  interval: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  method: { type: string, enum: [exact, left, right, mid, trapezoid], default: exact }
+  n: { type: [integer, string], description: count or $param }
+  tone: { type: string, enum: [accent, tension, muted], default: accent }
+bindable: [n, interval, method]
+derived: { value: "area by method", error: "value - exact" }
+a11y:
+  describe: "Área bajo {under} entre {interval[0]} y {interval[1]} con {n} rectángulos, valor {derived.value}"
+  verifiedWith: []
+degradesTo: curve
+examples:
+  - { type: area, id: r, under: f, method: left, n: "$n", on: ax }

@@ -1,0 +1,22 @@
+# Primitive `argument-map` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: argument-map
+version: 1
+status: experimental
+family: structure
+description: "Toulmin-style map: claim, grounds, warrant, rebuttal; its own frame."
+renderer: svg
+frame: self
+props:
+  claim: { type: object, required: [id, text] }
+  grounds: { type: array, items: { type: object, required: [id, text] } }
+  warrants: { type: array, items: { type: object, required: [id, text, links] } }
+  rebuttals: { type: array, items: { type: object, required: [id, text, against] } }
+  hidden: { type: array, items: { type: string }, description: node ids hidden for the socratic 'point to it' interaction }
+bindable: [hidden]
+derived: { unsupported: "grounds without warrant" }
+a11y:
+  describe: "Argumento con {grounds.length} razones y {rebuttals.length} objeciones; {derived.unsupported} sin garantía"
+  verifiedWith: []
+degradesTo: tree
+examples:
+  - { type: argument-map, id: am, claim: { id: c, text: "El valor viene del trabajo" }, grounds: [{ id: g1, text: "…" }], warrants: [], rebuttals: [] }

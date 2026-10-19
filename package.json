@@ -1,0 +1,27 @@
+{
+  "name": "aporia",
+  "private": true,
+  "packageManager": "pnpm@10.34.7",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint && pnpm lint:loc",
+    "lint:loc": "node tools/check-loc.mjs",
+    "typecheck": "turbo run typecheck",
+    "contracts:build": "pnpm --filter @aporia/contracts-codegen run build-contracts",
+    "contracts:check": "pnpm --filter @aporia/contracts-codegen run check-contracts",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.9.0",
+    "eslint": "^9.30.0",
+    "@eslint/js": "^9.30.0",
+    "typescript-eslint": "^8.35.0",
+    "eslint-plugin-import-x": "^4.15.0",
+    "vitest": "^3.2.0",
+    "prettier": "^3.6.0"
+  }
+}

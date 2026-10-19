@@ -1,0 +1,21 @@
+# Primitive `particle-flow` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: particle-flow
+version: 1
+status: experimental
+family: mark
+description: Particles advected by a vector field or along a curve; motion envelope stops off-screen.
+renderer: canvas
+frame: axes
+props:
+  on: { type: string }
+  field: { type: object, description: "{ vx: expr, vy: expr } in x, y" }
+  count: { type: integer, default: 200, maximum: 2000 }
+  speed: { type: number, default: 1 }
+bindable: [field, speed]
+derived: { divergence: "numeric divergence at center" }
+a11y:
+  describe: "Campo con {count} partículas, {flowDescription}"
+  verifiedWith: []
+degradesTo: vector
+examples:
+  - { type: particle-flow, id: pf, field: { vx: "-y", vy: "x" }, on: ax }

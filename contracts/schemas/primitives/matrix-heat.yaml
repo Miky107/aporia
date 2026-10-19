@@ -1,0 +1,22 @@
+# Primitive `matrix-heat` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+type: matrix-heat
+version: 1
+status: experimental
+family: mark
+description: Matrix with cell color by value; attention weights, adjacency, confusion.
+renderer: canvas
+frame: grid
+props:
+  on: { type: string }
+  values: { type: string, description: model.data key or expression over (i, j) }
+  rowLabels: { type: array, items: { type: string } }
+  colLabels: { type: array, items: { type: string } }
+  selected: { type: [integer, string], description: row index or $param }
+bindable: [values, selected]
+derived: { rowMax: "argmax of selected row" }
+a11y:
+  describe: "Matriz {rows} por {cols}; en la fila {selected} el mayor peso está en {derived.rowMax}"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - { type: matrix-heat, id: att, values: weights, selected: "$q", on: g }

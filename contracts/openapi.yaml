@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: Aporia API
+  version: 0.1.0
+  description: HTTP surface of the Aporia API. Server→client streaming lives in asyncapi.yaml (SSE).
+servers:
+  - url: https://api.aporia.local/v1
+tags:
+  - { name: threads, description: Goals the learner is working on (ADR-024) }
+  - { name: sessions, description: A sitting inside a thread; owns the SSE stream }
+  - { name: turns, description: Learner input (text, voice transcript, gesture) }
+  - { name: moments, description: Panel history; focus/pin never rewrite (ADR-018) }
+  - { name: data, description: Export, erasure, consents (ADR-025) }
+  - { name: settings, description: Providers, MCP servers, voice (ADR-012, ADR-031) }
+security:
+  - bearerAuth: []
+paths:
+  /threads:
+    get:
+      tags: [threads]
+      summary: List threads of the current learner
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [active, paused, closed, archived] } }
+      responses:
+        "200":
+          description: Threads, most recently active first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "./schemas/thread.schema.yaml" } }
+    post:
+      tags: [threads]
+      summary: Create a thread from a spoken or written goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [goal]
+              properties:
+                goal: { type: string, description: Free-text goal; the engine infers mode }
+                lang: { type: string, description: BCP-47, defaults to profile }
+            examples:
+              calculus: { value: { goal: "Quiero entender integrales de verdad, no memorizar", lang: es } }
+      responses:
+        "201":
+          description: Thread created; a session is started lazily on first turn
+          content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+  /threads/{threadId}/sessions:
+    post:
+      tags: [sessions]
+      summary: Start a session in a thread
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "201":
+          description: Session with the SSE URL to subscribe to
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, streamUrl]
+                properties:
+                  sessionId: { type: string, format: uuid }
+                  streamUrl: { type: string, format: uri, description: GET here with Accept text/event-stream; see asyncapi.yaml channel session-stream }
+  /sessions/{sessionId}/turns:
+    post:
+      tags: [turns]
+      summary: Submit a learner utterance (text, final voice transcript, or gesture)
+      description: Idempotent on (sessionId, clientSeq) so the offline queue can retry (ADR-028 §5).
+      parameters: [{ $ref: "#/components/parameters/sessionId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "./schemas/utterance.schema.yaml" }
+      responses:
+        "202": { description: Accepted; results arrive on the session stream }
+        "409": { description: Duplicate clientSeq; already processed }
+  /sessions/{sessionId}/moments/{momentId}/focus:
+    post:
+      tags: [moments]
+      summary: Enter focus mode on a past moment (no decision is generated)
+      parameters: [{ $ref: "#/components/parameters/sessionId" }, { $ref: "#/components/parameters/momentId" }]
+      responses: { "204": { description: Focus recorded as an event } }
+  /sessions/{sessionId}/moments/{momentId}/pin:
+    post:
+      tags: [moments]
+      summary: Pin a moment with an optional name
+      parameters: [{ $ref: "#/components/parameters/sessionId" }, { $ref: "#/components/parameters/momentId" }]
+      requestBody:
+        content: { application/json: { schema: { type: object, properties: { name: { type: string, maxLength: 60 } } } } }
+      responses: { "204": { description: Pinned } }
+  /threads/{threadId}/notebook:
+    get:
+      tags: [threads]
+      summary: Notebook projection of a thread (discovered / to-review / pending)
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: Three flat lists
+          content: { application/json: { schema: { $ref: "./schemas/notebook.schema.yaml" } } }
+  /me/export:
+    post:
+      tags: [data]
+      summary: Request a full export bundle (aporia-export/v1)
+      responses: { "202": { description: Job started; link arrives by event job.completed } }
+  /me/erase:
+    post:
+      tags: [data]
+      summary: Erase account or a thread; completes within 30 days (ADR-025 §2)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope]
+              properties:
+                scope: { type: string, enum: [account, thread] }
+                threadId: { type: string, format: uuid }
+      responses: { "202": { description: Erasure scheduled } }
+  /me/consents:
+    get:
+      tags: [data]
+      summary: Current consents (data-for-evals, audio retention, MCP servers per thread)
+      responses:
+        "200":
+          description: Consents
+          content: { application/json: { schema: { type: array, items: { $ref: "./schemas/consent.schema.yaml" } } } }
+  /settings/providers:
+    put:
+      tags: [settings]
+      summary: Store a BYOK credential (validated before saving)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, apiKey]
+              properties:
+                provider: { type: string, enum: [anthropic, openai, google, deepgram, elevenlabs, custom] }
+                apiKey: { type: string, writeOnly: true }
+                baseUrl: { type: string, format: uri }
+      responses: { "204": { description: Stored encrypted }, "422": { description: Key failed validation } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    threadId: { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+    sessionId: { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
+    momentId: { name: momentId, in: path, required: true, schema: { type: string, format: uuid } }

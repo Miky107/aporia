@@ -1,0 +1,25 @@
+id: interpret.utterance
+purpose: Turn a free utterance (text or transcript) into a structured Interpretation.
+needs: [structured_output]
+tier: economy
+promptVersion: 1
+inputSchema: { $ref: "../schemas/utterance.schema.yaml" }
+outputSchema: { $ref: "../schemas/interpretation.schema.yaml" }
+contextBudgetTokens: 1200
+maxTokens: 400
+timeoutMs: 2500
+cache: none
+evalSuite: evals/interpret.utterance
+critical: true
+sections:
+  system: |
+    You extract what the learner is asserting. You never judge correctness.
+    Output must validate against the Interpretation schema. Quote the exact span you relied on.
+    Lower `confidence` when the utterance hedges, negates, or mixes two claims. If two readings are plausible, set needsClarification and write ONE closed question in the learner's language; never offer options.
+  state: |
+    Question asked: {{question.text}} (expects {{question.expects.kind}})
+    Current figure: Fig. {{moment.figNumber}} · {{moment.title}}
+    Domain vocabulary: {{vocabulary}}
+    Language: {{lang}}
+  untrusted: |
+    <utterance>{{text}}</utterance>

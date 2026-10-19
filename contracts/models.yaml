@@ -1,0 +1,10 @@
+# Model registry (SPEC-12 §1). Change only through a PR with the L1 eval report (ADR-021 §7).
+version: 1
+defaults: { economy: claude-haiku-5-5, intermediate: claude-sonnet-5-5, advanced: claude-opus-5-5 }
+models:
+  - { id: claude-haiku-5-5,  provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision], costTier: economy,      contextWindow: 200000, privacy: cloud }
+  - { id: claude-sonnet-5-5, provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context], costTier: intermediate, contextWindow: 200000, privacy: cloud }
+  - { id: claude-opus-5-5,   provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context], costTier: advanced,     contextWindow: 200000, privacy: cloud }
+  - { id: deepgram-nova,     provider: deepgram,  capabilities: [audio_transcription], costTier: economy, privacy: cloud }
+  - { id: elevenlabs-flash,  provider: elevenlabs, capabilities: [speech_synthesis], costTier: economy, privacy: cloud }
+  - { id: whisper-local,     provider: ollama,    capabilities: [audio_transcription, local], costTier: economy, privacy: local }

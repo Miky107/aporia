@@ -1,0 +1,21 @@
+# Primitive `highlight` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+type: highlight
+version: 1
+status: experimental
+family: annotation
+description: Emphasis on a primitive, node, span or interval; the tutor's declarative pointer.
+renderer: svg
+frame: any
+props:
+  target: { type: string, description: "primitiveId, or primitiveId.nodeId or primitiveId.spanId" }
+  interval: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  tone: { type: string, enum: [accent, tension], default: accent }
+  ttlMs: { type: integer, description: auto-fade; omit for persistent }
+bindable: [target, interval]
+derived: []
+a11y:
+  describe: "Resaltado en {target}"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - { type: highlight, id: h1, target: f, interval: [1, 2] }

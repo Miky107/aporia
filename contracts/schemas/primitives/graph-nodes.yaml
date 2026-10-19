@@ -1,0 +1,22 @@
+# Primitive `graph-nodes` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: graph-nodes
+version: 1
+status: experimental
+family: structure
+description: Nodes and edges with automatic layout; selection highlights a node and its neighbors.
+renderer: svg
+frame: self
+props:
+  nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, tone: { type: string } } }, maxItems: 40 }
+  edges: { type: array, items: { type: object, required: [from, to], properties: { from: { type: string }, to: { type: string }, label: { type: string }, directed: { type: boolean } } } }
+  layout: { type: string, enum: [force, layered, circular], default: layered }
+  selected: { type: string }
+bindable: [selected]
+derived: { degree: "degree of selected" }
+a11y:
+  describe: "Grafo de {nodes.length} nodos y {edges.length} aristas; seleccionado {selected} con {derived.degree} vecinos"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - { type: graph-nodes, id: gr, nodes: [{ id: a }, { id: b }], edges: [{ from: a, to: b }] }
+structuralChecks: [acyclic, connected, spans_all_tokens]
