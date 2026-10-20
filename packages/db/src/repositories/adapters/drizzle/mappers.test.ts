@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { noopCipher } from "../../../crypto/noop-cipher";
 import { toConsent } from "./consent-repository";
 import { toEvent } from "./event-repository";
 import { toMoment } from "./moment-repository";
@@ -11,7 +12,7 @@ function threadRow(): Parameters<typeof toThread>[0] {
   return {
     id: "t1",
     learnerId: "l1",
-    title: "Derivadas",
+    title: "Derivatives",
     mode: "learn",
     state: "active",
     contractId: null,
@@ -36,8 +37,21 @@ function momentRow(): Parameters<typeof toMoment>[0] {
     spec: { kind: "plot" },
     userParams: { amplitude: 2 },
     thumbRef: null,
-    pinnedName: null,
     createdAt: now,
+  };
+}
+
+function eventRow(): Parameters<typeof toEvent>[0] {
+  return {
+    id: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    learnerId: "l1",
+    sessionId: "s1",
+    threadId: "t1",
+    schemaVersion: 1,
+    ts: now,
+    type: "turn.user",
+    payload: { text: "hello" },
+    causationId: null,
   };
 }
 
@@ -45,7 +59,7 @@ describe("row mappers", () => {
   it("maps a thread row to the contract shape", () => {
     expect(toThread(threadRow())).toEqual({
       id: "t1",
-      title: "Derivadas",
+      title: "Derivatives",
       mode: "learn",
       state: "active",
       contractId: null,
@@ -56,8 +70,8 @@ describe("row mappers", () => {
     });
   });
 
-  it("renames turn_event_id to turnId on moments", () => {
-    const moment = toMoment(momentRow());
+  it("renames turn_event_id to turnId on moments", async () => {
+    const moment = await toMoment(momentRow(), noopCipher, "l1");
     expect(moment.turnId).toBe("01ARZ3NDEKTSV4RRFFQ69G5FAV");
     expect(moment.figNumber).toBe(1);
     expect(moment).not.toHaveProperty("turnEventId");
@@ -79,15 +93,8 @@ describe("row mappers", () => {
     expect(session.threadId).toBe("t1");
   });
 
-  it("maps event and consent rows without losing fields", () => {
-    const event = toEvent({
-      id: "01ARZ3NDEKTSV4RRFFQ69G5FAV",
-      sessionId: "s1",
-      ts: now,
-      type: "turn.user",
-      payload: { text: "hola" },
-      causationId: null,
-    });
+  it("maps event and consent rows without losing fields", async () => {
+    const event = await toEvent(eventRow(), noopCipher);
     const consent = toConsent({
       id: "c1",
       learnerId: "l1",
@@ -96,7 +103,7 @@ describe("row mappers", () => {
       grantedAt: now,
       revokedAt: null,
     });
-    expect(event.payload).toEqual({ text: "hola" });
+    expect(event.payload).toEqual({ text: "hello" });
     expect(consent.kind).toBe("data_for_evals");
   });
 });

@@ -15,6 +15,9 @@ channels:
       tutor.delta: { $ref: "#/components/messages/tutorDelta" }
       tutor.interrupted: { $ref: "#/components/messages/tutorInterrupted" }
       tutor.fallback: { $ref: "#/components/messages/tutorFallback" }
+      turn.completed: { $ref: "#/components/messages/turnCompleted" }
+      safety.escalated: { $ref: "#/components/messages/safetyEscalated" }
+      guard.flagged: { $ref: "#/components/messages/guardFlagged" }
       moment.created: { $ref: "#/components/messages/momentCreated" }
       moment.patch: { $ref: "#/components/messages/momentPatch" }
       moment.slow_ready: { $ref: "#/components/messages/momentSlowReady" }
@@ -25,6 +28,13 @@ channels:
       interpretation.made: { $ref: "#/components/messages/interpretationMade" }
       memory.recalled: { $ref: "#/components/messages/memoryRecalled" }
       review.pending: { $ref: "#/components/messages/reviewPending" }
+      evidence.recorded: { $ref: "#/components/messages/evidenceRecorded" }
+      misconception.detected: { $ref: "#/components/messages/misconceptionDetected" }
+      misconception.repaired: { $ref: "#/components/messages/misconceptionRepaired" }
+      graph.linked: { $ref: "#/components/messages/graphLinked" }
+      moment.unpin: { $ref: "#/components/messages/momentUnpin" }
+      progress.updated: { $ref: "#/components/messages/progressUpdated" }
+      system.tick: { $ref: "#/components/messages/systemTick" }
       voice.degraded: { $ref: "#/components/messages/voiceDegraded" }
       job.completed: { $ref: "#/components/messages/jobCompleted" }
   voice-audio:
@@ -62,7 +72,26 @@ components:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [spokenUntil], properties: { spokenUntil: { type: integer, description: Character offset actually spoken } } }]
     tutorFallback:
       payload:
-        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [strategy, reason], properties: { strategy: { type: string }, reason: { type: string, enum: [provider_down, invalid_output, budget] } } }]
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [strategy, reason], properties: { strategy: { type: string }, reason: { type: string, enum: [provider_down, invalid_output, budget, guard] } } }]
+    turnCompleted:
+      payload:
+        allOf:
+          - { $ref: "#/components/schemas/envelope" }
+          - type: object
+            required: [awaiting, reason, degraded]
+            properties:
+              awaiting: { type: string, enum: [learner, none], description: Who the turn waits for next }
+              move: { type: string, description: Pedagogical move the turn performed }
+              reason: { type: string, enum: [done, fallback, aborted, superseded] }
+              degraded: { type: boolean, description: True when any rung of the fallback chain was used }
+    safetyEscalated:
+      description: A safety guard routed the turn to human-reviewed text. Carries no learner text (R-08).
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [category], properties: { category: { type: string, enum: [self_harm, harmful] } } }]
+    guardFlagged:
+      description: A guard acted on the turn. Carries no learner text (R-08).
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [guardId, verdict], properties: { guardId: { type: string, pattern: "^(IN|OUT|TL)-[0-9]{2}$" }, verdict: { type: string, enum: [pass, flag, repair, block] } } }]
     momentCreated:
       payload:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { $ref: "./schemas/moment.schema.yaml" }]
@@ -82,7 +111,7 @@ components:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, sandboxRef], properties: { momentId: { type: string }, sandboxRef: { type: string } } }]
     sceneDegraded:
       payload:
-        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, reason, fallbackTemplate], properties: { momentId: { type: string }, reason: { type: string }, fallbackTemplate: { type: string } } }]
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, reason, fallback], properties: { momentId: { type: string }, reason: { type: string }, fallback: { type: string, enum: [degraded_scene, previous_moment, text_turn] } } }]
     sceneInvalid:
       payload:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId, errors], properties: { momentId: { type: string }, errors: { type: array, items: { type: string } } } }]
@@ -100,7 +129,58 @@ components:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [nodeIds, summary], properties: { nodeIds: { type: array, items: { type: string } }, summary: { type: string, description: "What the tutor says after the phrase Aporia remembers" }, fromThreadId: { type: string } } }]
     reviewPending:
       payload:
-        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [hypothesisId, question], properties: { hypothesisId: { type: string }, question: { type: string, description: Merge question (ADR-018 §6) } } }]
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [question], properties: { knId: { type: string, description: Knowledge node under review (R-10 spaced review) }, hypothesisId: { type: string, description: Hypothesis to merge (ADR-018 §6) }, question: { type: string, description: Review or merge question } } }]
+    evidenceRecorded:
+      payload:
+        allOf:
+          - { $ref: "#/components/schemas/envelope" }
+          - type: object
+            required: [kcIds, kind, outcome, weight, confidence, helpLevel, itemHash, verifier]
+            properties:
+              kcIds: { type: array, minItems: 1, items: { type: string } }
+              kind: { type: string, enum: [solve, interpret, justify, transfer, recall] }
+              outcome: { type: string, enum: [consistent, partial, tension, inconclusive] }
+              weight: { type: number, minimum: 0, maximum: 1 }
+              confidence: { type: number, minimum: 0, maximum: 1 }
+              helpLevel: { type: integer, minimum: 0, maximum: 4 }
+              itemHash: { type: string, description: Hash of the item so repeats do not count twice }
+              verifier: { type: string, enum: [engine, rubric, learner, human] }
+              momentId: { type: string }
+    misconceptionDetected:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [misconceptionId, conceptId, confidence, claimRef], properties: { misconceptionId: { type: string }, conceptId: { type: string }, confidence: { type: number, minimum: 0, maximum: 1 }, claimRef: { type: string, description: Learner utterance or claim that shows it } } }]
+    misconceptionRepaired:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [misconceptionId, evidenceIds], properties: { misconceptionId: { type: string }, evidenceIds: { type: array, minItems: 1, items: { type: string } } } }]
+    graphLinked:
+      payload:
+        allOf:
+          - { $ref: "#/components/schemas/envelope" }
+          - type: object
+            required: [nodeId, edges, aiInvocationId]
+            properties:
+              nodeId: { type: string }
+              aiInvocationId: { type: string }
+              edges:
+                type: array
+                items:
+                  type: object
+                  required: [kind, confidence]
+                  description: Exactly one of toId or toKnId
+                  properties:
+                    kind: { type: string }
+                    toId: { type: string }
+                    toKnId: { type: string }
+                    confidence: { type: number, minimum: 0, maximum: 1 }
+    momentUnpin:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [momentId], properties: { momentId: { type: string } } }]
+    progressUpdated:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [knId, state, previousState], properties: { knId: { type: string }, state: { type: string, enum: [not_introduced, introduced, practiced, demonstrated, consolidated, needs_review] }, previousState: { type: string, enum: [not_introduced, introduced, practiced, demonstrated, consolidated, needs_review] } } }]
+    systemTick:
+      payload:
+        allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [now], properties: { now: { type: string, format: date-time, description: Injected clock so due reviews are deterministic } } }]
     voiceDegraded:
       payload:
         allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, required: [reason], properties: { reason: { type: string, enum: [tts_timeout, stt_down, offline] } } }]

@@ -1,0 +1,27 @@
+# Linguistic-domain case (aspect). Learner lang is en and the tutor speaks English;
+# the Spanish terms indefinido/imperfecto stay as the material being taught.
+id: explain.mechanism/grammar-aspect-048
+task: explain.mechanism
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:grammar
+  - stem:false
+  - strategy:explain_briefly
+input:
+  strategy: explain_briefly
+  attempted: true
+  learnerPrediction: the two tenses are interchangeable
+  figure: choice automaton between the Spanish indefinido and imperfecto
+  lang: en
+oracle:
+  lang: en
+expect:
+  say:
+    contains: action
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

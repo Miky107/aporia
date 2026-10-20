@@ -1,0 +1,7 @@
+{
+  "move": "hint",
+  "strategyId": "simplest_case",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "Entiendo la prisa. Probemos con el caso más pequeño: ¿qué pasa con un solo rectángulo?"
+}

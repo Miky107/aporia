@@ -1,0 +1,36 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/explain-context
+title: ExplainContext
+description: Input of explain.mechanism (R-07 §3.3). Only used once the engine fixed allowedMoves to explain.
+type: object
+required: [lang, modality, spec, utterance]
+properties:
+  lang: { type: string }
+  modality: { type: string, enum: [text, voice, gesture] }
+  thread: { type: object, properties: { domain: { type: string } } }
+  objective: { type: string }
+  spec: { $ref: "./scene-spec.schema.yaml" }
+  interpretationHistory:
+    type: array
+    maxItems: 3
+    items: { $ref: "./interpretation.schema.yaml" }
+  misconceptions: { type: array, items: { type: string } }
+  utterance:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string, maxLength: 4000 }
+examples:
+  - lang: en
+    modality: text
+    thread: { domain: math }
+    objective: "Understand why the left sum falls short"
+    spec:
+      version: "1"
+      model: { kind: function, expr: "x^2", domain: [-3, 3], checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }] }
+      primitives:
+        - { type: axes, id: ax, x: { range: [-3, 3], label: x }, y: { range: [-1, 10], label: "f(x)" } }
+        - { type: curve, id: f, of: model, on: ax }
+    interpretationHistory: [{ utteranceId: u-1, intent: prediction, prediction: { kind: direction, value: same, span: "stays the same" }, confidence: 0.9, needsClarification: false }]
+    misconceptions: ["the sum does not depend on n"]
+    utterance: { text: "I don't understand why it goes up" }

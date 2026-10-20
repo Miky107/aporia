@@ -1,0 +1,8 @@
+{
+  "move": "press_consequence",
+  "strategyId": "counterexample_hunt",
+  "scene": null,
+  "epistemicType": "argumentative",
+  "rationale": "Takes the thesis to a consequence for the learner to examine.",
+  "say": "If everything natural were good, we would also have to count what happens in nature when a plant is poisonous. How does that case fit into your idea?"
+}

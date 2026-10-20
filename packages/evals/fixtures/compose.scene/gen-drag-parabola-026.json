@@ -1,0 +1,44 @@
+{
+  "title": "A point on the parabola",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2/4",
+      "domain": [-4, 4],
+      "params": {
+        "px": { "init": 1, "range": [-4, 4], "step": 0.1 }
+      },
+      "derived": {
+        "py": "$px^2/4",
+        "norm": "sqrt($px^2+($px^2/4)^2)"
+      },
+      "checks": [
+        { "at": { "x": 2 }, "expect": { "y": 1 } },
+        { "invariant": "f(x) >= 0" }
+      ]
+    },
+    "primitives": [
+      { "type": "axes", "id": "ax", "x": { "range": [-4, 4], "label": "x" }, "y": { "range": [-1, 4], "label": "y" } },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax" },
+      { "type": "point", "id": "p", "at": { "x": "$px", "y": "$py" }, "label": "P", "on": "ax" },
+      { "type": "vector", "id": "v", "origin": { "x": 0, "y": 0 }, "components": { "x": "$px", "y": "$py" }, "label": "r", "on": "ax" },
+      { "type": "label-readout", "id": "alt", "value": "$py", "label": "height of P", "corner": "top-left", "revealAfter": "prediction" },
+      { "type": "label-readout", "id": "nrm", "value": "$norm", "label": "length of the vector", "corner": "top-right" }
+    ],
+    "interaction": [
+      { "kind": "drag", "id": "i-p", "label": "Drag P along the curve", "capture": "p", "sets": "px", "range": [-4, 4], "step": 0.1 }
+    ],
+    "bindings": [
+      { "param": "px", "to": ["p.at", "v.components"] }
+    ],
+    "question": {
+      "text": "If you move P to x=2, what height does it show?",
+      "expects": { "kind": "value", "unit": "1" },
+      "probe": { "readout": "alt", "param": "px", "from": 1, "to": 2 }
+    },
+    "tour": [
+      { "say": "The vector starts at the origin and always ends at P.", "focus": "v" }
+    ]
+  }
+}

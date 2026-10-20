@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CONTRACTS_DIR } from "../../paths";
+import type { SessionEvent } from "@aporia/core/generated";
 import type { SessionDriver } from "./session-driver";
 import type { GoldenSession } from "./session-schema";
 import { runL2 } from "./run-l2";
@@ -11,14 +12,22 @@ const SESSION_YAML = [
   "id: hedge-voice",
   "policies: [hedge]",
   "turns:",
-  "  - user: creo que sube",
-  "    expect: { intent: prediction }",
+  "  - user: I think it goes up",
+  "    expect: { move: elicit_prediction }",
   "    graders: [field-match]",
-  "  - user: y si duplico n",
+  "  - user: what if I double n",
   "",
 ].join("\n");
 
-function fakeDriver(execute: (session: GoldenSession) => Promise<readonly unknown[]>): SessionDriver {
+const ev = (event: string, data: Record<string, unknown>): SessionEvent => ({ event, data }) as unknown as SessionEvent;
+
+/** Events for turn `i` of a session: one delta and a completed marker carrying the move. */
+const turnEvents = (id: string, i: number, move: string): SessionEvent[] => [
+  ev("tutor.delta", { turnId: `${id}-t${String(i)}`, text: "hello" }),
+  ev("turn.completed", { turnId: `${id}-t${String(i)}`, awaiting: "learner", degraded: false, move }),
+];
+
+function fakeDriver(execute: (session: GoldenSession) => Promise<readonly SessionEvent[]>): SessionDriver {
   return { name: "fake", runSession: execute };
 }
 
@@ -67,7 +76,7 @@ describe("runL2 without a driver", () => {
 
 describe("runL2 with a driver", () => {
   it("grades every turn of every played session", async () => {
-    const driver = fakeDriver(() => Promise.resolve([{ intent: "prediction" }, {}]));
+    const driver = fakeDriver(() => Promise.resolve([...turnEvents("hedge-voice", 0, "elicit_prediction"), ...turnEvents("hedge-voice", 1, "hint")]));
     const report = await runL2({ contractsDir, sessionsDir, driver });
     expect(report.results.map((result) => result.id)).toEqual([
       "hedge-voice#policies",
@@ -79,20 +88,24 @@ describe("runL2 with a driver", () => {
   });
 
   it("fails the turn whose output does not match", async () => {
-    const driver = fakeDriver(() => Promise.resolve([{ intent: "question" }, {}]));
+    const driver = fakeDriver(() => Promise.resolve([...turnEvents("hedge-voice", 0, "hint"), ...turnEvents("hedge-voice", 1, "hint")]));
     const report = await runL2({ contractsDir, sessionsDir, driver });
     expect(report.results[1]?.pass).toBe(false);
   });
 
-  it("fails the session when the driver returns the wrong number of outputs", async () => {
-    const driver = fakeDriver(() => Promise.resolve([{ intent: "prediction" }]));
+  it("fails a turn the driver produced no events for", async () => {
+    const driver = fakeDriver(() => Promise.resolve(turnEvents("hedge-voice", 0, "elicit_prediction")));
     const report = await runL2({ contractsDir, sessionsDir, driver });
-    expect(report.results.at(-1)).toEqual({
-      id: "hedge-voice",
-      pass: false,
-      score: 0,
-      details: "driver returned 1 outputs for 2 turns",
-    });
+    expect(report.results.map((result) => result.pass)).toEqual([true, true, true]);
+    const failing = fakeDriver(() => Promise.resolve([]));
+    const empty = await runL2({ contractsDir, sessionsDir, driver: failing });
+    expect(empty.results[1]?.pass).toBe(false);
+  });
+
+  it("plays only the selected sessions", async () => {
+    const driver = fakeDriver(() => Promise.reject(new Error("must not run")));
+    const report = await runL2({ contractsDir, sessionsDir, driver, only: ["other"] });
+    expect(report.results).toEqual([]);
   });
 
   it("turns a driver error into a failing check", async () => {

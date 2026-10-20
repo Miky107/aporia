@@ -1,0 +1,76 @@
+.message-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.message-list ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  max-width: 62ch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.message--user {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.message__speaker {
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  color: var(--color-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.message__text {
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.moment-card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-accent-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
+.moment-card:hover {
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+.composer__field {
+  flex: 1;
+}
+
+.composer__error {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
+  color: var(--color-tension);
+}

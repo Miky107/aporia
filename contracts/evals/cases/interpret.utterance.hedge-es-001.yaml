@@ -1,6 +1,7 @@
 id: interpret.utterance/hedge-es-001
 task: interpret.utterance
-tags: [es, voice, hedge]
+rev: 2
+tags: [lang:es, modality:voice, kind:hedge, domain:stem]
 input:
   clientSeq: 1
   modality: voice
@@ -14,5 +15,10 @@ expect:
   intent: prediction
   prediction.kind: direction
   prediction.value: up
-  confidence: { max: 0.75 }
-graders: [schema, field-match, range]
+  confidence: { gte: 0.45, lt: 0.75 }
+graders: [schema, expect]
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-19
+  reason: "max -> lt: acceptAt 0.75 is inclusive (R-09)"

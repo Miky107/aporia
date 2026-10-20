@@ -7,23 +7,23 @@ const svg = (annotations: Record<string, unknown>[]): string =>
   toSvgString(renderScene({ ...riemannSpec(), annotations }, { params: { n: 4 } }).tree);
 
 describe("annotations", () => {
-  it("paints text, line and ring in model coordinates inside one layer", () => {
+  it("paints text, line and ring at tuple coordinates inside one layer", () => {
     const out = svg([
-      { kind: "text", at: { x: 0.5, y: 0.25 }, text: "aquí" },
-      { kind: "line", from: { x: 0, y: 0 }, to: { x: 1, y: 1 } },
-      { kind: "ring", at: { x: 1, y: 1 }, tone: "accent" },
+      { type: "text", at: [0.5, 0.25], text: "here" },
+      { type: "line", from: [0, 0], to: [1, 1] },
+      { type: "ring", at: [1, 1], r: 8 },
     ]);
     expect(out).toContain('data-layer="annotations"');
-    expect(out).toContain(">aquí</text>");
+    expect(out).toContain(">here</text>");
     expect(out).toContain("<circle");
   });
 
-  it("skips unknown kinds and paints no layer when none is known", () => {
-    expect(svg([{ kind: "sparkle" }])).not.toContain("data-layer");
+  it("skips unknown types and paints no layer when none is known", () => {
+    expect(svg([{ type: "sparkle" }])).not.toContain("data-layer");
   });
 
   it("a malformed annotation degrades the scene instead of throwing", () => {
-    const result = renderScene({ ...riemannSpec(), annotations: [{ kind: "text", text: "x" }] }, { params: { n: 4 } });
+    const result = renderScene({ ...riemannSpec(), annotations: [{ type: "text", text: "x" }] }, { params: { n: 4 } });
     expect(result.degradation.rung).toBe("table");
   });
 });

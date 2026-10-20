@@ -1,0 +1,9 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/turn-plan
+title: TurnPlan
+description: Fixture planner output with the epistemic type.
+type: object
+properties:
+  epistemicType: { type: string, enum: [quantitative] }
+examples:
+  - { epistemicType: quantitative }

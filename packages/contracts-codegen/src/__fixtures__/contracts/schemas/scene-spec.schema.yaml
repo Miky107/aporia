@@ -1,0 +1,14 @@
+title: SceneSpec
+type: object
+required: [primitives]
+properties:
+  primitives:
+    type: array
+    items:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string }
+        id: { type: string, pattern: "^[a-z]+$" }
+examples:
+  - primitives: [{ type: dot, id: a }]

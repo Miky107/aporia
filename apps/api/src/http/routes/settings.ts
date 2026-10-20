@@ -1,6 +1,6 @@
 import type { AppServices } from "../../application/services.js";
 import { defineRoute, type RouteEntry } from "../route.js";
-import { providerBodySchema } from "../schemas/settings.js";
+import { providerBodySchema } from "../schemas/requests.js";
 
 export function settingsRoutes(services: Pick<AppServices, "settings">): readonly RouteEntry[] {
   return [
@@ -10,12 +10,8 @@ export function settingsRoutes(services: Pick<AppServices, "settings">): readonl
       path: "/settings/providers",
       body: providerBodySchema,
       responses: { 204: null },
-      handler: async ({ body }) => {
-        await services.settings.storeProviderCredential({
-          provider: body.provider,
-          apiKey: body.apiKey,
-          baseUrl: body.baseUrl,
-        });
+      handler: async ({ body, userId }) => {
+        await services.settings.storeProviderCredential(userId, { provider: body.provider, apiKey: body.apiKey, baseUrl: body.baseUrl });
         return { status: 204 };
       },
     }),

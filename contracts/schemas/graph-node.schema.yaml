@@ -1,0 +1,44 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/graph-node
+title: GraphNode
+description: A node of the learning graph (R-10 §2). Both layers share this shape; `kind` and `origin` are cross-checked against graph/kinds.yaml at build time. Bitemporal, with provenance.
+type: object
+required: [id, kind, layer, label, origin, tValid, recordedAt]
+properties:
+  id: { type: string, format: uuid }
+  kind: { type: string, enum: [concept, skill, misconception, resource, question, moment, prediction, evidence, artifact, hypothesis, reflection, episode, goal] }
+  layer: { type: string, enum: [shared, learner] }
+  label: { type: string, minLength: 1, maxLength: 160 }
+  summary: { type: string, maxLength: 600 }
+  domain: { type: [string, "null"] }
+  ownerId: { type: [string, "null"], description: "Learner that owns a private node; null for shared knowledge" }
+  private: { type: boolean, description: "True while an unconfirmed node is visible to one learner only" }
+  sourceEventId: { type: [string, "null"], format: uuid, description: Session event that produced the node }
+  origin: { type: string, enum: [user, aporia, tool, joint, curated] }
+  confidence: { type: number, minimum: 0, maximum: 1 }
+  invocationId: { type: [string, "null"], format: uuid, description: ai_invocation that proposed it (null if not model-made) }
+  tValid: { type: string, format: date-time }
+  tInvalid: { type: [string, "null"], format: date-time }
+  recordedAt: { type: string, format: date-time }
+examples:
+  - id: 0b9d6c1e-2f4a-4c53-9d35-6f1a3e1d7a10
+    kind: concept
+    layer: shared
+    label: Riemann sum
+    origin: curated
+    confidence: 1
+    tValid: "2026-10-19T09:00:00Z"
+    recordedAt: "2026-10-19T09:00:00Z"
+  - id: 6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+    kind: misconception
+    layer: shared
+    label: More rectangles do not change the area
+    ownerId: a4f1c2d3-0000-4000-8000-000000000001
+    private: true
+    sourceEventId: 1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+    origin: aporia
+    confidence: 0.6
+    invocationId: 7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f
+    tValid: "2026-10-19T09:05:00Z"
+    tInvalid: null
+    recordedAt: "2026-10-19T09:05:01Z"

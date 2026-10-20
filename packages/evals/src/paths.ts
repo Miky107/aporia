@@ -8,3 +8,6 @@ export const CONTRACTS_DIR = fileURLToPath(new URL("../../../contracts", import.
 
 /** Canned task outputs for the fixture executor. */
 export const FIXTURES_DIR = fileURLToPath(new URL("../fixtures", import.meta.url));
+
+/** Recorded executions for the replay executor (`<task>/<slug>.json`). */
+export const CASSETTES_DIR = fileURLToPath(new URL("../cassettes", import.meta.url));

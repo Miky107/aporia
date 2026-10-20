@@ -15,7 +15,7 @@ properties:
     type: object
     properties:
       audioRef: { type: string }
-      sttConfidence: { type: number }
+      sttConfidence: { type: number, minimum: 0, maximum: 1 }
       words: { type: array, items: { type: object } }
       interrupted: { type: boolean, description: Learner barged in on the previous tutor turn }
   gesture:
@@ -26,4 +26,4 @@ properties:
       value: {}
       polyline: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, description: Normalized to model coordinates }
 examples:
-  - { clientSeq: 12, modality: voice, text: "creo que sube pero no sé si mucho", lang: es, fromMomentId: null, voice: { audioRef: "s3://.../12.opus", sttConfidence: 0.91, words: [], interrupted: false } }
+  - { clientSeq: 12, modality: voice, text: "I think it goes up, but I'm not sure by how much", lang: en, fromMomentId: null, voice: { audioRef: "s3://.../12.opus", sttConfidence: 0.91, words: [], interrupted: false } }

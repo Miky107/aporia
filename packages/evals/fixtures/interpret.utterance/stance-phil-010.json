@@ -1,0 +1,19 @@
+{
+  "intent": "prediction",
+  "prediction": {
+    "kind": "stance",
+    "value": "disagree",
+    "span": "I disagree"
+  },
+  "justification": {
+    "claims": [
+      {
+        "text": "There are lies that protect someone",
+        "span": "there are lies that protect someone"
+      }
+    ]
+  },
+  "confidence": 0.9,
+  "learnerCertainty": "high",
+  "needsClarification": false
+}

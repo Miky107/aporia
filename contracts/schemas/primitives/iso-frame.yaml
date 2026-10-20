@@ -6,13 +6,14 @@ family: frame
 description: Isometric 30° frame for simple spatial scenes (springs, beams, lattices); canvas-based.
 renderer: canvas
 frame: self
+tags: [spatial]
 props:
   extent: { type: array, items: { type: number }, minItems: 3, maxItems: 3, description: "[dx, dy, dz] in model units" }
   unit: { type: string }
 bindable: [extent]
 derived: []
 a11y:
-  describe: "Vista isométrica de {extent[0]} por {extent[1]} por {extent[2]} {unit}"
+  describe: "Isometric view of {extent[0]} by {extent[1]} by {extent[2]} {unit}"
   verifiedWith: []
 degradesTo: axes
 examples:

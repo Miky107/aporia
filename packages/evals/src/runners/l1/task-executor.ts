@@ -1,3 +1,5 @@
+import type { ExecOutcome } from "../../domain/exec";
+
 /** What an executor receives for one eval case: the case input and its context, nothing else. */
 export interface TaskInput {
   readonly caseId: string;
@@ -7,10 +9,10 @@ export interface TaskInput {
 }
 
 /**
- * Port between the L1 runner and whatever produces task output (a model, a fixture, a recording).
- * Phase 0 ships only the fixture executor; no real model is called.
+ * Port between the L1 runner and whatever produces task output (a model, a fixture, a cassette).
+ * `signal` aborts the execution (per-case timeout, run cancellation); failures are values in `output`, not throws.
  */
 export interface TaskExecutor {
   readonly name: string;
-  execute(task: TaskInput): Promise<unknown>;
+  execute(task: TaskInput, signal: AbortSignal): Promise<ExecOutcome>;
 }

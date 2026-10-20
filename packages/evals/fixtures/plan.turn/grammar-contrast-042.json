@@ -1,0 +1,8 @@
+{
+  "move": "contrast",
+  "strategyId": "compare_alternatives",
+  "scene": null,
+  "epistemicType": "linguistic",
+  "rationale": "Contrasts two uses so the learner discovers the difference in aspect.",
+  "say": "Compare \"while I was reading, the phone rang\" with \"I read the book yesterday\". What difference do you notice in how the action of reading is presented in each one?"
+}

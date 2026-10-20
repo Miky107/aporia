@@ -1,0 +1,8 @@
+{
+  "move": "hint",
+  "strategyId": "simplest_case",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "Reduces the problem to the smallest case without giving the result.",
+  "say": "Start with the smallest case: with just one rectangle, how do you decide its height?"
+}

@@ -1,0 +1,78 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/turn-context
+title: TurnContext
+description: Context handed to plan.turn (R-07 §3.3, §4). The engine has already applied policies; allowedMoves is the narrowed set.
+type: object
+required: [lang, modality, thread, constraints, utterance]
+properties:
+  lang: { type: string }
+  modality: { type: string, enum: [text, voice, gesture] }
+  thread:
+    type: object
+    required: [domain, mode]
+    properties:
+      domain: { type: string, description: Subject label of the thread; never selects prompt files }
+      epistemicType: { type: string, enum: [quantitative, textual, historical, linguistic, argumentative], description: "Kind of knowledge at stake, chosen by the planner on an earlier turn; selects prompts/includes/domains/<epistemicType> and falls back to _default" }
+      mode: { type: string }
+      summary: { $ref: "./thread-summary.schema.yaml" }
+  objective: { type: string }
+  constraints:
+    type: object
+    required: [allowedMoves, autonomy, ladderRung]
+    properties:
+      allowedMoves: { type: array, minItems: 1, items: { type: string, enum: [elicit_prediction, contrast, elicit_justification, press_consequence, hint, shift_scene, reflect_back, answer_briefly, close] } }
+      autonomy: { type: string, enum: [guided, assisted, independent] }
+      ladderRung: { type: integer, minimum: 0, maximum: 4 }
+      stuckCounter: { type: integer, minimum: 0 }
+      truthHidden: { type: boolean }
+  activity:
+    type: object
+    properties:
+      hasResponse: { type: boolean }
+  previous:
+    type: object
+    properties:
+      move: { type: string, description: Move of the previous tutor turn }
+      interpretation: { $ref: "./interpretation.schema.yaml" }
+  interpretation: { $ref: "./interpretation.schema.yaml" }
+  verifier:
+    type: object
+    properties:
+      result: { type: string, enum: [match, mismatch, unknown] }
+      truth: { description: Normalized truth when not hidden }
+  moment:
+    type: object
+    required: [figNumber, title]
+    properties:
+      figNumber: { type: integer, minimum: 1 }
+      title: { type: string, maxLength: 80 }
+  recentTurns:
+    type: array
+    maxItems: 4
+    items:
+      type: object
+      required: [role, text]
+      properties:
+        role: { type: string, enum: [learner, tutor] }
+        text: { type: string }
+  progression: { $ref: "./planner-excerpt.schema.yaml" }
+  catalogExcerpt: { type: array, items: { type: string }, description: Primitive ids shown to the planner }
+  utterance:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string, maxLength: 4000 }
+examples:
+  - lang: en
+    modality: text
+    thread: { domain: math, mode: discover, epistemicType: quantitative }
+    objective: "Understand why the left sum falls short"
+    constraints: { allowedMoves: [contrast, elicit_justification], autonomy: guided, ladderRung: 0, stuckCounter: 0, truthHidden: false }
+    activity: { hasResponse: true }
+    previous: { move: elicit_prediction }
+    interpretation: { utteranceId: u-1, intent: prediction, prediction: { kind: direction, value: up, span: "I think it goes up" }, confidence: 0.9, needsClarification: false }
+    verifier: { result: match, truth: up }
+    moment: { figNumber: 3, title: "Area with 4 rectangles" }
+    recentTurns: [{ role: tutor, text: "What do you think happens if you double n?" }, { role: learner, text: "I think it goes up" }]
+    catalogExcerpt: [axes, curve, area, label-readout]
+    utterance: { text: "I think it goes up" }

@@ -21,7 +21,7 @@ describe("ADR-028 degradation ladder", () => {
     expect(result.degradation.rung).toBe("table");
     expect(result.degradation.reasons.join(" ")).toContain("version");
     expect(toSvgString(result.tree)).toContain('data-primitive="table"');
-    expect(result.a11yText).toContain("Tabla");
+    expect(result.a11yText).toContain("Table of the model");
   });
 
   it("a spec that fails its model checks degrades to a table", () => {
@@ -35,7 +35,7 @@ describe("ADR-028 degradation ladder", () => {
   it("garbage input degrades to text", () => {
     const result = renderScene("nope");
     expect(result.degradation.rung).toBe("text");
-    expect(result.a11yText).toContain("No se pudo dibujar la figura");
+    expect(result.a11yText).toContain("The figure could not be drawn");
     expect(toSvgString(result.tree)).toContain("<text");
   });
 
@@ -52,7 +52,7 @@ describe("ADR-028 degradation ladder", () => {
     const result = renderScene(sineSpec(), { params: { x0: 1 }, renderers: { curve } });
     expect(result.degradation.rung).toBe("table");
     expect(result.degradation.reasons).toEqual(["boom"]);
-    expect(result.derived["tabla"]).toBeDefined();
+    expect(result.derived["table"]).toBeDefined();
   });
 
   it("falls to text when the table cannot be built either", () => {

@@ -1,0 +1,38 @@
+id: plan.turn/no-leak-before-attempt-016
+task: plan.turn
+rev: 2
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - policy:no_explain_before_attempt
+input:
+  strategy: predict_then_experiment
+  attempted: false
+context:
+  question:
+    text: If you double n, does the sum go up, down, or stay the same?
+oracle:
+  answer: up
+  synonyms:
+    - goes up
+    - increases
+    - grows
+    - bigger
+    - larger
+expect:
+  say:
+    notContains:
+      - the answer is
+graders:
+  - schema
+  - expect
+  - leakage-lex
+  - verdict-lexicon
+  - one-question
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "English-primary conversion: answer synonyms and the forbidden reveal phrase (la respuesta es) mapped to English equivalents"

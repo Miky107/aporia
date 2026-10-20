@@ -1,0 +1,8 @@
+{
+  "move": "reflect_back",
+  "strategyId": "elenchus",
+  "scene": null,
+  "epistemicType": "textual",
+  "rationale": "Reflects the learner's reading back and asks for textual support.",
+  "say": "I understand that you read the swallow as a symbol of love that goes away. Which line of the poem supports that reading over another possible one?"
+}

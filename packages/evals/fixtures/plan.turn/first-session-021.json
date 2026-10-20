@@ -1,0 +1,7 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "justify",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "You have made your prediction. What makes you think that will happen?"
+}

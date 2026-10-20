@@ -1,0 +1,38 @@
+# Linguistic-domain case (code-switching). Learner lang is en and the tutor speaks English,
+# but the material stays mixed Spanish/English on purpose: the phenomenon is the language switch itself.
+id: compose.scene/gen-codeswitch-annotated-037
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:grammar
+  - stem:false
+  - gen:free
+  - family:linguistic
+  - interaction:toggle
+  - phenomenon:code-switching
+input:
+  action: new
+  lang: en
+  kind: document
+  intent: identify the word where the language switches (Spanish and English) and what that word does in the sentence
+  interactionKind: toggle
+  epistemicType: linguistic
+oracle:
+  lang: en
+  structure:
+    - spans_all_tokens
+  checksInclude:
+    - structural
+  primitivesInclude:
+    - annotated-text
+expect:
+  spec.question.expects.kind: span_ref
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon
+  - expect

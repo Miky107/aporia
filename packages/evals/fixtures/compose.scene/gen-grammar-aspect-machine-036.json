@@ -1,0 +1,166 @@
+{
+  "title": "Which past tense to choose",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "state-machine",
+      "params": {
+        "paso": {
+          "init": 0,
+          "range": [
+            0,
+            2
+          ],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "inicio"
+          },
+          {
+            "id": "puntual"
+          },
+          {
+            "id": "habitual"
+          },
+          {
+            "id": "indefinido"
+          },
+          {
+            "id": "imperfecto"
+          }
+        ],
+        "edges": [
+          {
+            "from": "inicio",
+            "to": "puntual"
+          },
+          {
+            "from": "inicio",
+            "to": "habitual"
+          },
+          {
+            "from": "puntual",
+            "to": "indefinido"
+          },
+          {
+            "from": "habitual",
+            "to": "imperfecto"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "connected"
+        },
+        {
+          "structure": "acyclic"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "state-machine",
+        "id": "sm",
+        "current": "inicio",
+        "input": "acabó",
+        "states": [
+          {
+            "id": "inicio",
+            "label": "Past action"
+          },
+          {
+            "id": "puntual",
+            "label": "Completed"
+          },
+          {
+            "id": "habitual",
+            "label": "Repeated or background"
+          },
+          {
+            "id": "indefinido",
+            "label": "Preterite (indefinido)",
+            "accepting": true
+          },
+          {
+            "id": "imperfecto",
+            "label": "Imperfect (imperfecto)",
+            "accepting": true
+          }
+        ],
+        "transitions": [
+          {
+            "from": "inicio",
+            "to": "puntual",
+            "on": "acabó"
+          },
+          {
+            "from": "inicio",
+            "to": "habitual",
+            "on": "solía"
+          },
+          {
+            "from": "puntual",
+            "to": "indefinido",
+            "on": "fin"
+          },
+          {
+            "from": "habitual",
+            "to": "imperfecto",
+            "on": "fin"
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "p",
+        "value": "$paso",
+        "label": "step",
+        "corner": "top-left"
+      },
+      {
+        "type": "label-readout",
+        "id": "ne",
+        "value": "5",
+        "label": "states",
+        "unit": "states",
+        "corner": "top-right"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-paso",
+        "label": "Step",
+        "sets": "paso",
+        "range": [
+          0,
+          2
+        ],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "paso",
+        "to": [
+          "p.value"
+        ]
+      }
+    ],
+    "question": {
+      "text": "For the sentence «mientras ella leía, sonó el teléfono», which path would you take?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    },
+    "tour": [
+      {
+        "say": "Each state is a question about the action; the arrows show which answer leads to each tense.",
+        "focus": "sm"
+      }
+    ]
+  }
+}

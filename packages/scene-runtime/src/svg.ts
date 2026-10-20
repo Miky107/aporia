@@ -1,3 +1,4 @@
+import type { Lang } from "./i18n/lang.js";
 import { h, type VNode } from "./vdom/index.js";
 
 const XMLNS = "http://www.w3.org/2000/svg";
@@ -7,14 +8,15 @@ export interface RootContent {
   readonly height: number;
   readonly a11yText: string;
   readonly title: string;
+  readonly lang: Lang;
   readonly children: readonly VNode[];
 }
 
-/** Root `<svg role="img">` with the alt text as `aria-label`, `<title>` and `<desc>` (ADR-029 §9). */
-export function rootSvg({ width, height, a11yText, title, children }: RootContent): VNode {
+/** Root `<svg role="img">` with the alt text as `aria-label`, `<title>`, `<desc>` (ADR-029 §9) and the language of its text. */
+export function rootSvg({ width, height, a11yText, title, lang, children }: RootContent): VNode {
   return h(
     "svg",
-    { xmlns: XMLNS, viewBox: `0 0 ${String(width)} ${String(height)}`, width, height, role: "img", "aria-label": a11yText, lang: "es" },
+    { xmlns: XMLNS, viewBox: `0 0 ${String(width)} ${String(height)}`, width, height, role: "img", "aria-label": a11yText, lang },
     [h("title", {}, [title]), h("desc", {}, [a11yText]), ...children],
   );
 }

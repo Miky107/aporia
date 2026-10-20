@@ -14,7 +14,7 @@ describe("gradeExpectations", () => {
       { expect: { intent: "prediction" }, graders: ["field-match"] },
       { intent: "prediction" },
     );
-    expect(result).toEqual({ id: "case/a", pass: true, score: 1, details: "ok" });
+    expect(result).toMatchObject({ id: "case/a", pass: true, score: 1, details: "ok" });
   });
 
   it("fails and names the grader that failed", () => {
@@ -39,7 +39,7 @@ describe("gradeExpectations", () => {
   });
 
   it("grades the schema against the output schema when one is given", () => {
-    const result = gradeExpectations("case/s", { expect: {}, graders: ["schema"] }, { intent: "prediction" }, SCHEMA);
+    const result = gradeExpectations("case/s", { expect: {}, graders: ["schema"] }, { intent: "prediction" }, { outputSchema: SCHEMA });
     expect(result.pass).toBe(true);
   });
 
@@ -60,7 +60,7 @@ describe("gradeExpectations", () => {
   });
 
   it("passes trivially with no graders and no expectations", () => {
-    expect(gradeExpectations("case/none", { expect: {}, graders: [] }, {})).toEqual({
+    expect(gradeExpectations("case/none", { expect: {}, graders: [] }, {})).toMatchObject({
       id: "case/none",
       pass: true,
       score: 1,

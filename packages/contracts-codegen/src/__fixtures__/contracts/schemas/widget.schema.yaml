@@ -1,0 +1,24 @@
+title: Widget
+description: Synthetic fixture schema
+type: object
+required: [id, size, tags]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  size: { type: integer, minimum: 1, maximum: 9 }
+  note: { type: [string, "null"], maxLength: 5 }
+  mode: { type: string, enum: [a, b] }
+  level: { type: number, enum: [1, 2] }
+  tags: { type: array, items: { $ref: "#/$defs/tag" }, minItems: 1 }
+  extra: { allOf: [{ $ref: "#/$defs/tag" }, { type: object, properties: { more: { type: boolean } } }] }
+  scene: { $ref: "./scene-spec.schema.yaml" }
+  bag: { type: object, additionalProperties: { type: number } }
+  anything: {}
+$defs:
+  tag:
+    type: object
+    required: [text]
+    properties:
+      text: { type: string }
+examples:
+  - { id: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f, size: 3, tags: [{ text: x }], note: null }

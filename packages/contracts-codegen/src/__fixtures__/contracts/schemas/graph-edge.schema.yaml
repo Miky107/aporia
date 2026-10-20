@@ -1,0 +1,39 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/graph-edge
+title: GraphEdge
+description: An edge of the learning graph (R-10 §2). Exactly one of `toId` (same layer) or `toKnId` (cross edge into shared knowledge). Endpoint kinds are validated by core `validateEdge` against graph/kinds.yaml.
+type: object
+required: [id, kind, fromId, origin, tValid, recordedAt]
+properties:
+  id: { type: string, format: uuid }
+  kind: { type: string, enum: [prerequisite, refines, supports, contrasts_with, misconception_of, repaired_by, domain_relation, about, evidences, holds, contradicts, derived_from, follows, revisits, supersedes, tests, answers, produces, synthesizes] }
+  fromId: { type: string, format: uuid }
+  toId: { type: [string, "null"], format: uuid }
+  toKnId: { type: [string, "null"], format: uuid, description: Target in the shared layer for cross edges }
+  attrs: { type: object, additionalProperties: true, description: "Kind-specific attributes listed in kinds.yaml (label, polarity, weight, confidence)" }
+  sourceEventId: { type: [string, "null"], format: uuid }
+  origin: { type: string, enum: [user, aporia, tool, joint, curated] }
+  confidence: { type: number, minimum: 0, maximum: 1 }
+  invocationId: { type: [string, "null"], format: uuid }
+  tValid: { type: string, format: date-time }
+  tInvalid: { type: [string, "null"], format: date-time }
+  recordedAt: { type: string, format: date-time }
+examples:
+  - id: 3d2c1b0a-9f8e-4d7c-8b6a-5f4e3d2c1b0a
+    kind: prerequisite
+    fromId: 0b9d6c1e-2f4a-4c53-9d35-6f1a3e1d7a10
+    toId: 6a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+    origin: curated
+    confidence: 1
+    tValid: "2026-10-19T09:00:00Z"
+    recordedAt: "2026-10-19T09:00:00Z"
+  - id: 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d
+    kind: evidences
+    fromId: 1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+    toKnId: 0b9d6c1e-2f4a-4c53-9d35-6f1a3e1d7a10
+    attrs: { polarity: tension, weight: 0.8 }
+    sourceEventId: 1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b
+    origin: tool
+    confidence: 0.9
+    tValid: "2026-10-19T09:06:00Z"
+    recordedAt: "2026-10-19T09:06:00Z"

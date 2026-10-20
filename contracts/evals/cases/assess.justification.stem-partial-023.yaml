@@ -1,0 +1,30 @@
+id: assess.justification/stem-partial-023
+task: assess.justification
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+input:
+  lang: en
+  claim: the sum goes up as n increases
+  justification: because there are more rectangles
+  criteria:
+    - id: c1
+      description: Names the mechanism
+    - id: c2
+      description: Explains why the gap shrinks
+  knownMisconceptions:
+    - id: m-more-is-more
+      description: more rectangles always add more area
+expect:
+  coverage.0.status: partial
+  misconception.id: m-more-is-more
+oracle:
+  lang: en
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

@@ -9,7 +9,12 @@ export function groupByTask(cases: readonly EvalCase[]): Map<string, EvalCase[]>
       throw new Error(`Duplicate eval case id ${evalCase.id}`);
     }
     seen.add(evalCase.id);
-    groups.set(evalCase.task, [...(groups.get(evalCase.task) ?? []), evalCase]);
+    const group = groups.get(evalCase.task);
+    if (group === undefined) {
+      groups.set(evalCase.task, [evalCase]);
+    } else {
+      group.push(evalCase);
+    }
   }
   return groups;
 }

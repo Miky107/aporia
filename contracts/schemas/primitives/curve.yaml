@@ -6,6 +6,7 @@ family: mark
 description: Graph of an expression or of the scene model over the frame domain.
 renderer: svg
 frame: axes
+tags: [continuous]
 props:
   on: { type: string }
   of: { type: string, description: "'model' or an expression in x" }
@@ -16,7 +17,7 @@ props:
 bindable: [of, domain]
 derived: { max: "max of f on domain", min: "min of f on domain", zeros: "roots on domain" }
 a11y:
-  describe: "Curva {of}, {trend} de {domain[0]} a {domain[1]}, máximo {derived.max}"
+  describe: "Curve {of}, {trend} from {domain[0]} to {domain[1]}, maximum {derived.max}"
   verifiedWith: []
 degradesTo: null
 examples:

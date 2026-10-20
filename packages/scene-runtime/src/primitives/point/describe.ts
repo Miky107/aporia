@@ -5,8 +5,12 @@ import type { RenderCtx } from "../types.js";
 import { resolvePoint } from "../shared/value.js";
 
 export function describePoint(props: Props, _derived: unknown, ctx: RenderCtx): string {
-  return fillDescribe(PRIMITIVES.point.a11y.describe, {
-    label: asString(props["label"], String(props["id"])),
-    at: resolvePoint(props["at"], ctx),
-  });
+  return fillDescribe(
+    PRIMITIVES.point.a11y.describe,
+    {
+      label: asString(props["label"], String(props["id"])),
+      at: resolvePoint(props["at"], ctx),
+    },
+    ctx.lang,
+  );
 }

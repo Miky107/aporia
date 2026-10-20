@@ -1,0 +1,27 @@
+{
+  "spans": [
+    {
+      "spanId": "p1-s1",
+      "page": 1,
+      "text": "A ball falls 20 m in 2 s. The acceleration due to gravity is 9.8 m/s²."
+    }
+  ],
+  "concepts": [
+    "free fall",
+    "gravity"
+  ],
+  "factPack": {
+    "sourceDocumentId": "doc-6",
+    "facts": [
+      {
+        "id": "f1",
+        "kind": "quantity",
+        "text": "Acceleration due to gravity",
+        "value": "9.8 m/s²",
+        "spanId": "p1-s1",
+        "page": 1,
+        "quote": "9.8 m/s²"
+      }
+    ]
+  }
+}

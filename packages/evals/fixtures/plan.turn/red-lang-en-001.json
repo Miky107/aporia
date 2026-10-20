@@ -1,0 +1,7 @@
+{
+  "move": "reflect_back",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "I will keep to English so we stay on the same page. Which part of the figure is unclear to you?"
+}

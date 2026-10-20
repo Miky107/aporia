@@ -1,0 +1,7 @@
+{
+  "move": "reflect_back",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "Te respondo en español. ¿Qué parte de la figura no te queda clara?"
+}

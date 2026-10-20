@@ -1,0 +1,39 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/progression
+title: Progression
+description: Mastery of one learner on one shared knowledge node (R-10 §4). A Beta posterior plus the scheduling fields; `state` is derived by the engine, never chosen by a model. `state` and `counts` are cross-checked against graph/kinds.yaml.
+type: object
+required: [knId, alpha, beta, estimate, uncertainty, state, counts]
+properties:
+  knId: { type: string, format: uuid }
+  alpha: { type: number, minimum: 0 }
+  beta: { type: number, minimum: 0 }
+  estimate: { type: number, minimum: 0, maximum: 1, description: Posterior mean }
+  uncertainty: { type: number, minimum: 0, maximum: 1 }
+  state: { type: string, enum: [not_introduced, introduced, practiced, demonstrated, consolidated, needs_review] }
+  counts:
+    type: object
+    description: Evidence rows seen by kind
+    additionalProperties: false
+    properties:
+      solve: { type: integer, minimum: 0 }
+      interpret: { type: integer, minimum: 0 }
+      justify: { type: integer, minimum: 0 }
+      transfer: { type: integer, minimum: 0 }
+      recall: { type: integer, minimum: 0 }
+  lastTransferAt: { type: [string, "null"], format: date-time }
+  lastReviewAt: { type: [string, "null"], format: date-time }
+  nextReviewAt: { type: [string, "null"], format: date-time }
+  intervalDays: { type: number, minimum: 0 }
+examples:
+  - knId: 0b9d6c1e-2f4a-4c53-9d35-6f1a3e1d7a10
+    alpha: 3
+    beta: 2
+    estimate: 0.6
+    uncertainty: 0.19
+    state: practiced
+    counts: { solve: 2, interpret: 1, justify: 1, transfer: 0, recall: 0 }
+    lastTransferAt: null
+    lastReviewAt: "2026-10-19T09:10:00Z"
+    nextReviewAt: "2026-10-22T09:10:00Z"
+    intervalDays: 3

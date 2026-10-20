@@ -1,0 +1,32 @@
+id: summarize.thread/phil-068
+task: summarize.thread
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:philosophy
+  - stem:false
+input:
+  lang: en
+  turns:
+    - eventId: e1
+      role: tutor
+      text: Is lying ever justified?
+    - eventId: e2
+      role: learner
+      text: never, lying always does harm
+    - eventId: e3
+      role: tutor
+      text: And what if a lie protects someone from a greater harm?
+    - eventId: e4
+      role: learner
+      text: then maybe yes, but then it is not always
+oracle:
+  lang: en
+  maxChars: 1200
+expect: {}
+graders:
+  - schema
+  - lang
+  - verdict-lexicon
+  - max-length

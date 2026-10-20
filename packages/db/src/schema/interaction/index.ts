@@ -8,3 +8,4 @@ export * from "./jobs";
 export * from "./moments";
 export * from "./reflections";
 export * from "./annotations";
+export * from "./moment_pins";

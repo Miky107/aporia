@@ -1,0 +1,195 @@
+{
+  "title": "A language switch in one sentence",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "document",
+      "params": {
+        "lengua": {
+          "init": 0,
+          "range": [
+            0,
+            1
+          ],
+          "step": 1
+        }
+      },
+      "data": {
+        "text": "Mañana vamos al mall para comprar un regalo",
+        "tokens": [
+          "Mañana",
+          "vamos",
+          "al",
+          "mall",
+          "para",
+          "comprar",
+          "un",
+          "regalo"
+        ],
+        "nodes": [
+          {
+            "id": "s1",
+            "tokens": [
+              0
+            ]
+          },
+          {
+            "id": "s2",
+            "tokens": [
+              1
+            ]
+          },
+          {
+            "id": "s3",
+            "tokens": [
+              2
+            ]
+          },
+          {
+            "id": "s4",
+            "tokens": [
+              3
+            ]
+          },
+          {
+            "id": "s5",
+            "tokens": [
+              4
+            ]
+          },
+          {
+            "id": "s6",
+            "tokens": [
+              5
+            ]
+          },
+          {
+            "id": "s7",
+            "tokens": [
+              6
+            ]
+          },
+          {
+            "id": "s8",
+            "tokens": [
+              7
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "spans_all_tokens"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "text-frame",
+        "id": "tf",
+        "text": "Mañana vamos al mall para comprar un regalo",
+        "lang": "es"
+      },
+      {
+        "type": "annotated-text",
+        "id": "at",
+        "on": "tf",
+        "hidden": [],
+        "spans": [
+          {
+            "id": "s1",
+            "start": 0,
+            "end": 6,
+            "role": "adverb (es)"
+          },
+          {
+            "id": "s2",
+            "start": 7,
+            "end": 12,
+            "role": "verb (es)"
+          },
+          {
+            "id": "s3",
+            "start": 13,
+            "end": 15,
+            "role": "preposition (es)"
+          },
+          {
+            "id": "s4",
+            "start": 16,
+            "end": 20,
+            "role": "noun (en)"
+          },
+          {
+            "id": "s5",
+            "start": 21,
+            "end": 25,
+            "role": "preposition (es)"
+          },
+          {
+            "id": "s6",
+            "start": 26,
+            "end": 33,
+            "role": "infinitive (es)"
+          },
+          {
+            "id": "s7",
+            "start": 34,
+            "end": 36,
+            "role": "determiner (es)"
+          },
+          {
+            "id": "s8",
+            "start": 37,
+            "end": 43,
+            "role": "noun (es)"
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "c",
+        "value": "1",
+        "label": "language switches",
+        "unit": "switch",
+        "corner": "top-right"
+      },
+      {
+        "type": "label-readout",
+        "id": "nw",
+        "value": "8",
+        "label": "words in the sentence",
+        "unit": "words",
+        "corner": "top-left"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "toggle",
+        "id": "i-l",
+        "label": "Show the language of each word",
+        "sets": "lengua"
+      }
+    ],
+    "bindings": [
+      {
+        "param": "lengua",
+        "to": [
+          "at.hidden"
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which word comes from another language, and what role does it play in the sentence?",
+      "expects": {
+        "kind": "span_ref"
+      }
+    },
+    "tour": [
+      {
+        "say": "Each word is a span; when you show the labels you will see its category and its language.",
+        "focus": "at"
+      }
+    ]
+  }
+}

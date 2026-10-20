@@ -6,6 +6,7 @@ family: mark
 description: Points from a dataset with optional fitted line.
 renderer: svg
 frame: axes
+tags: [continuous, spatial, tabular]
 props:
   on: { type: string }
   data: { type: string }
@@ -15,7 +16,7 @@ props:
 bindable: [data]
 derived: { r: "pearson r", slope: "fit slope" }
 a11y:
-  describe: "{n} puntos, correlación {derived.r}"
+  describe: "{n} points, correlation {derived.r}"
   verifiedWith: []
 degradesTo: table
 examples:

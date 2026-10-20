@@ -9,7 +9,6 @@ export interface NewMoment {
   readonly spec: Record<string, unknown>;
   readonly userParams: UserParams;
   readonly thumbRef: string | null;
-  readonly pinnedName: string | null;
 }
 
 export interface MomentRepository {

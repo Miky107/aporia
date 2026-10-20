@@ -1,0 +1,25 @@
+{
+  "mechanism": [
+    {
+      "say": "Cada rectángulo toma la altura del borde izquierdo y deja un hueco bajo la curva.",
+      "focus": "riemann",
+      "set": {
+        "n": 4
+      }
+    },
+    {
+      "say": "Con más rectángulos, más estrechos, el error del hueco se reduce.",
+      "focus": "riemann",
+      "set": {
+        "n": 16
+      }
+    }
+  ],
+  "say": "Fíjate en cómo los rectángulos, al ser más estrechos, cubren mejor el área bajo la curva.",
+  "reapply": {
+    "question": "Si ahora llevas n a 32, ¿qué pasa con la suma?",
+    "set": {
+      "n": 32
+    }
+  }
+}

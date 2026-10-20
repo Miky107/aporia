@@ -1,10 +1,175 @@
-# Model registry (SPEC-12 §1). Change only through a PR with the L1 eval report (ADR-021 §7).
-version: 1
-defaults: { economy: claude-haiku-5-5, intermediate: claude-sonnet-5-5, advanced: claude-opus-5-5 }
+# Model registry v2 (ADR-034). Change only through a PR with the L1 eval report (ADR-021 §7).
+# Providers are keyed by adapter. Prices are integer micro-USD per 1M tokens; `verified: false` = not confirmed
+# against the vendor price list, so budget guards must treat the number as an estimate. `verifiedAt` is the date of
+# the check and `source` the vendor page. Tiered prices are the base tier (Haiku <=100k prompt tokens, Gemini 2.5 Pro <=200k,
+# OpenAI Standard); larger prompts cost more and are not modelled yet.
+# Seed facts the runtime used to default: pricing.cacheWrite (Anthropic 5-minute writes at 1.25x input; OpenAI and Gemini do not bill writes),
+# promptCache, latency.p50FirstTokenMs and reasoning.allowance/outputFormat are operator-tunable estimates, not measurements; reasoning.allowance
+# is for models that think by default (control none). Base URLs are per profile (profiles.<name>.providers.<provider>), never one default per provider.
+# Only profiles.local may name Ollama; everything else is provider-agnostic.
+version: 2
+
+providers:
+  anthropic: { apiKeyEnv: ANTHROPIC_API_KEY }
+  openai: { apiKeyEnv: OPENAI_API_KEY }
+  google: { apiKeyEnv: GOOGLE_API_KEY }
+  openai-compatible: { baseUrlRequired: true }
+
+# Cost tiers and how a tier degrades when every candidate of it failed (ADR-034 fallback ladder, `tier-down`).
+tiers:
+  economy: { degradesTo: null }
+  intermediate: { degradesTo: economy }
+  advanced: { degradesTo: intermediate }
+
+# A profile picks, per tier, an ordered candidate list (first = preferred, the rest = same-tier failover).
+profiles:
+  default:
+    allowPrivacy: [cloud, zdr]
+    tiers:
+      economy: [claude-haiku-5-5, gpt-5-mini, gemini-2-5-flash]
+      intermediate: [claude-sonnet-5-5, gpt-5, gemini-2-5-pro]
+      advanced: [claude-opus-5-5, gpt-5, gemini-2-5-pro]
+  cloud:
+    allowPrivacy: [cloud, zdr]
+    tiers:
+      economy: [claude-haiku-5-5, gpt-5-mini]
+      intermediate: [claude-sonnet-5-5, gpt-5]
+      advanced: [claude-opus-5-5, gpt-5]
+  local:
+    allowPrivacy: [local, cloud]
+    providers:
+      openai-compatible: { baseUrl: "http://localhost:11434/v1" }
+    tiers:
+      economy: [local-deepseek-v4-1-flash]
+      intermediate: [local-deepseek-v4-1-flash]
+      advanced: [local-deepseek-v4-1-flash]
+
 models:
-  - { id: claude-haiku-5-5,  provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision], costTier: economy,      contextWindow: 200000, privacy: cloud }
-  - { id: claude-sonnet-5-5, provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context], costTier: intermediate, contextWindow: 200000, privacy: cloud }
-  - { id: claude-opus-5-5,   provider: anthropic, capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context], costTier: advanced,     contextWindow: 200000, privacy: cloud }
-  - { id: deepgram-nova,     provider: deepgram,  capabilities: [audio_transcription], costTier: economy, privacy: cloud }
-  - { id: elevenlabs-flash,  provider: elevenlabs, capabilities: [speech_synthesis], costTier: economy, privacy: cloud }
-  - { id: whisper-local,     provider: ollama,    capabilities: [audio_transcription, local], costTier: economy, privacy: local }
+  - id: claude-haiku-5-5
+    provider: anthropic
+    providerModelId: claude-haiku-5-5
+    tier: economy
+    capabilities: [text_reasoning, structured_output, tool_calling, vision]
+    contextWindow: 200000
+    maxOutput: 64000
+    structuredOutput: [json-schema-strict, forced-tool, prompted]
+    reasoning: { control: budget, allowance: 2048, outputFormat: channel }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 4096 }
+    latency: { p50FirstTokenMs: 400 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 100000, output: 500000, cachedInput: 10000, cacheWrite: 125000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+  - id: claude-sonnet-5-5
+    provider: anthropic
+    providerModelId: claude-sonnet-5-5
+    tier: intermediate
+    capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context]
+    contextWindow: 200000
+    maxOutput: 64000
+    structuredOutput: [json-schema-strict, forced-tool, prompted]
+    reasoning: { control: budget, allowance: 4096, outputFormat: channel }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 1024 }
+    latency: { p50FirstTokenMs: 700 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 2000000, output: 10000000, cachedInput: 100000, cacheWrite: 2500000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+  - id: claude-opus-5-5
+    provider: anthropic
+    providerModelId: claude-opus-5-5
+    tier: advanced
+    capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context]
+    contextWindow: 200000
+    maxOutput: 64000
+    structuredOutput: [json-schema-strict, forced-tool, prompted]
+    reasoning: { control: budget, allowance: 8192, outputFormat: channel }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 1024 }
+    latency: { p50FirstTokenMs: 1200 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 4000000, output: 20000000, cachedInput: 200000, cacheWrite: 5000000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+  - id: gpt-5-mini
+    provider: openai
+    providerModelId: gpt-5-mini
+    tier: economy
+    capabilities: [text_reasoning, structured_output, tool_calling, vision]
+    contextWindow: 400000
+    maxOutput: 128000
+    structuredOutput: [json-schema-strict, forced-tool, json-object, prompted]
+    reasoning: { control: effort, allowance: 1024, outputFormat: none }
+    promptCache: { kind: automatic, maxMarkers: 0, minPrefixTokens: 1024 }
+    latency: { p50FirstTokenMs: 600 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 250000, output: 2000000, cachedInput: 25000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://developers.openai.com/api/docs/pricing" }
+  - id: gpt-5
+    provider: openai
+    providerModelId: gpt-5
+    tier: intermediate
+    capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context]
+    contextWindow: 400000
+    maxOutput: 128000
+    structuredOutput: [json-schema-strict, forced-tool, json-object, prompted]
+    reasoning: { control: effort, allowance: 2048, outputFormat: none }
+    promptCache: { kind: automatic, maxMarkers: 0, minPrefixTokens: 1024 }
+    latency: { p50FirstTokenMs: 1000 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 1250000, output: 10000000, cachedInput: 125000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://developers.openai.com/api/docs/pricing" }
+  - id: gemini-2-5-flash
+    provider: google
+    providerModelId: gemini-2.5-flash
+    tier: economy
+    capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context]
+    contextWindow: 1000000
+    maxOutput: 65000
+    structuredOutput: [json-schema, forced-tool, json-object, prompted]
+    reasoning: { control: budget, allowance: 1024, outputFormat: channel }
+    promptCache: { kind: automatic, maxMarkers: 0, minPrefixTokens: 1024 }
+    latency: { p50FirstTokenMs: 400 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 300000, output: 2500000, cachedInput: 30000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://ai.google.dev/gemini-api/docs/pricing" }
+  - id: gemini-2-5-pro
+    provider: google
+    providerModelId: gemini-2.5-pro
+    tier: intermediate
+    capabilities: [text_reasoning, structured_output, tool_calling, vision, long_context]
+    contextWindow: 1000000
+    maxOutput: 65000
+    structuredOutput: [json-schema, forced-tool, json-object, prompted]
+    reasoning: { control: budget, allowance: 4096, outputFormat: channel }
+    promptCache: { kind: automatic, maxMarkers: 0, minPrefixTokens: 2048 }
+    latency: { p50FirstTokenMs: 1200 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: true
+    pricing: { input: 1250000, output: 10000000, cachedInput: 125000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://ai.google.dev/gemini-api/docs/pricing" }
+  # Local-profile model: served by an Ollama cloud-hosted tag, so data still leaves the machine (privacy: cloud).
+  - id: local-deepseek-v4-1-flash
+    provider: openai-compatible
+    providerModelId: "deepseek-v4.1-flash:cloud"
+    tier: economy
+    capabilities: [text_reasoning, structured_output]
+    contextWindow: 128000
+    maxOutput: 8192
+    structuredOutput: [json-object, prompted]
+    # Verified 2026-10-19 against Ollama /v1: reasoning is a separate channel (delta.reasoning) and reasoning_effort controls it.
+    reasoning: { control: effort, allowance: 1024, outputFormat: channel }
+    promptCache: { kind: none, maxMarkers: 0, minPrefixTokens: 0 }
+    latency: { p50FirstTokenMs: 300 }
+    privacy: cloud
+    streaming: { supported: true, usageInStream: true }
+    tools: false
+    pricing: { input: 0, output: 0, cachedInput: 0, cacheWrite: 0, verified: false, source: "https://api-docs.deepseek.com/quick_start/pricing" }
+
+# Speech models are not part of the text ladder.
+audio:
+  - { id: deepgram-nova, provider: deepgram, kind: transcription, privacy: cloud }
+  - { id: elevenlabs-flash, provider: elevenlabs, kind: synthesis, privacy: cloud }
+  - { id: whisper-local, provider: ollama, kind: transcription, privacy: local }

@@ -1,0 +1,27 @@
+{
+  "spans": [
+    {
+      "spanId": "p1-s1",
+      "page": 1,
+      "text": "Topic 5: The Enlightenment. Voltaire defended religious tolerance in 1763."
+    }
+  ],
+  "concepts": [
+    "Enlightenment",
+    "religious tolerance"
+  ],
+  "factPack": {
+    "sourceDocumentId": "doc-2",
+    "facts": [
+      {
+        "id": "f1",
+        "kind": "date",
+        "text": "Voltaire defended religious tolerance in 1763",
+        "value": "1763",
+        "spanId": "p1-s1",
+        "page": 1,
+        "quote": "Voltaire defended religious tolerance in 1763"
+      }
+    ]
+  }
+}

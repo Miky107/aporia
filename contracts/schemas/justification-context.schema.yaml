@@ -1,0 +1,35 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/justification-context
+title: JustificationContext
+description: "Input of assess.justification: the learner justification, the criteria it is read against and the moment it belongs to. The justification is untrusted text."
+type: object
+additionalProperties: false
+required: [claim, justification, criteria]
+properties:
+  claim: { type: string, maxLength: 400, description: What the learner affirmed }
+  justification: { type: string, maxLength: 1200, description: The learner words, untrusted }
+  criteria:
+    type: array
+    minItems: 1
+    maxItems: 6
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, description]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 200 }
+  knownMisconceptions:
+    type: array
+    maxItems: 6
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, description]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 200 }
+examples:
+  - claim: "everything that can be doubted is false"
+    justification: "because if I doubt, I don't know"
+    criteria: [{ id: c1, description: "Distinguishes doubting from refuting" }]

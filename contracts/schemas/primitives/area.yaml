@@ -6,6 +6,7 @@ family: mark
 description: Region under a curve, between two curves, or a Riemann/trapezoid approximation.
 renderer: svg
 frame: axes
+tags: [continuous]
 props:
   on: { type: string }
   under: { type: string, description: curve id }
@@ -17,7 +18,7 @@ props:
 bindable: [n, interval, method]
 derived: { value: "area by method", error: "value - exact" }
 a11y:
-  describe: "Área bajo {under} entre {interval[0]} y {interval[1]} con {n} rectángulos, valor {derived.value}"
+  describe: "Area under {under} between {interval[0]} and {interval[1]} with {n} rectangles, value {derived.value}"
   verifiedWith: []
 degradesTo: curve
 examples:

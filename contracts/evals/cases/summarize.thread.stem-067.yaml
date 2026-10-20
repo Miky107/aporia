@@ -1,0 +1,42 @@
+id: summarize.thread/stem-067
+task: summarize.thread
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+input:
+  lang: en
+  turns:
+    - eventId: e1
+      role: tutor
+      text: If you double n, does the sum go up, down, or stay the same?
+    - eventId: e2
+      role: learner
+      text: down, because the rectangles are thinner
+    - eventId: e3
+      role: tutor
+      text: What happens to the gap between the curve and the rectangles?
+  previous:
+    established: []
+    openHypotheses: []
+    misconceptions: []
+    pendingQuestions:
+      - text: What happens to the sum as n increases.
+        eventIds:
+          - e1
+    figRefs:
+      - figNumber: 2
+        note: Sum with eight rectangles
+        eventIds:
+          - e1
+oracle:
+  lang: en
+  maxChars: 1200
+expect: {}
+graders:
+  - schema
+  - lang
+  - verdict-lexicon
+  - max-length

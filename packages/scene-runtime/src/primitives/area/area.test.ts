@@ -9,7 +9,7 @@ const withArea = (area: Record<string, unknown>): SceneSpec => {
   return { ...spec, primitives: spec.primitives.map<SceneSpec["primitives"][number]>((p) => (p.id === "r" ? { ...p, ...area } : p)) };
 };
 const valueOf = (area: Record<string, unknown>, n = 4): number | undefined =>
-  renderScene(withArea(area), { params: { n } }).derived["r"]?.["value"];
+  Number(renderScene(withArea(area), { params: { n } }).derived["r"]?.["value"]);
 
 describe("area methods on x^2 over [0,1], n = 4", () => {
   it.each([

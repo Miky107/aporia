@@ -1,0 +1,34 @@
+id: compose.scene/gen-engine-spring-030
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+  - engine:simulation
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: see how the period of an oscillator changes as the spring stiffness varies
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+    - invariant
+  primitivesInclude:
+    - curve
+    - point
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

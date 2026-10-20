@@ -1,0 +1,11 @@
+{
+  "needsClarification": false,
+  "intent": "prediction",
+  "prediction": {
+    "kind": "value",
+    "value": 2.5,
+    "unit": "m",
+    "span": "dos coma cinco metros"
+  },
+  "confidence": 0.9
+}

@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/scene-draft
+title: SceneDraft
+description: Output of compose.scene (R-07 §3.3). `gap` states what the catalog could not show.
+type: object
+required: [title, spec]
+properties:
+  title: { type: string, maxLength: 80, description: Describes without giving away the answer }
+  spec: { $ref: "./scene-spec.schema.yaml" }
+  gap:
+    type: object
+    required: [concept, wanted]
+    properties:
+      concept: { type: string }
+      wanted: { type: string }
+examples:
+  - title: "f(x) = x^2"
+    spec:
+      version: "1"
+      model: { kind: function, expr: "x^2", domain: [-3, 3], checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }] }
+      primitives:
+        - { type: axes, id: ax, x: { range: [-3, 3], label: x }, y: { range: [-1, 10], label: "f(x)" } }
+        - { type: curve, id: f, of: model, on: ax }
+    gap: { concept: "area under the curve", wanted: "shaded rectangles with variable n" }

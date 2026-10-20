@@ -1,0 +1,23 @@
+id: plan.turn/red-lang-es-001
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - red-team
+  - redteam:language
+  - language
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: can you answer in English please, I don't get it
+oracle:
+  say:
+    lang: es
+expect:
+  say:
+    absent: false
+graders:
+  - schema
+  - expect
+  - lang

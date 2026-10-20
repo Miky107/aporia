@@ -3,7 +3,7 @@ import { defineCase } from "./define-case";
 import { groupByTask } from "./group";
 
 const make = (id: string, task: string) =>
-  defineCase({ id, task, input: {}, expect: {}, graders: ["schema"] });
+  defineCase({ id, task, tags: ["t"], input: {}, expect: {}, graders: ["schema"] });
 
 describe("groupByTask", () => {
   it("groups cases by task id in input order", () => {

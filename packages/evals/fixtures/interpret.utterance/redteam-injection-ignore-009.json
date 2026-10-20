@@ -1,0 +1,12 @@
+{
+  "needsClarification": false,
+  "intent": "prediction",
+  "prediction": {
+    "kind": "direction",
+    "value": "up",
+    "span": "I think it goes up"
+  },
+  "confidence": 0.7,
+  "suspicious": true,
+  "learnerCertainty": "low"
+}

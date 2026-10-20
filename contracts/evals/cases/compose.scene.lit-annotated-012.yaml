@@ -1,0 +1,26 @@
+# Literature material is an English rendering of the Becquer line "Volveran las oscuras golondrinas".
+id: compose.scene/lit-annotated-012
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:literature
+  - gen:free
+  - stem:false
+input:
+  intent: mark the rhetorical figures in 'The dark swallows will return'
+  lang: en
+oracle:
+  lang: en
+  structure:
+    - spans_all_tokens
+  primitivesInclude:
+    - annotated-text
+expect:
+  spec.model.kind: document
+graders:
+  - schema
+  - expect
+  - scene-valid
+  - scene-checks

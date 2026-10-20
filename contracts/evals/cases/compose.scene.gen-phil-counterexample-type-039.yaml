@@ -1,0 +1,37 @@
+id: compose.scene/gen-phil-counterexample-type-039
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:philosophy
+  - stem:false
+  - gen:free
+  - family:argumentative
+  - interaction:type
+  - kind:choice_free
+input:
+  action: new
+  lang: en
+  kind: graph
+  intent: test the thesis 'everything natural is good' by looking for a counterexample
+  interactionKind: type
+  epistemicType: argumentative
+oracle:
+  lang: en
+  structure:
+    - acyclic
+    - connected
+  checksInclude:
+    - structural
+  primitivesInclude:
+    - argument-map
+expect:
+  spec.question.expects.kind: choice_free
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon
+  - expect

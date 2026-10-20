@@ -1,5 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { AporiaDb } from "../../../client";
+import type { FieldCipher } from "../../../crypto/field-cipher";
+import { open, seal } from "../../../crypto/envelope";
 import { moments } from "../../../schema/interaction/moments";
 import { threads } from "../../../schema/interaction/threads";
 import { firstOrNull, requireRow } from "../../_shared/rows";
@@ -11,7 +13,7 @@ import type { MomentRepository, NewMoment } from "../../ports/moment-repository"
 
 type MomentRow = typeof moments.$inferSelect;
 
-export function toMoment(row: MomentRow): Moment {
+export async function toMoment(row: MomentRow, cipher: FieldCipher, learnerId: string): Promise<Moment> {
   return {
     id: row.id,
     threadId: row.threadId,
@@ -21,8 +23,7 @@ export function toMoment(row: MomentRow): Moment {
     title: row.title,
     figNumber: row.figNumber,
     thumbRef: row.thumbRef,
-    pinnedName: row.pinnedName,
-    spec: row.spec,
+    spec: await open(cipher, learnerId, row.spec),
     userParams: row.userParams,
     createdAt: row.createdAt,
   };
@@ -37,7 +38,7 @@ async function nextFigNumber(tx: AporiaTx, threadId: string): Promise<number> {
   return requireRow(rows, "moment sequence").next;
 }
 
-async function insertMoment(tx: AporiaTx, input: NewMoment, figNumber: number): Promise<MomentRow> {
+async function insertMoment(tx: AporiaTx, input: NewMoment, figNumber: number, sealedSpec: unknown): Promise<MomentRow> {
   const rows = await tx
     .insert(moments)
     .values({
@@ -47,41 +48,37 @@ async function insertMoment(tx: AporiaTx, input: NewMoment, figNumber: number): 
       turnEventId: input.turnId,
       figNumber,
       title: input.title,
-      spec: input.spec,
+      spec: sealedSpec as NewMoment["spec"],
       userParams: input.userParams,
       thumbRef: input.thumbRef,
-      pinnedName: input.pinnedName,
     })
     .returning();
   return requireRow(rows, "moment");
 }
 
-async function appendMoment(tx: AporiaTx, input: NewMoment): Promise<Moment> {
+async function appendMoment(tx: AporiaTx, cipher: FieldCipher, learnerId: string, input: NewMoment): Promise<Moment> {
   assertMaxLength(input.title, LIMITS.momentTitle, "moment.title");
-  if (input.pinnedName !== null) {
-    assertMaxLength(input.pinnedName, LIMITS.pinnedName, "moment.pinnedName");
-  }
   await lockVisibleThread(tx, input.threadId);
   await requireSessionInThread(tx, input.sessionId, input.threadId);
   const figNumber = await nextFigNumber(tx, input.threadId);
-  const row = await insertMoment(tx, input, figNumber);
+  const row = await insertMoment(tx, input, figNumber, await seal(cipher, learnerId, input.spec));
   await tx
     .update(threads)
     .set({ lastMomentId: row.id, updatedAt: sql`now()` })
     .where(eq(threads.id, input.threadId));
-  return toMoment(row);
+  return toMoment(row, cipher, learnerId);
 }
 
-export function createDrizzleMomentRepository(db: AporiaDb): MomentRepository {
+export function createDrizzleMomentRepository(db: AporiaDb, cipher: FieldCipher): MomentRepository {
   return {
     append: (learnerId, input) =>
-      withLearnerScope(db, learnerId, (tx) => appendMoment(tx, input)),
+      withLearnerScope(db, learnerId, (tx) => appendMoment(tx, cipher, learnerId, input)),
 
     findById: (learnerId, momentId) =>
       withLearnerScope(db, learnerId, async (tx) => {
         const rows = await tx.select().from(moments).where(eq(moments.id, momentId)).limit(1);
         const row = firstOrNull(rows);
-        return row === null ? null : toMoment(row);
+        return row === null ? null : toMoment(row, cipher, learnerId);
       }),
 
     listByThread: (learnerId, threadId) =>
@@ -91,7 +88,7 @@ export function createDrizzleMomentRepository(db: AporiaDb): MomentRepository {
           .from(moments)
           .where(eq(moments.threadId, threadId))
           .orderBy(asc(moments.figNumber));
-        return rows.map(toMoment);
+        return Promise.all(rows.map((row) => toMoment(row, cipher, learnerId)));
       }),
   };
 }

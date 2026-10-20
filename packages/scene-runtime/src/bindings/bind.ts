@@ -4,12 +4,17 @@ import type { Props } from "../props/read.js";
 import { substituteParams } from "./substitute.js";
 
 type Binding = NonNullable<SceneSpec["bindings"]>[number];
+type Primitive = SceneSpec["primitives"][number];
+
+/** Prop values a binding writes, by primitive id. */
+export type BindingTargets = ReadonlyMap<string, Readonly<Record<string, number>>>;
 
 /** A prop is driven by the control only if it holds a plain number or a `$param`; derived refs and expressions already follow the params. */
 const isOverridable = (current: unknown): boolean =>
   current === undefined || typeof current === "number" || (typeof current === "string" && current.startsWith("$"));
 
-function targetsOf(bindings: readonly Binding[], params: Params): ReadonlyMap<string, Readonly<Record<string, number>>> {
+/** O(bindings x targets): the values every binding writes under these params. */
+export function bindingTargets(bindings: readonly Binding[], params: Params): BindingTargets {
   const byPrimitive = new Map<string, Record<string, number>>();
   for (const { param, to } of bindings) {
     const value = params[param];
@@ -22,13 +27,14 @@ function targetsOf(bindings: readonly Binding[], params: Params): ReadonlyMap<st
   return byPrimitive;
 }
 
+/** O(size of the primitive's props): one primitive with bindings applied, then `$param` substituted. Pure. */
+export function bindOne(primitive: Primitive, targets: BindingTargets, params: Params): Props {
+  const bound = Object.entries(targets.get(primitive.id) ?? {}).filter(([prop]) => isOverridable((primitive as Props)[prop]));
+  return substituteParams({ ...primitive, ...Object.fromEntries(bound) }, params) as Props;
+}
+
 /** Primitive props with bindings applied, then `$param` substituted. Pure: the spec is never mutated. */
 export function bindPrimitives(spec: SceneSpec, params: Params): Props[] {
-  const targets = targetsOf(spec.bindings ?? [], params);
-  return spec.primitives.map((primitive) => {
-    const bound = Object.entries(targets.get(primitive.id) ?? {}).filter(([prop]) =>
-      isOverridable((primitive as Props)[prop]),
-    );
-    return substituteParams({ ...primitive, ...Object.fromEntries(bound) }, params) as Props;
-  });
+  const targets = bindingTargets(spec.bindings ?? [], params);
+  return spec.primitives.map((primitive) => bindOne(primitive, targets, params));
 }

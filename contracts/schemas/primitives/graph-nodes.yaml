@@ -6,6 +6,8 @@ family: structure
 description: Nodes and edges with automatic layout; selection highlights a node and its neighbors.
 renderer: svg
 frame: self
+tags: [relational, discrete]
+factual: [nodes]
 props:
   nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, tone: { type: string } } }, maxItems: 40 }
   edges: { type: array, items: { type: object, required: [from, to], properties: { from: { type: string }, to: { type: string }, label: { type: string }, directed: { type: boolean } } } }
@@ -14,7 +16,7 @@ props:
 bindable: [selected]
 derived: { degree: "degree of selected" }
 a11y:
-  describe: "Grafo de {nodes.length} nodos y {edges.length} aristas; seleccionado {selected} con {derived.degree} vecinos"
+  describe: "Graph of {nodes.length} nodes and {edges.length} edges; selected {selected} with {derived.degree} neighbors"
   verifiedWith: []
 degradesTo: table
 examples:

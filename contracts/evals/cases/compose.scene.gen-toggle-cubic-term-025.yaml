@@ -1,0 +1,33 @@
+id: compose.scene/gen-toggle-cubic-term-025
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:toggle
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: compare the slope of a cubic at x=1 with and without a linear term
+  interactionKind: toggle
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - curve
+    - point
+    - label-readout
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

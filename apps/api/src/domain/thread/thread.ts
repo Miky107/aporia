@@ -6,6 +6,8 @@ export type ThreadMode = (typeof THREAD_MODES)[number];
 export type ThreadState = (typeof THREAD_STATES)[number];
 
 export const DEFAULT_THREAD_MODE: ThreadMode = "learn";
+/** Used when a thread is created or read without a language. English is the primary product language. */
+export const DEFAULT_LANG = "en";
 export const THREAD_TITLE_MAX = 80;
 
 export interface Thread {

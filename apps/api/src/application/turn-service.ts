@@ -1,14 +1,15 @@
-import { USER_UTTERANCE_EVENT } from "../domain/events/catalog.js";
+import type { Utterance } from "@aporia/core/generated";
 import { DomainError } from "../domain/errors.js";
+import { USER_UTTERANCE_EVENT } from "../domain/events/catalog.js";
 import { toJsonRecord } from "../domain/json.js";
 import { decideDuplicate } from "../domain/turn/duplicate.js";
-import { createTurn, type StoredTurn, type TurnCommand } from "../domain/turn/turn.js";
+import { createTurn, type StoredTurn } from "../domain/turn/turn.js";
 import type { Tracer } from "../ports/observability.js";
-import type { Ports } from "../ports/runtime.js";
-import type { Emitter } from "./emitter.js";
-import type { PlaceholderTutor } from "./placeholder-tutor.js";
+import type { TurnRepository } from "../ports/repositories.js";
+import type { Clock, IdGenerator } from "../ports/runtime.js";
+import type { SessionEventStore } from "../ports/session-events.js";
 import type { SessionService } from "./session-service.js";
-import type { ThreadService } from "./thread-service.js";
+import type { TurnRunner } from "./turn-runner.js";
 
 export interface TurnOutcome {
   readonly status: "accepted" | "replayed";
@@ -16,15 +17,16 @@ export interface TurnOutcome {
 }
 
 export interface TurnService {
-  submit(ownerId: string, sessionId: string, command: TurnCommand): Promise<TurnOutcome>;
+  submit(ownerId: string, sessionId: string, utterance: Utterance): Promise<TurnOutcome>;
 }
 
 export interface TurnServiceDeps {
-  readonly ports: Pick<Ports, "turns" | "ids" | "clock">;
+  readonly turns: TurnRepository;
+  readonly events: SessionEventStore;
+  readonly turnIds: IdGenerator;
+  readonly clock: Clock;
   readonly sessions: SessionService;
-  readonly threads: ThreadService;
-  readonly emitter: Emitter;
-  readonly tutor: PlaceholderTutor;
+  readonly runner: TurnRunner;
   readonly tracer: Tracer;
 }
 
@@ -33,36 +35,34 @@ function clientSeqConflict(): DomainError {
 }
 
 /** A duplicate (sessionId, clientSeq): an identical body replays, a different body conflicts. */
-async function resolveDuplicate(deps: TurnServiceDeps, turn: StoredTurn): Promise<TurnOutcome> {
-  const previous = await deps.ports.turns.findByClientSeq(turn.sessionId, turn.clientSeq);
-  if (previous === undefined) throw clientSeqConflict();
-  if (decideDuplicate(previous, turn.fingerprint) === "conflict") throw clientSeqConflict();
+async function resolveDuplicate(turns: TurnRepository, turn: StoredTurn): Promise<TurnOutcome> {
+  const previous = await turns.findByClientSeq(turn.sessionId, turn.clientSeq);
+  if (previous === undefined || decideDuplicate(previous, turn.fingerprint) === "conflict") throw clientSeqConflict();
   return { status: "replayed", turnId: previous.id };
 }
 
 export function createTurnService(deps: TurnServiceDeps): TurnService {
   return {
-    submit: (ownerId, sessionId, command) =>
+    submit: (ownerId, sessionId, utterance) =>
       deps.tracer.withSpan("turn.submit", { sessionId }, async (span) => {
         const session = await deps.sessions.requireOwned(ownerId, sessionId);
-        const thread = await deps.threads.require(ownerId, session.threadId);
-        const turn = createTurn({ id: deps.ports.ids.next(), sessionId, command, now: deps.ports.clock.now() });
-        span.setAttribute("turnId", turn.id);
-
-        const stored = await deps.ports.turns.insertIfAbsent(turn);
-        if (!stored) return resolveDuplicate(deps, turn);
-
-        await deps.emitter.emit({
+        const turn = createTurn({
+          id: deps.turnIds.next(),
           sessionId,
-          turnId: turn.id,
-          type: USER_UTTERANCE_EVENT,
-          body: toJsonRecord(command.body),
+          command: { clientSeq: utterance.clientSeq, fromMomentId: utterance.fromMomentId, body: utterance },
+          now: deps.clock.now(),
         });
-        await deps.tutor.respond({
-          thread,
-          session,
+        span.setAttribute("turnId", turn.id);
+        if (!(await deps.turns.insertIfAbsent(turn))) return resolveDuplicate(deps.turns, turn);
+
+        // The turn id is the id of the utterance event: the durable record of "this turn was asked".
+        await deps.events.record({ sessionId, id: turn.id, type: USER_UTTERANCE_EVENT, payload: toJsonRecord(utterance) });
+        deps.runner.start({
+          sessionId,
+          threadId: session.threadId,
           turnId: turn.id,
-          parentMomentId: command.fromMomentId ?? null,
+          utterance,
+          anchorMomentId: utterance.fromMomentId ?? undefined,
         });
         return { status: "accepted", turnId: turn.id };
       }),

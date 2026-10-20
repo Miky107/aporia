@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadSessions } from "./session-loader";
 
-const SESSION = (id: string) => `id: ${id}\nturns:\n  - user: hola\n`;
+const SESSION = (id: string) => `id: ${id}\nturns:\n  - user: hello\n`;
 
 let dir: string;
 

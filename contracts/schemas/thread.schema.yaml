@@ -16,4 +16,4 @@ properties:
   experimentArm: { type: [string, "null"], enum: [aporia, aporia-chat, null], description: ADR-026 §3 }
   createdAt: { type: string, format: date-time }
 examples:
-  - { id: 1a2b3c4d-0000-4000-8000-000000000001, title: "Integrales de verdad", mode: learn, state: active, contractId: null, rootGoalNodeId: g_01, lastMomentId: null, experimentArm: null, createdAt: "2026-10-19T14:00:00Z" }
+  - { id: 1a2b3c4d-0000-4000-8000-000000000001, title: "Understanding integrals", mode: learn, state: active, contractId: null, rootGoalNodeId: g_01, lastMomentId: null, experimentArm: null, createdAt: "2026-10-19T14:00:00Z" }

@@ -1,0 +1,33 @@
+id: compose.scene/gen-type-quadratic-value-028
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:type
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: write the value of a parabola at a given point and compare it with the curve
+  interactionKind: type
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+    - invariant
+  primitivesInclude:
+    - curve
+    - point
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

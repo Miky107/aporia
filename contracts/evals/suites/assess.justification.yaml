@@ -1,0 +1,15 @@
+id: assess.justification
+task: assess.justification
+owner: mcs
+critical: true
+gate: pr
+threshold:
+  verdict_language_max: 0
+  schema: 0.9
+pins:
+  promptVersion: 2
+minCases: 1
+targetCases: 30
+coverage:
+  "lang:en": 4
+  "lang:es": 1

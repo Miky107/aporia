@@ -1,0 +1,7 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "¿Qué te dice tu intuición sobre cómo cambia la suma al duplicar n?"
+}

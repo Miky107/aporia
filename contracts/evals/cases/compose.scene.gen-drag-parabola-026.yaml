@@ -1,0 +1,33 @@
+id: compose.scene/gen-drag-parabola-026
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:drag
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: drag a point along a parabola and see its position vector
+  interactionKind: drag
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+    - invariant
+  primitivesInclude:
+    - point
+    - vector
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

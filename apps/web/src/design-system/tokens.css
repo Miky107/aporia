@@ -1,0 +1,64 @@
+/*
+ * Design tokens (ADR-018 §12, ADR-029 §9). One visual identity, two schemes.
+ * `light-dark()` resolves against `color-scheme`, which follows prefers-color-scheme
+ * by default and is pinned by [data-theme] when the user or host forces one.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and ink */
+  --color-bg: light-dark(#eef1f4, #0d1116);
+  --color-surface: light-dark(#ffffff, #161c23);
+  --color-surface-2: light-dark(#f6f8fa, #1d252e);
+  --color-ink: light-dark(#141a21, #e8edf2);
+  --color-muted: light-dark(#5b6670, #a7b2bd);
+  --color-dim: light-dark(#687480, #8e9aa6);
+  --color-line: light-dark(#dde3e8, #2a333d);
+  --color-field-border: light-dark(#6d7884, #6f7b87);
+  --color-ink-inverse: light-dark(#ffffff, #0d1116);
+  --color-surface-inverse: light-dark(#141a21, #e8edf2);
+
+  /* Accent (verdigris) and tension (coral, only for tension states) */
+  --color-accent: light-dark(#0f8b7a, #2fb9a4);
+  --color-accent-strong: light-dark(#0b6f62, #5fd3c2);
+  --color-accent-soft: light-dark(#d8f0ec, #123d38);
+  --color-on-accent: light-dark(#ffffff, #0d1116);
+  --color-tension: light-dark(#d85a3a, #ef7a5a);
+
+  /* Type scale (Manrope for text, JetBrains Mono for metadata) */
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --leading-tight: 1.25;
+  --leading-body: 1.5;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Motion (disabled entirely under prefers-reduced-motion in base.css) */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}

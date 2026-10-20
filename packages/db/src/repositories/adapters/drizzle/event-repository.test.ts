@@ -13,10 +13,10 @@ describeWithDatabase("event repository (PostgreSQL)", (database) => {
       id,
       sessionId: session.id,
       type: "turn.user",
-      payload: { text: "hola" },
+      payload: { text: "hello" },
       causationId: null,
     });
-    expect(record).toMatchObject({ id, sessionId: session.id, type: "turn.user", payload: { text: "hola" } });
+    expect(record).toMatchObject({ id, sessionId: session.id, type: "turn.user", payload: { text: "hello" } });
   });
 
   it("returns null when the same event id is appended twice", async () => {

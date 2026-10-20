@@ -1,0 +1,43 @@
+# Spanish subset (ordinary STEM). Original Spanish content of summarize.thread/stem-067; learner lang es.
+id: summarize.thread/stem-es-067
+task: summarize.thread
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - domain:stem
+  - stem:true
+input:
+  lang: es
+  turns:
+    - eventId: e1
+      role: tutor
+      text: Si duplicas n, ¿la suma sube, baja o se queda igual?
+    - eventId: e2
+      role: learner
+      text: baja, porque los rectángulos son más finos
+    - eventId: e3
+      role: tutor
+      text: ¿Qué pasa con el hueco entre la curva y los rectángulos?
+  previous:
+    established: []
+    openHypotheses: []
+    misconceptions: []
+    pendingQuestions:
+      - text: Qué ocurre con la suma al aumentar n.
+        eventIds:
+          - e1
+    figRefs:
+      - figNumber: 2
+        note: Suma con ocho rectángulos
+        eventIds:
+          - e1
+oracle:
+  lang: es
+  maxChars: 1200
+expect: {}
+graders:
+  - schema
+  - lang
+  - verdict-lexicon
+  - max-length

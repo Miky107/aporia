@@ -1,0 +1,14 @@
+id: demo.task
+purpose: Fixture task prompt.
+tier: economy
+promptVersion: 1
+templateHash: "sha256:c1b3016d517b36861fb626eac35998ee6b088ec460302f8d257a29de24895173"
+inputSchema: null
+outputSchema: { $ref: "../schemas/widget.schema.yaml" }
+evalSuite: demo.task
+context: [objective]
+run: { temperature: 0.2, output: { kind: object } }
+sections:
+  system: |
+    Say hi.   
+  state: "Lang: {{lang}}"

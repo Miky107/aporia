@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../http/env.js";
+import { mintToken } from "./tokens.js";
 
 export interface SseFrame {
   readonly id?: number;
@@ -23,6 +24,7 @@ export function parseSseBlock(block: string): SseFrame {
 export interface StreamOptions {
   readonly path: string;
   readonly headers?: Readonly<Record<string, string>>;
+  readonly as?: string;
 }
 
 export interface OpenStream {
@@ -44,7 +46,7 @@ export function splitBlocks(buffer: string): { blocks: string[]; rest: string } 
 export async function openStream(app: Hono<AppEnv>, options: StreamOptions): Promise<OpenStream> {
   const controller = new AbortController();
   const response = await app.request(options.path, {
-    headers: { authorization: "Bearer test-token", ...options.headers },
+    headers: { authorization: `Bearer ${await mintToken(options.as === undefined ? {} : { sub: options.as })}`, ...options.headers },
     signal: controller.signal,
   });
   const frames: SseFrame[] = [];

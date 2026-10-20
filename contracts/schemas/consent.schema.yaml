@@ -6,7 +6,7 @@ type: object
 required: [id, kind, grantedAt]
 properties:
   id: { type: string, format: uuid }
-  kind: { type: string, enum: [data_for_evals, audio_retention_days, mcp_server, provider_without_zdr, debug_consent] }
+  kind: { type: string, enum: [data_for_evals, audio_retention_days, mcp_server, provider_without_zdr, debug_consent, guardian_consent] }
   scope: { type: object, description: "e.g. {threadId, serverId, tools[]} or {days: 7}" }
   grantedAt: { type: string, format: date-time }
   revokedAt: { type: [string, "null"], format: date-time }

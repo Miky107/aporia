@@ -5,9 +5,28 @@ families:
   mark:       [curve, area, point, segment, vector, bar, scatter, matrix-heat, particle-flow, shape]
   structure:  [graph-nodes, state-machine, timeline, tree, argument-map, annotated-text, table]
   annotation: [label-readout, highlight, prediction-overlay, sketch-layer]
+# Capability tags: compose.scene receives only the primitives whose tags intersect the tags of the chosen interaction kind.
+tags:
+  continuous: "Quantities that vary smoothly with a parameter"
+  spatial: "Placed by position; draggable or drawable"
+  discrete: "Countable items, states or steps"
+  temporal: "Events in time or sequence"
+  textual: "Passages, claims and wording"
+  relational: "Links between items (graphs, trees, arguments)"
+  tabular: "Values arranged in rows and columns"
+  annotation: "Readouts and overlays valid in any figure"
+interactionTags:
+  slider: [continuous, annotation]
+  stepper: [continuous, discrete, annotation]
+  toggle: [continuous, discrete, annotation]
+  drag: [spatial, annotation]
+  select: [discrete, textual, relational, tabular, temporal, annotation]
+  order: [temporal, relational, textual, discrete, annotation]
+  type: [textual, annotation]
+  draw: [spatial, annotation]
 rules:
   maxPrimitives: 12
-  maxControls: 1
+  maxControls: 2
   maxReadouts: 3
   maxTones: 2
   maxPredictionOverlays: 1

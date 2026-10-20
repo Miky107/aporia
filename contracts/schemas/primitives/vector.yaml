@@ -6,6 +6,7 @@ family: mark
 description: Vector with origin and components; the only arrow allowed in the catalog, because it denotes a quantity.
 renderer: svg
 frame: axes|iso-frame|number-line
+tags: [continuous, spatial]
 props:
   on: { type: string }
   origin: { type: object }
@@ -15,7 +16,7 @@ props:
 bindable: [origin, components]
 derived: { norm: "norm(components)", angle: "angle from x axis" }
 a11y:
-  describe: "Vector {label} de módulo {derived.norm} y ángulo {derived.angle}"
+  describe: "Vector {label} with magnitude {derived.norm} and angle {derived.angle}"
   verifiedWith: []
 degradesTo: segment
 examples:

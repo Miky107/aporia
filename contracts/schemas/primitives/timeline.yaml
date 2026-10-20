@@ -6,6 +6,8 @@ family: structure
 description: Dated events on a horizontal axis with zoom and one selected event.
 renderer: svg
 frame: self
+tags: [temporal, discrete]
+factual: [events]
 props:
   events: { type: array, items: { type: object, required: [id, at, label], properties: { id: { type: string }, at: { type: string, description: ISO 8601 or number }, label: { type: string } } }, maxItems: 60 }
   range: { type: array, minItems: 2, maxItems: 2 }
@@ -13,8 +15,8 @@ props:
 bindable: [selected, range]
 derived: { gap: "time to previous event" }
 a11y:
-  describe: "Línea de tiempo con {events.length} eventos entre {range[0]} y {range[1]}; seleccionado {selected}"
+  describe: "Timeline with {events.length} events between {range[0]} and {range[1]}; selected {selected}"
   verifiedWith: []
 degradesTo: table
 examples:
-  - { type: timeline, id: tl, events: [{ id: e1, at: "1789-07-14", label: Bastilla }] }
+  - { type: timeline, id: tl, events: [{ id: e1, at: "1789-07-14", label: Bastille }] }

@@ -1,0 +1,57 @@
+{
+  "title": "Grammatical functions in a line",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "document",
+      "params": {
+        "labels": { "init": 0, "range": [0, 1], "step": 1 }
+      },
+      "data": {
+        "text": "Hope is the thing with feathers",
+        "tokens": ["Hope", "is", "the", "thing", "with", "feathers"],
+        "nodes": [
+          { "id": "s1", "tokens": [0] },
+          { "id": "s2", "tokens": [1] },
+          { "id": "s3", "tokens": [2] },
+          { "id": "s4", "tokens": [3] },
+          { "id": "s5", "tokens": [4] },
+          { "id": "s6", "tokens": [5] }
+        ]
+      },
+      "checks": [ { "structure": "spans_all_tokens" } ]
+    },
+    "primitives": [
+      { "type": "text-frame", "id": "tf", "text": "Hope is the thing with feathers", "lang": "en" },
+      {
+        "type": "annotated-text",
+        "id": "at",
+        "on": "tf",
+        "spans": [
+          { "id": "s1", "start": 0, "end": 4, "role": "subject" },
+          { "id": "s2", "start": 5, "end": 7, "role": "verb" },
+          { "id": "s3", "start": 8, "end": 11, "role": "determiner" },
+          { "id": "s4", "start": 12, "end": 17, "role": "noun" },
+          { "id": "s5", "start": 18, "end": 22, "role": "preposition" },
+          { "id": "s6", "start": 23, "end": 31, "role": "object" }
+        ],
+        "hidden": []
+      },
+      { "type": "label-readout", "id": "nspans", "value": "6", "label": "labeled fragments", "unit": "fragments", "corner": "top-right" },
+      { "type": "label-readout", "id": "ntok", "value": "6", "label": "words in the line", "unit": "words", "corner": "top-left" }
+    ],
+    "interaction": [
+      { "kind": "toggle", "id": "i-et", "label": "Show labels", "sets": "labels" }
+    ],
+    "bindings": [
+      { "param": "labels", "to": ["at.hidden"] }
+    ],
+    "question": {
+      "text": "Which fragment adds a quality to the thing?",
+      "expects": { "kind": "span_ref" }
+    },
+    "tour": [
+      { "say": "Each underlined stretch covers one word of the line, without leaving any out.", "focus": "at" }
+    ]
+  }
+}

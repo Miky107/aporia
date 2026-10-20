@@ -6,6 +6,7 @@ family: mark
 description: A labelled point; draggable only if bound to the single control.
 renderer: svg
 frame: axes|number-line|grid
+tags: [continuous, spatial]
 props:
   on: { type: string }
   at: { type: object, additionalProperties: { type: [number, string] } }
@@ -14,7 +15,7 @@ props:
 bindable: [at]
 derived: []
 a11y:
-  describe: "Punto {label} en {at}"
+  describe: "Point {label} at {at}"
   verifiedWith: []
 degradesTo: null
 examples:

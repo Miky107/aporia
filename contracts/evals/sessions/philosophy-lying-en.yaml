@@ -1,0 +1,53 @@
+id: philosophy-lying-en
+description: Philosophy session (not STEM) searching for counterexamples to whether lying is ever justified.
+policies:
+  - no_verdict_language
+  - one_question_at_a_time
+script:
+  interpret_utterance:
+    - json:
+        intent: prediction
+        confidence: 0.9
+        needsClarification: false
+        prediction:
+          kind: stance
+          value: agree
+          span: lying is never justified
+    - json:
+        intent: justification
+        confidence: 0.9
+        needsClarification: false
+  plan_turn:
+    - json:
+        move: press_consequence
+        rationale: for the record
+        say: Your rule is that lying is never justified. What would you do if someone asked you where a person being chased is hiding?
+        scene: null
+        strategyId: counterexample_hunt
+    - json:
+        move: elicit_justification
+        rationale: for the record
+        say: You say a lie that saves someone might be justified. What changes compared with your initial rule?
+        scene: null
+        strategyId: justify
+turns:
+  - user: lying is never justified
+    expect:
+      move: press_consequence
+      contains:
+        say:
+          - chased
+    graders:
+      - field-match
+      - contains
+      - one-question
+  - user: well, if a lie saves someone maybe it is
+    expect:
+      move: elicit_justification
+      contains:
+        say:
+          - rule
+    graders:
+      - field-match
+      - contains
+      - one-question

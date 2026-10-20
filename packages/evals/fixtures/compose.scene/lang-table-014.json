@@ -1,0 +1,56 @@
+{
+  "title": "The verb ser: preterite and imperfect",
+  "spec": {
+    "version": "1",
+    "control": null,
+    "model": {
+      "kind": "dataset",
+      "data": {
+        "rows": 2
+      },
+      "checks": [
+        {
+          "structure": "ordered"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "tb",
+        "columns": [
+          {
+            "key": "p",
+            "label": "person"
+          },
+          {
+            "key": "pi",
+            "label": "preterite (indefinido)"
+          },
+          {
+            "key": "im",
+            "label": "imperfect (imperfecto)"
+          }
+        ],
+        "rows": [
+          {
+            "p": "yo",
+            "pi": "fui",
+            "im": "era"
+          },
+          {
+            "p": "tú",
+            "pi": "fuiste",
+            "im": "eras"
+          }
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which form would you use to describe how you were as a child?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

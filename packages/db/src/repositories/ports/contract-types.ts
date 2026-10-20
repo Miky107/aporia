@@ -35,7 +35,6 @@ export interface Moment {
   readonly title: string;
   readonly figNumber: number;
   readonly thumbRef: string | null;
-  readonly pinnedName: string | null;
   readonly spec: Record<string, unknown>;
   readonly userParams: UserParams;
   readonly createdAt: Date;

@@ -1,9 +1,6 @@
 import { notFound } from "../domain/errors.js";
-import { createThread, filterByState, sortByRecentActivity, type Thread, type ThreadState } from "../domain/thread/thread.js";
-import type { Ports } from "../ports/runtime.js";
-
-/** Used when the request omits `lang`. Profiles do not exist yet (phase 0). */
-export const DEFAULT_LANG = "es";
+import { DEFAULT_LANG, filterByState, sortByRecentActivity, type Thread, type ThreadState } from "../domain/thread/thread.js";
+import type { ThreadRepository } from "../ports/repositories.js";
 
 export interface CreateThreadInput {
   readonly ownerId: string;
@@ -15,29 +12,22 @@ export interface ThreadService {
   create(input: CreateThreadInput): Promise<Thread>;
   list(ownerId: string, state: ThreadState | undefined): Promise<readonly Thread[]>;
   require(ownerId: string, threadId: string): Promise<Thread>;
+  archive(ownerId: string, threadId: string): Promise<void>;
 }
 
-export function createThreadService(ports: Pick<Ports, "threads" | "ids" | "clock">): ThreadService {
+export function createThreadService(threads: ThreadRepository): ThreadService {
+  const require = async (ownerId: string, threadId: string): Promise<Thread> => {
+    const thread = await threads.findById(ownerId, threadId);
+    if (thread === undefined) throw notFound("thread");
+    return thread;
+  };
   return {
-    create: async ({ ownerId, goal, lang }) => {
-      const thread = createThread({
-        id: ports.ids.next(),
-        ownerId,
-        goal,
-        lang: lang ?? DEFAULT_LANG,
-        now: ports.clock.now(),
-      });
-      await ports.threads.save(thread);
-      return thread;
-    },
-    list: async (ownerId, state) => {
-      const owned = sortByRecentActivity(await ports.threads.listByOwner(ownerId));
-      return filterByState(owned, state);
-    },
-    require: async (ownerId, threadId) => {
-      const thread = await ports.threads.findById(threadId);
-      if (thread === undefined || thread.ownerId !== ownerId) throw notFound("thread");
-      return thread;
+    create: ({ ownerId, goal, lang }) => threads.create({ ownerId, goal: goal.trim(), lang: lang ?? DEFAULT_LANG }),
+    list: async (ownerId, state) => filterByState(sortByRecentActivity(await threads.listByOwner(ownerId)), state),
+    require,
+    archive: async (ownerId, threadId) => {
+      await require(ownerId, threadId);
+      await threads.archive(ownerId, threadId);
     },
   };
 }

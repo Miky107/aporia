@@ -3,6 +3,9 @@ import { asRecord, foldChecks, invalidExpectation, type Check } from "./checks";
 import { readPath } from "./path";
 import type { GradeResult } from "./types";
 
+/** Reserved `expect` key holding map path -> needles for the `contains` grader. */
+export const CONTAINS_KEY = "contains";
+
 const NeedlesSchema = z.array(z.string().min(1)).min(1);
 
 /** Each expected path must hold a string containing every needle (case-insensitive). */

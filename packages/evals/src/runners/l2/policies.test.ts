@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 function sessionWith(policies: string[]): GoldenSession {
-  return GoldenSessionSchema.parse({ id: "s1", policies, turns: [{ user: "hola" }] });
+  return GoldenSessionSchema.parse({ id: "s1", policies, turns: [{ user: "hello" }] });
 }
 
 describe("loadPolicyIds", () => {

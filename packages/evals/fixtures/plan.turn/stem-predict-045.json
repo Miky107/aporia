@@ -1,0 +1,8 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "Asks for a prediction before letting the result be seen.",
+  "say": "Before moving the slider any further, what do you think will happen to the sum when n goes from 4 to 8?"
+}

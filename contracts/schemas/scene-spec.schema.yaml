@@ -1,21 +1,71 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/scene-spec
 title: SceneSpec
-description: Declarative figure composed from catalog primitives (ADR-018 §8, R-05). Validated before the first paint; `model.checks` must pass (ADR-028 §2).
+description: "Declarative figure freely composed from catalog primitives (ADR-018 §8, R-05, R-11). Validated before the first paint; `model.checks` must pass (ADR-028 §2). Version 2 adds claims, citations, simulation, layout and interaction; version 1 specs stay valid. Every dated, quoted or numeric assertion needs a claim with grounding (core rule ungrounded-claim)."
 type: object
 required: [version, model, primitives]
 additionalProperties: false
 properties:
-  version: { type: string, const: "1" }
+  version: { type: string, enum: ["1", "2"] }
+  citations:
+    type: array
+    maxItems: 12
+    description: Passages of the ingested material that claims cite
+    items: { $ref: "./citation.schema.yaml" }
+  claims:
+    type: array
+    maxItems: 24
+    description: Checkable assertions of the figure, each with grounding
+    items: { $ref: "./claim.schema.yaml" }
   model:
     type: object
     description: Truth model the primitives read from and the learner's prediction is compared against
     required: [kind, checks]
     properties:
-      kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, custom] }
+      kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, simulation, engine, custom] }
       expr: { type: string, description: Expression in the scene expression language with explicit units (ADR-029 §3) }
       domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
-      data: { type: object, description: Inline data for dataset/graph/timeline kinds }
+      params:
+        type: object
+        maxProperties: 12
+        description: "Named parameters referenced as $name in expressions: a plain constant, or a declaration (range, step, init) the learner can drive. Supersedes scene-runtime `ParamDeclSchema`."
+        additionalProperties:
+          oneOf:
+            - { type: number }
+            - { type: string }
+            - type: object
+              additionalProperties: false
+              required: [init]
+              properties:
+                range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+                step: { type: number, exclusiveMinimum: 0 }
+                init: { type: number }
+                unit: { type: string, maxLength: 20 }
+                scale: { type: string, enum: [linear, log] }
+      derived:
+        type: object
+        maxProperties: 8
+        description: Named expressions computed from params, referenced as $name
+        additionalProperties: { type: string, maxLength: 200 }
+      simulation: { $ref: "./simulation.schema.yaml" }
+      data:
+        type: object
+        additionalProperties: true
+        description: Inline data for dataset/graph/timeline kinds (open object; `events` is typed)
+        properties:
+          events:
+            type: array
+            description: Ordered facts of a timeline or sequence; non-mathematical facts carry a source or general provenance (R-07 compose.scene rule 8)
+            items:
+              type: object
+              additionalProperties: true
+              properties:
+                id: { type: string }
+                label: { type: string, maxLength: 200 }
+                at: { type: [number, string] }
+                order: { type: number }
+                source: { type: string, description: Id of the material fragment that supports the fact (legacy; prefer claims) }
+                provenance: { type: string, enum: [material, general], description: Legacy; prefer claims with grounding }
       checks:
         type: array
         minItems: 1
@@ -26,6 +76,7 @@ properties:
             at: { type: object, additionalProperties: { type: number } }
             expect: { type: object, additionalProperties: { type: number } }
             invariant: { type: string }
+            structure: { type: string, enum: [acyclic, connected, spans_all_tokens, ordered], description: Structural check on model.data; ordered requires model.data.events sorted by order (or at) }
             tol: { type: number, default: 1e-6 }
   primitives:
     type: array
@@ -38,10 +89,21 @@ properties:
       properties:
         type: { type: string }
         id: { type: string, pattern: "^[a-z][a-z0-9_-]{0,30}$" }
+        revealAfter:
+          type: string
+          enum: [never, prediction, answer]
+          description: "Guardrail OUT-09 (R-08): the primitive's value (typically a label-readout showing the truth the learner must predict) stays hidden until the learner's prediction is committed (prediction) or answered (answer). Lives on the primitive instance because that is what the renderer hides; required for readouts that show the question's target. Primitive props are strict (additionalProperties false per primitive, checked by core)."
       additionalProperties: true
+  layout: { $ref: "./layout.schema.yaml" }
+  interaction:
+    type: array
+    maxItems: 2
+    description: How the learner acts on the figure (slider, drag, select, order, draw...). Every `sets` resolves to model.params.
+    items: { $ref: "./interaction.schema.yaml" }
   control:
     type: [object, "null"]
-    description: At most one control per figure (ADR-018 §11); also the keyboard control (ADR-029 §6)
+    deprecated: true
+    description: Deprecated alias of interaction[0] with kind slider|stepper|toggle (ADR-018 §11); kept so version 1 specs validate. At most one per figure; also the keyboard control (ADR-029 §6)
     required: [type, param, label]
     properties:
       type: { type: string, enum: [slider, stepper, toggle] }
@@ -63,17 +125,55 @@ properties:
     description: The predict step; `expects.kind` tells the interpreter what to extract (ADR-023)
     required: [text, expects]
     properties:
-      text: { type: string }
+      text: { type: string, maxLength: 300 }
+      probe:
+        type: object
+        additionalProperties: false
+        description: "How the runtime computes the truth compared to the prediction (ADR-023 §3); the LLM never writes the answer. Valid combinations (exactly one): {readout, param, from, to} for direction/value; {order} for order; {span} for span_ref (by overlap); {lookup} for form."
+        properties:
+          readout: { type: string, description: Primitive id of the readout whose value is read }
+          param: { type: string, description: Control param swept between from and to }
+          from: { type: number }
+          to: { type: number }
+          order: { type: string, description: Key in model.data (e.g. events) whose sorted order is the truth }
+          span: { type: array, items: { type: integer, minimum: 0 }, minItems: 2, maxItems: 2, description: "[start, end) character or token range that is the truth" }
+          lookup: { type: string, description: Key in model.data whose value is the exact form }
       expects:
         type: object
         required: [kind]
         properties:
-          kind: { type: string, enum: [direction, value, order, shape, choice_free] }
+          kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
           unit: { type: string }
   annotations:
     type: array
-    description: Declarative SVG annotations by Aporia in model coordinates (SPEC-03 §7)
-    items: { type: object }
+    maxItems: 12
+    description: Declarative SVG annotations in model coordinates (SPEC-03 §7); text is a short label, never an explanation
+    items:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [type, at, text]
+          properties:
+            type: { type: string, const: text }
+            at: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+            text: { type: string, maxLength: 60 }
+            on: { type: string }
+        - type: object
+          additionalProperties: false
+          required: [type, at, r]
+          properties:
+            type: { type: string, const: ring }
+            at: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+            r: { type: number, exclusiveMinimum: 0 }
+            on: { type: string }
+        - type: object
+          additionalProperties: false
+          required: [type, from, to]
+          properties:
+            type: { type: string, const: line }
+            from: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+            to: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+            on: { type: string }
   tour:
     type: array
     description: Ordered steps; under reduced motion they become discrete steps (ADR-029 §8)
@@ -81,7 +181,7 @@ properties:
       type: object
       required: [say, focus]
       properties:
-        say: { type: string }
+        say: { type: string, maxLength: 300 }
         focus: { type: string, description: primitive id }
         set: { type: object, additionalProperties: { type: [number, string, boolean] } }
   slowLayer:
@@ -90,3 +190,28 @@ properties:
       kind: { type: string, enum: [p5, three, d3] }
       sandboxRef: { type: string }
       contract: { type: string, const: model-json-v1 }
+examples:
+  - version: "1"
+    model:
+      kind: function
+      expr: "x^2"
+      domain: [-3, 3]
+      checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }]
+    primitives:
+      - { type: axes, id: ax, x: { range: [-3, 3], label: x }, y: { range: [-1, 10], label: "f(x)" } }
+      - { type: curve, id: f, of: model, on: ax }
+      - { type: label-readout, id: fx, value: "f($x0)", label: "f(x₀)", corner: top-right }
+    control: { type: slider, param: x0, range: [-3, 3], step: 0.1, label: "x₀" }
+    bindings: [{ param: x0, to: [fx.value] }]
+  - version: "2"
+    model:
+      kind: timeline
+      data: { events: [{ id: e1, label: "League founded", order: 1 }, { id: e2, label: "Treaty signed", order: 2 }] }
+      checks: [{ structure: ordered }]
+    citations: [{ id: c1, sourceDocumentId: doc-1, spanId: p1-s1, quote: "The league was founded first; years later the treaty was signed." }]
+    claims:
+      - { id: k1, text: "The league was founded before the treaty", kind: fact, targets: ["event:e1", "event:e2"], grounding: { mode: cited, citations: [c1] } }
+    primitives:
+      - { type: timeline, id: tl, events: [{ id: e1, at: "1", label: "League founded" }, { id: e2, at: "2", label: "Treaty signed" }] }
+    interaction: [{ kind: order, label: "Order the events", items: [e1, e2], as: answerOrder }]
+    question: { text: "What happened first?", probe: { order: events }, expects: { kind: order } }

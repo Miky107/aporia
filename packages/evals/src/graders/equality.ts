@@ -34,6 +34,6 @@ export function gradeEquality(grader: string, expected: unknown, actual: unknown
   return foldChecks(checks);
 }
 
-function normalizeText(text: string): string {
+export function normalizeText(text: string): string {
   return text.trim().normalize("NFC").toLowerCase();
 }

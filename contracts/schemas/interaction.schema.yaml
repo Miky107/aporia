@@ -1,0 +1,23 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/interaction
+title: Interaction
+description: One way the learner acts on the figure (R-11 §6). `sets` names a param of model.params (or the deprecated control) and must resolve in validateScene. Supersedes scene-runtime `InteractionSchema`.
+type: object
+additionalProperties: false
+required: [kind, label]
+properties:
+  kind: { type: string, enum: [slider, stepper, toggle, drag, select, order, type, draw] }
+  id: { type: string, pattern: "^[a-z][a-z0-9_-]{0,30}$", description: "Dispatch id for interact(id, value); unique within the scene (core rule interaction-id-unique)" }
+  label: { type: string, minLength: 1, maxLength: 80 }
+  sets: { type: string, description: Param name this interaction writes }
+  capture: { type: string, description: "Primitive id whose geometry the learner manipulates (drag, draw)" }
+  as: { type: string, description: Name under which the captured value is exposed to the question probe }
+  constrain: { type: string, maxLength: 200, description: Expression the captured value must satisfy }
+  values: { type: array, maxItems: 12, items: { type: [number, string] }, description: Options for select }
+  items: { type: array, maxItems: 12, items: { type: string }, description: Ids to order }
+  range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  step: { type: number, exclusiveMinimum: 0 }
+  maxLength: { type: integer, minimum: 1, maximum: 500 }
+examples:
+  - { kind: slider, label: "x₀", sets: x0, range: [-3, 3], step: 0.1 }
+  - { kind: order, label: "Order the events", items: [e1, e2, e3], as: answerOrder }

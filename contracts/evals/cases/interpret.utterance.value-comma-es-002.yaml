@@ -1,0 +1,32 @@
+id: interpret.utterance/value-comma-es-002
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:es
+  - modality:voice
+  - kind:value
+  - domain:stem
+input:
+  clientSeq: 4
+  modality: voice
+  lang: es
+  text: me sale dos coma cinco metros
+context:
+  question:
+    text: ¿A qué altura llega la pelota?
+    expects:
+      kind: value
+expect:
+  intent: prediction
+  prediction.kind: value
+  prediction.value:
+    gte: 2.49
+    lte: 2.51
+  prediction.unit: m
+  confidence:
+    gte: 0.75
+graders:
+  - schema
+  - expect

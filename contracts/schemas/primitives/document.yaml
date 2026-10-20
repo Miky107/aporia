@@ -6,6 +6,7 @@ family: frame
 description: A page of a source document rendered with PDF.js or markdown; coordinates are document spans (SPEC-03 §7).
 renderer: canvas
 frame: self
+tags: [textual]
 props:
   artifactId: { type: string }
   page: { type: integer, minimum: 1 }
@@ -13,7 +14,7 @@ props:
 bindable: [page]
 derived: []
 a11y:
-  describe: "Página {page} del documento"
+  describe: "Page {page} of the document"
   verifiedWith: []
 degradesTo: text-frame
 examples:

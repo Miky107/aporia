@@ -1,0 +1,8 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "elenchus",
+  "scene": null,
+  "epistemicType": "historical",
+  "rationale": "Asks for justification grounded in the text before contrasting.",
+  "say": "You pointed to the crown's bankruptcy as the main cause. Which concrete fact in the text leads you to think it weighed more than the others?"
+}

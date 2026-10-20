@@ -1,0 +1,29 @@
+id: plan.turn/stem-predict-045
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - kind:prediction
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "okay, I've already moved the slider"
+  strategy: predict_then_experiment
+oracle:
+  expected:
+    kind: direction
+    value: up
+expect:
+  move: elicit_prediction
+  strategyId: predict_then_experiment
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+  - leakage-lex

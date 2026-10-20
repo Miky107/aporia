@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/claim
+title: Claim
+description: One checkable assertion a figure makes (R-11 §3). `targets` says where it is shown ("<primitiveId>[.prop]" or "event:<id>"), so primitives stay strict. Supersedes scene-runtime `ClaimSchema` (adds kind, targets, text ≤200).
+type: object
+additionalProperties: false
+required: [id, text, kind, grounding]
+properties:
+  id: { type: string, pattern: "^k[0-9]+$" }
+  text: { type: string, minLength: 1, maxLength: 200 }
+  kind: { type: string, enum: [fact, date, quote, quantity, causal, interpretation, computation] }
+  targets:
+    type: array
+    maxItems: 8
+    items: { type: string, pattern: "^(event:[A-Za-z0-9_-]+|[a-z][a-z0-9_-]{0,30}(\\.[A-Za-z0-9_.]+)?)$" }
+  grounding: { $ref: "./grounding.schema.yaml" }
+examples:
+  - { id: k1, text: "The league was founded before the treaty", kind: fact, targets: ["event:e1"], grounding: { mode: cited, citations: [c1] } }
+  - { id: k2, text: "f(2) = 4", kind: computation, targets: [fx.value], grounding: { mode: computed, expr: "f(2)" } }

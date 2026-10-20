@@ -6,6 +6,7 @@ family: mark
 description: Straight segment between two model points; tangent, secant, chord.
 renderer: svg
 frame: axes|number-line|iso-frame
+tags: [continuous, spatial]
 props:
   on: { type: string }
   from: { type: object }
@@ -15,7 +16,7 @@ props:
 bindable: [from, to]
 derived: { slope: "(to.y-from.y)/(to.x-from.x)", length: "euclidean length" }
 a11y:
-  describe: "Segmento de {from} a {to}, pendiente {derived.slope}"
+  describe: "Segment from {from} to {to}, slope {derived.slope}"
   verifiedWith: []
 degradesTo: null
 examples:

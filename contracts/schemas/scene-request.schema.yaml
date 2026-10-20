@@ -1,0 +1,50 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/scene-request
+title: SceneRequest
+description: Input of compose.scene (R-07 §3.3). The `scene` object of a TurnPlan plus optional anchor spec and grounding material. Material excerpts are untrusted documents.
+type: object
+required: [action, kind, intent]
+properties:
+  action: { type: string, enum: [new, patch_anchor] }
+  kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, custom] }
+  intent: { type: string, maxLength: 160 }
+  conceptIds: { type: array, items: { type: string } }
+  strategyId: { type: string }
+  anchor:
+    type: object
+    description: Figure to patch when action is patch_anchor
+    required: [figNumber, spec]
+    properties:
+      figNumber: { type: integer, minimum: 1 }
+      spec: { $ref: "./scene-spec.schema.yaml" }
+  interactionKind: { type: string, enum: [slider, stepper, toggle, drag, select, order, type, draw], description: "Chosen by the planner; the primitive excerpt is filtered by this interaction's catalog tags" }
+  epistemicType: { type: string, enum: [quantitative, textual, historical, linguistic, argumentative] }
+  spans:
+    type: array
+    maxItems: 8
+    description: Passages of the ingested material the figure may cite; each cited claim must name one of these span ids
+    items:
+      type: object
+      required: [sourceDocumentId, spanId, text]
+      properties:
+        sourceDocumentId: { type: string }
+        spanId: { type: string }
+        page: { type: integer, minimum: 1 }
+        text: { type: string, maxLength: 8000 }
+  facts:
+    type: array
+    maxItems: 20
+    description: Fact-pack facts of the same material that a claim may reference as curated
+    items: { $ref: "./fact.schema.yaml" }
+  repairErrors: { type: array, items: { type: string }, description: Verification errors of the previous attempt }
+examples:
+  - action: new
+    kind: function
+    intent: "left sum with n=1 and n=2 on an increasing line"
+    conceptIds: [riemann_left]
+  - action: new
+    kind: timeline
+    intent: "relative order of the three facts in the text"
+    interactionKind: order
+    epistemicType: historical
+    spans: [{ sourceDocumentId: doc-1, spanId: p1-s1, text: "The league was founded first; years later the treaty was signed." }]

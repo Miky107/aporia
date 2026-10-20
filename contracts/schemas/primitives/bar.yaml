@@ -6,6 +6,7 @@ family: mark
 description: Categorical or binned bars.
 renderer: svg
 frame: axes
+tags: [continuous, discrete, tabular]
 props:
   on: { type: string }
   data: { type: string, description: model.data key }
@@ -15,7 +16,7 @@ props:
 bindable: [data]
 derived: { total: "sum of y" }
 a11y:
-  describe: "{data.length} barras, la mayor {max.x} con {max.y}"
+  describe: "{data.length} bars, the largest {max.x} with {max.y}"
   verifiedWith: []
 degradesTo: table
 examples:

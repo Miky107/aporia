@@ -11,7 +11,7 @@ describe("toJson", () => {
     };
     const parsed = JSON.parse(toJson(report)) as Record<string, unknown>;
     expect(parsed["level"]).toBe("l0");
-    expect(parsed["summary"]).toEqual({ total: 1, passed: 1, failed: 0, passRate: 1 });
+    expect(parsed["summary"]).toMatchObject({ total: 1, passed: 1, failed: 0, passRate: 1, level: "l0", gatesPassed: true });
     expect(toJson(report).endsWith("\n")).toBe(true);
   });
 });

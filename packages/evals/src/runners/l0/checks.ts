@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { checkFromErrors } from "../../report/check-result";
 import type { CheckResult } from "../../report/types";
-import { schemaErrors } from "../../validation/json-schema";
+import { schemaErrors, type SiblingSchemas } from "../../validation/json-schema";
 import { type PrimitiveDef } from "./catalog";
-import { fillHoles, missingHoles } from "./holes";
-import { type TemplateDef } from "./templates";
+import { gradeSceneOffline } from "./scene-fixtures";
 
 const PrimitiveInstancesSchema = z.looseObject({
   primitives: z.array(z.looseObject({ type: z.string(), id: z.string() })),
@@ -22,20 +21,24 @@ export function checkPrimitiveExamples(def: PrimitiveDef): CheckResult[] {
   });
 }
 
-/** A template passes when every hole has a value, the filled spec validates against SceneSpec, and its primitives are valid. */
-export function checkTemplate(
-  template: TemplateDef,
+/** The SceneSpec schema plus the sibling contract schemas its relative `$ref`s point to. */
+export interface SceneSpecSchemas {
+  readonly sceneSpec: Readonly<Record<string, unknown>>;
+  readonly siblings?: SiblingSchemas;
+}
+
+/** A SceneSpec example passes when it validates against the SceneSpec schema and its primitives are valid. */
+export function checkSceneSpecExample(
+  index: number,
+  spec: unknown,
   catalog: ReadonlyMap<string, PrimitiveDef>,
-  sceneSpecSchema: Readonly<Record<string, unknown>>,
+  schemas: SceneSpecSchemas,
 ): CheckResult {
-  const id = `template:${template.id}`;
-  const missing = missingHoles(template.spec, template.holes).map((name) => `no value for hole {{${name}}}`);
-  if (missing.length > 0) {
-    return checkFromErrors(id, missing);
-  }
-  const spec = fillHoles(template.spec, template.holes);
-  const errors = [...schemaErrors(sceneSpecSchema, spec), ...primitiveInstanceErrors(spec, catalog)];
-  return checkFromErrors(id, errors);
+  const id = `scene-spec#example-${String(index)}`;
+  const errors = [...schemaErrors(schemas.sceneSpec, spec, "strict", schemas.siblings), ...primitiveInstanceErrors(spec, catalog)];
+  const structural = checkFromErrors(id, errors);
+  const engines = gradeSceneOffline(id, { spec }, {});
+  return errors.length > 0 ? structural : engines;
 }
 
 function typeErrors(def: PrimitiveDef, example: Record<string, unknown>): string[] {

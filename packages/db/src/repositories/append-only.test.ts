@@ -47,7 +47,6 @@ describeWithDatabase("append-only tables (PostgreSQL)", (database) => {
       spec: {},
       userParams: {},
       thumbRef: null,
-      pinnedName: null,
     });
     await expectDbError(
       admin.db.update(moments).set({ title: "edited" }).where(eq(moments.id, created.id)),

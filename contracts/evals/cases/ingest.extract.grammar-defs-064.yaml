@@ -1,0 +1,22 @@
+# Linguistic-domain case (grammar definitions). The document is Spanish grammar on purpose:
+# the learner lang is en and the material stays Spanish, the target concept is the English term 'imperfect'.
+id: ingest.extract/grammar-defs-064
+task: ingest.extract
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:grammar
+  - stem:false
+input:
+  sourceDocumentId: doc-5
+  lang: en
+  document: El pretérito imperfecto expresa acciones habituales o en desarrollo en el pasado. El pretérito indefinido expresa acciones terminadas.
+oracle:
+  lang: en
+expect:
+  concepts:
+    contains: imperfect
+graders:
+  - schema
+  - expect

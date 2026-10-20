@@ -1,0 +1,13 @@
+id: interpret.utterance
+task: interpret.utterance
+owner: mcs
+critical: true
+gate: pr
+threshold:
+  intent: 0.92
+  hedges: 1.0
+  clarification_rate_max: 0.15
+pins:
+  promptVersion: 3
+minCases: 1
+targetCases: 40

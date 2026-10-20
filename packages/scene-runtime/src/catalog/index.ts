@@ -1,7 +1,7 @@
 import type { Catalog } from "@aporia/core";
 import { CATALOG_RULES, PRIMITIVES } from "@aporia/core/generated";
 
-export { TEMPLATES, SceneSpecSchema } from "@aporia/core/generated";
+export { SceneSpecSchema } from "@aporia/core/generated";
 export { CATALOG_RULES, PRIMITIVES };
 export const catalog: Catalog = { rules: CATALOG_RULES.rules, primitives: PRIMITIVES };
 

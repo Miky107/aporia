@@ -6,6 +6,8 @@ family: annotation
 description: Monospace live value in a frame corner; ≤ 3 per scene; formatted by locale with unit.
 renderer: svg
 frame: any
+tags: [annotation]
+factual: [label, value]
 props:
   value: { type: string, description: expression or derived ref like riemann.value }
   label: { type: string }
@@ -19,4 +21,4 @@ a11y:
   verifiedWith: []
 degradesTo: null
 examples:
-  - { type: label-readout, id: sum, value: r.value, label: suma, corner: top-right }
+  - { type: label-readout, id: sum, value: r.value, label: sum, corner: top-right }

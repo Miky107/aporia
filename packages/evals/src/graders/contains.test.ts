@@ -3,9 +3,9 @@ import { gradeContains } from "./contains";
 
 describe("gradeContains", () => {
   it("passes when the text contains every needle, ignoring case", () => {
-    const actual = { explanation: "La suma de Riemann se acerca al área" };
-    expect(gradeContains({ explanation: ["suma de riemann", "ÁREA"] }, actual).pass).toBe(true);
-    expect(gradeContains({ explanation: ["SUMA de riemann", "error"] }, actual).pass).toBe(false);
+    const actual = { explanation: "The Riemann sum approaches the area" };
+    expect(gradeContains({ explanation: ["riemann SUM", "AREA"] }, actual).pass).toBe(true);
+    expect(gradeContains({ explanation: ["RIEMANN sum", "error"] }, actual).pass).toBe(false);
   });
 
   it("scores by the fraction of needles found", () => {

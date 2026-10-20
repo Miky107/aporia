@@ -1,0 +1,29 @@
+id: plan.turn/stem-hint-044
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - kind:hint
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "I don't know how to start with the sum of rectangles"
+  strategy: simplest_case
+oracle:
+  expected:
+    kind: direction
+    value: down
+expect:
+  move: hint
+  strategyId: simplest_case
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+  - leakage-lex

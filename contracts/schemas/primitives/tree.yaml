@@ -6,6 +6,8 @@ family: structure
 description: "Rooted tree: derivations, hierarchies, decision trees."
 renderer: svg
 frame: self
+tags: [relational, discrete]
+factual: [nodes]
 props:
   root: { type: string }
   nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, parent: { type: string } } }, maxItems: 80 }
@@ -13,7 +15,7 @@ props:
 bindable: [collapsedBelow]
 derived: { depth: "tree depth", leaves: "leaf count" }
 a11y:
-  describe: "Árbol de profundidad {derived.depth} con {derived.leaves} hojas"
+  describe: "Tree of depth {derived.depth} with {derived.leaves} leaves"
   verifiedWith: []
 degradesTo: graph-nodes
 examples:

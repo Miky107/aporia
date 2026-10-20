@@ -1,0 +1,36 @@
+{
+  "title": "Your stroke against the curve",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "sin(x)",
+      "domain": [0, 6.2832],
+      "derived": {
+        "peak": "sin(1.5708)"
+      },
+      "checks": [
+        { "at": { "x": 0 }, "expect": { "y": 0 }, "tol": 1e-9 },
+        { "invariant": "abs(sin(2)) <= 1" }
+      ]
+    },
+    "primitives": [
+      { "type": "axes", "id": "ax", "x": { "range": [0, 6.2832], "label": "x" }, "y": { "range": [-1.5, 1.5], "label": "y" } },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax", "revealAfter": "prediction" },
+      { "type": "point", "id": "pk0", "at": { "x": 1.5708, "y": "$peak" }, "label": "maximum", "on": "ax", "revealAfter": "answer" },
+      { "type": "sketch-layer", "id": "sk", "on": "ax", "strokes": [] },
+      { "type": "prediction-overlay", "id": "po", "on": "ax", "kind": "shape", "compareTo": "f" },
+      { "type": "label-readout", "id": "pk", "value": "$peak", "label": "maximum value", "corner": "top-right", "revealAfter": "answer" }
+    ],
+    "interaction": [
+      { "kind": "draw", "id": "i-sk", "label": "Draw the curve", "capture": "sk", "as": "stroke" }
+    ],
+    "question": {
+      "text": "Draw how you think the curve behaves between 0 and 2π. Where does it reach its highest value?",
+      "expects": { "kind": "shape" }
+    },
+    "tour": [
+      { "say": "Your stroke overlays the curve only after you finish drawing.", "focus": "sk" }
+    ]
+  }
+}

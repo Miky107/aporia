@@ -14,7 +14,6 @@ function moment(threadId: string, sessionId: string, turnId: string, overrides: 
     spec: { kind: "plot" },
     userParams: { amplitude: 2 },
     thumbRef: null,
-    pinnedName: null,
     ...overrides,
   };
 }
@@ -69,7 +68,7 @@ describeWithDatabase("moment repository (PostgreSQL)", (database) => {
     );
   });
 
-  it("rejects titles and pinned names over their contract limits", async () => {
+  it("rejects titles over the contract limit", async () => {
     const { admin, repos } = database();
     const learnerId = await seedLearner(admin);
     const thread = await startThread(repos, learnerId);
@@ -78,8 +77,5 @@ describeWithDatabase("moment repository (PostgreSQL)", (database) => {
     await expect(
       repos.moments.append(learnerId, moment(thread.id, session.id, turn, { title: "x".repeat(81) })),
     ).rejects.toThrow(/moment\.title/);
-    await expect(
-      repos.moments.append(learnerId, moment(thread.id, session.id, turn, { pinnedName: "y".repeat(61) })),
-    ).rejects.toThrow(/moment\.pinnedName/);
   });
 });

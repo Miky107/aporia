@@ -5,7 +5,7 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/schema/index.ts",
   out: "./migrations",
-  schemaFilter: ["knowledge", "learner", "project", "interaction", "security"],
+  schemaFilter: ["knowledge", "learner", "project", "interaction", "security", "ai", "graph"],
   dbCredentials: { url: process.env["DATABASE_URL"] ?? "" },
   strict: true,
   verbose: true,

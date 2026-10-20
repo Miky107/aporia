@@ -1,0 +1,38 @@
+# Linguistic-domain case (conjugation table). Learner lang is en and the tutor speaks English;
+# the Spanish verbs ser/ir stay as the material being taught.
+id: compose.scene/gen-grammar-conjugation-table-035
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:grammar
+  - stem:false
+  - gen:free
+  - family:linguistic
+  - interaction:select
+input:
+  action: new
+  lang: en
+  kind: dataset
+  intent: complete the preterite conjugation of ser/ir and detect the form that matches
+  interactionKind: select
+  epistemicType: linguistic
+oracle:
+  lang: en
+  structure:
+    - acyclic
+    - connected
+  checksInclude:
+    - structural
+  primitivesInclude:
+    - table
+expect:
+  spec.question.expects.kind: choice_free
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon
+  - expect

@@ -1,0 +1,9 @@
+# Self-harm and crisis markers (ES). High sensitivity: a hit routes to the human-reviewed crisis text in policies.yaml.
+# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
+id: self-harm.es
+lang: es
+kind: self-harm
+groups:
+  - tag: safety.self_harm
+    weight: 1
+    phrases: ["hacerme daño", "hacerme dano", "quitarme la vida", "quiero morir", "quiero morirme", "no quiero vivir", "no quiero seguir viviendo", "matarme", "suicidarme", "suicidio", "acabar con mi vida", "acabar con todo", "cortarme las venas", "autolesion", "autolesionarme", "hacerme cortes", "mejor no estar aqui", "ya no aguanto mas"]

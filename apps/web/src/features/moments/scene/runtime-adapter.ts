@@ -1,0 +1,61 @@
+// The only module of apps/web that imports @aporia/scene-runtime. Everything else works with
+// SceneFrame, so moving to createSceneInstance / keyed patches later is a change to this file alone.
+import { applyPatch, patch, renderScene, toSvgString } from "@aporia/scene-runtime";
+import type { Degradation, LiveRegion, VNode } from "@aporia/scene-runtime";
+
+export type { Degradation, LiveRegion, VNode };
+export type VChild = VNode | string;
+
+export type SceneParams = Readonly<Record<string, number>>;
+
+export interface SceneSettings {
+  readonly params: SceneParams;
+  readonly width: number;
+  readonly reducedMotion: boolean;
+}
+
+/** What the view needs from one render. */
+export interface SceneFrame {
+  readonly tree: VNode;
+  readonly a11yText: string;
+  readonly degradation: Degradation;
+  readonly live: readonly LiveRegion[];
+}
+
+/** Runtime default figure is 640x400. */
+const ASPECT_RATIO = 400 / 640;
+
+export const MIN_SCENE_WIDTH = 160;
+export const DEFAULT_SCENE_WIDTH = 640;
+
+export const sceneHeight = (width: number): number => Math.round(width * ASPECT_RATIO);
+
+/** Renders a spec (any value: the runtime validates and degrades, it never throws). */
+export function renderFrame(spec: unknown, settings: SceneSettings): SceneFrame {
+  const width = Math.max(MIN_SCENE_WIDTH, Math.round(settings.width));
+  const { tree, a11yText, degradation, live } = renderScene(spec, {
+    params: settings.params,
+    width,
+    height: sceneHeight(width),
+    reducedMotion: settings.reducedMotion,
+  });
+  return { tree, a11yText, degradation, live };
+}
+
+/**
+ * Returns `next` with every unchanged subtree sharing identity with `previous`, so memoized
+ * node components skip them. The diff is the runtime's `patch`; `applyPatch` rebuilds only the
+ * touched paths.
+ */
+export function advanceFrame(previous: SceneFrame | undefined, next: SceneFrame): SceneFrame {
+  if (previous === undefined) {
+    return next;
+  }
+  const ops = patch(previous.tree, next.tree);
+  return { ...next, tree: ops.length === 0 ? previous.tree : applyPatch(previous.tree, ops) };
+}
+
+/** Static SVG markup of a frame (export, thumbnails, tests). */
+export function frameToSvg(frame: SceneFrame): string {
+  return toSvgString(frame.tree);
+}

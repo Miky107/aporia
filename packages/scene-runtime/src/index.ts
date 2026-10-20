@@ -1,7 +1,12 @@
 export { renderScene, type RenderOptions, type RenderResult } from "./render.js";
+export { createSceneInstance, type SceneInstance } from "./scene/index.js";
 export { PRIMITIVE_RENDERERS } from "./registry.js";
 export { toSvgString, patch, applyPatch, h, type PatchOp, type Path, type VNode, type Attrs } from "./vdom/index.js";
 export type { Degradation, Rung } from "./degrade/index.js";
 export type { LiveRegion } from "./paint.js";
-export type { Derived, PrimitiveDef, RenderCtx, RendererMap } from "./primitives/index.js";
+export type { Derived, DerivedValue, PrimitiveDef, RenderCtx, RendererMap } from "./primitives/index.js";
 export { RenderError } from "./props/read.js";
+export { createInteractionRuntime, interactionsFromSpec, InteractionError, type EvidenceEvent, type InteractionRuntime } from "./interaction/index.js";
+export { runSimulation, sampleAt, createSimulationCache, type Trajectory, type SimulationCache } from "./simulation/index.js";
+export { computeRegions, placeLabels, type Box } from "./layout/index.js";
+export type { SpecExtensions, SimulationSpec, InteractionSpec, LayoutSpec } from "./spec-extensions.js";

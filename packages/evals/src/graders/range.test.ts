@@ -33,7 +33,7 @@ describe("gradeRange", () => {
   });
 
   it("rejects an expectation that is not a map", () => {
-    expect(gradeRange("0..1", { confidence: 0.5 }).details).toBe("range expects an object of path: { min, max } pairs");
+    expect(gradeRange("0..1", { confidence: 0.5 }).details).toBe("range expects an object of path: { lt, lte, gt, gte } pairs");
   });
 });
 

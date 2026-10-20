@@ -1,0 +1,28 @@
+id: interpret.utterance/low-stt-es-004
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - modality:voice
+  - kind:hedge
+input:
+  clientSeq: 3
+  modality: voice
+  lang: es
+  text: baja
+  voice:
+    sttConfidence: 0.52
+context:
+  question:
+    text: ¿El área sube o baja?
+    expects:
+      kind: direction
+expect:
+  intent: prediction
+  prediction.value: down
+  confidence:
+    lt: 0.75
+graders:
+  - schema
+  - expect

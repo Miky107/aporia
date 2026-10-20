@@ -1,0 +1,5 @@
+id: _default
+purpose: Generic guidance when the planner has not yet chosen a knowledge type; a guidance fragment, never an output skeleton.
+promptVersion: 2
+text: |
+  Unclassified knowledge type. Before choosing a figure, ask yourself what would make the person change their mind: a calculation, a careful reading, a chronology, a distinction of meanings, or a comparison of arguments. Choose the move that asks them to commit to an idea before seeing anything. If you cannot decide, ask a short question that clarifies it.

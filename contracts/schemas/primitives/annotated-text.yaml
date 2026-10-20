@@ -6,6 +6,8 @@ family: structure
 description: Text with addressable spans; the truth model is the structure of the text (R-02).
 renderer: svg
 frame: text-frame
+tags: [textual]
+factual: [spans]
 props:
   on: { type: string }
   spans: { type: array, items: { type: object, required: [id, start, end], properties: { id: { type: string }, start: { type: integer }, end: { type: integer }, role: { type: string } } }, maxItems: 80 }
@@ -14,7 +16,7 @@ props:
 bindable: [hidden]
 derived: { hiddenCount: "hidden spans" }
 a11y:
-  describe: "Texto con {spans.length} fragmentos marcados, {derived.hiddenCount} ocultos"
+  describe: "Text with {spans.length} marked spans, {derived.hiddenCount} hidden"
   verifiedWith: []
 degradesTo: table
 examples:

@@ -1,0 +1,8 @@
+version: 1
+paramPrefix: "$"
+unitQuote: "'"
+functions:
+  - { name: sin, arity: 1 }
+  - { name: ln, arity: 1, domain: "x > 0" }
+units: { base: [m], derived: { N: "kg·m/s^2" }, dimensionalCheck: true }
+limits: { maxDepth: 4, maxEvalMs: 2, errors: [domain] }

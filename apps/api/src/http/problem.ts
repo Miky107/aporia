@@ -18,21 +18,28 @@ export class HttpProblem extends Error {
   readonly code: string;
   readonly title: string;
   readonly issues: readonly ProblemIssue[];
+  readonly headers: Readonly<Record<string, string>> | undefined;
 
-  constructor(template: ProblemTemplate, message: string, issues: readonly ProblemIssue[] = []) {
+  constructor(
+    template: ProblemTemplate,
+    message: string,
+    issues: readonly ProblemIssue[] = [],
+    headers?: Readonly<Record<string, string>>,
+  ) {
     super(message);
     this.name = "HttpProblem";
     this.status = template.status;
     this.code = template.code;
     this.title = template.title;
     this.issues = issues;
+    this.headers = headers;
   }
 }
 
 export const DOMAIN_PROBLEMS: Readonly<Record<DomainErrorKind, { status: number; code: string; title: string }>> = {
   not_found: { status: 404, code: "not-found", title: "Not found" },
   conflict: { status: 409, code: "conflict", title: "Conflict" },
-  not_implemented: { status: 501, code: "not-implemented", title: "Not implemented" },
+  invalid: { status: 422, code: "unprocessable", title: "Unprocessable content" },
 };
 
 export const PROBLEM_TYPE_BASE = "https://aporia.dev/problems/";

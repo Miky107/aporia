@@ -1,0 +1,13 @@
+{
+  "coverage": [
+    {
+      "criterionId": "c1",
+      "status": "covered",
+      "span": "sin la deuda la corona no habría convocado los Estados Generales"
+    },
+    {
+      "criterionId": "c2",
+      "status": "missing"
+    }
+  ]
+}

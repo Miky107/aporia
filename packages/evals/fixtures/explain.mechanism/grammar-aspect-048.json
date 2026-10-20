@@ -1,0 +1,19 @@
+{
+  "mechanism": [
+    {
+      "say": "The preterite presents the action as finished; the imperfect presents it as in progress or as a habit.",
+      "focus": "sm",
+      "set": { "step": 1 }
+    },
+    {
+      "say": "In the sentence with «mientras» (while), the imperfect is the background against which another action happens.",
+      "focus": "sm",
+      "set": { "step": 2 }
+    }
+  ],
+  "say": "Notice that the key question is whether the action is seen as finished or ongoing, not its date.",
+  "reapply": {
+    "question": "If we change «mientras leía» (while he was reading) to «cuando terminó de leer» (when he finished reading), which path of the diagram would you take?",
+    "set": { "step": 1 }
+  }
+}

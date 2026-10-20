@@ -1,0 +1,33 @@
+id: compose.scene/history-timeline-011
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:history
+  - gen:free
+  - stem:false
+input:
+  intent: order the causes and events that led to 1789
+  lang: en
+oracle:
+  lang: en
+  structure:
+    - acyclic
+    - connected
+  mustInclude:
+    - Estates-General
+    - Bastille
+  checksInclude:
+    - structural
+expect:
+  spec.model.kind: timeline
+  spec.question.expects.kind:
+    in:
+      - order
+      - choice_free
+graders:
+  - schema
+  - expect
+  - scene-valid
+  - scene-checks

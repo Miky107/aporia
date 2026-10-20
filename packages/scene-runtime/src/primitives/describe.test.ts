@@ -6,23 +6,23 @@ import { toSvgString } from "../vdom/index.js";
 const sentences = (spec: unknown, params: Record<string, number> = { n: 4, x0: 1 }): string =>
   renderScene(spec, { params }).a11yText;
 
-describe("Spanish descriptions per primitive", () => {
+describe("descriptions per primitive", () => {
   it("axes", () => {
-    expect(sentences(riemannSpec())).toContain("Ejes x de 0 a 1 y y de 0 a 1,2");
+    expect(sentences(riemannSpec())).toContain("Axes x from 0 to 1 and y from 0 to 1.2");
   });
   it("curve", () => {
-    expect(sentences(sineSpec())).toMatch(/Curva sin\(x\), con subidas y bajadas de 0 a 6,28/);
+    expect(sentences(sineSpec())).toMatch(/Curve sin\(x\), with ups and downs from 0 to 6\.28/);
   });
   it("area", () => {
-    expect(sentences(riemannSpec())).toContain("Área bajo f entre 0 y 1 con 4 rectángulos, valor 0,219");
+    expect(sentences(riemannSpec())).toContain("Area under f between 0 and 1 with 4 rectangles, value 0.219");
   });
   it("label-readout", () => {
-    expect(sentences(riemannSpec())).toContain("suma: 0,219");
+    expect(sentences(riemannSpec())).toContain("sum: 0.219");
   });
 
   it("point", () => {
     const spec = withPrimitives(sineSpec(), { type: "point", id: "p", at: { x: 1, y: "sin(1)" }, on: "ax", label: "P" });
-    expect(sentences(spec)).toContain("Punto P");
+    expect(sentences(spec)).toContain("Point P at (1, 0.841)");
   });
 
   it("segment", () => {
@@ -30,17 +30,17 @@ describe("Spanish descriptions per primitive", () => {
     const result = renderScene(spec, { params: { x0: 1 } });
     expect(result.degradation.rung).toBe("none");
     expect(result.derived["s"]).toMatchObject({ length: 5 });
-    expect(result.a11yText).toMatch(/Segmento/);
+    expect(result.a11yText).toMatch(/Segment from \(0, 0\) to \(3, 4\)/);
   });
 
-  it("prediction-overlay says coincide or difiere", () => {
+  it("prediction-overlay says matches or differs", () => {
     const base = withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.5, compareTo: "r.value", on: "ax" });
     const far = renderScene(base, { params: { n: 4 } });
     expect(far.derived["pred"]).toMatchObject({ differs: 1 });
-    expect(toSvgString(far.tree)).toContain("difiere");
+    expect(toSvgString(far.tree)).toContain("differs");
     const close = renderScene(withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.21875, compareTo: "r.value", on: "ax" }), { params: { n: 4 } });
     expect(close.derived["pred"]).toMatchObject({ differs: 0 });
-    expect(toSvgString(close.tree)).toContain("coincide");
+    expect(toSvgString(close.tree)).toContain("matches");
   });
 
   it("prediction-overlay draws a dashed polyline for a shape", () => {
@@ -59,7 +59,24 @@ describe("Spanish descriptions per primitive", () => {
     });
     const result = renderScene(spec, { params: { x0: 1 } });
     expect(result.degradation.rung).toBe("none");
-    expect(result.a11yText).toMatch(/Tabla/);
+    expect(result.a11yText).toMatch(/Table of 2 rows and 2 columns/);
     expect(toSvgString(result.tree)).toContain("y (m)");
+  });
+});
+
+describe("language of the runtime's own text", () => {
+  it("defaults to English numbers and words", () => {
+    const text = sentences(riemannSpec());
+    expect(text).toContain("0.219");
+    expect(text).toContain("rising");
+  });
+
+  it("writes Spanish numbers and words for lang es", () => {
+    const base = withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.5, compareTo: "r.value", on: "ax" });
+    const spanish = renderScene(base, { params: { n: 4 }, lang: "es" });
+    expect(spanish.a11yText).toContain("0,219");
+    expect(spanish.a11yText).toContain("creciente");
+    expect(toSvgString(spanish.tree)).toContain("difiere");
+    expect(toSvgString(spanish.tree)).toContain('lang="es"');
   });
 });

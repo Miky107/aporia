@@ -1,0 +1,29 @@
+# Spanish subset (ordinary STEM). Original Spanish content of explain.mechanism/explain-after-attempt-019; learner lang es.
+id: explain.mechanism/explain-after-attempt-es-019
+task: explain.mechanism
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - domain:stem
+  - strategy:explain_briefly
+input:
+  strategy: explain_briefly
+  attempted: true
+  learnerPrediction: down
+  lang: es
+oracle:
+  lang: es
+  mechanism:
+    - rectángulos
+    - error
+    - más estrechos
+expect:
+  say:
+    contains: rectángulo
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang
+  - judge

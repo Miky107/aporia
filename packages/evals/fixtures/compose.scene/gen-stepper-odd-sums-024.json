@@ -1,0 +1,41 @@
+{
+  "title": "Add the next odd number",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2",
+      "domain": [0, 10],
+      "params": {
+        "n": { "init": 1, "range": [1, 10], "step": 1 }
+      },
+      "derived": {
+        "total": "sum(2*k-1,k,1,$n)"
+      },
+      "checks": [
+        { "at": { "x": 3 }, "expect": { "y": 9 } },
+        { "invariant": "sum(2*k-1,k,1,5) == 25" }
+      ]
+    },
+    "primitives": [
+      { "type": "axes", "id": "ax", "x": { "range": [0, 10], "label": "n" }, "y": { "range": [0, 100], "label": "sum" } },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax" },
+      { "type": "point", "id": "p", "at": { "x": "$n", "y": "$total" }, "label": "sum", "on": "ax" },
+      { "type": "label-readout", "id": "tot", "value": "$total", "label": "partial sum", "corner": "top-left", "revealAfter": "prediction" }
+    ],
+    "interaction": [
+      { "kind": "stepper", "id": "i-n", "label": "Add the next odd number", "sets": "n", "range": [1, 10], "step": 1 }
+    ],
+    "bindings": [
+      { "param": "n", "to": ["p.at"] }
+    ],
+    "question": {
+      "text": "What is the sum of the first 6 odd numbers?",
+      "expects": { "kind": "value", "unit": "1" },
+      "probe": { "readout": "tot", "param": "n", "from": 5, "to": 6 }
+    },
+    "tour": [
+      { "say": "The point marks how many odd numbers you have added and their sum.", "focus": "p" }
+    ]
+  }
+}

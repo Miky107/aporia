@@ -1,0 +1,168 @@
+{
+  "title": "Chained causes of the crisis of the Ancien Régime",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "foco": "deuda"
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "deuda"
+          },
+          {
+            "id": "impuestos"
+          },
+          {
+            "id": "privilegios"
+          },
+          {
+            "id": "malestar"
+          },
+          {
+            "id": "crisis"
+          }
+        ],
+        "edges": [
+          {
+            "from": "deuda",
+            "to": "impuestos"
+          },
+          {
+            "from": "privilegios",
+            "to": "impuestos"
+          },
+          {
+            "from": "impuestos",
+            "to": "malestar"
+          },
+          {
+            "from": "malestar",
+            "to": "crisis"
+          },
+          {
+            "from": "deuda",
+            "to": "crisis"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "g",
+        "layout": "layered",
+        "selected": "$foco",
+        "nodes": [
+          {
+            "id": "deuda",
+            "label": "Crown debt"
+          },
+          {
+            "id": "impuestos",
+            "label": "Tax burden"
+          },
+          {
+            "id": "privilegios",
+            "label": "Noble privileges"
+          },
+          {
+            "id": "malestar",
+            "label": "Social unrest"
+          },
+          {
+            "id": "crisis",
+            "label": "Regime crisis"
+          }
+        ],
+        "edges": [
+          {
+            "from": "deuda",
+            "to": "impuestos",
+            "directed": true
+          },
+          {
+            "from": "privilegios",
+            "to": "impuestos",
+            "directed": true
+          },
+          {
+            "from": "impuestos",
+            "to": "malestar",
+            "directed": true
+          },
+          {
+            "from": "malestar",
+            "to": "crisis",
+            "directed": true
+          },
+          {
+            "from": "deuda",
+            "to": "crisis",
+            "directed": true
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "sel",
+        "value": "$foco",
+        "label": "selected cause",
+        "corner": "top-left"
+      },
+      {
+        "type": "label-readout",
+        "id": "nc",
+        "value": "5",
+        "label": "factors on the map",
+        "unit": "factors",
+        "corner": "top-right"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "select",
+        "id": "i-foco",
+        "label": "Cause you want to examine",
+        "sets": "foco",
+        "values": [
+          "deuda",
+          "impuestos",
+          "privilegios",
+          "malestar"
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "param": "foco",
+        "to": [
+          "g.selected",
+          "sel.value"
+        ]
+      }
+    ],
+    "question": {
+      "text": "Choose the cause that, had it not existed, would have changed the outcome the most, and explain why.",
+      "expects": {
+        "kind": "choice_free"
+      }
+    },
+    "tour": [
+      {
+        "say": "Arrows point from cause to effect; selecting a node highlights what surrounds it.",
+        "focus": "g"
+      }
+    ]
+  }
+}

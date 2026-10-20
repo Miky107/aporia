@@ -1,0 +1,15 @@
+{
+  "established": [],
+  "openHypotheses": [
+    {
+      "text": "El estudiante propone la deuda como causa principal.",
+      "eventIds": [
+        "e2"
+      ],
+      "span": "la deuda"
+    }
+  ],
+  "misconceptions": [],
+  "pendingQuestions": [],
+  "figRefs": []
+}

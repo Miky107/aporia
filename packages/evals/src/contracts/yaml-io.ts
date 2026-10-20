@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
@@ -31,4 +32,36 @@ export function isYamlName(name: string): boolean {
 
 function isNotFound(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+}
+
+export interface WalkOptions {
+  /** Directory names that are not descended into. */
+  readonly skipDirectories?: ReadonlySet<string>;
+  /** File names that are ignored. */
+  readonly skipFiles?: ReadonlySet<string>;
+}
+
+/** Lists YAML files under a folder recursively, sorted; a missing folder yields an empty list. */
+export async function listYamlFilesRecursive(dir: string, options: WalkOptions = {}): Promise<string[]> {
+  const files = await walk(dir, options);
+  return files.sort();
+}
+
+async function walk(dir: string, options: WalkOptions): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true }).catch((error: unknown) => {
+    if (isNotFound(error)) {
+      return [];
+    }
+    throw error;
+  });
+  const nested = await Promise.all(entries.map(async (entry) => walkEntry(join(dir, entry.name), entry, options)));
+  return nested.flat();
+}
+
+async function walkEntry(path: string, entry: Dirent, options: WalkOptions): Promise<string[]> {
+  if (entry.isDirectory()) {
+    return options.skipDirectories?.has(entry.name) === true ? [] : walk(path, options);
+  }
+  const skipped = options.skipFiles?.has(entry.name) === true;
+  return isYamlName(entry.name) && !skipped ? [path] : [];
 }

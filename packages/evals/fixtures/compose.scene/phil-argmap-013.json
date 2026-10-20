@@ -1,0 +1,65 @@
+{
+  "title": "Descartes' cogito argument",
+  "spec": {
+    "version": "1",
+    "control": null,
+    "model": {
+      "kind": "graph",
+      "data": {
+        "nodes": [
+          "c",
+          "g1",
+          "w1",
+          "r1"
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "argument-map",
+        "id": "am",
+        "claim": {
+          "id": "c",
+          "text": "I exist"
+        },
+        "grounds": [
+          {
+            "id": "g1",
+            "text": "I think"
+          }
+        ],
+        "warrants": [
+          {
+            "id": "w1",
+            "text": "If I think, something thinks",
+            "links": [
+              "g1",
+              "c"
+            ]
+          }
+        ],
+        "rebuttals": [
+          {
+            "id": "r1",
+            "text": "Thinking does not prove a self",
+            "against": "w1"
+          }
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which node supports the step from the reason to the conclusion?",
+      "expects": {
+        "kind": "span_ref"
+      }
+    }
+  }
+}

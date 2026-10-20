@@ -3,7 +3,7 @@ import { GoldenSessionSchema, TurnSchema } from "./session-schema";
 
 describe("TurnSchema", () => {
   it("defaults expect to an empty map and graders to field-match and range", () => {
-    const turn = TurnSchema.parse({ user: "creo que sube" });
+    const turn = TurnSchema.parse({ user: "I think it goes up" });
     expect(turn.expect).toEqual({});
     expect(turn.graders).toEqual(["field-match", "range"]);
   });
@@ -18,7 +18,7 @@ describe("TurnSchema", () => {
 });
 
 describe("GoldenSessionSchema", () => {
-  const VALID = { id: "hedge-voice", turns: [{ user: "creo que sube" }] };
+  const VALID = { id: "hedge-voice", turns: [{ user: "I think it goes up" }] };
 
   it("accepts a session and fills its defaults", () => {
     const session = GoldenSessionSchema.parse(VALID);

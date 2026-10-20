@@ -1,0 +1,34 @@
+id: compose.scene/free-limits-015
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  kind: function
+  intent: pendulum energy as a function of the angle and of the angular velocity
+  lang: en
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - curve
+    - point
+expect:
+  spec.model.kind: function
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon
+  - expect

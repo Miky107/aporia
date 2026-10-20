@@ -1,43 +1,65 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { AporiaDb } from "../../../client";
+import type { FieldCipher } from "../../../crypto/field-cipher";
+import { open, seal } from "../../../crypto/envelope";
+import { projectEvent } from "../../../projections/runner";
+import { createDrizzleProjectionStore } from "../../../projections/store/drizzle-store";
 import { events } from "../../../schema/interaction/events";
 import { firstOrNull } from "../../_shared/rows";
-import { withLearnerScope } from "../../_shared/scope";
+import { type AporiaTx, withLearnerScope } from "../../_shared/scope";
 import { assertUlid } from "../../_shared/ulid";
-import type { EventRecord, EventRepository } from "../../ports/event-repository";
+import type { EventRecord, EventRepository, NewEvent } from "../../ports/event-repository";
 
 type EventRow = typeof events.$inferSelect;
 
-export function toEvent(row: EventRow): EventRecord {
+export async function toEvent(row: EventRow, cipher: FieldCipher): Promise<EventRecord> {
   return {
     id: row.id,
+    learnerId: row.learnerId,
     sessionId: row.sessionId,
+    threadId: row.threadId,
+    schemaVersion: row.schemaVersion,
     ts: row.ts,
     type: row.type,
-    payload: row.payload,
+    payload: await open(cipher, row.learnerId, row.payload),
     causationId: row.causationId,
   };
 }
 
-export function createDrizzleEventRepository(db: AporiaDb): EventRepository {
+// Insert + projection in the caller's transaction. Shared with repositories that emit events (pins).
+export async function appendEventInTx(
+  tx: AporiaTx,
+  cipher: FieldCipher,
+  learnerId: string,
+  input: NewEvent,
+): Promise<EventRecord | null> {
+  assertUlid(input.id);
+  const rows = await tx
+    .insert(events)
+    .values({
+      id: input.id,
+      learnerId,
+      sessionId: input.sessionId,
+      // Denormalised from the session; an invisible session yields NULL and the RLS check rejects the row.
+      threadId: sql`(SELECT thread_id FROM interaction.sessions WHERE id = ${input.sessionId})`,
+      type: input.type,
+      payload: await seal(cipher, learnerId, input.payload),
+      causationId: input.causationId,
+    })
+    .onConflictDoNothing({ target: events.id })
+    .returning();
+  const row = firstOrNull(rows);
+  if (row === null) {
+    return null;
+  }
+  const record = await toEvent({ ...row, payload: input.payload }, cipher);
+  await projectEvent(createDrizzleProjectionStore(tx, cipher), record);
+  return record;
+}
+
+export function createDrizzleEventRepository(db: AporiaDb, cipher: FieldCipher): EventRepository {
   return {
-    append: (learnerId, input) =>
-      withLearnerScope(db, learnerId, async (tx) => {
-        assertUlid(input.id);
-        const rows = await tx
-          .insert(events)
-          .values({
-            id: input.id,
-            sessionId: input.sessionId,
-            type: input.type,
-            payload: input.payload,
-            causationId: input.causationId,
-          })
-          .onConflictDoNothing({ target: events.id })
-          .returning();
-        const row = firstOrNull(rows);
-        return row === null ? null : toEvent(row);
-      }),
+    append: (learnerId, input) => withLearnerScope(db, learnerId, (tx) => appendEventInTx(tx, cipher, learnerId, input)),
 
     listBySession: (learnerId, sessionId) =>
       withLearnerScope(db, learnerId, async (tx) => {
@@ -46,7 +68,7 @@ export function createDrizzleEventRepository(db: AporiaDb): EventRepository {
           .from(events)
           .where(eq(events.sessionId, sessionId))
           .orderBy(asc(events.id));
-        return rows.map(toEvent);
+        return Promise.all(rows.map((row) => toEvent(row, cipher)));
       }),
   };
 }

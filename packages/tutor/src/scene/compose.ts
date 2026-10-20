@@ -1,0 +1,101 @@
+import type { Moment, SceneRequest, SceneSpec } from "@aporia/core/generated";
+import type { ContextSource } from "../context/render.js";
+import type { SessionEventDraft } from "../domain/types.js";
+import type { TurnRun } from "../loop/turn-run.js";
+import { draft } from "../stream/map-event.js";
+import { composeTask } from "../tasks/registry.js";
+import type { SceneOutcome } from "./types.js";
+import { degradeSpec, verifyScene, type Rung, type VerifyOptions } from "./verify.js";
+
+export interface ComposeInput {
+  readonly request: SceneRequest;
+  /** The moment being looked at: the previous moment kept when composition fails, and the parent of a patch. */
+  readonly anchor?: Moment | undefined;
+  readonly src: ContextSource;
+}
+
+interface Draft {
+  readonly spec: SceneSpec;
+  readonly title: string;
+}
+
+const WORST_ACCEPTED_FIRST: Rung = "primitive";
+const WORST_ACCEPTED_DEGRADED: Rung = "table";
+
+class Composition {
+  readonly notes: SessionEventDraft[] = [];
+  readonly momentId: string;
+  private readonly grounding: Pick<VerifyOptions, "sources" | "facts">;
+
+  constructor(
+    private readonly run: TurnRun,
+    private readonly input: ComposeInput,
+  ) {
+    this.momentId = run.deps.newId();
+    this.grounding = { sources: input.request.spans, facts: input.request.facts };
+  }
+
+  private note(event: string, data: object): void {
+    this.notes.push(draft(event as never, this.run.turnId, data));
+  }
+
+  private async accept(found: Draft, degraded: boolean): Promise<SceneOutcome> {
+    const { run, input } = this;
+    const moment: Moment = {
+      id: this.momentId,
+      sessionId: run.input.sessionId,
+      threadId: run.input.threadId,
+      turnId: run.turnId,
+      createdAt: new Date(run.deps.clock.now()).toISOString(),
+      figNumber: await run.deps.moments.nextFigNumber(run.input.threadId),
+      title: found.title,
+      spec: found.spec,
+      userParams: {},
+      ...(input.request.action === "patch_anchor" && input.anchor ? { parentMomentId: input.anchor.id } : {}),
+    };
+    if (degraded) this.note("scene.degraded", { fallback: "degraded_scene", momentId: moment.id, reason: "verification" });
+    return { kind: "new", moment, degraded, notes: this.notes };
+  }
+
+  /** Previous moment kept when there is one, a text-only turn otherwise (R-07 §5 ladder, last two rungs before the Socratic text). */
+  private fallback(reason: string): SceneOutcome {
+    const { anchor } = this.input;
+    this.note("scene.degraded", { fallback: anchor ? "previous_moment" : "text_turn", momentId: anchor?.id ?? this.momentId, reason });
+    return { kind: anchor ? "kept" : "none", notes: this.notes };
+  }
+
+  private reasonFor(kind: string): string {
+    return this.run.abortKind === "soft" ? "deadline" : kind;
+  }
+
+  async execute(): Promise<SceneOutcome> {
+    const { run, input } = this;
+    const assembled = run.deps.assembler.assemble("compose.scene", input.src);
+    let repairErrors: readonly string[] | undefined;
+    let last: { found: Draft; paths: readonly string[] } | undefined;
+    for (let attempt = 0; attempt <= run.deps.limits.maxRepairsPerTask; attempt += 1) {
+      const out = await run.call(composeTask, { ...input.request, lang: run.input.utterance.lang, ...(repairErrors ? { repairErrors: [...repairErrors] } : {}) }, assembled);
+      if (!out.ok) return this.fallback(this.reasonFor(out.kind));
+      const found = { spec: out.output.spec, title: out.output.title };
+      if (out.output.gap) this.note("catalog.gap", out.output.gap);
+      const checked = verifyScene(found.spec, { maxRung: WORST_ACCEPTED_FIRST, ...this.grounding });
+      if (checked.ok) return this.accept(found, false);
+      this.note("scene.invalid", { errors: checked.errors, momentId: this.momentId });
+      repairErrors = checked.errors;
+      last = { found, paths: checked.paths };
+    }
+    return this.degrade(last);
+  }
+
+  private async degrade(last: { found: Draft; paths: readonly string[] } | undefined): Promise<SceneOutcome> {
+    const spec = last ? degradeSpec(last.found.spec, last.paths) : undefined;
+    const checked = spec ? verifyScene(spec, { maxRung: WORST_ACCEPTED_DEGRADED, ...this.grounding }) : undefined;
+    if (last && spec && checked?.ok) return this.accept({ spec, title: last.found.title }, true);
+    return this.fallback("invalid_output");
+  }
+}
+
+/** compose.scene with the self-repair loop: draft, verify, one repair with the verifier's errors, degrade, keep the previous moment. */
+export function composeScene(run: TurnRun, input: ComposeInput): Promise<SceneOutcome> {
+  return new Composition(run, input).execute();
+}

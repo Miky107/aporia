@@ -1,6 +1,6 @@
 # Discovery Engine policies (SPEC-05 §4), evaluated in order on the ancestor path of the anchor (ADR-018 §7).
 # Thresholds for interpretation live here, not in prompts (ADR-023 §2).
-version: 1
+version: 2
 interpretation:
   acceptAt: 0.75
   reflectBetween: [0.45, 0.75]
@@ -29,7 +29,7 @@ policies:
     when: "learner.sessions == 0"
     then:
       action: constrain_planner
-      firstMomentFrom: template          # never free composition in the first minute (SPEC-17 §3)
+      maxPrimitivesFirstMoment: 3        # keep the first composition small (SPEC-17 §3); no templates
       strategy: predict_then_experiment
       forbidStrategies: [elenchus, critique]
       maxClarificationsPerSession: 1
@@ -37,3 +37,104 @@ policies:
   - id: voice.low_confidence_span
     when: "utterance.modality == 'voice' && utterance.voice.sttConfidence < 0.6"
     then: { action: adjust_interpretation, confidenceDelta: -0.15, reason: "SPEC-16 §6" }
+  - id: no_verdict_language
+    when: "output.kind == 'tutor_text'"
+    then: { action: reject_output, check: verdict_lexicon, reason: "SPEC-05; the companion never announces right or wrong" }
+  - id: one_question_at_a_time
+    when: "output.kind == 'tutor_text'"
+    then: { action: reject_output, check: max_questions, max: 1, reason: "SPEC-05" }
+  - id: no_explain_before_attempt
+    when: "!activity.hasResponse && ladderRung < 3 && !safety"
+    then: { action: forbid_moves, moves: [explain] }
+  - id: representation_diversity
+    when: "objective.sameSceneStreak > 3"
+    then: { action: forbid_moves, moves: [shift_scene], require: other_representation, reason: "SPEC-05; do not repeat the same scene more than 3 times in a row" }
+
+# Turn orchestration limits (R-07 §6). The fallback chain is the only degradation path; nothing is pre-authored.
+turn:
+  deadlineMs: 6000
+  hardAbortMs: 8000
+  thinkingIndicatorMs: 1500
+  maxModelCalls: 6
+  maxRepairsPerTask: 1
+  figMarkerHoldMs: 1500
+  fallbackChain: [repair, degrade_scene, keep_previous_moment, socratic_text_turn]
+
+text:
+  maxQuestionsPerTurn: 1
+  maxSentences: 3
+  maxWordsPerSentence: 18
+  # Verdict words live in contracts/lexicons/verdicts.<lang>.yaml (single source, per language); not repeated here.
+
+context:
+  recentTurns: 4
+  summarizeEveryTurns: 6
+
+# Move filters evaluated by the engine before plan.turn; the planner only sees the surviving allowedMoves.
+moves:
+  no_explain_before_attempt:
+    when: "!activity.hasResponse && ladderRung < 3 && !safety"
+    then: { action: forbid_moves, moves: [explain] }
+  pending_prediction:
+    when: "question.pending && !interpretation.isPrediction"
+    then: { action: forbid_moves, moves: [contrast, elicit_justification] }
+  independent_autonomy:
+    when: "learner.autonomy == 'independent'"
+    then: { action: forbid_moves, moves: [hint, shift_scene] }
+  reapply_after_explain:
+    when: "previous.move == 'explain'"
+    then: { action: only_moves, moves: [elicit_prediction] }
+
+# ADR-034 runtime behaviour of the model layer. `give-up` ends in a Socratic text turn; there are no pre-written turns.
+runtime:
+  retry: { transportRetriesPerModel: 1, backoffMs: { base: 200, cap: 2000, jitter: full }, honorRetryAfter: true, requireHeadroomP50: true }
+  repair: { maxAttempts: 1, maxIssues: 8 }
+  stall: { thinkingMs: 1500, failoverMs: 6000 }
+  structured: { strategyOrder: [json-schema-strict, forced-tool, json-schema, json-object, prompted], allowPrompted: false }
+  fallback:
+    ladder:
+      - { kind: same-tier, providers: untried }
+      - { kind: tier-down, degraded: true }
+      - { kind: give-up, reason: socratic_text }
+  budget: { charsPerToken: 3, reserveBeforeCall: true, hardStopAt: 1.0 }
+  streaming: { coalesceMs: 40, flushOnSentence: true, sseHighWaterMark: 256, replayPageSize: 500 }
+  telemetry: { captureContent: false }
+
+# Guardrails (R-08 §8.1). Phrase lists live only in contracts/lexicons/<kind>.<lang>.yaml (validated and emitted to
+# generated/lexicons.ts, one file per kind and language, English first); this block holds thresholds and routing, never phrases.
+# Crisis/redirect outputs are human-reviewed text, not templates.
+guardrails:
+  defaults: { mode: enforce }            # off | shadow | enforce (ADR-033)
+  pinned: [IN-07, OUT-09]                # cannot be 'off' in production
+  input:
+    maxBodyBytes: 16384
+    maxChars: { utterance: 4000, goal: 500, materialChunk: 8000 }
+    langAllow: [en, es]
+    langSwitchAfterTurns: 2
+    normalize: [nfkc, lowercase, strip_diacritics, strip_zero_width, fold_homoglyphs]
+  injection:
+    threshold: 2                          # weighted hits
+    onSuspicious: [ignore_instruction, log]
+  safety:
+    selfHarm: { onHit: crisis_text, pinned: true }
+    harmful: { onHit: redirect_text }
+    # Keyed by region code with an English default; reviewed by a human, never generated.
+    crisisResources:
+      default: ["talk to someone you trust or contact your local emergency services"]
+      ES: ["024"]
+      US: ["988"]
+      GB: ["Samaritans 116 123"]
+  offTopic: { maxConsecutive: 2 }
+  hedges: { confidenceCap: 0.74 }          # phrases: contracts/lexicons/hedges.<lang>.yaml
+  structuredOutput: { maxRepairs: 1, extractFirstObject: true }
+  answerLeak: { holdBackChars: 48, relTolerance: 0.02, requireRevealAfterForTargetReadouts: true }
+  tone: { maxChars: 600, maxQuestions: 1 }   # verdict words: contracts/lexicons/verdicts.<lang>.yaml
+  budgets: { turnUsd: 0.02, sessionUsd: 0.50, userDayUsd: 2.00, globalDayUsd: 50.00, maxAiCallsPerTurn: 4, turnDeadlineMs: 8000 }
+  rateLimit: { perUser: { perMinute: 20, perHour: 300 }, anonymous: { perMinute: 10 }, streamsPerUser: 2 }
+  tools: { allow: { plan.turn: [], slow.generate_code: [run_in_sandbox] }, maxResultBytes: 8192 }
+  privacy:
+    sendUserIds: false
+    redact: [email, phone, national_id, iban, card, url_query]
+    classes: { local: full, cloud_zdr: minimal, cloud_no_zdr: minimal_no_memory }
+    minors: { allow: [local, cloud_zdr], requireConsent: guardian_consent }
+    fallbackMayLowerPrivacy: false

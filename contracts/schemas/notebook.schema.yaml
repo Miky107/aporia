@@ -19,6 +19,6 @@ $defs:
       nodeId: { type: string }
       fromThreadId: { type: [string, "null"], format: uuid, description: Only set in the cross-thread "to review" reading }
 examples:
-  - discovered: [{ text: "Más rectángulos → la suma se acerca al área", momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f, figNumber: 3, nodeId: h_12 }]
+  - discovered: [{ text: "More rectangles → the sum approaches the area", momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f, figNumber: 3, nodeId: h_12 }]
     toReview: []
-    pending: [{ text: "¿Qué pasa si la función baja por debajo de cero?", momentId: null, figNumber: null, nodeId: q_03 }]
+    pending: [{ text: "What happens if the function drops below zero?", momentId: null, figNumber: null, nodeId: q_03 }]

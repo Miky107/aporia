@@ -6,15 +6,16 @@ describe("defineCase", () => {
     const evalCase = defineCase({
       id: "demo.task/first",
       task: "demo.task",
-      input: { text: "hola" },
+      tags: ["demo"],
+      input: { text: "hello" },
       expect: { intent: "meta" },
       graders: ["field-match"],
     });
     expect(evalCase.id).toBe("demo.task/first");
-    expect(evalCase.tags).toEqual([]);
+    expect(evalCase.tags).toEqual(["demo"]);
   });
 
   it("throws on invalid input", () => {
-    expect(() => defineCase({ id: "x", task: "y", input: {}, expect: {}, graders: ["schema"] })).toThrow();
+    expect(() => defineCase({ id: "x", task: "y", tags: ["t"], input: {}, expect: {}, graders: ["schema"] })).toThrow();
   });
 });

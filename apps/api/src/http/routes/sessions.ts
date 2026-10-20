@@ -1,7 +1,6 @@
 import type { AppServices } from "../../application/services.js";
 import { API_BASE_PATH, defineRoute, type RouteEntry } from "../route.js";
-import { threadParamsSchema } from "../schemas/common.js";
-import { startSessionResponseSchema } from "../schemas/session.js";
+import { startSessionResponseSchema, threadParamsSchema } from "../schemas/requests.js";
 
 export function sessionRoutes(services: Pick<AppServices, "sessions">): readonly RouteEntry[] {
   return [

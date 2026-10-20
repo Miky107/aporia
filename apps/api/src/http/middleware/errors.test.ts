@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DomainError } from "../../domain/errors.js";
 import { HttpProblem } from "../problem.js";
 import { toProblem } from "./errors.js";
-import { createTestApp } from "../../test-support/fixtures.js";
+import { createTestApp } from "../../test-support/app.js";
 import { sendJson } from "../../test-support/http.js";
 
 describe("toProblem", () => {

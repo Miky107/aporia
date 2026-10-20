@@ -1,0 +1,33 @@
+id: compose.scene/gen-draw-sine-shape-029
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:draw
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: draw by hand how you think a periodic function oscillates before seeing the curve
+  interactionKind: draw
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+    - invariant
+  primitivesInclude:
+    - sketch-layer
+    - prediction-overlay
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

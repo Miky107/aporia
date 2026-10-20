@@ -1,7 +1,93 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`schema definitions > matches the committed column snapshot 1`] = `
-"interaction.activities
+"ai.invocations
+  id uuid not null
+  learner_id uuid not null
+  session_id uuid
+  event_id text
+  task_id text not null
+  prompt_id text not null
+  prompt_version integer not null
+  template_hash text not null
+  provider text not null
+  model_id text not null
+  model_version text
+  input_hash text not null
+  request_hash text not null
+  output_hash text
+  input_tokens integer
+  output_tokens integer
+  cached_tokens integer
+  cost_micro_usd bigint
+  latency_ms integer
+  outcome invocation_outcome not null
+  error_code text
+  created_at timestamp with time zone not null
+graph.edges
+  id uuid not null
+  learner_id uuid not null
+  kind text not null
+  from_id uuid not null
+  to_id uuid
+  to_kn_id uuid
+  weight real
+  polarity text
+  confidence real
+  origin text not null
+  source_event_id text not null
+  ai_invocation_id uuid
+  t_valid timestamp with time zone not null
+  t_invalid timestamp with time zone
+  recorded_at timestamp with time zone not null
+graph.frontier
+  learner_id uuid not null
+  contract_id uuid not null
+  kn_id uuid not null
+  score real not null
+  stretch boolean not null
+  reason jsonb not null
+  updated_at timestamp with time zone not null
+graph.mastery
+  learner_id uuid not null
+  kn_id uuid not null
+  alpha real not null
+  beta real not null
+  estimate real
+  uncertainty real
+  state text not null
+  counts jsonb not null
+  last_transfer_at timestamp with time zone
+  last_review_at timestamp with time zone
+  next_review_at timestamp with time zone
+  interval_days real
+  help_profile jsonb
+  last_event_id text
+  updated_at timestamp with time zone not null
+graph.nodes
+  id uuid not null
+  learner_id uuid not null
+  thread_id uuid
+  kind text not null
+  title text not null
+  body jsonb not null
+  state text
+  importance real
+  embedding vector(1024)
+  origin text not null
+  confidence real
+  source_event_id text not null
+  ai_invocation_id uuid
+  t_valid timestamp with time zone not null
+  t_invalid timestamp with time zone
+  recorded_at timestamp with time zone not null
+graph.projection_cursor
+  learner_id uuid not null
+  projector text not null
+  version integer not null
+  last_event_id text
+  updated_at timestamp with time zone not null
+interaction.activities
   id uuid not null
   session_id uuid not null
   objective_id uuid
@@ -27,9 +113,12 @@ interaction.decisions
   cost real
 interaction.events
   id text not null
+  learner_id uuid not null
   session_id uuid not null
+  thread_id uuid
   ts timestamp with time zone not null
   type text not null
+  schema_version smallint not null
   payload jsonb not null
   causation_id text
 interaction.jobs
@@ -42,6 +131,14 @@ interaction.jobs
   spent jsonb
   result_ref text
   created_at timestamp with time zone not null
+interaction.moment_pins
+  source_event_id text not null
+  learner_id uuid not null
+  thread_id uuid not null
+  moment_id uuid not null
+  name text not null
+  pinned_at timestamp with time zone not null
+  unpinned_at timestamp with time zone
 interaction.moments
   id uuid not null
   thread_id uuid not null
@@ -53,7 +150,6 @@ interaction.moments
   spec jsonb not null
   user_params jsonb not null
   thumb_ref text
-  pinned_name text
   created_at timestamp with time zone not null
 interaction.reflections
   id uuid not null
@@ -98,6 +194,17 @@ interaction.tool_executions
   duration_ms integer
   cost real
   status text not null
+knowledge.contract_scope
+  contract_id uuid not null
+  kn_id uuid not null
+  author_order integer not null
+  mandatory boolean not null
+  unlocks smallint not null
+  version integer not null
+knowledge.curriculum_versions
+  version integer not null
+  published_at timestamp with time zone not null
+  note text
 knowledge.knowledge_edges
   id uuid not null
   from_id uuid not null
@@ -106,6 +213,8 @@ knowledge.knowledge_edges
   weight real
   origin text
   source_span_id uuid
+  t_valid timestamp with time zone not null
+  t_invalid timestamp with time zone
 knowledge.knowledge_nodes
   id uuid not null
   type text not null
@@ -133,6 +242,18 @@ knowledge.node_sources
   span_id uuid not null
   section text[]
   page integer
+knowledge.prereq_closure
+  descendant uuid not null
+  ancestor uuid not null
+  depth smallint not null
+  version integer not null
+knowledge.section_objective_links
+  id uuid not null
+  document_id uuid not null
+  section_path text[] not null
+  objective_id uuid not null
+  origin text not null
+  created_at timestamp with time zone not null
 knowledge.source_documents
   id uuid not null
   owner_id uuid not null
@@ -157,7 +278,11 @@ knowledge.source_spans
 learner.assessment_evidence
   id uuid not null
   learner_id uuid not null
-  competency_id text not null
+  kn_ids uuid[] not null
+  event_id text
+  moment_id uuid
+  thread_id uuid
+  item_hash text
   activity_id uuid
   session_id uuid
   kind text not null
@@ -177,23 +302,6 @@ learner.coverage_ledger
   practiced_at timestamp with time zone
   demonstrated_at timestamp with time zone
   reviewed_at timestamp with time zone
-learner.kcs
-  id uuid not null
-  learner_id uuid not null
-  name text not null
-  p_mastery real
-  evidence_ids uuid[]
-  updated_at timestamp with time zone not null
-learner.learner_competencies
-  learner_id uuid not null
-  competency_id text not null
-  state text not null
-  estimate real
-  uncertainty real
-  next_review_at timestamp with time zone
-  help_profile jsonb
-  self_report jsonb
-  updated_at timestamp with time zone not null
 learner.learners
   id uuid not null
   user_id uuid not null
@@ -216,6 +324,13 @@ learner.learning_contracts
   final_eval jsonb
   close_condition jsonb
   version integer not null
+  created_at timestamp with time zone not null
+learner.mastery_migration_orphans
+  id uuid not null
+  learner_id uuid not null
+  source text not null
+  source_key text not null
+  payload jsonb not null
   created_at timestamp with time zone not null
 project.artifact_versions
   id uuid not null

@@ -14,6 +14,6 @@ describe("assertMaxLength", () => {
   });
 
   it("matches the contract limits (title 80, pinnedName 60)", () => {
-    expect(LIMITS).toEqual({ threadTitle: 80, momentTitle: 80, pinnedName: 60 });
+    expect(LIMITS).toEqual({ threadTitle: 80, momentTitle: 80, pinnedName: 60, listPage: 200 });
   });
 });

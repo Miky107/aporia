@@ -1,9 +1,14 @@
 import type { Frame } from "../frame/index.js";
+import type { Lang } from "../i18n/lang.js";
 import type { ExpressionEvaluator, Fn, Params, SceneModel } from "../model/index.js";
 import type { Props } from "../props/read.js";
+import type { Trajectory } from "../simulation/types.js";
+import type { SpecExtensions } from "../spec-extensions.js";
 import type { AttrInput, VNode } from "../vdom/index.js";
 
-export type Derived = Record<string, number>;
+/** A derived value: numbers for geometry and readouts, strings or arrays where the structure needs them (annotations, ids). */
+export type DerivedValue = number | string | readonly (number | string)[];
+export type Derived = Record<string, DerivedValue>;
 
 /** Everything a primitive may read while deriving, describing or painting. */
 export interface RenderCtx {
@@ -11,6 +16,8 @@ export interface RenderCtx {
   readonly height: number;
   readonly params: Params;
   readonly reducedMotion: boolean;
+  /** Language of the static text (`en` or `es`). */
+  readonly lang: Lang;
   readonly model: SceneModel;
   /** Present when the scene has an `axes` primitive; tables are self-framed. */
   readonly frame: Frame | undefined;
@@ -22,6 +29,16 @@ export interface RenderCtx {
   /** The function drawn by the curve with this id (NaN where undefined). */
   fnOf(curveId: string): Fn;
   memo<T>(key: string, make: () => T): T;
+  /** Declared v2 fields (claims, citations, interaction, layout...); empty for v1 specs. */
+  readonly ext: SpecExtensions;
+  /** `model.data` of the spec (events, links, nodes, text) read by structure primitives. */
+  readonly data: Readonly<Record<string, unknown>>;
+  /** Trajectory of `model.simulation` (series are `sim.<name>`), when the model has one. */
+  readonly sim: Trajectory | undefined;
+  /** Stages already passed (`prediction`, `answer`); readouts with a later `revealAfter` are withheld. */
+  readonly revealed: ReadonlySet<string>;
+  /** Id of the clipPath that clips marks to this primitive's plot rectangle. */
+  readonly clipId: string;
   /** `transition` style for marks; empty under reduced motion. */
   readonly motion: AttrInput;
   /** Clips marks to the plot rectangle; empty without a frame. */

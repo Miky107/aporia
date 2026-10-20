@@ -1,0 +1,7 @@
+{
+  "move": "hint",
+  "strategyId": "simplest_case",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "Think about how the area is split among the rectangles. Do you expect a value closer to zero or to one?"
+}

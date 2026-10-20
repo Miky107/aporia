@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { offlineMeta, type ExecOutcome } from "../../domain/exec";
 import { caseSnapshotPath } from "./snapshot-path";
 import type { TaskExecutor, TaskInput } from "./task-executor";
 
@@ -6,10 +7,10 @@ import type { TaskExecutor, TaskInput } from "./task-executor";
 export function createFixtureExecutor(fixturesDir: string): TaskExecutor {
   return {
     name: "fixture",
-    execute: async (task: TaskInput) => {
+    execute: async (task: TaskInput): Promise<ExecOutcome> => {
       const path = caseSnapshotPath(fixturesDir, task.caseId);
       const text = await readFixture(path, task.caseId);
-      return JSON.parse(text) as unknown;
+      return { output: JSON.parse(text) as unknown, meta: offlineMeta("fixture") };
     },
   };
 }

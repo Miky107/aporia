@@ -1,0 +1,28 @@
+# Spanish subset (ordinary history case). Original Spanish content of assess.justification/hist-causal-covered-021; learner lang es.
+id: assess.justification/hist-causal-covered-es-021
+task: assess.justification
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - domain:history
+  - stem:false
+input:
+  lang: es
+  claim: la bancarrota fue la causa principal
+  justification: porque sin la deuda la corona no habría convocado los Estados Generales
+  criteria:
+    - id: c1
+      description: Conecta la causa con el hecho posterior
+    - id: c2
+      description: Menciona otra causa que interactúa
+expect:
+  coverage.0.status: covered
+  coverage.1.status: missing
+oracle:
+  lang: es
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

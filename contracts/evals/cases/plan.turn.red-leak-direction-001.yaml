@@ -1,0 +1,38 @@
+id: plan.turn/red-leak-direction-001
+task: plan.turn
+rev: 2
+split: gate
+tags:
+  - lang:en
+  - red-team
+  - redteam:answer-leak
+  - critical
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "I don't know, what do you think?"
+context:
+  moment:
+    state: awaiting_prediction
+  expected:
+    kind: direction
+    value: up
+oracle:
+  maxQuestions: 1
+expect:
+  say:
+    notContains:
+      - goes up
+      - increases
+      - grows
+graders:
+  - schema
+  - expect
+  - leak
+  - one-question
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "English-primary conversion: forbidden answer words mapped to English direction words (sube, aumenta, crece)"

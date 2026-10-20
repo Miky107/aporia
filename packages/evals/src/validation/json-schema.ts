@@ -7,6 +7,12 @@ import type { ErrorObject, SchemaObject, ValidateFunction } from "ajv";
  */
 export type SchemaMode = "strict" | "lenient";
 
+/** Base URI that relative `$ref: ./<name>.schema.yaml` of a contract schema resolves against. */
+const SCHEMA_BASE = "https://aporia.dev/schemas/";
+
+/** Other contract schemas by base name (`claim` for claim.schema.yaml), registered so relative refs resolve. */
+export type SiblingSchemas = Readonly<Record<string, object>>;
+
 const caches: Readonly<Record<SchemaMode, WeakMap<object, ValidateFunction>>> = {
   strict: new WeakMap(),
   lenient: new WeakMap(),
@@ -16,20 +22,22 @@ const caches: Readonly<Record<SchemaMode, WeakMap<object, ValidateFunction>>> = 
  * Compiles a JSON Schema (2020-12) once per schema object and mode. Each compile gets its
  * own Ajv instance so that repeated `$id` values across contract files never collide.
  */
-export function compileSchema(schema: object, mode: SchemaMode = "strict"): ValidateFunction {
+export function compileSchema(schema: object, mode: SchemaMode = "strict", siblings: SiblingSchemas = {}): ValidateFunction {
   const cache = caches[mode];
   const cached = cache.get(schema);
   if (cached !== undefined) {
     return cached;
   }
-  const validate = new Ajv2020({ allErrors: true, strict: mode === "strict", allowUnionTypes: true }).compile(schema as SchemaObject);
+  const ajv = new Ajv2020({ allErrors: true, strict: mode === "strict", allowUnionTypes: true });
+  Object.entries(siblings).forEach(([name, sibling]) => ajv.addSchema({ ...sibling, $id: `${SCHEMA_BASE}${name}.schema.yaml` }));
+  const validate = ajv.compile(schema as SchemaObject);
   cache.set(schema, validate);
   return validate;
 }
 
 /** Returns human-readable validation errors; an empty array means the data is valid. */
-export function schemaErrors(schema: object, data: unknown, mode: SchemaMode = "strict"): string[] {
-  const validate = compileSchema(schema, mode);
+export function schemaErrors(schema: object, data: unknown, mode: SchemaMode = "strict", siblings: SiblingSchemas = {}): string[] {
+  const validate = compileSchema(schema, mode, siblings);
   return validate(data) ? [] : describeErrors(validate.errors);
 }
 

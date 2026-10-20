@@ -28,7 +28,7 @@ examples:
     sessionId: 1a2b3c4d-0000-4000-8000-000000000002
     parentMomentId: null
     turnId: 01J9Z0X0Y0Z0A0B0C0D0E0F0G0
-    title: Área bajo la curva con 4 rectángulos
+    title: Area under the curve with 4 rectangles
     figNumber: 3
     thumbRef: null
     pinnedName: null
@@ -49,8 +49,8 @@ examples:
         - { type: curve, id: f, of: model, on: ax }
         - { type: area, id: riemann, under: f, method: left, n: "$n", on: ax, tone: accent }
         - { type: label-readout, id: sum, value: "riemann_left($n)", unit: "", corner: top-right }
-      control: { type: slider, param: n, range: [1, 64], step: 1, label: "rectángulos" }
+      control: { type: slider, param: n, range: [1, 64], step: 1, label: "rectangles" }
       bindings: [{ param: n, to: [riemann.n, sum.value] }]
-      question: { text: "Si duplicas n, ¿la suma sube, baja o se queda?", expects: { kind: direction } }
+      question: { text: "If you double n, does the sum go up, go down, or stay the same?", expects: { kind: direction } }
       annotations: []
       tour: []

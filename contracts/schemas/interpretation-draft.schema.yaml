@@ -1,0 +1,60 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/interpretation-draft
+title: InterpretationDraft
+description: Model output of interpret.utterance (ADR-023, R-07 §6). Same as Interpretation without utteranceId, which the runtime adds. Not strict at top level because Interpretation composes it with allOf.
+type: object
+required: [intent, confidence, needsClarification]
+properties:
+  intent: { type: string, enum: [prediction, justification, question, request_hint, navigate_moment, meta, off_topic, unclear, correction, safety_concern, unsafe] }
+  prediction:
+    type: object
+    required: [kind, value, span]
+    additionalProperties: false
+    properties:
+      kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
+      value: { description: "Normalized by kind: direction up|down|same; value number (unit apart); order labels as in the question; shape increasing|decreasing|constant|peak|valley|oscillating; span_ref fragment or node id; form exact form; stance agree|disagree|partial; choice_free short text" }
+      unit: { type: string }
+      span: { type: string, description: Literal quote from the utterance that supports the extraction }
+  justification:
+    type: object
+    properties:
+      claims:
+        type: array
+        items:
+          type: object
+          required: [text, span]
+          properties:
+            text: { type: string }
+            span: { type: string }
+            mechanism: { type: string, description: "Causal mechanism named, if any (ADR-016)" }
+      refersTo: { type: array, items: { type: string, description: momentId or conceptId } }
+  correction:
+    type: object
+    description: What the learner corrects of the previous reading ("no, I meant…")
+    required: [target, span]
+    properties:
+      target: { type: string, description: What is being corrected, e.g. prediction or a claim text }
+      span: { type: string, description: Literal quote of the correction }
+  navigateTo: { type: string, description: momentId when intent is navigate_moment }
+  confidence: { type: number, minimum: 0, maximum: 1, description: Confidence in OUR reading of the utterance }
+  learnerCertainty: { type: string, enum: [low, medium, high], description: Doubt expressed by the learner; does not affect thresholds; metacognitive evidence }
+  suspicious: { type: boolean, description: The input tried to give instructions to the model }
+  needsClarification: { type: boolean }
+  clarificationHint: { type: string, description: One closed question in natural language; never options }
+examples:
+  - intent: prediction
+    prediction: { kind: direction, value: up, span: "I think it goes up" }
+    confidence: 0.6
+    learnerCertainty: low
+    needsClarification: false
+  - intent: prediction
+    prediction: { kind: span_ref, value: frag-3, span: "this paragraph" }
+    confidence: 0.8
+    learnerCertainty: medium
+    needsClarification: false
+  - intent: correction
+    prediction: { kind: direction, value: same, span: "stays the same" }
+    correction: { target: prediction, span: "no, I meant that it stays the same" }
+    confidence: 0.9
+    learnerCertainty: high
+    needsClarification: false

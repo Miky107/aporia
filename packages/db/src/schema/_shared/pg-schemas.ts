@@ -6,3 +6,5 @@ export const learner = pgSchema("learner");
 export const project = pgSchema("project");
 export const interaction = pgSchema("interaction");
 export const security = pgSchema("security");
+export const ai = pgSchema("ai");
+export const graph = pgSchema("graph");

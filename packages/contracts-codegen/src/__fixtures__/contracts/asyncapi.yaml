@@ -1,0 +1,25 @@
+asyncapi: 3.0.0
+info: { title: Fixture, version: 0.0.1 }
+channels:
+  session-stream:
+    address: /s/{id}/stream
+    messages:
+      widget.made: { $ref: "#/components/messages/widgetMade" }
+      thing.ping: { $ref: "#/components/messages/thingPing" }
+  voice-audio:
+    address: /s/{id}/voice
+    messages:
+      voice.text: { $ref: "#/components/messages/voiceText" }
+components:
+  schemas:
+    envelope:
+      type: object
+      required: [seq]
+      properties: { seq: { type: integer } }
+  messages:
+    widgetMade:
+      payload: { allOf: [{ $ref: "#/components/schemas/envelope" }, { $ref: "./schemas/widget.schema.yaml" }] }
+    thingPing:
+      payload: { allOf: [{ $ref: "#/components/schemas/envelope" }, { type: object, properties: { n: { type: integer } } }] }
+    voiceText:
+      payload: { type: object, required: [text], properties: { text: { type: string } } }

@@ -1,0 +1,17 @@
+type: dot
+version: 1
+status: experimental
+family: mark
+description: A dot
+renderer: svg
+frame: axes|grid
+tags: [spatial]
+props:
+  at: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  size: { type: integer }
+bindable: [at]
+derived: []
+a11y: { describe: "Punto", verifiedWith: [] }
+degradesTo: null
+examples:
+  - { type: dot, id: p, at: [1, 2] }

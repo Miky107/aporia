@@ -8,8 +8,8 @@ describeWithDatabase("thread repository (PostgreSQL)", (database) => {
   it("creates an active thread and reads it back", async () => {
     const { admin, repos } = database();
     const learnerId = await seedLearner(admin);
-    const created = await startThread(repos, learnerId, "Derivadas");
-    expect(created).toMatchObject({ title: "Derivadas", mode: "learn", state: "active", lastMomentId: null });
+    const created = await startThread(repos, learnerId, "Derivatives");
+    expect(created).toMatchObject({ title: "Derivatives", mode: "learn", state: "active", lastMomentId: null });
     expect(await repos.threads.findById(learnerId, created.id)).toEqual(created);
   });
 

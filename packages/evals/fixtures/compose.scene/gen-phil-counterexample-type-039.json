@@ -1,0 +1,114 @@
+{
+  "title": "A thesis and a possible counterexample",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "ejemplo": ""
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "c"
+          },
+          {
+            "id": "g1"
+          },
+          {
+            "id": "r1"
+          }
+        ],
+        "edges": [
+          {
+            "from": "g1",
+            "to": "c"
+          },
+          {
+            "from": "r1",
+            "to": "c"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "argument-map",
+        "id": "am",
+        "hidden": [
+          "r1"
+        ],
+        "claim": {
+          "id": "c",
+          "text": "Everything natural is good"
+        },
+        "grounds": [
+          {
+            "id": "g1",
+            "text": "Nature does not make mistakes"
+          }
+        ],
+        "warrants": [],
+        "rebuttals": [
+          {
+            "id": "r1",
+            "text": "There are natural poisons that kill",
+            "against": "c"
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "e",
+        "value": "$ejemplo",
+        "label": "your example",
+        "corner": "top-left"
+      },
+      {
+        "type": "label-readout",
+        "id": "nr",
+        "value": "1",
+        "label": "hidden objections",
+        "unit": "objection",
+        "corner": "top-right"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "type",
+        "id": "i-e",
+        "label": "Write a case that contradicts the thesis",
+        "sets": "ejemplo",
+        "maxLength": 120
+      }
+    ],
+    "bindings": [
+      {
+        "param": "ejemplo",
+        "to": [
+          "e.value"
+        ]
+      }
+    ],
+    "question": {
+      "text": "Write a concrete case that makes the thesis false. Which part of the thesis stops holding?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    },
+    "tour": [
+      {
+        "say": "The objection is hidden; first try to build your own counterexample.",
+        "focus": "am"
+      }
+    ]
+  }
+}

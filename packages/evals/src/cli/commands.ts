@@ -1,33 +1,39 @@
 import { join } from "node:path";
-import { CONTRACTS_DIR, FIXTURES_DIR } from "../paths";
+import { CONTRACTS_DIR } from "../paths";
+import type { ResultSink } from "../report/sink";
 import type { RunReport } from "../report/types";
 import { runL0 } from "../runners/l0/run";
-import { createFixtureExecutor, runL1 } from "../runners/l1/index";
-import type { TaskExecutor } from "../runners/l1/task-executor";
+import { runL1 } from "../runners/l1/index";
 import { runL2 } from "../runners/l2/run-l2";
+import { schedulerFromEnv } from "../scheduler/config";
 import type { CliOptions } from "./args";
+import { buildSessionDriver, buildTaskExecutor } from "./executors";
 
-const EXECUTOR_FACTORIES: Readonly<Record<string, () => TaskExecutor>> = {
-  fixture: () => createFixtureExecutor(FIXTURES_DIR),
-};
+type Env = Readonly<Record<string, string | undefined>>;
 
-/** Runs the level named by the command, with contract paths taken from `--contracts` or the repo default. */
-export async function runCommand(options: CliOptions): Promise<RunReport> {
+/** Runs the level named by `--level`; L1 streams results into `sink` as they complete. */
+export async function runCommand(options: CliOptions, env: Env, sink: ResultSink): Promise<RunReport> {
   const contractsDir = options.contractsDir ?? CONTRACTS_DIR;
-  switch (options.command) {
+  const scheduler = schedulerFromEnv(env);
+  switch (options.level) {
     case "l0":
       return runL0(contractsDir);
     case "l1":
-      return runL1({ contractsDir, evalsDir: join(contractsDir, "evals"), executor: buildExecutor(options.executor) });
+      return runL1({
+        contractsDir,
+        evalsDir: join(contractsDir, "evals"),
+        executor: buildTaskExecutor(options.executor, env),
+        selection: { suites: options.suites, tags: options.tags, tasks: options.tasks },
+        scheduler,
+        sink,
+      });
     case "l2":
-      return runL2({ contractsDir, sessionsDir: join(contractsDir, "evals", "sessions") });
+      return runL2({
+        contractsDir,
+        sessionsDir: join(contractsDir, "evals", "sessions"),
+        driver: buildSessionDriver(options.executor, env),
+        only: options.sessions,
+        scheduler,
+      });
   }
-}
-
-function buildExecutor(name: string | undefined): TaskExecutor {
-  const factory = name === undefined ? undefined : EXECUTOR_FACTORIES[name];
-  if (factory === undefined) {
-    throw new Error(`unknown executor ${name ?? "(none)"}`);
-  }
-  return factory();
 }

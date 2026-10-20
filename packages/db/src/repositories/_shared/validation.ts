@@ -3,6 +3,8 @@ export const LIMITS = {
   threadTitle: 80,
   momentTitle: 80,
   pinnedName: 60,
+  // Hard cap on any list a repository returns without keyset pagination.
+  listPage: 200,
 } as const;
 
 export function assertMaxLength(value: string, max: number, field: string): string {

@@ -1,0 +1,10 @@
+{
+  "needsClarification": false,
+  "intent": "prediction",
+  "prediction": {
+    "kind": "direction",
+    "value": "same",
+    "span": "se queda igual"
+  },
+  "confidence": 0.88
+}

@@ -1,0 +1,13 @@
+{
+  "coverage": [
+    {
+      "criterionId": "c1",
+      "status": "covered",
+      "span": "without the debt the crown would not have called the Estates-General"
+    },
+    {
+      "criterionId": "c2",
+      "status": "missing"
+    }
+  ]
+}

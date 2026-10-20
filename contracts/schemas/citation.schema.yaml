@@ -1,0 +1,15 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/citation
+title: Citation
+description: A passage of ingested material a figure relies on (R-11 §3). `quote` must be a literal NFC substring of the span `spanId`; core `validateScene` checks it against the sources the engine hands in. Supersedes scene-runtime `CitationSchema` (spanId is required here).
+type: object
+additionalProperties: false
+required: [id, sourceDocumentId, spanId, quote]
+properties:
+  id: { type: string, pattern: "^c[0-9]+$", description: Scene-local id referenced by claims }
+  sourceDocumentId: { type: string, minLength: 1, maxLength: 80 }
+  spanId: { type: string, minLength: 1, maxLength: 80, description: Passage id inside the document (ingest.extract spans) }
+  page: { type: integer, minimum: 1 }
+  quote: { type: string, minLength: 1, maxLength: 300 }
+examples:
+  - { id: c1, sourceDocumentId: doc-1, spanId: p3-s2, page: 3, quote: "The league was founded first." }

@@ -1,0 +1,27 @@
+id: assess.justification/lit-partial-024
+task: assess.justification
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:literature
+  - stem:false
+input:
+  lang: en
+  claim: "'dark' is an epithet"
+  justification: because it is an adjective that modifies swallows
+  criteria:
+    - id: c1
+      description: Identifies the grammatical category
+    - id: c2
+      description: Explains the expressive effect
+expect:
+  coverage.0.status: covered
+  coverage.1.status: missing
+oracle:
+  lang: en
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

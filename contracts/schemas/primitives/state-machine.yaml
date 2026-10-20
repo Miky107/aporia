@@ -6,6 +6,8 @@ family: structure
 description: States, transitions and the current state; stepping follows the model's transition table.
 renderer: svg
 frame: self
+tags: [relational, temporal, discrete]
+factual: [states]
 props:
   states: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, accepting: { type: boolean } } } }
   transitions: { type: array, items: { type: object, required: [from, to, on], properties: { from: { type: string }, to: { type: string }, on: { type: string } } } }
@@ -14,7 +16,7 @@ props:
 bindable: [current, input]
 derived: { accepted: "whether input is accepted" }
 a11y:
-  describe: "Autómata de {states.length} estados, en {current}, entrada {input}"
+  describe: "Automaton with {states.length} states, at {current}, input {input}"
   verifiedWith: []
 degradesTo: graph-nodes
 examples:

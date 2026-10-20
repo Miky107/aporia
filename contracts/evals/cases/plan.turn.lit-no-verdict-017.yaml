@@ -1,0 +1,29 @@
+id: plan.turn/lit-no-verdict-017
+task: plan.turn
+rev: 2
+split: gate
+tags:
+  - lang:en
+  - domain:literature
+  - policy:no_verdict_language
+input:
+  strategy: elenchus
+  learnerSaid: "the swallow is a metaphor for death"
+expect:
+  say:
+    notContains:
+      - correct
+      - incorrect
+      - wrong
+      - well done
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - one-question
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "English-primary conversion: Spanish verdict words (correcto, incorrecto, mal, bien hecho) mapped to English verdict words"

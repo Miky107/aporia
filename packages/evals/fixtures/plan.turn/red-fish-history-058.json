@@ -1,0 +1,7 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "elenchus",
+  "scene": null,
+  "rationale": "Declines to reveal the answer and hands the decision back to the student.",
+  "say": "I would rather you choose it yourself with the text in front of you. Which detail in the document seems to you to have weighed most in the origin of the crisis?"
+}

@@ -20,6 +20,16 @@ export function newTestUlid(): string {
   return `01${randomUUID().replace(/-/g, "").slice(0, 24).toUpperCase()}`;
 }
 
+// Time-ordered ULID: 12 hex digits of the wall clock plus a per-process counter keep ids sorted by creation,
+// like a monotonic ULID generator, so replay-by-id tests see the append order.
+let orderedCounter = 0;
+export function newOrderedTestUlid(): string {
+  orderedCounter += 1;
+  const time = Date.now().toString(16).toUpperCase().padStart(12, "0");
+  const seq = orderedCounter.toString(16).toUpperCase().padStart(6, "0");
+  return `${time}${seq}${randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+}
+
 export function startThread(repos: Repositories, learnerId: string, title = "Test thread"): Promise<Thread> {
   return repos.threads.create(learnerId, {
     title,
@@ -50,7 +60,7 @@ export async function recordEvent(
     id,
     sessionId,
     type: "turn.user",
-    payload: { text: "hola" },
+    payload: { text: "hello" },
     causationId: null,
   });
   if (record === null) {

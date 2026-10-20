@@ -12,6 +12,7 @@
 - Max 500 lines per file (`pnpm lint:loc`), cyclomatic complexity ≤ 10, functions ≤ 60 lines, ≤ 4 params.
 - `packages/core` imports nothing from the workspace; `packages/*` never import from `apps/*`.
 - Every PR: lint, typecheck, unit tests, contract check green. Small PRs (≤ 400 lines of non-generated diff).
+- Wall-clock budgets (p99 latency, "linear time") never run inside the parallel unit lane: gate them with `APORIA_PERF=1` (`pnpm test:perf`, serial) or assert an absolute bound with wide headroom that only an algorithmic regression can break.
 - Commits: conventional (`feat:`, `fix:`, `contract:`, `adr:`, `chore:`). No attribution trailers.
 
 ## Design rules (reviewed by humans)
@@ -26,5 +27,5 @@ packages/contracts-codegen  YAML → TS/Zod generators, drift check
 packages/db              Drizzle schema + migrations (PostgreSQL 16 + pgvector)
 packages/scene-runtime   SVG/Canvas renderer for the primitive catalog
 packages/evals           L0/L1/L2 eval harness over contracts/evals
-contracts/               OpenAPI, AsyncAPI, JSON Schema, primitives, templates, policies, metrics
+contracts/               OpenAPI, AsyncAPI, JSON Schema, primitives, policies, metrics
 ```

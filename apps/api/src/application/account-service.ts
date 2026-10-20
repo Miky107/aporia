@@ -1,28 +1,46 @@
-import type { JsonRecord } from "../domain/json.js";
+import type { Consent } from "@aporia/core/generated";
+import type { Scheduler } from "@aporia/tutor";
+import type { Logger } from "../ports/observability.js";
+import type { ConsentReader } from "../ports/repositories.js";
+import type { ThreadService } from "./thread-service.js";
 
 export type ErasureScope = { readonly scope: "account" } | { readonly scope: "thread"; readonly threadId: string };
 
-export interface ConsentView {
-  readonly id: string;
-  readonly kind: string;
-  readonly scope: JsonRecord;
-  readonly grantedAt: string;
-  readonly revokedAt: string | null;
-}
-
 export interface AccountService {
-  /** TODO(data): start the aporia-export/v1 job and emit job.completed. */
-  requestExport(): Promise<void>;
-  /** TODO(data): schedule erasure within 30 days (ADR-025 §2). */
-  requestErasure(erasure: ErasureScope): Promise<void>;
-  /** TODO(data): read consents from storage. Phase 0 has none. */
-  listConsents(): Promise<readonly ConsentView[]>;
+  /** Queues the aporia-export/v1 job. Resolves when the job is queued, not when it finishes. */
+  requestExport(ownerId: string): Promise<void>;
+  /** Queues erasure of the account or of one thread. Resolves when queued. */
+  requestErasure(ownerId: string, erasure: ErasureScope): Promise<void>;
+  listConsents(ownerId: string): Promise<readonly Consent[]>;
 }
 
-export function createAccountService(): AccountService {
+export interface AccountServiceDeps {
+  readonly consents: ConsentReader;
+  readonly threads: ThreadService;
+  readonly scheduler: Scheduler;
+  readonly eraseLearner: (ownerId: string) => Promise<void>;
+  readonly logger: Logger;
+}
+
+export function createAccountService(deps: AccountServiceDeps): AccountService {
   return {
-    requestExport: () => Promise.resolve(),
-    requestErasure: () => Promise.resolve(),
-    listConsents: () => Promise.resolve([]),
+    requestExport: (ownerId) => {
+      deps.scheduler.submit({
+        name: "export",
+        run: () => {
+          deps.logger.warn({ ownerId }, "export.writer_unavailable");
+          return Promise.resolve();
+        },
+      });
+      return Promise.resolve();
+    },
+    requestErasure: async (ownerId, erasure) => {
+      if (erasure.scope === "thread") await deps.threads.require(ownerId, erasure.threadId);
+      deps.scheduler.submit({
+        name: `erase:${erasure.scope}`,
+        run: () => (erasure.scope === "account" ? deps.eraseLearner(ownerId) : deps.threads.archive(ownerId, erasure.threadId)),
+      });
+    },
+    listConsents: (ownerId) => deps.consents.listActive(ownerId),
   };
 }

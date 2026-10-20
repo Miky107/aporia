@@ -1,0 +1,31 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/explanation
+title: Explanation
+description: Output of explain.mechanism (R-07 §3.3). Mechanism steps replay as a panel tour; `reapply` is mandatory (SPEC-05 reapply_after_explain). Empty mechanism when the figure cannot show it.
+type: object
+required: [mechanism, say, reapply]
+additionalProperties: false
+properties:
+  mechanism:
+    type: array
+    maxItems: 4
+    items:
+      type: object
+      required: [say, focus]
+      properties:
+        say: { type: string, maxLength: 300 }
+        focus: { type: string, description: Id of a primitive of the active figure }
+        set: { type: object, additionalProperties: { type: [number, string, boolean] } }
+  say: { type: string, maxLength: 600 }
+  reapply:
+    type: object
+    required: [question, set]
+    properties:
+      question: { type: string, maxLength: 300 }
+      set: { type: object, additionalProperties: { type: [number, string, boolean] }, description: New parameter values for the same figure }
+examples:
+  - mechanism:
+      - { say: "Each rectangle takes the height of its left edge.", focus: riemann, set: { n: 4 } }
+      - { say: "With more rectangles, the gap under the curve shrinks.", focus: riemann, set: { n: 16 } }
+    say: "You said it does not change. Look at how, as n goes up, the rectangles cover more area under the curve."
+    reapply: { question: "If you now set n to 32, what happens to the sum?", set: { n: 32 } }

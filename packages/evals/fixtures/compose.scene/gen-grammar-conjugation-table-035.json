@@ -1,0 +1,167 @@
+{
+  "title": "Preterite (indefinido) of ser and ir",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "persona": 1
+      },
+      "derived": {},
+      "data": {
+        "nodes": [
+          {
+            "id": "verbo"
+          },
+          {
+            "id": "yo"
+          },
+          {
+            "id": "tú"
+          },
+          {
+            "id": "él"
+          },
+          {
+            "id": "nosotros"
+          },
+          {
+            "id": "vosotros"
+          },
+          {
+            "id": "ellos"
+          }
+        ],
+        "edges": [
+          {
+            "from": "verbo",
+            "to": "yo"
+          },
+          {
+            "from": "verbo",
+            "to": "tú"
+          },
+          {
+            "from": "verbo",
+            "to": "él"
+          },
+          {
+            "from": "verbo",
+            "to": "nosotros"
+          },
+          {
+            "from": "verbo",
+            "to": "vosotros"
+          },
+          {
+            "from": "verbo",
+            "to": "ellos"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "tb",
+        "columns": [
+          {
+            "key": "persona",
+            "label": "Person"
+          },
+          {
+            "key": "forma",
+            "label": "Form"
+          }
+        ],
+        "rows": [
+          {
+            "persona": "yo",
+            "forma": "fui"
+          },
+          {
+            "persona": "tú",
+            "forma": "fuiste"
+          },
+          {
+            "persona": "él",
+            "forma": "fue"
+          },
+          {
+            "persona": "nosotros",
+            "forma": "fuimos"
+          },
+          {
+            "persona": "vosotros",
+            "forma": "fuisteis"
+          },
+          {
+            "persona": "ellos",
+            "forma": "fueron"
+          }
+        ],
+        "highlightRow": "$persona"
+      },
+      {
+        "type": "label-readout",
+        "id": "r",
+        "value": "$persona",
+        "label": "selected row",
+        "corner": "top-left"
+      },
+      {
+        "type": "label-readout",
+        "id": "nf",
+        "value": "6",
+        "label": "forms in the table",
+        "unit": "forms",
+        "corner": "top-right"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "select",
+        "id": "i-p",
+        "label": "Person",
+        "sets": "persona",
+        "values": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "param": "persona",
+        "to": [
+          "tb.highlightRow",
+          "r.value"
+        ]
+      }
+    ],
+    "question": {
+      "text": "Two persons share a form with the other verb. Which persons are they, and how would you tell?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    },
+    "tour": [
+      {
+        "say": "Each row is a grammatical person; choose one to highlight it in the table.",
+        "focus": "tb"
+      }
+    ]
+  }
+}

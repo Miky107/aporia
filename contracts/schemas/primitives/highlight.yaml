@@ -6,6 +6,7 @@ family: annotation
 description: Emphasis on a primitive, node, span or interval; the tutor's declarative pointer.
 renderer: svg
 frame: any
+tags: [annotation]
 props:
   target: { type: string, description: "primitiveId, or primitiveId.nodeId or primitiveId.spanId" }
   interval: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
@@ -14,7 +15,7 @@ props:
 bindable: [target, interval]
 derived: []
 a11y:
-  describe: "Resaltado en {target}"
+  describe: "Highlight on {target}"
   verifiedWith: []
 degradesTo: null
 examples:

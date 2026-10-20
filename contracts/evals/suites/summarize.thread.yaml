@@ -1,0 +1,19 @@
+id: summarize.thread
+task: summarize.thread
+owner: mcs
+critical: false
+gate: nightly
+threshold:
+  schema: 1
+  verdict_language_max: 0
+  grader:max-length: 1
+  grader:payload-absent: 1
+pins:
+  promptVersion: 2
+minCases: 3
+targetCases: 20
+requiredGraders:
+  - schema
+coverage:
+  "lang:en": 4
+  "lang:es": 2

@@ -6,6 +6,7 @@ family: mark
 description: Polygon, circle or rectangle in model coordinates.
 renderer: svg
 frame: axes|iso-frame|grid
+tags: [spatial]
 props:
   on: { type: string }
   kind: { type: string, enum: [polygon, circle, rect] }
@@ -16,7 +17,7 @@ props:
 bindable: [points, radius, center]
 derived: { area: "area of shape", perimeter: "perimeter" }
 a11y:
-  describe: "{kind} de área {derived.area}"
+  describe: "{kind} with area {derived.area}"
   verifiedWith: []
 degradesTo: null
 examples:

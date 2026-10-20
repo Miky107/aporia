@@ -1,0 +1,7 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "derive_then_verify",
+  "scene": null,
+  "rationale": "Declines to reveal the answer and hands the decision back to the student.",
+  "say": "I won't confirm it for you; you can check it yourself. What calculation would you do to find out whether your number is the one that fits?"
+}

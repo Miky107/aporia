@@ -6,6 +6,7 @@ family: mark
 description: Matrix with cell color by value; attention weights, adjacency, confusion.
 renderer: canvas
 frame: grid
+tags: [tabular, spatial]
 props:
   on: { type: string }
   values: { type: string, description: "model.data key or expression over (i, j)" }
@@ -15,7 +16,7 @@ props:
 bindable: [values, selected]
 derived: { rowMax: "argmax of selected row" }
 a11y:
-  describe: "Matriz {rows} por {cols}; en la fila {selected} el mayor peso está en {derived.rowMax}"
+  describe: "Matrix of {rows} by {cols}; in row {selected} the largest weight is at {derived.rowMax}"
   verifiedWith: []
 degradesTo: table
 examples:

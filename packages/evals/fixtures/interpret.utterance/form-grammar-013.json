@@ -1,0 +1,10 @@
+{
+  "intent": "prediction",
+  "prediction": {
+    "kind": "form",
+    "value": "were",
+    "span": "we were"
+  },
+  "confidence": 0.95,
+  "needsClarification": false
+}

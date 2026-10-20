@@ -5,9 +5,13 @@ import type { Derived, RenderCtx } from "../types.js";
 import { resolvePoint } from "../shared/value.js";
 
 export function describeSegment(props: Props, derived: Derived, ctx: RenderCtx): string {
-  return fillDescribe(PRIMITIVES.segment.a11y.describe, {
-    from: resolvePoint(props["from"], ctx),
-    to: resolvePoint(props["to"], ctx),
-    derived,
-  });
+  return fillDescribe(
+    PRIMITIVES.segment.a11y.describe,
+    {
+      from: resolvePoint(props["from"], ctx),
+      to: resolvePoint(props["to"], ctx),
+      derived,
+    },
+    ctx.lang,
+  );
 }

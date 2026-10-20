@@ -12,7 +12,7 @@ export function renderReadout(props: Props, ctx: RenderCtx): VNode[] {
   const derived = deriveReadout(props, ctx);
   const label = asString(props["label"], "");
   const unit = asString(props["unit"], "");
-  const value = `${readoutValueText(props, derived)}${unit === "" ? "" : ` ${unit}`}`;
+  const value = `${readoutValueText(props, derived, ctx)}${unit === "" ? "" : ` ${unit}`}`;
   const { x, y, anchor } = readoutPosition(props, ctx);
   const text = monoText({ x, y, "text-anchor": anchor, fill: color("ink") }, label === "" ? value : `${label} = ${value}`);
   return [h("g", { "data-primitive": "label-readout", "data-id": String(props["id"]) }, [text])];

@@ -1,0 +1,7 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "fixture",
+  "say": "Before looking at the figure, what do you think happens to the sum when you double n?"
+}

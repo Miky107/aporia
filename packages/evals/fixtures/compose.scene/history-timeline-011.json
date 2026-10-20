@@ -1,0 +1,33 @@
+{
+  "title": "The road to 1789",
+  "spec": {
+    "version": "1",
+    "control": null,
+    "model": {
+      "kind": "timeline",
+      "data": {
+        "events": [
+          { "id": "e1", "label": "Crown's fiscal crisis", "order": 1, "provenance": "general" },
+          { "id": "e2", "label": "Estates-General", "order": 2, "provenance": "general" },
+          { "id": "e3", "label": "Storming of the Bastille", "order": 3, "provenance": "general" }
+        ]
+      },
+      "checks": [ { "structure": "ordered" } ]
+    },
+    "primitives": [
+      {
+        "type": "timeline",
+        "id": "tl",
+        "events": [
+          { "id": "e1", "at": "1788", "label": "Crown's fiscal crisis" },
+          { "id": "e2", "at": "1789-05-05", "label": "Estates-General" },
+          { "id": "e3", "at": "1789-07-14", "label": "Storming of the Bastille" }
+        ]
+      }
+    ],
+    "question": {
+      "text": "Put these events in order from oldest to most recent.",
+      "expects": { "kind": "order" }
+    }
+  }
+}

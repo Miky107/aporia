@@ -1,0 +1,24 @@
+id: plan.turn/phil-counterexample-041
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:philosophy
+  - stem:false
+  - policy:no_verdict_language
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "everything natural is good"
+  strategy: counterexample_hunt
+expect:
+  move: press_consequence
+  strategyId: counterexample_hunt
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang

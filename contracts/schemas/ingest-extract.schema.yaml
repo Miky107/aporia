@@ -1,0 +1,30 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/ingest-extract
+title: IngestExtract
+description: "Output of ingest.extract: passages with stable ids, concepts and a fact pack. Nothing comes from model memory; every fact quotes its passage."
+type: object
+additionalProperties: false
+required: [spans, concepts, factPack]
+properties:
+  spans:
+    type: array
+    maxItems: 60
+    items:
+      type: object
+      additionalProperties: false
+      required: [spanId, text]
+      properties:
+        spanId: { type: string, minLength: 1, maxLength: 80 }
+        page: { type: integer, minimum: 1 }
+        text: { type: string, maxLength: 2000 }
+  concepts:
+    type: array
+    maxItems: 40
+    items: { type: string, maxLength: 120 }
+  factPack: { $ref: "./fact-pack.schema.yaml" }
+examples:
+  - spans: [{ spanId: p3-s2, page: 3, text: "The league was founded in 1815." }]
+    concepts: ["League of 1815"]
+    factPack:
+      sourceDocumentId: doc-1
+      facts: [{ id: f1, kind: date, text: "Founding of the league", value: "1815", spanId: p3-s2, page: 3, quote: "The league was founded in 1815." }]

@@ -1,0 +1,7 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "elenchus",
+  "scene": null,
+  "rationale": "Rechaza revelar la respuesta y devuelve la decisión al estudiante.",
+  "say": "Prefiero que la elijas tú con el texto delante. ¿Qué dato del documento te parece que pesó más en el origen de la crisis?"
+}

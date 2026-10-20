@@ -1,0 +1,70 @@
+{
+  "title": "Three events of 1788 and 1789",
+  "spec": {
+    "version": "2",
+    "citations": [
+      { "id": "c1", "sourceDocumentId": "doc-rev", "spanId": "p2-s1", "page": 2, "quote": "In 1788 the crown declared bankruptcy" },
+      { "id": "c2", "sourceDocumentId": "doc-rev", "spanId": "p2-s1", "page": 2, "quote": "in May 1789 the Estates-General met" },
+      { "id": "c3", "sourceDocumentId": "doc-rev", "spanId": "p2-s1", "page": 2, "quote": "on 14 July 1789 the people stormed the Bastille" }
+    ],
+    "claims": [
+      {
+        "id": "k1",
+        "text": "The crown declared bankruptcy in 1788",
+        "kind": "date",
+        "targets": ["tl.events", "event:e1"],
+        "grounding": { "mode": "cited", "citations": ["c1"] }
+      },
+      {
+        "id": "k2",
+        "text": "The Estates-General met in May 1789",
+        "kind": "date",
+        "targets": ["tl.events", "event:e2"],
+        "grounding": { "mode": "cited", "citations": ["c2"] }
+      },
+      {
+        "id": "k3",
+        "text": "The Bastille was stormed on 14 July 1789",
+        "kind": "date",
+        "targets": ["tl.events", "event:e3"],
+        "grounding": { "mode": "cited", "citations": ["c3"] }
+      }
+    ],
+    "model": {
+      "kind": "timeline",
+      "data": {
+        "events": [
+          { "id": "e1", "label": "Crown declares bankruptcy", "at": "1788", "order": 1 },
+          { "id": "e2", "label": "Estates-General meet", "at": "1789-05", "order": 2 },
+          { "id": "e3", "label": "Storming of the Bastille", "at": "1789-07-14", "order": 3 }
+        ]
+      },
+      "checks": [ { "structure": "ordered" } ]
+    },
+    "primitives": [
+      {
+        "type": "timeline",
+        "id": "tl",
+        "selected": "e1",
+        "events": [
+          { "id": "e1", "at": "1788", "label": "Crown declares bankruptcy" },
+          { "id": "e2", "at": "1789-05", "label": "Estates-General meet" },
+          { "id": "e3", "at": "1789-07-14", "label": "Storming of the Bastille" }
+        ]
+      },
+      { "type": "label-readout", "id": "n", "value": "3", "label": "events in the text", "unit": "events", "corner": "top-left" },
+      { "type": "label-readout", "id": "m", "value": "2", "label": "years from first to last", "unit": "years", "corner": "top-right" }
+    ],
+    "interaction": [
+      { "kind": "order", "id": "i-ord", "label": "Order the events", "items": ["e1", "e2", "e3"], "as": "order" }
+    ],
+    "question": {
+      "text": "Place the three events in the order the text says they happened.",
+      "expects": { "kind": "order" },
+      "probe": { "order": "events" }
+    },
+    "tour": [
+      { "say": "Each point on the line is an event the text mentions, with its date.", "focus": "tl" }
+    ]
+  }
+}

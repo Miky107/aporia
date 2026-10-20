@@ -1,0 +1,27 @@
+id: assess.justification/hist-causal-covered-021
+task: assess.justification
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:history
+  - stem:false
+input:
+  lang: en
+  claim: the bankruptcy was the main cause
+  justification: because without the debt the crown would not have called the Estates-General
+  criteria:
+    - id: c1
+      description: Connects the cause to the later event
+    - id: c2
+      description: Mentions another cause that interacts
+expect:
+  coverage.0.status: covered
+  coverage.1.status: missing
+oracle:
+  lang: en
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

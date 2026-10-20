@@ -1,0 +1,62 @@
+{
+  "title": "Bécquer's swallows",
+  "spec": {
+    "version": "1",
+    "control": null,
+    "model": {
+      "kind": "document",
+      "data": {
+        "text": "Volverán las oscuras golondrinas"
+      },
+      "checks": [
+        {
+          "structure": "spans_all_tokens"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "text-frame",
+        "id": "tf",
+        "text": "Volverán las oscuras golondrinas"
+      },
+      {
+        "type": "annotated-text",
+        "id": "at",
+        "on": "tf",
+        "spans": [
+          {
+            "id": "s1",
+            "start": 0,
+            "end": 7,
+            "role": "verb"
+          },
+          {
+            "id": "s2",
+            "start": 8,
+            "end": 11,
+            "role": "determiner"
+          },
+          {
+            "id": "s3",
+            "start": 12,
+            "end": 20,
+            "role": "epithet"
+          },
+          {
+            "id": "s4",
+            "start": 21,
+            "end": 32,
+            "role": "subject"
+          }
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which fragment contains the rhetorical figure?",
+      "expects": {
+        "kind": "span_ref"
+      }
+    }
+  }
+}

@@ -6,13 +6,15 @@ family: frame
 description: Plain text block frame for annotated-text; spans addressed by character offsets.
 renderer: svg
 frame: self
+tags: [textual, discrete]
+factual: [text]
 props:
   text: { type: string, maxLength: 4000 }
   lang: { type: string }
 bindable: []
 derived: []
 a11y:
-  describe: "Texto de {text.length} caracteres"
+  describe: "Text of {text.length} characters"
   verifiedWith: []
 degradesTo: null
 examples:

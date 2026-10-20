@@ -1,0 +1,28 @@
+# Linguistic-domain case (verb tense contrast). Learner lang is en and the tutor speaks English;
+# the Spanish verb 'ser' stays as the material being taught.
+id: compose.scene/lang-table-014
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:language
+  - domain:grammar
+  - gen:free
+  - stem:false
+input:
+  intent: compare the Spanish preterite and imperfect of 'ser'
+  lang: en
+oracle:
+  lang: en
+  primitivesInclude:
+    - table
+expect:
+  spec.question.expects.kind:
+    in:
+      - choice_free
+      - order
+graders:
+  - schema
+  - expect
+  - scene-valid

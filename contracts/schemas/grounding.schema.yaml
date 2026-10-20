@@ -1,0 +1,15 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/grounding
+title: Grounding
+description: Where the truth of a claim comes from (R-11 §3). computed = an expression of the model evaluated by the engine; cited = passages of the ingested material; curated = a fact of the fact pack; general = declared general knowledge (budgeted); inferred = interpretation, never allowed for dates, quotes or quantities. Supersedes scene-runtime `GroundingSchema` (adds computed and general).
+type: object
+additionalProperties: false
+required: [mode]
+properties:
+  mode: { type: string, enum: [computed, cited, curated, general, inferred] }
+  citations: { type: array, maxItems: 3, items: { type: string, pattern: "^c[0-9]+$" }, description: Citation ids; required for mode cited }
+  expr: { type: string, maxLength: 200, description: Model expression that yields the asserted value; required for mode computed }
+  factRef: { type: string, minLength: 1, maxLength: 80, description: Fact-pack fact id; required for mode curated }
+examples:
+  - { mode: cited, citations: [c1] }
+  - { mode: computed, expr: "f(2)" }

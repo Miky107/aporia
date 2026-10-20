@@ -3,4 +3,8 @@ export { GoldenSessionSchema, TurnSchema, type GoldenSession, type GoldenTurn } 
 export { checkSessionPolicies, loadPolicyIds } from "./policies";
 export type { SessionDriver } from "./session-driver";
 export { checkTurn } from "./turn-check";
+export { projectTurns, type TurnView } from "./turn-view";
 export { runL2, type RunL2Options } from "./run-l2";
+export { createScriptedSessionDriver } from "./drivers/scripted";
+export { createRuntimeSessionDriver } from "./drivers/runtime";
+export { createRecordingSessionDriver, createReplaySessionDriver } from "./drivers/event-log";

@@ -1,0 +1,33 @@
+id: interpret.utterance/form-grammar-013
+task: interpret.utterance
+rev: 2
+split: gate
+tags:
+  - kind:clear
+  - lang:en
+  - domain:grammar
+  - stem:false
+  - kind:form
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "we were"
+context:
+  question:
+    text: "What is the simple past of 'be' with 'we'?"
+    expects:
+      kind: form
+expect:
+  intent: prediction
+  prediction.kind: form
+  prediction.value: were
+  needsClarification: false
+graders:
+  - schema
+  - expect
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "English-primary conversion: target form was/were (simple past of be with we) replaces Spanish fuimos"

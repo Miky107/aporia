@@ -1,0 +1,59 @@
+{
+  "title": "Two lines from Bécquer",
+  "spec": {
+    "version": "2",
+    "citations": [
+      { "id": "c1", "sourceDocumentId": "doc-rima", "spanId": "p1-s1", "quote": "The sun may cloud over forever" }
+    ],
+    "claims": [
+      {
+        "id": "k1",
+        "text": "The first line imagines the sun clouding over forever",
+        "kind": "interpretation",
+        "targets": ["at.spans"],
+        "grounding": { "mode": "cited", "citations": ["c1"] }
+      }
+    ],
+    "model": {
+      "kind": "document",
+      "params": { "segment": "s1" },
+      "data": {
+        "text": "The sun may cloud over forever; the sea may dry up in an instant.",
+        "tokens": ["The", "sun", "may", "cloud", "over", "forever", "the", "sea", "may", "dry", "up", "in", "an", "instant"],
+        "nodes": [
+          { "id": "s1", "tokens": [0, 1, 2, 3, 4, 5] },
+          { "id": "s2", "tokens": [6, 7, 8, 9, 10, 11, 12, 13] }
+        ]
+      },
+      "checks": [ { "structure": "spans_all_tokens" } ]
+    },
+    "primitives": [
+      { "type": "text-frame", "id": "tf", "text": "The sun may cloud over forever; the sea may dry up in an instant.", "lang": "en" },
+      {
+        "type": "annotated-text",
+        "id": "at",
+        "on": "tf",
+        "hidden": [],
+        "spans": [
+          { "id": "s1", "start": 0, "end": 31, "role": "line 1" },
+          { "id": "s2", "start": 32, "end": 64, "role": "line 2" }
+        ]
+      },
+      { "type": "label-readout", "id": "t", "value": "$segment", "label": "chosen segment", "corner": "top-left" },
+      { "type": "label-readout", "id": "nv", "value": "2", "label": "lines shown", "unit": "lines", "corner": "top-right" }
+    ],
+    "interaction": [
+      { "kind": "select", "id": "i-segment", "label": "Segment", "sets": "segment", "values": ["s1", "s2"] }
+    ],
+    "bindings": [
+      { "param": "segment", "to": ["t.value"] }
+    ],
+    "question": {
+      "text": "In which of the two lines does an exaggeration appear? Point to the segment.",
+      "expects": { "kind": "span_ref" }
+    },
+    "tour": [
+      { "say": "The two lines are marked as separate segments so you can choose one.", "focus": "at" }
+    ]
+  }
+}

@@ -18,13 +18,13 @@ export function deriveCurve(props: Props, ctx: RenderCtx): Derived {
   return { max: Math.max(...ys), min: Math.min(...ys), zeros: signChanges(ys) };
 }
 
-export type Trend = "creciente" | "decreciente" | "constante" | "con subidas y bajadas";
+export type Trend = "rising" | "falling" | "constant" | "mixed";
 
 /** Monotonicity of the samples in words, for the accessible description. */
 export function trendOf(samples: readonly Sample[]): Trend {
   const ys = finiteYs(samples);
   const steps = ys.slice(1).map((y, i) => y - (ys[i] ?? y));
-  if (steps.every((d) => d === 0)) return "constante";
-  if (steps.every((d) => d >= 0)) return "creciente";
-  return steps.every((d) => d <= 0) ? "decreciente" : "con subidas y bajadas";
+  if (steps.every((d) => d === 0)) return "constant";
+  if (steps.every((d) => d >= 0)) return "rising";
+  return steps.every((d) => d <= 0) ? "falling" : "mixed";
 }

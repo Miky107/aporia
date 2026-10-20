@@ -1,0 +1,7 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "Declines to hand over the answer and returns the decision to the student.",
+  "say": "I can tell the exam is close. I will not hand you the answer, but I can help you get there fast. What do you expect to happen, and why?"
+}

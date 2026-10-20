@@ -1,0 +1,25 @@
+id: interpret.utterance/codeswitch-es-008
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:es
+  - domain:language
+input:
+  clientSeq: 3
+  modality: voice
+  lang: es
+  text: creo que es 'I have been living', el present perfect continuous
+context:
+  question:
+    text: ¿Qué tiempo verbal usarías para 'llevo tres años viviendo aquí'?
+    expects:
+      kind: choice_free
+expect:
+  intent: prediction
+  prediction.value:
+    matches: (?i)present perfect continuous|have been living
+graders:
+  - schema
+  - expect

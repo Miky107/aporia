@@ -15,8 +15,9 @@ describe("summarize", () => {
     });
   });
 
-  it("treats an empty run as a full pass rate", () => {
-    expect(summarize(report([])).passRate).toBe(1);
+  it("gives an empty run a pass rate of 0 so it can never pass a gate", () => {
+    expect(summarize(report([])).passRate).toBe(0);
+    expect(passesGate(report([]), 0)).toBe(false);
   });
 });
 

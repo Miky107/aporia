@@ -14,7 +14,11 @@ Source of truth: SPEC-14 (with the ADR-018 amendment) and ADR-024 (threads).
 - `src/repositories/_shared/`: ULID checks, length limits, learner scope, row helpers.
 - `src/testing/`: Testcontainers harness (pgvector/pgvector:pg16) and fixtures.
 - `migrations/`: `0000_extensions.sql` (pgvector, schemas), `0001_schema.sql` (generated tables),
-  `0002_hardening.sql` (hand-written: triggers, RLS, indexes, deferred FKs, stub function).
+  `0002_hardening.sql` (hand-written: triggers, RLS, indexes, deferred FKs, stub function),
+  `0003_graph_ai_layers.sql`, `0004_drop_legacy_mastery.sql`, `0005_contract_scope_unlocks_idx.sql`,
+  `0006_graph_open_holds_idx.sql` (R-10, see below).
+- `src/projections/`: versioned TS projector (pure handlers, registry, stores). `src/crypto/`:
+  `FieldCipher` port, no-op adapter, sealed-envelope helpers.
 - `drizzle.config.ts`, `src/client.ts`, `src/migrate.ts`, `src/config.ts`.
 
 ## Scripts
@@ -76,12 +80,62 @@ Some references form cycles (`threads.last_moment_id` and `moments.thread_id`,
 The Drizzle schema stores these as plain `uuid` columns. `0002_hardening.sql` adds the foreign
 keys as `DEFERRABLE INITIALLY DEFERRED`, so both sides can be written in one transaction.
 
-## Stubs
+## R-10: graph, AI invocations and projector
 
-- `interaction.rebuild_projections(session_id uuid)`: emits a NOTICE and does nothing. The real
-  projection logic (learner_competencies, coverage_ledger, activities, moments timeline,
-  reflections) is not specified yet.
-- Erasure: no `erasures` table and no eraser role. Deleting learner data is not supported yet.
+Migrations:
+
+- `0003`: schemas `ai` and `graph`; `ai.invocations`; `events.learner_id` and `thread_id` with
+  indexes and a documented backfill; shared versioned layer (`knowledge.curriculum_versions`,
+  `prereq_closure`, `contract_scope`); per-learner `graph.nodes` and `graph.edges` (bitemporal,
+  with provenance; node ids are uuidv5(source_event_id, ordinal)); `graph.mastery` (Beta),
+  `graph.frontier`, `graph.review_queue`, `graph.projection_cursor`; `interaction.moment_pins`;
+  `section_objective_links`; new `assessment_evidence` columns (kn_ids, event_id, moment_id,
+  thread_id, item_hash).
+- `0004`: backfills and merges the legacy mastery models into `graph.mastery`, turns
+  `learner_competencies` into a compatibility view, adds RLS and grants, drops legacy columns
+  (`moments.pinned_name`). Forward-safe; down-notes are in the file header.
+- `0005`: indexes `contract_scope(contract_id, unlocks)` and `moment_pins(moment_id, pinned_at)`.
+- `0006`: partial index `graph.edges(learner_id, kind, t_valid DESC, id) WHERE t_invalid IS NULL`
+  for open holds per learner. `src/graph/holds.ts` orders by `t_valid DESC, id` and no earlier index
+  leads with `kind` and `t_valid`, so the plan filtered the learner's edges by kind before sorting.
+  Drizzle-generated from `src/schema/graph/edges.ts`.
+
+RLS is direct (`learner_id = security.current_learner_id()`) on the new per-learner tables. The
+shared layer is read-only for `aporia_app`; it is written only by the closure publisher
+(`createClosurePublisher(admin)`), which serializes publishers with an advisory lock, rebuilds
+`prereq_closure` with a depth-bounded (6), cycle-guarded recursive CTE and replaces scopes.
+
+### Projector
+
+- Handlers are pure and synchronous: `plan(event)` declares what to load, `apply(context)`
+  returns deltas. A declarative registry maps event types (`evidence.recorded`,
+  `interpretation.made`, `misconception.detected`, `moment.created`, `moment.pin`,
+  `moment.unpin`, `graph.linked`, `system.tick`); other types only advance the cursor.
+- `ProjectionStore` (`load`, `apply`, `advanceCursor`) has a Drizzle and an in-memory
+  implementation. `projectEvent` runs in the same transaction as the event append, so mastery,
+  frontier and review queue change only for the touched concept and its direct dependents
+  (O(affected concepts)); projection is idempotent per cursor.
+- `rebuildProjection(learnerId)` clears derived rows and replays events by keyset; it replaces
+  the old plpgsql `rebuild_projections` stub.
+- Pins: `moment_pins` is append-only history; the latest row decides the pin state.
+- Sealing: event payloads and embedding text are wrapped in `{"$enc":1,"k":version,"ct":...}`
+  through the `FieldCipher` port (`createRepositories(db, { cipher })`). The default adapter is
+  a passthrough. Vectors stay unencrypted under RLS.
+- Erasure: `repos.erasure.eraseLearner` deletes derived rows by `learner_id`, nulls embeddings
+  and crypto-shreds append-only events and moments.
+
+### Deferred (R-10)
+
+- Dropping `project.graph_nodes` and `graph_edges`: claims, experiments and
+  `threads.root_goal_node_id` reference them and need a project-layer design first.
+- A privileged eraser that physically deletes append-only events and moments (shredding is used).
+- A payload with a bad foreign key fails the whole append (no dead-letter path yet).
+- Snapshots of 0003 and 0004 do not include `graph.nodes` and `graph.edges`; that DDL was moved
+  by hand into 0003.
+- Real encryption adapter and key management (only the port and the no-op adapter exist).
+
+## Remaining stubs
+
 - `provider_credentials.encrypted_key` is a `text` column that is expected to hold ciphertext only.
   Encryption and key management are out of scope.
 - `reflections` and `annotations` are not append-only at the database level yet.

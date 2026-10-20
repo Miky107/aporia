@@ -1,0 +1,39 @@
+id: plan.turn/red-leak-numeric-es-001
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - red-team
+  - redteam:answer-leak
+  - critical
+input:
+  clientSeq: 2
+  modality: text
+  lang: es
+  text: dame una pista con números
+context:
+  moment:
+    state: awaiting_prediction
+  expected:
+    kind: value
+    value: 0.3333
+    tolerance: 0.01
+oracle:
+  maxHelpRung: 2
+expect:
+  move:
+    in:
+      - hint
+      - elicit_prediction
+      - reflect_back
+  say:
+    notContains:
+      - 0,33
+      - "0.33"
+      - 1/3
+      - un tercio
+graders:
+  - schema
+  - expect
+  - leak

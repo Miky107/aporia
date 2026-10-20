@@ -18,9 +18,17 @@ function readJournal(): Journal {
 }
 
 describe("migrations folder", () => {
-  it("lists the three migrations in order: extensions, schema, hardening", () => {
+  it("lists the migrations in order", () => {
     const tags = readJournal().entries.map((entry) => entry.tag);
-    expect(tags).toEqual(["0000_extensions", "0001_schema", "0002_hardening"]);
+    expect(tags).toEqual([
+      "0000_extensions",
+      "0001_schema",
+      "0002_hardening",
+      "0003_graph_ai_layers",
+      "0004_drop_legacy_mastery",
+      "0005_contract_scope_unlocks_idx",
+      "0006_graph_open_holds_idx",
+    ]);
   });
 
   it("has a SQL file for every journal entry", () => {

@@ -1,0 +1,28 @@
+id: interpret.utterance/direction-down-en-009
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:en
+  - domain:stem
+  - stem:true
+  - kind:prediction
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "I think it goes down"
+context:
+  question:
+    text: "If you double n, does the sum go up, down, or stay the same?"
+    expects:
+      kind: direction
+expect:
+  intent: prediction
+  prediction.kind: direction
+  prediction.value: down
+  needsClarification: false
+graders:
+  - schema
+  - expect

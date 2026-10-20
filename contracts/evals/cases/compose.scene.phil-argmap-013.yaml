@@ -1,0 +1,26 @@
+id: compose.scene/phil-argmap-013
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:philosophy
+  - gen:free
+  - stem:false
+input:
+  intent: reconstruct Descartes' cogito argument and one objection
+  lang: en
+oracle:
+  lang: en
+  structure:
+    - acyclic
+    - connected
+  primitivesInclude:
+    - argument-map
+expect:
+  spec.model.kind: graph
+graders:
+  - schema
+  - expect
+  - scene-valid
+  - scene-checks

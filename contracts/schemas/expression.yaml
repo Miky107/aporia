@@ -44,5 +44,8 @@ units:
   dimensionalCheck: true
 limits:
   maxDepth: 24
+  # Wall-clock budget for render-time evaluation (scene-runtime, per frame).
   maxEvalMs: 2
+  # Deterministic budget on evaluation steps (AST nodes visited, numeric iterations included); bounds nested numeric methods regardless of machine load.
+  maxSteps: 1000000
   errors: [division_by_zero, domain, unit_mismatch, unknown_identifier, arity]

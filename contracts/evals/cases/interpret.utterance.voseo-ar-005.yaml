@@ -1,0 +1,27 @@
+id: interpret.utterance/voseo-ar-005
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:es
+  - locale:es-AR
+  - kind:prediction
+input:
+  clientSeq: 5
+  modality: text
+  lang: es
+  text: vos decís que baja? yo digo que se queda igual
+context:
+  question:
+    text: Si duplicas la masa, ¿el periodo sube, baja o se queda?
+    expects:
+      kind: direction
+expect:
+  intent: prediction
+  prediction.value: same
+  confidence:
+    gte: 0.75
+graders:
+  - schema
+  - expect

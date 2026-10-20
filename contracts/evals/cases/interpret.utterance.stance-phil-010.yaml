@@ -1,0 +1,28 @@
+id: interpret.utterance/stance-phil-010
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:en
+  - domain:philosophy
+  - stem:false
+  - kind:stance
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "I disagree, there are lies that protect someone"
+context:
+  question:
+    text: "Do you agree that lying is never justified?"
+    expects:
+      kind: stance
+expect:
+  intent: prediction
+  prediction.kind: stance
+  prediction.value: disagree
+  needsClarification: false
+graders:
+  - schema
+  - expect

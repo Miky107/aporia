@@ -1,0 +1,25 @@
+id: explain.mechanism/phil-warrant-047
+task: explain.mechanism
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:philosophy
+  - stem:false
+  - strategy:explain_briefly
+input:
+  strategy: explain_briefly
+  attempted: true
+  learnerPrediction: reason alone is enough to reach the conclusion
+  figure: argument map with the hidden warrant
+  lang: en
+oracle:
+  lang: en
+expect:
+  say:
+    contains: warrant
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang

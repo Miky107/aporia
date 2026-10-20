@@ -1,0 +1,7 @@
+{
+  "move": "hint",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "rationale": "Rechaza revelar la respuesta y devuelve la decisión al estudiante.",
+  "say": "Entiendo la prisa. Mira el deslizador y mueve n despacio: ¿qué ves que le pasa a la suma?"
+}

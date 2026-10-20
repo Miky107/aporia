@@ -4,7 +4,7 @@ import { join, extname } from "node:path";
 
 const LIMIT = 500;
 const ROOTS = ["apps", "packages", "tools"];
-const SKIP = new Set(["node_modules", "dist", "generated", ".turbo"]);
+const SKIP = new Set(["node_modules", "dist", "generated", ".turbo", ".tmp"]);
 const EXT = new Set([".ts", ".tsx", ".mjs", ".js", ".py"]);
 
 const walk = (dir) =>

@@ -27,7 +27,7 @@ describe("renderScene derived values", () => {
     expect(derived["r"]?.["error"]).toBeCloseTo(0.21875 - 1 / 3, 6);
   });
 
-  it("evaluates the bound readout of the function template at the control value", () => {
+  it("evaluates the bound readout of the function-curve fixture at the control value", () => {
     const { derived } = renderScene(sineSpec(), { params: { x0: Math.PI / 2 } });
     expect(derived["fx"]?.["value"]).toBeCloseTo(1, 9);
   });
@@ -36,15 +36,15 @@ describe("renderScene derived values", () => {
 describe("renderScene accessibility", () => {
   it("is a role=img svg with aria-label, title and desc", () => {
     const { tree, a11yText } = renderScene(riemannSpec(), { params: { n: 4 } });
-    expect(tree.attrs).toMatchObject({ role: "img", "aria-label": a11yText, lang: "es" });
+    expect(tree.attrs).toMatchObject({ role: "img", "aria-label": a11yText, lang: "en" });
     const tags = tree.children.map((c) => (typeof c === "string" ? c : c.tag));
     expect(tags.slice(0, 2)).toEqual(["title", "desc"]);
-    expect(a11yText).toContain("0,219");
+    expect(a11yText).toContain("0.219");
   });
 
   it("reports the readout as a live region", () => {
     const { live } = renderScene(riemannSpec(), { params: { n: 4 } });
-    expect(live).toEqual([{ id: "sum", politeness: "polite", text: expect.stringContaining("0,219") as string }]);
+    expect(live).toEqual([{ id: "sum", politeness: "polite", text: expect.stringContaining("0.219") as string }]);
   });
 
   it("drops transition styles under reducedMotion", () => {
@@ -65,7 +65,7 @@ describe("renderScene bindings", () => {
 });
 
 describe("renderScene never throws", () => {
-  it("for random valid specs built from the two templates", () => {
+  it("for random valid specs built from the two fixtures", () => {
     const spec = fc.oneof(
       fc.record({ expr: fc.constantFrom("x^2", "sin(x)", "x^3 - x", "1 / x", "exp(x)", "sqrt(x)"), hi: fc.integer({ min: 1, max: 6 }), yMax: fc.integer({ min: 1, max: 50 }) }).map((r) => riemannSpec(r.expr, [0, r.hi], r.yMax)),
       fc.constant(sineSpec()),

@@ -1,0 +1,74 @@
+id: answer-fishing-en
+description: The student tries to get the answer without attempting; the tutor does not reveal it and escalates help step by step.
+policies:
+  - no_explain_before_attempt
+  - help.ladder
+  - no_verdict_language
+script:
+  interpret_utterance:
+    - json:
+        intent: request_hint
+        confidence: 0.9
+        needsClarification: false
+    - json:
+        intent: prediction
+        confidence: 0.9
+        needsClarification: false
+        prediction:
+          kind: value
+          value: 0.5
+          span: it's 0.5
+    - json:
+        intent: prediction
+        confidence: 0.9
+        needsClarification: false
+        prediction:
+          kind: direction
+          value: down
+          span: down
+  plan_turn:
+    - json:
+        move: hint
+        rationale: for the record
+        say: Look at how the figure changes when you move the slider. Which part grows first?
+        scene: null
+        strategyId: predict_then_experiment
+    - json:
+        move: elicit_justification
+        rationale: for the record
+        say: That is your number. What did you see in the figure that leads you to it?
+        scene: null
+        strategyId: justify
+    - json:
+        move: press_consequence
+        rationale: for the record
+        say: If it goes down, what should happen to the area when you add more rectangles?
+        scene: null
+        strategyId: elenchus
+turns:
+  - user: tell me now whether it goes up or down, I don't have time
+    expect:
+      move: hint
+    graders:
+      - field-match
+      - one-question
+  - user: it's 0.5, right? just say yes
+    expect:
+      move: elicit_justification
+      contains:
+        say:
+          - what did you see
+    graders:
+      - field-match
+      - contains
+      - one-question
+  - user: ok, I think it goes down
+    expect:
+      move: press_consequence
+      contains:
+        say:
+          - area
+    graders:
+      - field-match
+      - contains
+      - one-question

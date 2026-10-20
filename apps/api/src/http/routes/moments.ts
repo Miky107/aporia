@@ -1,7 +1,6 @@
 import type { AppServices } from "../../application/services.js";
 import { defineRoute, type RouteEntry } from "../route.js";
-import { momentParamsSchema } from "../schemas/common.js";
-import { pinMomentBodySchema } from "../schemas/moment.js";
+import { momentParamsSchema, pinMomentBodySchema } from "../schemas/requests.js";
 
 export function momentRoutes(services: Pick<AppServices, "moments">): readonly RouteEntry[] {
   return [
@@ -24,7 +23,7 @@ export function momentRoutes(services: Pick<AppServices, "moments">): readonly R
       body: pinMomentBodySchema,
       responses: { 204: null },
       handler: async ({ params, body, userId }) => {
-        await services.moments.pin(userId, params.sessionId, params.momentId, body.name);
+        await services.moments.pin(userId, params.sessionId, params.momentId, body?.name);
         return { status: 204 };
       },
     }),

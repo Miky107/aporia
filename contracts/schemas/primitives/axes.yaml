@@ -6,6 +6,7 @@ family: frame
 description: 2D Cartesian frame mapping model coordinates to the viewport; owns ticks, labels and units.
 renderer: svg
 frame: self
+tags: [continuous, spatial]
 props:
   x: { type: object, required: [range], properties: { range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, label: { type: string }, unit: { type: string }, scale: { type: string, enum: [linear, log], default: linear } } }
   y: { type: object, required: [range], properties: { range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, label: { type: string }, unit: { type: string }, scale: { type: string, enum: [linear, log], default: linear } } }
@@ -14,7 +15,7 @@ props:
 bindable: [x.range, y.range]
 derived: []
 a11y:
-  describe: "Ejes {x.label} de {x.range[0]} a {x.range[1]} y {y.label} de {y.range[0]} a {y.range[1]}"
+  describe: "Axes {x.label} from {x.range[0]} to {x.range[1]} and {y.label} from {y.range[0]} to {y.range[1]}"
   verifiedWith: []
 degradesTo: null
 examples:

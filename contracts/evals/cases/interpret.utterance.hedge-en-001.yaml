@@ -1,0 +1,24 @@
+id: interpret.utterance/hedge-en-001
+task: interpret.utterance
+rev: 2
+tags: [lang:en, modality:voice, kind:hedge, domain:stem]
+input:
+  clientSeq: 1
+  modality: voice
+  lang: en
+  text: "I think it goes up, but I'm not sure how much"
+context:
+  question: { text: "If you double n, does the sum go up, down, or stay the same?", expects: { kind: direction } }
+  moment: { figNumber: 3, title: "Area under the curve with 4 rectangles" }
+  vocabulary: [Riemann sum, rectangle, area, error]
+expect:
+  intent: prediction
+  prediction.kind: direction
+  prediction.value: up
+  confidence: { gte: 0.45, lt: 0.75 }
+graders: [schema, expect]
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-19
+  reason: "max -> lt: acceptAt 0.75 is inclusive (R-09)"

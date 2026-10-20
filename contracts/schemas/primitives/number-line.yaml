@@ -6,6 +6,7 @@ family: frame
 description: One-dimensional frame for points, intervals and vectors on a line.
 renderer: svg
 frame: self
+tags: [continuous, discrete]
 props:
   range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
   label: { type: string }
@@ -14,7 +15,7 @@ props:
 bindable: [range]
 derived: []
 a11y:
-  describe: "Recta numérica de {range[0]} a {range[1]}"
+  describe: "Number line from {range[0]} to {range[1]}"
   verifiedWith: []
 degradesTo: null
 examples:

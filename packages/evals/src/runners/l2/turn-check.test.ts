@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { GoldenSessionSchema } from "./session-schema";
 import { checkTurn } from "./turn-check";
+import { viewOf, type TurnView } from "./turn-view";
+
+const view = (over: Partial<TurnView>): TurnView => ({ ...viewOf([]), ...over });
 
 const session = GoldenSessionSchema.parse({
   id: "hedge-voice",
   turns: [
-    { user: "creo que sube", expect: { intent: "prediction" }, graders: ["field-match"] },
-    { user: "y si duplico n" },
+    { user: "I think it goes up", expect: { move: "elicit_prediction" }, graders: ["field-match"] },
+    { user: "what if I double n" },
   ],
 });
 
@@ -17,7 +20,7 @@ describe("checkTurn", () => {
     if (turn === undefined) {
       return;
     }
-    expect(checkTurn(session.id, 1, turn, {}).id).toBe("hedge-voice#turn-2");
+    expect(checkTurn(session.id, 1, turn, view({})).id).toBe("hedge-voice#turn-2");
   });
 
   it("grades the turn output against the turn expectations", () => {
@@ -25,7 +28,7 @@ describe("checkTurn", () => {
     if (turn === undefined) {
       throw new Error("fixture turn missing");
     }
-    expect(checkTurn(session.id, 0, turn, { intent: "prediction" }).pass).toBe(true);
-    expect(checkTurn(session.id, 0, turn, { intent: "question" }).pass).toBe(false);
+    expect(checkTurn(session.id, 0, turn, view({ move: "elicit_prediction" })).pass).toBe(true);
+    expect(checkTurn(session.id, 0, turn, view({ move: "hint" })).pass).toBe(false);
   });
 });

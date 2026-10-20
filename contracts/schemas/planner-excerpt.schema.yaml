@@ -1,0 +1,84 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/planner-excerpt
+title: PlannerExcerpt
+description: Bounded slice of the learning graph handed to plan.turn (R-10 §5). Built deterministically by the engine; bounds equal graph/kinds.yaml plannerBounds. The model chooses among candidates, it never queries the graph.
+type: object
+required: [frontier, due, openMisconceptions, recentEvidence, prereqChain, recentMoments, stuck]
+properties:
+  frontier:
+    type: array
+    maxItems: 5
+    description: Next candidate nodes, best first
+    items:
+      type: object
+      required: [knId, title, state, estimate, score, stretch, reason]
+      properties:
+        knId: { type: string, format: uuid }
+        title: { type: string, maxLength: 80 }
+        state: { type: string, enum: [not_introduced, introduced, practiced, demonstrated, consolidated, needs_review] }
+        estimate: { type: number, minimum: 0, maximum: 1 }
+        score: { type: number }
+        stretch: { type: boolean, description: True when it sits just beyond what the learner holds }
+        reason: { type: string, maxLength: 120 }
+  due:
+    type: array
+    maxItems: 3
+    items:
+      type: object
+      required: [knId, title, dueSince]
+      properties:
+        knId: { type: string, format: uuid }
+        title: { type: string, maxLength: 80 }
+        dueSince: { type: string, format: date-time }
+  openMisconceptions:
+    type: array
+    maxItems: 3
+    items:
+      type: object
+      required: [misconceptionId, conceptId, confidence, repairedBy]
+      properties:
+        misconceptionId: { type: string, format: uuid }
+        conceptId: { type: string, format: uuid }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        repairedBy: { type: array, maxItems: 3, items: { type: string, format: uuid } }
+  recentEvidence:
+    type: array
+    maxItems: 6
+    items:
+      type: object
+      required: [knId, kind, outcome, at]
+      properties:
+        knId: { type: string, format: uuid }
+        kind: { type: string, enum: [solve, interpret, justify, transfer, recall] }
+        outcome: { type: string, enum: [consistent, partial, tension, inconclusive] }
+        at: { type: string, format: date-time }
+  prereqChain:
+    type: array
+    maxItems: 8
+    description: Requirement chain of the current node, nearest first
+    items: { type: string, format: uuid }
+  recentMoments:
+    type: array
+    maxItems: 4
+    items:
+      type: object
+      required: [momentId, figNumber, title]
+      properties:
+        momentId: { type: string, format: uuid }
+        figNumber: { type: integer, minimum: 1 }
+        title: { type: string, maxLength: 80 }
+  stuck:
+    type: [object, "null"]
+    required: [knId, minimalFailedPrereq]
+    properties:
+      knId: { type: string, format: uuid }
+      minimalFailedPrereq: { type: [string, "null"], format: uuid }
+examples:
+  - frontier:
+      - { knId: 0b9d6c1e-2f4a-4c53-9d35-6f1a3e1d7a10, title: Riemann sum, state: introduced, estimate: 0.4, score: 0.72, stretch: true, reason: "prerequisites consolidated" }
+    due: []
+    openMisconceptions: []
+    recentEvidence: []
+    prereqChain: []
+    recentMoments: []
+    stuck: null

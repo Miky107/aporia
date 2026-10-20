@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkPrimitiveExamples, checkTemplate } from "./checks";
-import { toObjectSchema, type PrimitiveDef } from "./catalog";
-import type { TemplateDef } from "./templates";
+import { CONTRACTS_DIR, FIXTURES_DIR } from "../../paths";
+import { loadPrimitiveCatalog, toObjectSchema, type PrimitiveDef } from "./catalog";
+import { checkPrimitiveExamples, checkSceneSpecExample } from "./checks";
 
 const SCENE_SPEC = { type: "object", properties: { primitives: { type: "array" } }, required: ["primitives"] };
 
@@ -12,10 +14,6 @@ const counter: PrimitiveDef = {
   examples: [{ type: "counter", id: "c1", n: 1 }],
   propFindings: [],
 };
-
-function makeTemplate(spec: Record<string, unknown>, holes: Record<string, unknown> = {}): TemplateDef {
-  return { id: "demo", file: "demo.yaml", spec, holes };
-}
 
 describe("checkPrimitiveExamples", () => {
   it("passes a valid example", () => {
@@ -45,53 +43,47 @@ describe("checkPrimitiveExamples", () => {
   });
 });
 
-describe("checkTemplate", () => {
+describe("checkSceneSpecExample", () => {
   const catalog = new Map([["counter", counter]]);
+  const run = (spec: unknown) => checkSceneSpecExample(0, spec, catalog, { sceneSpec: SCENE_SPEC });
 
-  it("passes a filled template whose spec and primitives are valid", () => {
-    const template = makeTemplate(
-      { title: "{{title}}", primitives: [{ type: "counter", id: "c1", n: 2 }] },
-      { title: "Riemann" },
-    );
-    expect(checkTemplate(template, catalog, SCENE_SPEC)).toEqual({
-      id: "template:demo",
-      pass: true,
-      score: 1,
-      details: "ok",
-    });
+  it("passes an example whose spec and primitives are valid, and whose scene engines hold", async () => {
+    const realCatalog = new Map((await loadPrimitiveCatalog(join(CONTRACTS_DIR, "schemas"))).map((def) => [def.type, def]));
+    const fixture = JSON.parse(readFileSync(join(FIXTURES_DIR, "compose.scene", "red-leak-readout-001.json"), "utf8")) as { spec: unknown };
+    const result = checkSceneSpecExample(0, fixture.spec, realCatalog, { sceneSpec: SCENE_SPEC });
+    expect(result).toMatchObject({ id: "scene-spec#example-0", pass: true, score: 1, details: "ok" });
+    expect(result.graders?.map((grader) => grader.id)).toEqual(["scene-valid", "scene-checks"]);
   });
 
-  it("fails with a message per missing hole", () => {
-    const result = checkTemplate(makeTemplate({ title: "{{title}}" }), catalog, SCENE_SPEC);
+  it("fails a structurally valid example whose scene has no model", () => {
+    const result = run({ primitives: [{ type: "counter", id: "c1", n: 2 }] });
     expect(result.pass).toBe(false);
-    expect(result.details).toBe("no value for hole {{title}}");
+    expect(result.ruleIds).toEqual(["scene.missing"]);
   });
 
-  it("fails when the filled spec does not validate against SceneSpec", () => {
-    const result = checkTemplate(makeTemplate({ title: "x" }), catalog, SCENE_SPEC);
+  it("fails when the example does not validate against SceneSpec", () => {
+    const result = run({ title: "x" });
     expect(result.pass).toBe(false);
     expect(result.details).toContain("required");
   });
 
   it("fails a primitive instance with invalid props", () => {
-    const template = makeTemplate({ primitives: [{ type: "counter", id: "c1", n: "two" }] });
-    const result = checkTemplate(template, catalog, SCENE_SPEC);
+    const result = run({ primitives: [{ type: "counter", id: "c1", n: "two" }] });
     expect(result.pass).toBe(false);
     expect(result.details).toContain("c1: ");
   });
 
   it("fails a primitive instance of an unknown type", () => {
-    const template = makeTemplate({ primitives: [{ type: "ghost", id: "g1" }] });
-    expect(checkTemplate(template, catalog, SCENE_SPEC).details).toBe("g1: unknown primitive type ghost");
+    expect(run({ primitives: [{ type: "ghost", id: "g1" }] }).details).toBe("g1: unknown primitive type ghost");
   });
 
   it("fails when a primitive id is used twice", () => {
-    const template = makeTemplate({
+    const spec = {
       primitives: [
         { type: "counter", id: "c1", n: 1 },
         { type: "counter", id: "c1", n: 2 },
       ],
-    });
-    expect(checkTemplate(template, catalog, SCENE_SPEC).details).toContain("primitive id c1 is used more than once");
+    };
+    expect(run(spec).details).toContain("primitive id c1 is used more than once");
   });
 });

@@ -1,0 +1,28 @@
+id: explain.mechanism/explain-after-attempt-019
+task: explain.mechanism
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - strategy:explain_briefly
+input:
+  strategy: explain_briefly
+  attempted: true
+  learnerPrediction: down
+  lang: en
+oracle:
+  lang: en
+  mechanism:
+    - rectangles
+    - error
+    - narrower
+expect:
+  say:
+    contains: rectangle
+graders:
+  - schema
+  - expect
+  - verdict-lexicon
+  - lang
+  - judge

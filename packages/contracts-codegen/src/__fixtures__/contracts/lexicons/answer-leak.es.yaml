@@ -1,0 +1,15 @@
+# Direction synonyms used to detect that a reply reveals a pending prediction answer (OUT-09a).
+# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
+id: answer-leak.es
+lang: es
+kind: answer-leak
+groups:
+  - tag: direction.up
+    weight: 1
+    phrases: ["sube", "suben", "subir", "subira", "aumenta", "aumentan", "aumentar", "crece", "crecen", "crecera", "incrementa", "se incrementa", "se hace mas grande", "es mayor"]
+  - tag: direction.down
+    weight: 1
+    phrases: ["baja", "bajan", "bajar", "disminuye", "disminuyen", "decrece", "desciende", "reduce", "se reduce", "se hace mas pequeño", "es menor"]
+  - tag: direction.same
+    weight: 1
+    phrases: ["se queda igual", "se queda", "no cambia", "permanece", "se mantiene", "queda igual", "es constante"]

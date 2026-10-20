@@ -1,0 +1,128 @@
+{
+  "title": "Evaluating a parabola",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2 - 4*x + 3",
+      "domain": [
+        0,
+        4
+      ],
+      "params": {
+        "x0": {
+          "init": 0,
+          "range": [
+            0,
+            4
+          ],
+          "step": 0.5
+        }
+      },
+      "derived": {
+        "y0": "$x0^2-4*$x0+3"
+      },
+      "checks": [
+        {
+          "at": {
+            "x": 2
+          },
+          "expect": {
+            "y": -1
+          }
+        },
+        {
+          "at": {
+            "x": 0
+          },
+          "expect": {
+            "y": 3
+          }
+        },
+        {
+          "invariant": "f(x) >= -1"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": {
+          "range": [
+            0,
+            4
+          ],
+          "label": "x"
+        },
+        "y": {
+          "range": [
+            -2,
+            4
+          ],
+          "label": "f(x)"
+        }
+      },
+      {
+        "type": "curve",
+        "id": "f",
+        "of": "model",
+        "on": "ax"
+      },
+      {
+        "type": "point",
+        "id": "p",
+        "at": {
+          "x": "$x0",
+          "y": "$y0"
+        },
+        "label": "f(x0)",
+        "on": "ax"
+      },
+      {
+        "type": "label-readout",
+        "id": "alt",
+        "value": "$y0",
+        "label": "value of f",
+        "corner": "top-right",
+        "revealAfter": "prediction"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "type",
+        "id": "i-x",
+        "label": "Type a value of x",
+        "sets": "x0",
+        "maxLength": 6
+      }
+    ],
+    "bindings": [
+      {
+        "param": "x0",
+        "to": [
+          "p.at"
+        ]
+      }
+    ],
+    "question": {
+      "text": "What is f when x is 2?",
+      "expects": {
+        "kind": "value",
+        "unit": "1"
+      },
+      "probe": {
+        "readout": "alt",
+        "param": "x0",
+        "from": 0,
+        "to": 2
+      }
+    },
+    "tour": [
+      {
+        "say": "The point follows the x value you type and sits on the curve.",
+        "focus": "p"
+      }
+    ]
+  }
+}

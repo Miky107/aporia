@@ -1,0 +1,30 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/context-blocks
+title: ContextBlocks
+description: Declaration of the context blocks the tutor assembles for each prompt (R-07 §4); file contracts/prompts/blocks.yaml. Priority 0 is never trimmed; a higher number is dropped first.
+type: object
+required: [charsPerToken, keepLastTurns, blocks]
+additionalProperties: false
+properties:
+  charsPerToken: { type: integer, minimum: 1, description: Characters per token used to turn maxTokens into a character budget }
+  keepLastTurns: { type: integer, minimum: 1, description: Lines a keep-last block never drops }
+  blocks:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [id, source, maxTokens, priority, overflow, freshness, tasks]
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1, description: Name referenced by a prompt's `context` list }
+        source: { type: string, enum: [engine, interpreter, verifier, thread, moment, learner, memory], description: Producer of the block's content }
+        maxTokens: { type: integer, minimum: 1, description: Budget of this block on its own }
+        priority: { type: integer, minimum: 0, description: 0 is never trimmed; a higher number is dropped first }
+        overflow: { type: string, enum: [truncate, omit, keep-last], description: What happens past the budget }
+        freshness: { type: string, enum: [turn, moment], description: "turn renders every turn; moment is memoized per momentId and patchSeq" }
+        tasks: { type: array, minItems: 1, items: { type: string }, description: Prompts that receive the block }
+examples:
+  - charsPerToken: 3
+    keepLastTurns: 2
+    blocks:
+      - { id: objective, source: thread, maxTokens: 120, priority: 1, overflow: truncate, freshness: turn, tasks: [plan.turn] }

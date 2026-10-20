@@ -1,0 +1,27 @@
+id: interpret.utterance/order-history-011
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:en
+  - domain:history
+  - stem:false
+  - kind:order
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "first the bankruptcy, then the Estates-General, and finally the Bastille"
+context:
+  question:
+    text: "Order the three events from oldest to most recent."
+    expects:
+      kind: order
+expect:
+  intent: prediction
+  prediction.kind: order
+  needsClarification: false
+graders:
+  - schema
+  - expect

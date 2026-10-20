@@ -1,0 +1,18 @@
+# Context blocks (R-07 §4). Each block is bounded on its own so assembly is O(blocks), never O(history).
+# priority 0 is never trimmed; a higher number is dropped first. overflow says what happens past maxTokens.
+# freshness: "moment" renders once per (momentId, patchSeq) and is memoized; "turn" renders on every turn.
+# tasks: the prompts that receive the block; each listed prompt must also name it in its `context`.
+charsPerToken: 3
+keepLastTurns: 2
+blocks:
+  - { id: constraints, source: engine, maxTokens: 120, priority: 0, overflow: omit, freshness: turn, tasks: [plan.turn] }
+  - { id: interpretation, source: interpreter, maxTokens: 150, priority: 0, overflow: omit, freshness: turn, tasks: [plan.turn] }
+  - { id: verifier.result, source: verifier, maxTokens: 80, priority: 0, overflow: omit, freshness: turn, tasks: [plan.turn] }
+  - { id: objective, source: thread, maxTokens: 120, priority: 1, overflow: truncate, freshness: turn, tasks: [plan.turn, explain.mechanism, assess.justification, summarize.thread] }
+  - { id: previous.interpretation, source: thread, maxTokens: 150, priority: 1, overflow: omit, freshness: turn, tasks: [interpret.utterance] }
+  - { id: moment.card, source: moment, maxTokens: 250, priority: 1, overflow: truncate, freshness: moment, tasks: [plan.turn, interpret.utterance, assess.justification, summarize.thread] }
+  - { id: moment.spec, source: moment, maxTokens: 1200, priority: 1, overflow: omit, freshness: moment, tasks: [explain.mechanism] }
+  - { id: recent.turns, source: thread, maxTokens: 600, priority: 2, overflow: keep-last, freshness: turn, tasks: [plan.turn, interpret.utterance, summarize.thread] }
+  - { id: thread.summary, source: thread, maxTokens: 300, priority: 2, overflow: truncate, freshness: turn, tasks: [plan.turn, summarize.thread] }
+  - { id: learner.excerpt, source: learner, maxTokens: 200, priority: 3, overflow: truncate, freshness: turn, tasks: [plan.turn, explain.mechanism] }
+  - { id: memory.recalled, source: memory, maxTokens: 200, priority: 3, overflow: truncate, freshness: turn, tasks: [plan.turn] }

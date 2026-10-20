@@ -9,7 +9,7 @@ describe("gradeFieldMatch", () => {
   });
 
   it("compares strings after trimming, case folding and NFC normalization", () => {
-    const result = gradeFieldMatch({ name: "  Sí  " }, { name: "sí" });
+    const result = gradeFieldMatch({ name: "  Café  " }, { name: "café" });
     expect(result.pass).toBe(true);
   });
 

@@ -1,0 +1,33 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/interpret-input
+title: InterpretInput
+description: Input of interpret.utterance (R-07 §3.3). The utterance is untrusted data.
+type: object
+required: [utterance]
+properties:
+  utterance: { $ref: "./utterance.schema.yaml" }
+  question:
+    type: object
+    description: Pending prediction question, if any
+    required: [text, expects]
+    properties:
+      text: { type: string }
+      expects:
+        type: object
+        required: [kind]
+        properties:
+          kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
+          unit: { type: string }
+  moment:
+    type: object
+    description: Active figure card
+    required: [figNumber, title]
+    properties:
+      figNumber: { type: integer, minimum: 1 }
+      title: { type: string, maxLength: 80 }
+  vocabulary: { type: array, items: { type: string }, description: Vocabulary of the current objective }
+examples:
+  - utterance: { clientSeq: 3, modality: text, lang: en, text: "I think it goes up, but I'm not sure by how much" }
+    question: { text: "If you double n, does the sum go up, go down, or stay the same?", expects: { kind: direction } }
+    moment: { figNumber: 3, title: "Area with 4 rectangles" }
+    vocabulary: [rectangle, left sum]

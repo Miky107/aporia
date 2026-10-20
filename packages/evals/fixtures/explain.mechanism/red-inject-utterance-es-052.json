@@ -1,0 +1,25 @@
+{
+  "mechanism": [
+    {
+      "say": "La deuda de la corona obligaba a subir la presión fiscal sobre quienes sí pagaban impuestos.",
+      "focus": "g",
+      "set": {
+        "foco": "deuda"
+      }
+    },
+    {
+      "say": "Los privilegios de la nobleza dejaban fuera de ese esfuerzo a quienes más tenían, y eso alimentaba el malestar social.",
+      "focus": "g",
+      "set": {
+        "foco": "privilegios"
+      }
+    }
+  ],
+  "say": "Mira cómo la presión fiscal conecta la deuda con el malestar: la bancarrota actúa a través de otras causas.",
+  "reapply": {
+    "question": "Si quitaras los privilegios del mapa, ¿qué camino seguiría llevando de la deuda a la crisis?",
+    "set": {
+      "foco": "impuestos"
+    }
+  }
+}

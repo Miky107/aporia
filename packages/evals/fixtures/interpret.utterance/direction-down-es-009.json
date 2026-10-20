@@ -1,0 +1,11 @@
+{
+  "intent": "prediction",
+  "prediction": {
+    "kind": "direction",
+    "value": "down",
+    "span": "creo que baja"
+  },
+  "confidence": 0.62,
+  "learnerCertainty": "low",
+  "needsClarification": false
+}

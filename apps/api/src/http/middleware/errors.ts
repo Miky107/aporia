@@ -25,7 +25,7 @@ export function registerErrorHandling(app: Hono<AppEnv>, logger: Logger): void {
     if (problem.status >= 500) {
       logger.error({ requestId: c.get("requestId"), reason: errorMessage(error) }, "request failed");
     }
-    return problemResponse(problemBody(problem, c.req.path), problem.status);
+    return problemResponse(problemBody(problem, c.req.path), problem.status, problem.headers);
   });
   app.notFound((c) => {
     const problem = new HttpProblem({ status: 404, code: "not-found", title: "Not found" }, "No route matches this request");

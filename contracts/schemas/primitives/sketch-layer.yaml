@@ -6,6 +6,7 @@ family: annotation
 description: Learner strokes as normalized polylines in model coordinates; input, not output.
 renderer: svg
 frame: any
+tags: [annotation, spatial]
 props:
   on: { type: string }
   strokes: { type: array, items: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } } }
@@ -13,7 +14,7 @@ props:
 bindable: []
 derived: { bbox: "bounding box of strokes" }
 a11y:
-  describe: "{strokes.length} trazos del usuario"
+  describe: "{strokes.length} strokes by the learner"
   verifiedWith: []
 degradesTo: null
 examples:

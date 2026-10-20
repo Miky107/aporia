@@ -1,0 +1,77 @@
+import { asNumber, asString, isRecord, RenderError, type Props } from "../../props/read.js";
+import { recordsOf, stringsOf } from "../shared/records.js";
+import { layoutText, type TextLayout } from "../text-frame/layout.js";
+import { textOf } from "../text-frame/source.js";
+import type { RenderCtx } from "../types.js";
+
+export const MAX_SPANS = 80;
+
+export interface Span {
+  readonly id: string;
+  readonly start: number;
+  readonly end: number;
+  readonly role: string;
+  readonly hidden: boolean;
+}
+
+export interface Link {
+  readonly from: string;
+  readonly to: string;
+  readonly label: string;
+}
+
+/** The text-frame an annotated-text sits on. */
+export interface Target {
+  readonly text: string;
+  readonly layout: TextLayout;
+}
+
+/** O(1) the text and wrapped layout of the `on` text-frame, found through `ctx.primitives`. */
+export function targetOf(props: Props, ctx: RenderCtx): Target {
+  const on = asString(props["on"], "");
+  const frame = ctx.primitives.find((p) => p["type"] === "text-frame" && p["id"] === on);
+  if (!frame) throw new RenderError(`annotated-text.on must name a text-frame (got "${on}")`);
+  const text = textOf(frame, ctx);
+  return { text, layout: ctx.memo(`text-layout:${on}:${String(ctx.width)}`, () => layoutText(text, ctx.width)) };
+}
+
+function anchorRange(anchor: Props, text: string): [number, number] | undefined {
+  const quote = asString(anchor["quote"], "");
+  if (quote === "") return undefined;
+  let from = -1;
+  for (let n = Math.max(asNumber(anchor["occurrence"], 1), 1); n > 0; n -= 1) {
+    from = text.indexOf(quote, from + 1);
+    if (from < 0) return undefined;
+  }
+  return [from, from + quote.length];
+}
+
+function rangeOf(raw: Props, text: string): [number, number] | undefined {
+  const anchored = isRecord(raw["anchor"]) ? anchorRange(raw["anchor"], text) : undefined;
+  if (anchored) return anchored;
+  const start = asNumber(raw["start"], Number.NaN);
+  const end = asNumber(raw["end"], Number.NaN);
+  return Number.isFinite(start) && Number.isFinite(end) ? [start, end] : undefined;
+}
+
+/** O(n) spans clamped to the text, non-empty, unique by id (first wins), at most 80; `hidden` marks the ones to omit. */
+export function spansOf(props: Props, text: string): Span[] {
+  const hiddenIds = new Set(stringsOf(props["hidden"]));
+  const seen = new Set<string>();
+  const out: Span[] = [];
+  for (const raw of recordsOf(props["spans"]).slice(0, MAX_SPANS)) {
+    const id = asString(raw["id"], "");
+    const range = rangeOf(raw, text);
+    if (!range || seen.has(id)) continue;
+    const start = Math.min(Math.max(Math.trunc(range[0]), 0), text.length);
+    const end = Math.min(Math.max(Math.trunc(range[1]), 0), text.length);
+    if (end <= start) continue;
+    seen.add(id);
+    out.push({ id, start, end, role: asString(raw["role"], ""), hidden: hiddenIds.has(id) || raw["hidden"] === true });
+  }
+  return out;
+}
+
+/** O(m) links as authored, with a Spanish-free label that may be empty. */
+export const linksOf = (props: Props): Link[] =>
+  recordsOf(props["links"]).map((l) => ({ from: asString(l["from"], ""), to: asString(l["to"], ""), label: asString(l["label"], "") }));

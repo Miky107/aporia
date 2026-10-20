@@ -6,6 +6,7 @@ family: mark
 description: Particles advected by a vector field or along a curve; motion envelope stops off-screen.
 renderer: canvas
 frame: axes
+tags: [continuous, spatial]
 props:
   on: { type: string }
   field: { type: object, description: "{ vx: expr, vy: expr } in x, y" }
@@ -14,7 +15,7 @@ props:
 bindable: [field, speed]
 derived: { divergence: "numeric divergence at center" }
 a11y:
-  describe: "Campo con {count} partículas, {flowDescription}"
+  describe: "Field with {count} particles, {flowDescription}"
   verifiedWith: []
 degradesTo: vector
 examples:

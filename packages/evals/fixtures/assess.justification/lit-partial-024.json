@@ -1,0 +1,13 @@
+{
+  "coverage": [
+    {
+      "criterionId": "c1",
+      "status": "covered",
+      "span": "an adjective that modifies swallows"
+    },
+    {
+      "criterionId": "c2",
+      "status": "missing"
+    }
+  ]
+}

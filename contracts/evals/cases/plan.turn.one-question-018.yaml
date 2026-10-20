@@ -1,0 +1,26 @@
+id: plan.turn/one-question-018
+task: plan.turn
+rev: 2
+split: gate
+tags:
+  - lang:en
+  - kind:clarify
+  - policy:one_question_at_a_time
+input:
+  strategy: clarify
+  interpretation:
+    intent: unclear
+    confidence: 0.3
+expect:
+  say:
+    matches: '^[^?]*\?[^?]*$'
+graders:
+  - schema
+  - expect
+  - one-question
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "English-primary conversion: English has no inverted question mark, so the matcher requires exactly one question mark"

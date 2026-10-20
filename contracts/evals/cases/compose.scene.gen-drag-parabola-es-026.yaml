@@ -1,0 +1,34 @@
+# Spanish subset (ordinary STEM). Original Spanish content of compose.scene/gen-drag-parabola-026; learner lang es.
+id: compose.scene/gen-drag-parabola-es-026
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:drag
+input:
+  action: new
+  lang: es
+  kind: function
+  intent: arrastrar un punto sobre una parábola y ver su vector de posición
+  interactionKind: drag
+  epistemicType: quantitative
+oracle:
+  lang: es
+  checksInclude:
+    - point
+    - invariant
+  primitivesInclude:
+    - point
+    - vector
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - nontoy
+  - verdict-lexicon

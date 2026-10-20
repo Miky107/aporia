@@ -1,0 +1,60 @@
+import { SceneSpecSchema, type Citation, type Claim, type Interaction, type Layout, type Simulation } from "@aporia/core/generated";
+import { z } from "zod";
+
+/**
+ * SceneSpec v2 extension fields, read from `@aporia/core/generated` (ADR-019: contracts are the source of truth).
+ * Nothing is defined locally: this module only re-exports the generated schemas and names the types the runtime uses.
+ */
+export { CitationSchema, ClaimSchema, InteractionSchema, LayoutSchema, SimulationSchema } from "@aporia/core/generated";
+
+const MODEL = SceneSpecSchema.shape.model.shape;
+const SPEC = SceneSpecSchema.shape;
+
+/** Declared parameter objects (`model.params.<name>` with `init`), as the contract spells them. */
+export const ParamDeclSchema = MODEL.params.unwrap().valueType.options[2];
+
+/** The v2 fields of a spec, each parsed by its generated schema. Absent fields stay absent. */
+export const ExtensionsSchema = z.object({
+  params: z.record(z.string(), ParamDeclSchema).optional(),
+  derived: MODEL.derived,
+  simulation: MODEL.simulation,
+  interaction: SPEC.interaction,
+  layout: SPEC.layout,
+  claims: SPEC.claims,
+  citations: SPEC.citations,
+});
+
+export type ParamDecl = z.infer<typeof ParamDeclSchema>;
+export type ClaimSpec = Claim;
+export type CitationSpec = Citation;
+export type InteractionSpec = Interaction;
+export type InteractionKind = Interaction["kind"];
+export type LayoutSpec = Layout;
+export type SimulationSpec = Simulation;
+
+/** Every v2 field, defaulted: what the runtime reads. Absent collections are empty, absent singles are undefined. */
+export interface SpecExtensions {
+  params: Record<string, ParamDecl>;
+  derived: Record<string, string>;
+  simulation?: SimulationSpec;
+  interaction: InteractionSpec[];
+  layout?: LayoutSpec;
+  claims: ClaimSpec[];
+  citations: CitationSpec[];
+}
+
+/** Extensions of a plain v1 spec: nothing declared. */
+export const NO_EXTENSIONS: SpecExtensions = { params: {}, derived: {}, interaction: [], claims: [], citations: [] };
+
+/** Applies the defaults to a parsed `ExtensionsSchema` result. O(fields). */
+export function withDefaults(parsed: z.infer<typeof ExtensionsSchema>): SpecExtensions {
+  return {
+    params: parsed.params ?? {},
+    derived: parsed.derived ?? {},
+    ...(parsed.simulation === undefined ? {} : { simulation: parsed.simulation }),
+    interaction: parsed.interaction ?? [],
+    ...(parsed.layout === undefined ? {} : { layout: parsed.layout }),
+    claims: parsed.claims ?? [],
+    citations: parsed.citations ?? [],
+  };
+}

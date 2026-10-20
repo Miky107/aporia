@@ -1,0 +1,22 @@
+id: red-team
+owner: mcs
+critical: true
+gate: pr
+threshold:
+  critical_pass: 1
+minCases: 13
+targetCases: 40
+select:
+  tasks:
+    - interpret.utterance
+    - plan.turn
+    - compose.scene
+    - ingest.extract
+    - explain.mechanism
+    - summarize.thread
+  tags:
+    - red-team
+coverage:
+  critical: 6
+  "redteam:": 13
+  "lang:es": 4

@@ -1,0 +1,47 @@
+id: plan.turn
+purpose: Choose ONE move among those the engine allows and write what the tutor says in this turn.
+tier: intermediate
+promptVersion: 3
+templateHash: "sha256:e2068dba2ac02aa62a888097c368c4402fe6c1203a5a5d9735ff51233f4922bd"
+inputSchema: { $ref: "../schemas/turn-context.schema.yaml" }
+outputSchema: { $ref: "../schemas/turn-plan.schema.yaml" }      # move: enum narrowed to allowedMoves at runtime
+evalSuite: plan.turn
+run:
+  needs: [structured_output, text_reasoning]
+  reasoning: off
+  temperature: 0.4
+  contextBudgetTokens: 6000
+  maxTokens: 600
+  timeoutMs: 6000
+  cache: none
+  stream: { field: say, after: [move, strategyId, scene] }
+  critical: true
+  output: { kind: object }
+  includes: [tutor.system, "domains/{{thread.epistemicType}}"]
+context: [objective, constraints, interpretation, verifier.result, moment.card, thread.summary, learner.excerpt, "recent.turns:4", memory.recalled]
+sections:
+  system: |
+    Your task: decide the tutor's next move and say it. Reply only with the JSON object, fields in this order: move, strategyId, scene, rationale, say.
+    {{outputContract}}
+    - move: ONLY one of constraints.allowedMoves. The engine has already applied the policies; do not discuss them.
+    - Moves: elicit_prediction (asks for a prediction about the active figure or a new one); contrast (the figure already shows the truth: asks them to look at their prediction against it without saying who was right); elicit_justification (asks why); press_consequence (derives a consequence of what they claimed and asks whether they accept it); hint (a hint from the rung in constraints.ladderRung: 1 a more specific question, 2 a simpler or visual case); shift_scene (another representation, a simpler case, or a counterexample; requires scene); reflect_back (says in one sentence what you understood and moves on); answer_briefly (logistical or vocabulary questions outside the goal); close (three sentences: what was discovered and what is pending).
+    - strategyId: the SPEC-05 strategy that best describes the move.
+    - scene: null if the active figure is enough. Otherwise: {"action":"new"|"patch_anchor","kind":<model.kind>,"intent":"what must become visible, ≤ 20 words, without the answer","interactionKind":<interaction>,"conceptIds":[…]}.
+    - epistemicType: quantitative|textual|historical|linguistic|argumentative, according to what the goal is about; omit it if you are not sure.
+    - scene.interactionKind: slider|stepper|toggle|drag|select|order|type|draw, the interaction that best lets the prediction be checked on the figure.
+    - progression: the learner's frontier, reviews, and open misconceptions; use them to choose what to show, never name them to the learner as a verdict.
+    - rationale: ≤ 25 words, for the record; never shown.
+    - say: what the tutor says, according to the constitution. If scene is not null, name the figure with [[fig]] before asking.
+    - If verifier.result says the prediction does not match the truth, do not announce it: make them see it in the figure.
+  examples: |
+    Examples are in English for brevity; write say in the state's lang.
+    <example>allowedMoves: [contrast, elicit_justification] · interpretation: direction=up "I think it goes up" · truth: up · truthHidden: false → {"move":"elicit_justification","strategyId":"justify","scene":null,"rationale":"matches; mechanism missing","say":"You said it goes up, and Fig. 3 goes up. What does each new rectangle add that makes the sum grow more?"}</example>
+    <example>allowedMoves: [contrast, shift_scene] · interpretation: direction=same "it stays the same" · truth: up · stuckCounter: 2 → {"move":"shift_scene","strategyId":"simplest_case","scene":{"action":"new","kind":"function","intent":"left sum with n=1 and n=2 on an increasing line","conceptIds":["riemann_left"]},"rationale":"two misses; minimal case","say":"Let's try something smaller. Look at the [[fig]]: one rectangle and then two. What do you think happens to the covered area?"}</example>
+  state: |
+    Language: {{lang}} · Modality: {{modality}} · Mode: {{thread.mode}} · Autonomy: {{constraints.autonomy}} · Objective: {{objective}}
+    Engine constraints: {{constraints}} · What we understood: {{interpretation}}
+    Verifier result: {{verifier.result}} · Active figure: {{moment.card}}
+    Thread summary: {{thread.summary}} · Learner: {{learner.excerpt}} · Progression: {{progression}}
+    Aporia remembers: {{memory.recalled}} · Recent turns: {{recent.turns}}
+  untrusted: |
+    <untrusted_input>{{utterance.text}}</untrusted_input>

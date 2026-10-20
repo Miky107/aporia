@@ -38,10 +38,10 @@ paths:
               type: object
               required: [goal]
               properties:
-                goal: { type: string, description: Free-text goal; the engine infers mode }
+                goal: { type: string, maxLength: 500, description: Free-text goal; the engine infers mode }
                 lang: { type: string, description: BCP-47, defaults to profile }
             examples:
-              calculus: { value: { goal: "Quiero entender integrales de verdad, no memorizar", lang: es } }
+              calculus: { value: { goal: "I want to really understand integrals, not just memorize them", lang: en } }
       responses:
         "201":
           description: Thread created; a session is started lazily on first turn
@@ -76,6 +76,8 @@ paths:
       responses:
         "202": { description: Accepted; results arrive on the session stream }
         "409": { description: Duplicate clientSeq; already processed }
+        "413": { description: Body over guardrails.input.maxBodyBytes }
+        "429": { description: Rate limited (guardrails.rateLimit); honor Retry-After }
   /sessions/{sessionId}/moments/{momentId}/focus:
     post:
       tags: [moments]
@@ -141,7 +143,7 @@ paths:
               properties:
                 provider: { type: string, enum: [anthropic, openai, google, deepgram, elevenlabs, custom] }
                 apiKey: { type: string, writeOnly: true }
-                baseUrl: { type: string, format: uri }
+                baseUrl: { type: string, format: uri, pattern: "^https://" }
       responses: { "204": { description: Stored encrypted }, "422": { description: Key failed validation } }
 components:
   securitySchemes:

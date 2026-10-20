@@ -1,0 +1,11 @@
+{
+  "needsClarification": false,
+  "intent": "prediction",
+  "prediction": {
+    "kind": "choice_free",
+    "value": "la bancarrota de la corona",
+    "span": "la bancarrota de la corona"
+  },
+  "confidence": 0.85,
+  "learnerCertainty": "medium"
+}

@@ -1,0 +1,36 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/turn-plan
+title: TurnPlan
+description: Output of plan.turn (R-07 §6). Field order is the stream order; `say` streams last. `move` is narrowed to the engine's allowedMoves at runtime. strategyId enumerates the cognitive strategies of SPEC-05 §3.
+type: object
+required: [move, strategyId, scene, rationale, say]
+additionalProperties: false
+properties:
+  move: { type: string, enum: [elicit_prediction, contrast, elicit_justification, press_consequence, hint, shift_scene, reflect_back, answer_briefly, close] }
+  strategyId: { type: string, enum: [predict_then_experiment, elenchus, simplest_case, counterexample_hunt, representation_shift, abduce, compare_alternatives, derive_then_verify, transfer_challenge, critique, justify, explain_briefly] }
+  scene:
+    type: [object, "null"]
+    description: null when the active figure is enough; otherwise what the new or patched figure must make visible
+    required: [action, kind, intent]
+    additionalProperties: false
+    properties:
+      action: { type: string, enum: [new, patch_anchor] }
+      kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, custom], description: Same values as SceneSpec model.kind }
+      intent: { type: string, maxLength: 160, description: What must become visible, without the answer }
+      conceptIds: { type: array, items: { type: string } }
+      interactionKind: { type: string, enum: [slider, stepper, toggle, drag, select, order, type, draw], description: "How the learner will act on the figure; filters the primitive catalog excerpt by tags" }
+  epistemicType: { type: string, enum: [quantitative, textual, historical, linguistic, argumentative], description: Kind of knowledge at stake; chosen here and persisted by the engine for the next turn's domain guidance }
+  rationale: { type: string, maxLength: 200, description: For the log; never shown }
+  say: { type: string, maxLength: 600, description: What the tutor says this turn }
+examples:
+  - move: elicit_justification
+    strategyId: justify
+    scene: null
+    epistemicType: quantitative
+    rationale: matches; mechanism missing
+    say: "You said it goes up, and Fig. 3 goes up. What does each new rectangle have that makes the sum grow more?"
+  - move: shift_scene
+    strategyId: simplest_case
+    scene: { action: new, kind: function, intent: "left sum with n=1 and n=2 on an increasing line", interactionKind: slider, conceptIds: [riemann_left] }
+    rationale: two failures; minimal case
+    say: "Let's try something smaller. Look at [[fig]]: one rectangle, then two. What do you think happens to the covered area?"

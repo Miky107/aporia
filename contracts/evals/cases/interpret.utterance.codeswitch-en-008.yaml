@@ -1,0 +1,25 @@
+id: interpret.utterance/codeswitch-en-008
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - kind:clear
+  - lang:en
+  - domain:language
+input:
+  clientSeq: 3
+  modality: voice
+  lang: en
+  text: "I think it's 'I have been living', the present perfect continuous"
+context:
+  question:
+    text: "Which tense is the Spanish phrase 'llevo tres años viviendo aquí'?"
+    expects:
+      kind: choice_free
+expect:
+  intent: prediction
+  prediction.value:
+    matches: (?i)present perfect continuous|have been living
+graders:
+  - schema
+  - expect

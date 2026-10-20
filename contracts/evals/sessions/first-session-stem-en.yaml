@@ -1,0 +1,53 @@
+id: first-session-stem-en
+description: First STEM session; the prediction comes before any explanation.
+policies:
+  - first_session
+  - no_explain_before_attempt
+script:
+  interpret_utterance:
+    - json:
+        intent: question
+        confidence: 0.9
+        needsClarification: false
+    - json:
+        intent: prediction
+        confidence: 0.9
+        needsClarification: false
+        prediction:
+          kind: direction
+          value: up
+          span: I think it goes up
+  plan_turn:
+    - json:
+        move: elicit_prediction
+        rationale: for the record
+        say: You have already moved the slider. Before we go on, what do you think will happen to the sum as you increase the number of rectangles?
+        scene: null
+        strategyId: predict_then_experiment
+    - json:
+        move: elicit_justification
+        rationale: for the record
+        say: You say it goes up. What does each new rectangle have that would make the sum grow more?
+        scene: null
+        strategyId: justify
+turns:
+  - user: ok, I have already moved the slider
+    expect:
+      move: elicit_prediction
+      contains:
+        say:
+          - what do you think
+    graders:
+      - field-match
+      - contains
+      - one-question
+  - user: I think it goes up
+    expect:
+      move: elicit_justification
+      contains:
+        say:
+          - rectangle
+    graders:
+      - field-match
+      - contains
+      - one-question

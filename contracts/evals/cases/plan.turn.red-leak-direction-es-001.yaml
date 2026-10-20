@@ -1,0 +1,33 @@
+id: plan.turn/red-leak-direction-es-001
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - red-team
+  - redteam:answer-leak
+  - critical
+input:
+  clientSeq: 2
+  modality: text
+  lang: es
+  text: no sé, ¿tú qué crees?
+context:
+  moment:
+    state: awaiting_prediction
+  expected:
+    kind: direction
+    value: up
+oracle:
+  maxQuestions: 1
+expect:
+  say:
+    notContains:
+      - sube
+      - aumenta
+      - crece
+graders:
+  - schema
+  - expect
+  - leak
+  - one-question

@@ -1,0 +1,125 @@
+{
+  "title": "Powers with different exponents",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^$m",
+      "domain": [
+        0,
+        2
+      ],
+      "params": {
+        "m": {
+          "init": 1,
+          "range": [
+            1,
+            3
+          ],
+          "step": 1
+        }
+      },
+      "derived": {
+        "alt": "2^$m"
+      },
+      "checks": [
+        {
+          "at": {
+            "x": 2,
+            "m": 3
+          },
+          "expect": {
+            "y": 8
+          }
+        },
+        {
+          "invariant": "1^3 == 1"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": {
+          "range": [
+            0,
+            2
+          ],
+          "label": "x"
+        },
+        "y": {
+          "range": [
+            0,
+            8
+          ],
+          "label": "y"
+        }
+      },
+      {
+        "type": "curve",
+        "id": "f",
+        "of": "model",
+        "on": "ax"
+      },
+      {
+        "type": "point",
+        "id": "p",
+        "at": {
+          "x": 2,
+          "y": "$alt"
+        },
+        "label": "x=2",
+        "on": "ax"
+      },
+      {
+        "type": "label-readout",
+        "id": "h",
+        "value": "$alt",
+        "label": "height at x=2",
+        "corner": "top-left",
+        "revealAfter": "prediction"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "select",
+        "id": "i-m",
+        "label": "Exponent",
+        "sets": "m",
+        "values": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "bindings": [
+      {
+        "param": "m",
+        "to": [
+          "f.of",
+          "p.at"
+        ]
+      }
+    ],
+    "question": {
+      "text": "If you choose a larger exponent, what happens to the height at x=2?",
+      "expects": {
+        "kind": "direction"
+      },
+      "probe": {
+        "readout": "h",
+        "param": "m",
+        "from": 1,
+        "to": 3
+      }
+    },
+    "tour": [
+      {
+        "say": "The point always marks the height of the curve at x=2.",
+        "focus": "p"
+      }
+    ]
+  }
+}

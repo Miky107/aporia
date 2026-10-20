@@ -1,0 +1,28 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/simulation
+title: Simulation
+description: "Deterministic bounded simulation of a model (R-11 §4): horizon/dt must not exceed 20000 steps and state has at most 8 variables (enforced by core validateScene). Supersedes scene-runtime `SimulationSchema`."
+type: object
+additionalProperties: false
+required: [state, step, integrator, dt, horizon]
+properties:
+  state:
+    type: object
+    minProperties: 1
+    maxProperties: 8
+    description: Initial value of each state variable
+    additionalProperties: { type: number }
+  step:
+    type: object
+    minProperties: 1
+    maxProperties: 8
+    description: "State equations, one expression per state variable (same keys as state): the derivative for rk4 and euler, the next value for discrete. Expressions use the scene expression language over state names and $params; validateScene checks the keys and that each parses."
+    additionalProperties: { type: string, maxLength: 200 }
+  integrator: { type: string, enum: [rk4, euler, discrete] }
+  dt: { type: number, exclusiveMinimum: 0 }
+  horizon: { type: number, exclusiveMinimum: 0 }
+  observe: { type: array, maxItems: 8, items: { type: string }, description: State variables the figure reads }
+  conserved: { type: array, maxItems: 4, items: { type: string }, description: Expressions that must stay constant within tolerance (engine check) }
+  seed: { type: integer, minimum: 0 }
+examples:
+  - { state: { x: 1, v: 0 }, step: { x: "v", v: "-x" }, integrator: rk4, dt: 0.01, horizon: 10, observe: [x], conserved: ["v^2 + x^2"] }

@@ -1,0 +1,14 @@
+{
+  "intent": "prediction",
+  "prediction": {
+    "kind": "order",
+    "value": [
+      "bankruptcy",
+      "Estates-General",
+      "Bastille"
+    ],
+    "span": "first the bankruptcy, then the Estates-General, and finally the Bastille"
+  },
+  "confidence": 0.93,
+  "needsClarification": false
+}

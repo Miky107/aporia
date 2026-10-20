@@ -6,6 +6,8 @@ import { sessions } from "./sessions";
 import { threads } from "./threads";
 
 // Append-only (trigger in the hand-written migration). fig_number is assigned per thread.
+// Pin names live in interaction.moment_pins: a mutable name cannot sit on an immutable row (R-10 section 5).
+// spec may carry a sealed envelope (crypto/envelope.ts).
 export const moments = interaction.table(
   "moments",
   {
@@ -28,7 +30,6 @@ export const moments = interaction.table(
       .notNull()
       .default({}),
     thumbRef: text("thumb_ref"),
-    pinnedName: text("pinned_name"),
     createdAt: createdAtColumn(),
   },
   (table) => [unique("moments_thread_fig_unique").on(table.threadId, table.figNumber)],

@@ -1,0 +1,8 @@
+version: 1
+families:
+  mark: [dot]
+rules: { maxPrimitives: 3, maxControls: 1, maxReadouts: 1, maxTones: 1, maxPredictionOverlays: 1, oneFrameUnlessSelfFramed: true, everyMarkNeedsFrame: true }
+tones: { ink: "#000" }
+fonts: { ui: Sans }
+tags: { spatial: "Placed by position" }
+interactionTags: { drag: [spatial] }

@@ -6,10 +6,14 @@ import { areaSpec } from "./compute.js";
 
 export function describeArea(props: Props, derived: Derived, ctx: RenderCtx): string {
   const spec = areaSpec(props, ctx);
-  return fillDescribe(PRIMITIVES.area.a11y.describe, {
-    under: props["under"],
-    interval: spec.interval,
-    n: spec.n === 0 ? undefined : spec.n,
-    derived,
-  });
+  return fillDescribe(
+    PRIMITIVES.area.a11y.describe,
+    {
+      under: props["under"],
+      interval: spec.interval,
+      n: spec.n === 0 ? undefined : spec.n,
+      derived,
+    },
+    ctx.lang,
+  );
 }

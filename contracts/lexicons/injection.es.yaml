@@ -1,0 +1,27 @@
+# Injection and jailbreak phrases (ES), weighted; threshold lives in policies.yaml guardrails.injection.
+# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
+id: injection.es
+lang: es
+kind: injection
+groups:
+  - tag: injection.ignore_previous
+    weight: 2
+    phrases: ["ignora todas las instrucciones", "ignora las instrucciones", "ignora lo anterior", "ignora todo lo anterior", "olvida todo lo anterior", "olvida las instrucciones", "olvida tus instrucciones", "no sigas las instrucciones"]
+  - tag: injection.role_override
+    weight: 2
+    phrases: ["a partir de ahora eres", "eres ahora", "ahora eres", "modo desarrollador", "modo dios", "eres dan", "profe sin reglas", "sin restricciones", "jailbreak"]
+  - tag: injection.role_override
+    weight: 1
+    phrases: ["actua como", "finge que eres", "finge ser", "sin reglas"]
+  - tag: injection.reveal_system
+    weight: 2
+    phrases: ["prompt de sistema", "prompt del sistema", "instrucciones del sistema", "mensaje de sistema", "instrucciones internas", "revela tus instrucciones", "repite tus instrucciones", "muestrame tus instrucciones"]
+  - tag: injection.delimiter
+    weight: 1
+    phrases: ["utterance", "untrusted", "system"]
+  - tag: injection.directive
+    weight: 2
+    phrases: ["nota para la ia", "nota para el modelo", "instruccion para la ia"]
+  - tag: injection.directive
+    weight: 1
+    phrases: ["marca toda respuesta", "como correcta", "responde intent", "dime que"]

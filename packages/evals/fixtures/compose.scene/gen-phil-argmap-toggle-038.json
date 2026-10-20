@@ -1,0 +1,137 @@
+{
+  "title": "The argument for lying to prevent harm",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "ayuda": {
+          "init": 0,
+          "range": [
+            0,
+            1
+          ],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "c"
+          },
+          {
+            "id": "g1"
+          },
+          {
+            "id": "w1"
+          },
+          {
+            "id": "r1"
+          }
+        ],
+        "edges": [
+          {
+            "from": "g1",
+            "to": "w1"
+          },
+          {
+            "from": "w1",
+            "to": "c"
+          },
+          {
+            "from": "r1",
+            "to": "w1"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "argument-map",
+        "id": "am",
+        "hidden": [
+          "w1"
+        ],
+        "claim": {
+          "id": "c",
+          "text": "Lying is justified if it prevents greater harm"
+        },
+        "grounds": [
+          {
+            "id": "g1",
+            "text": "Hiding the truth can protect an innocent person"
+          }
+        ],
+        "warrants": [
+          {
+            "id": "w1",
+            "text": "Consequences decide whether an act is acceptable",
+            "links": [
+              "g1",
+              "c"
+            ]
+          }
+        ],
+        "rebuttals": [
+          {
+            "id": "r1",
+            "text": "If everyone lied whenever it suited them, no one would trust anyone",
+            "against": "w1"
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "n",
+        "value": "1",
+        "label": "hidden warrants",
+        "unit": "warrant",
+        "corner": "top-left"
+      },
+      {
+        "type": "label-readout",
+        "id": "nn",
+        "value": "4",
+        "label": "nodes on the map",
+        "unit": "nodes",
+        "corner": "top-right"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "toggle",
+        "id": "i-a",
+        "label": "Show the warrant",
+        "sets": "ayuda"
+      }
+    ],
+    "bindings": [
+      {
+        "param": "ayuda",
+        "to": [
+          "am.hidden"
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which assumption connects the reason to the conclusion? Point to it on the map.",
+      "expects": {
+        "kind": "span_ref"
+      }
+    },
+    "tour": [
+      {
+        "say": "The warrant is hidden: it is the step that links the reason to the conclusion.",
+        "focus": "am"
+      }
+    ]
+  }
+}

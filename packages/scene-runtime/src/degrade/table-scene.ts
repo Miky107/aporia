@@ -5,5 +5,5 @@ import type { Props } from "../props/read.js";
 /** A scene made only of the sampled model as a `table`: the universal degradation target (ADR-028). */
 export function tableProps(model: SceneSpec["model"], params: Params): Props {
   const data = createModel(model, params).table();
-  return { type: "table", id: "tabla", columns: data.columns, rows: data.rows, sortBy: data.columns[0]?.key };
+  return { type: "table", id: "table", columns: data.columns, rows: data.rows, sortBy: data.columns[0]?.key };
 }

@@ -22,6 +22,34 @@
       "when": 1792450642073,
       "tag": "0002_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792453015306,
+      "tag": "0003_graph_ai_layers",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792453092150,
+      "tag": "0004_drop_legacy_mastery",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792453715442,
+      "tag": "0005_contract_scope_unlocks_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792456712153,
+      "tag": "0006_graph_open_holds_idx",
+      "breakpoints": true
     }
   ]
 }

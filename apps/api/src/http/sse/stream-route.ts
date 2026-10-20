@@ -1,63 +1,48 @@
 import type { Context } from "hono";
 import { streamSSE, type SSEStreamingApi } from "hono/streaming";
-import { clearInterval, setInterval } from "node:timers";
+import { z } from "zod";
 import type { SessionService } from "../../application/session-service.js";
+import type { SessionStreams } from "../../ports/session-stream.js";
+import type { Clock } from "../../ports/runtime.js";
 import type { AppEnv } from "../env.js";
-import { sessionParamsSchema } from "../schemas/common.js";
+import { HttpProblem } from "../problem.js";
 import { parseWith } from "../validation.js";
-import { encodeSseFrame, HEARTBEAT_FRAME } from "./encode.js";
-import type { StreamHub } from "./hub.js";
+import { encodeEventFrame, encodeTickFrame, parseLastEventId } from "./encode.js";
+import type { StreamSlots } from "./stream-slots.js";
 
 export interface SessionStreamDeps {
-  readonly hub: StreamHub;
+  readonly streams: SessionStreams;
   readonly sessions: SessionService;
+  readonly slots: StreamSlots;
+  readonly clock: Clock;
   readonly heartbeatMs: number;
 }
 
-/** Parses Last-Event-ID. A missing or malformed value replays from the start of the buffer (0). */
-export function parseLastEventId(raw: string | undefined): number {
-  const trimmed = raw?.trim() ?? "";
-  return /^\d+$/u.test(trimmed) ? Number(trimmed) : 0;
+const paramsSchema = z.object({ sessionId: z.string().min(1) });
+
+const TOO_MANY_STREAMS = { status: 429, code: "too-many-streams", title: "Too many open streams" } as const;
+
+/**
+ * Awaits every write: when the client reads slowly the loop stops pulling, so memory stays flat and no event is
+ * dropped. The loop ends when the client disconnects (abort) or the server closes the stream.
+ */
+async function pump(stream: SSEStreamingApi, deps: SessionStreamDeps, sessionId: string, afterSeq: number): Promise<void> {
+  const controller = new AbortController();
+  stream.onAbort(() => { controller.abort(); });
+  const items = deps.streams.subscribe(sessionId, afterSeq, { signal: controller.signal, idleMs: deps.heartbeatMs });
+  for await (const item of items) {
+    await stream.write(item.kind === "event" ? encodeEventFrame(item.event) : encodeTickFrame(item.lastSeq, deps.clock.now()));
+  }
 }
 
-/** Chains writes so frames leave in the order they were produced, even under synchronous bursts. */
-function createFrameWriter(stream: SSEStreamingApi): (frame: string) => void {
-  let queue: Promise<unknown> = Promise.resolve();
-  return (frame) => {
-    queue = queue.then(() => stream.write(frame)).catch(() => undefined);
-  };
-}
-
-/** Keeps the response open until the client aborts. Hono aborts the stream when the request signal fires. */
-async function holdStream(
-  stream: SSEStreamingApi,
-  deps: SessionStreamDeps,
-  sessionId: string,
-  lastEventId: number,
-): Promise<void> {
-  const writeFrame = createFrameWriter(stream);
-  const detach = deps.hub.attach(sessionId, lastEventId, (event) => {
-    writeFrame(encodeSseFrame(event));
-  });
-  const heartbeat = setInterval(() => {
-    writeFrame(HEARTBEAT_FRAME);
-  }, deps.heartbeatMs);
-  heartbeat.unref();
-  await new Promise<void>((resolve) => {
-    stream.onAbort(() => {
-      clearInterval(heartbeat);
-      detach();
-      resolve();
-    });
-  });
-}
-
-/** GET /v1/sessions/:sessionId/stream. Ownership is checked before any byte is streamed. */
+/** GET /v1/sessions/{sessionId}/stream. Ownership and the per-learner stream cap are checked before any byte is sent. */
 export function sessionStreamHandler(deps: SessionStreamDeps): (c: Context<AppEnv>) => Promise<Response> {
   return async (c) => {
-    const { sessionId } = parseWith(sessionParamsSchema, c.req.param(), "path");
+    const { sessionId } = parseWith(paramsSchema, c.req.param(), "path");
     const session = await deps.sessions.requireOwned(c.get("userId"), sessionId);
-    const lastEventId = parseLastEventId(c.req.header("last-event-id"));
-    return streamSSE(c, (stream) => holdStream(stream, deps, session.id, lastEventId));
+    const release = deps.slots.acquire(c.get("userId"));
+    if (release === undefined) throw new HttpProblem(TOO_MANY_STREAMS, "Close another stream before opening a new one", [], { "retry-after": "1" });
+    const afterSeq = parseLastEventId(c.req.header("last-event-id"));
+    return streamSSE(c, (stream) => pump(stream, deps, session.id, afterSeq).finally(release));
   };
 }

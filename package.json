@@ -9,10 +9,12 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "pnpm contracts:build && turbo run test",
+    "test:perf": "APORIA_PERF=1 pnpm --filter @aporia/guardrails test",
     "lint": "turbo run lint && pnpm lint:loc",
     "lint:loc": "node tools/check-loc.mjs",
     "typecheck": "pnpm contracts:build && turbo run typecheck",
     "contracts:build": "pnpm --filter @aporia/contracts-codegen run build-contracts",
+    "contracts:hash": "pnpm --filter @aporia/contracts-codegen run hash-contracts",
     "contracts:check": "pnpm --filter @aporia/contracts-codegen run check-contracts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check"
   },
