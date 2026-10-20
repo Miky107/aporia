@@ -4,6 +4,7 @@ import { createDefaultFallbackTexts } from "./ports/memory.js";
 import type { Tutor } from "./domain/types.js";
 import type { ResolvedDeps, TutorDeps } from "./loop/deps.js";
 import { runTurn } from "./loop/run-turn.js";
+import { createGuardrailsSafetyScreen } from "./safety/guardrails-screen.js";
 import { createOutputGuard } from "./text/output-guard.js";
 
 const DEFAULT_TENANCY: ResolvedDeps["tenancy"] = {
@@ -22,6 +23,8 @@ export function resolveDeps(deps: TutorDeps): ResolvedDeps {
     guard: deps.guard ?? createOutputGuard(() => deps.clock.now()),
     assembler: deps.assembler ?? createAssembler(),
     assessments: deps.assessments,
+    safety: deps.safety ?? createGuardrailsSafetyScreen(),
+    ...(deps.region === undefined ? {} : { region: deps.region }),
   };
 }
 

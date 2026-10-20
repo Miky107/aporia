@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createVirtualClock, drive } from "../testing/index.js";
-import { createDeadline, pullWithin } from "./deadline.js";
+import { createDeadline, pullWithin, scaleTimeout, timeoutScaleOf } from "./deadline.js";
 
 async function* slow(clock: ReturnType<typeof createVirtualClock>, ms: number): AsyncGenerator<number> {
   await clock.sleep(ms);
@@ -58,5 +58,21 @@ describe("pullWithin", () => {
     })();
     const pulled = await drive(clock, pullWithin(empty, 100, clock, new AbortController().signal));
     expect(pulled).toMatchObject({ kind: "item", result: { done: true } });
+  });
+});
+
+describe("scaleTimeout", () => {
+  it("multiplies by the scale and rounds to whole milliseconds", () => {
+    expect(scaleTimeout(2500, 5)).toBe(12_500);
+    expect(scaleTimeout(6000, 1)).toBe(6000);
+    expect(scaleTimeout(1001, 1.5)).toBe(1502);
+    expect(scaleTimeout(3, 0.5)).toBe(2);
+  });
+});
+
+describe("timeoutScaleOf", () => {
+  it("reads the catalog scale and falls back to 1 when the catalog carries none", () => {
+    expect(timeoutScaleOf({ timeoutScale: 5 })).toBe(5);
+    expect(timeoutScaleOf({})).toBe(1);
   });
 });

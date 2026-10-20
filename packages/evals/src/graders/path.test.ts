@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readPath } from "./path";
+import { collectPaths, readPath } from "./path";
 
 describe("readPath", () => {
   const root = { prediction: { kind: "direction", zero: 0 }, list: ["a", "b"], nothing: null };
@@ -24,5 +24,33 @@ describe("readPath", () => {
 
   it("does not read inherited properties", () => {
     expect(readPath({}, "toString").found).toBe(false);
+  });
+});
+
+describe("collectPaths", () => {
+  const root = { facts: [{ text: "a", quote: "q1" }, { text: "b", quote: "q2" }], concepts: ["x", "y"], grid: [["m"], ["n"]] };
+
+  it("reads a single value like readPath", () => {
+    expect(collectPaths(root, "concepts")).toEqual([["x", "y"]]);
+  });
+
+  it("fans a segment out over every element of an array", () => {
+    expect(collectPaths(root, "facts.text")).toEqual(["a", "b"]);
+  });
+
+  it("indexes an array by a numeric segment", () => {
+    expect(collectPaths(root, "facts.1.quote")).toEqual(["q2"]);
+    expect(collectPaths(root, "facts.5.quote")).toEqual([]);
+  });
+
+  it("fans out through nested arrays", () => {
+    expect(collectPaths(root, "grid.0")).toEqual([["m"]]);
+    expect(collectPaths(root, "facts.quote")).toEqual(["q1", "q2"]);
+    expect(collectPaths({ rows: [[{ v: 1 }], [{ v: 2 }]] }, "rows.v")).toEqual([1, 2]);
+  });
+
+  it("returns nothing for missing paths", () => {
+    expect(collectPaths(root, "missing.deeper")).toEqual([]);
+    expect(collectPaths(root, "facts.nope")).toEqual([]);
   });
 });

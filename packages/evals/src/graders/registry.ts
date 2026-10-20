@@ -5,7 +5,11 @@ import { gradeExpect } from "./expect";
 import { gradeFieldMatch } from "./field-match";
 import { gradeJsonPathEquals } from "./json-path-equals";
 import { gradeRange } from "./range";
+import { gradeJudge } from "./judge";
 import { gradeSchema } from "./schema";
+import { gradeEventAbsent } from "./events/event-absent";
+import { gradeEventEmitted } from "./events/event-emitted";
+import { gradePolicy } from "./policy/policy";
 import { gradeCostBudget } from "./budget/cost-budget";
 import { gradeLatencyBudget } from "./budget/latency-budget";
 import { gradeProbeTruth } from "./probe/probe-truth";
@@ -46,4 +50,8 @@ export const GRADERS: Readonly<Record<ImplementedGraderId, Grader>> = {
   "probe-truth": gradeProbeTruth,
   "latency-budget": gradeLatencyBudget,
   "cost-budget": gradeCostBudget,
+  "event-emitted": gradeEventEmitted,
+  "event-absent": gradeEventAbsent,
+  policy: gradePolicy,
+  judge: gradeJudge,
 };

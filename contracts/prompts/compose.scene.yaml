@@ -1,8 +1,8 @@
 id: compose.scene
 purpose: Compose a verifiable SceneSpec from the planner's intent, using only catalog primitives, with a self-repair loop against validateScene and runChecks.
 tier: intermediate
-promptVersion: 3
-templateHash: "sha256:a1abce8ade39aaf377c51358153501fbcc310d80203dbc9712ed8ee028cebd47"
+promptVersion: 4
+templateHash: "sha256:055b0ca592c0acc064e6abcda534b22c6a21146f07eec866f79831ed15c72be2"
 inputSchema: { $ref: "../schemas/scene-request.schema.yaml" }
 outputSchema: { $ref: "../schemas/scene-draft.schema.yaml" }   # { title, spec: SceneSpec, gap? }
 evalSuite: compose.scene
@@ -26,19 +26,20 @@ sections:
     {{outputContract}}
     1. model first. Expressions only with the allowed grammar and functions; units in single quotes.
     2. model.checks: at least two. One trivial point you know without computing (x=0, x=1, first event). One invariant that expresses the pedagogical claim. For structures: structure acyclic|connected|spans_all_tokens|ordered. If you doubt a value, do not use it as a check.
-    3. One frame only, except primitives that are their own frame; every mark has on: <frameId>; at most 12 primitives, 2 interactions, 3 readings, 2 tones (accent and tension). Compose freely with the catalog, the expression language, and the engines; do not copy stock figures.
+    3. Exactly one frame-family primitive per figure (plus primitives that are their own frame). A before/after or step-by-step change is never two frames: use one frame whose props are bound to a parameter and a stepper/toggle/slider interaction, or a primitive that is its own frame. Every mark has on: <frameId>; at most 12 primitives, 2 interactions, 3 readings, 2 tones (accent and tension). Compose freely with the catalog, the expression language, and the engines; do not copy stock figures.
     4. interaction: the one request.interactionKind asks for, bound to parameters declared in model.params; bindings to what changes. Use only the primitives in the catalog excerpt.
     5. question: the prediction question and expects.kind; question.probe says how the runtime computes the truth (reading and parameter values, or event order). Never write the answer.
     6. title ≤ 80 characters; it describes without giving away ("Area with 4 rectangles", not "The sum grows with n").
     7. No explanatory text inside the drawing; tour with short steps and focus on existing ids.
     8. Claims: every date, quote, or quantity that appears in the figure goes in claims with targets ("<primitiveId>[.prop]" or "event:<id>") and a grounding: computed (with expr), cited (citation c<n> with spanId from request.spans and a literal quote of that passage), curated (factRef from request.facts), or general. Dates, quotes, and quantities are never general or inferred; at most 2 general claims per figure. If there is no source, use relative order without dates.
     9. If the catalog cannot show the intent, give the nearest composition and write in gap what would be missing.
-    If you receive verification errors, fix only what is flagged and keep the rest.
+    If you receive verification errors, start from your previous draft, fix only what is flagged and keep the rest.
   catalog: |
     {{catalog.cards}}
     {{catalog.excerpt[request.interactionKind]}}
   state: |
     Language: {{lang}} · Level: {{learner.level}} · Request: {{request}}
     Anchor figure (if patching): {{anchor.spec}} · Errors from the previous version: {{repair.errors}}
+    Your previous draft (repair only): {{repair.draft}}
   untrusted: |
     <document>{{request.spans}}</document>

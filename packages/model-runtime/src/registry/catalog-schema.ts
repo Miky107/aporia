@@ -54,11 +54,16 @@ export const ProviderEntrySchema = z.looseObject({
 
 const profileLists = z.record(z.string(), z.array(z.string()));
 
+/** Latency scale of a profile that declares none: deadlines and turn limits run as authored. */
+export const DEFAULT_TIMEOUT_SCALE = 1;
+
 /** Schema of the injected model catalog; codegen reuses it to emit `ModelCatalog` from `models.yaml`. */
 export const ModelCatalogSchema = z.strictObject({
   providers: z.record(z.string(), ProviderEntrySchema),
   tiers: z.strictObject({ economy: profileLists.optional(), intermediate: profileLists.optional(), advanced: profileLists.optional() }),
   models: z.array(ModelEntrySchema),
+  /** Multiplies every per-task deadline and turn limit of the selected profile. */
+  timeoutScale: z.number().positive().default(DEFAULT_TIMEOUT_SCALE),
 });
 
 export type ModelCatalog = z.infer<typeof ModelCatalogSchema>;

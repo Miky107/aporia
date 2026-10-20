@@ -40,6 +40,8 @@ export const ModelSchema = z.strictObject({
 const ProfileSchema = z.strictObject({
   allowPrivacy: z.array(z.enum(PRIVACY)).min(1),
   providers: z.record(z.string(), z.strictObject({ baseUrl: z.url(), apiKeyEnv: z.string().optional() })).optional(),
+  /** Multiplies every per-task deadline and turn limit of the profile; absent = 1. */
+  latency: z.strictObject({ timeoutScale: z.number().positive().max(20) }).optional(),
   tiers: z.record(z.string(), z.array(z.string().min(1)).min(1)),
 });
 

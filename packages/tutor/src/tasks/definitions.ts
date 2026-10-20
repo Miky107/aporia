@@ -117,8 +117,11 @@ export function planTask(allowedMoves: readonly string[], domain?: string | null
   };
 }
 
-const ComposeInputSchema = SceneRequestSchema.extend(LANG_FIELD);
+/** A repair attempt carries the draft it repairs (title and spec), so the model edits it instead of starting over. */
+const PreviousDraftSchema = SceneDraftSchema.pick({ title: true, spec: true });
+const ComposeInputSchema = SceneRequestSchema.extend(LANG_FIELD).extend({ previousDraft: PreviousDraftSchema.optional() });
 type SceneIn = z.output<typeof ComposeInputSchema>;
+export type ComposeTaskInput = SceneIn;
 export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
   contract: contractOf("compose.scene"),
   input: ComposeInputSchema,
@@ -126,9 +129,10 @@ export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
   vars: (input, ctx) => ({
     lang: input.lang ?? DEFAULT_LANG,
     "learner.level": block(ctx, "learner.excerpt"),
-    request: dump({ ...input, anchor: undefined, lang: undefined, repairErrors: undefined, spans: undefined }),
+    request: dump({ ...input, anchor: undefined, lang: undefined, previousDraft: undefined, repairErrors: undefined, spans: undefined }),
     "request.spans": dump(input.spans),
     "anchor.spec": dump(input.anchor?.spec),
+    "repair.draft": dump(input.previousDraft),
     "repair.errors": dump(input.repairErrors),
     "catalog.cards": CATALOG_CARDS,
     "catalog.excerpt[request.interactionKind]": catalogExcerpt(input.interactionKind),

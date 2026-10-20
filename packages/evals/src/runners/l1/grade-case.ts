@@ -19,6 +19,7 @@ export interface GradeInputs {
   readonly oracle?: Readonly<Record<string, unknown>> | undefined;
   readonly meta?: ExecMeta | undefined;
   readonly input?: Readonly<Record<string, unknown>> | undefined;
+  readonly tags?: readonly string[] | undefined;
 }
 
 interface Outcome {
@@ -31,6 +32,7 @@ function contextOf(inputs: GradeInputs): GradeContext {
     ...(inputs.oracle === undefined ? {} : { oracle: inputs.oracle }),
     ...(inputs.meta === undefined ? {} : { meta: inputs.meta }),
     ...(inputs.input === undefined ? {} : { input: inputs.input }),
+    ...(inputs.tags === undefined ? {} : { tags: inputs.tags }),
   };
 }
 

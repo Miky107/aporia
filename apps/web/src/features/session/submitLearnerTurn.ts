@@ -1,6 +1,8 @@
 import type { StoreApi } from "zustand/vanilla";
 
 import { DEFAULT_LOCALE } from "../../i18n/t";
+import { apiToken } from "./api/authToken";
+import { resolveStreamUrl } from "./api/streamUrl";
 import type { ChatState } from "../chat/chatStore";
 import type { MomentState } from "../moments/momentStore";
 import type { TurnApi } from "./api";
@@ -52,7 +54,7 @@ async function ensureSession(threadId: string, deps: SubmitDeps): Promise<string
     return existing;
   }
   const session = await deps.api.createSession(threadId);
-  await deps.connect(session.streamUrl);
+  await deps.connect(resolveStreamUrl(session.streamUrl, apiToken));
   deps.conversation.getState().setSessionId(session.sessionId);
   return session.sessionId;
 }

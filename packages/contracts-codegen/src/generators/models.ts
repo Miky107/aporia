@@ -48,6 +48,8 @@ export interface ModelEntry {
 export interface ProfileEntry {
   readonly allowPrivacy: readonly ("local" | "cloud" | "zdr")[];
   readonly providers?: Readonly<Record<string, { readonly baseUrl: string; readonly apiKeyEnv?: string }>>;
+  /** Scales every per-task deadline and turn limit; absent = 1. */
+  readonly latency?: { readonly timeoutScale: number };
   /** Ordered candidates per tier; first = preferred, the rest = same-tier failover. */
   readonly tiers: Readonly<Record<TierId, readonly ModelId[]>>;
 }

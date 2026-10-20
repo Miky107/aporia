@@ -24,6 +24,18 @@ export function appendUserMessage(items: readonly ChatItem[], text: string): rea
   return [...items, { kind: "user", id: nextId(items), text }];
 }
 
+const SENTENCE_END = /[.!?…]["')\]]?$/u;
+const STARTS_WITH_LETTER = /^\p{L}/u;
+
+/**
+ * The tutor streams one closed sentence per delta with no trailing whitespace. A sentence that follows a finished one
+ * gets a separating space when it starts with a letter; digits, punctuation and mid-sentence chunks are joined as is.
+ */
+export function joinDelta(previous: string, text: string): string {
+  const needsSpace = SENTENCE_END.test(previous) && STARTS_WITH_LETTER.test(text);
+  return needsSpace ? `${previous} ${text}` : previous + text;
+}
+
 /** Consecutive deltas of the same turn are merged into one tutor message. */
 export function appendTutorDelta(
   items: readonly ChatItem[],
@@ -32,7 +44,7 @@ export function appendTutorDelta(
 ): readonly ChatItem[] {
   const last = items.at(-1);
   if (last?.kind === "tutor" && last.turnId === turnId) {
-    return [...items.slice(0, -1), { ...last, text: last.text + text }];
+    return [...items.slice(0, -1), { ...last, text: joinDelta(last.text, text) }];
   }
   return [...items, { kind: "tutor", id: nextId(items), turnId, text }];
 }

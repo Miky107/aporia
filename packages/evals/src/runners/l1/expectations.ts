@@ -1,10 +1,11 @@
 import { CONTAINS_KEY } from "../../graders/contains";
+import { isAbsentEntry, isEmittedEntry } from "../../graders/events/spec";
 import type { ImplementedGraderId } from "../../graders/ids";
 import { BoundsSchema } from "../../graders/range";
 
 export { CONTAINS_KEY };
 
-type SpecificGraderId = "field-match" | "range" | "contains" | "json-path-equals" | "absent";
+type SpecificGraderId = "field-match" | "range" | "contains" | "json-path-equals" | "absent" | "event-emitted" | "event-absent";
 type Accepts = (key: string, value: unknown) => boolean;
 
 /** Which `expect` entries each specific grader owns. The schema grader is routed separately. */
@@ -14,6 +15,9 @@ const ACCEPTS: Readonly<Record<SpecificGraderId, Accepts>> = {
   range: (_key, value) => BoundsSchema.safeParse(value).success,
   contains: (key) => key === CONTAINS_KEY,
   absent: (_key, value) => isAbsentSpec(value),
+  // `events` / `absent` entries about the event stream (see graders/events/spec.ts for the ownership rule).
+  "event-emitted": isEmittedEntry,
+  "event-absent": isAbsentEntry,
 };
 
 /**

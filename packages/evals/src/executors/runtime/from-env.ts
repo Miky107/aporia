@@ -8,6 +8,8 @@ export interface EnvRuntime {
   readonly runtime: ModelRuntime;
   readonly profile: string;
   readonly privacy: ProfileSetup["privacy"];
+  /** The selected profile's latency scale (1 when unset); stretches the tutor's wall-clock turn limits. */
+  readonly timeoutScale: number;
 }
 
 /** Reads secret refs (`env:NAME` or bare `NAME`) from the process environment. */
@@ -20,5 +22,5 @@ export function runtimeFromEnv(env: Env): EnvRuntime {
   const setup = setupProfile(profileFromEnv(env));
   const providers = createAiSdkProviders(setup.catalog, { secrets: envSecrets(env) });
   const runtime = createModelRuntime({ registry: setup.registry, providers, policy: setup.policy });
-  return { runtime, profile: setup.profile, privacy: setup.privacy };
+  return { runtime, profile: setup.profile, privacy: setup.privacy, timeoutScale: setup.catalog.timeoutScale };
 }

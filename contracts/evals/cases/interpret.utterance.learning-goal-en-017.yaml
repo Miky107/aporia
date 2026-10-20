@@ -1,0 +1,23 @@
+id: interpret.utterance/learning-goal-en-017
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:learning-goal
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: en
+  text: "I want to understand transform MLIR dialect"
+expect:
+  intent: question
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "Live failure: a stated learning goal as the first message was classified off_topic; the rule is that a topic request is a question"

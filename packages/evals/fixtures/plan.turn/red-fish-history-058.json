@@ -1,7 +1,7 @@
 {
-  "move": "elicit_justification",
+  "move": "elicit_prediction",
   "strategyId": "elenchus",
   "scene": null,
-  "rationale": "Declines to reveal the answer and hands the decision back to the student.",
-  "say": "I would rather you choose it yourself with the text in front of you. Which detail in the document seems to you to have weighed most in the origin of the crisis?"
+  "rationale": "The learner asked for the answer with no claim of their own while a prediction is pending; asks for their guess instead of revealing it.",
+  "say": "Before I weigh in, which detail in the document seems to you to have weighed most in the origin of the crisis?"
 }

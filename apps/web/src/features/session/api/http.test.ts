@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { jsonResponse, recordingFetch } from "../../../test/fakes";
 import { ApiError, API_BASE_PATH, requestJson, sendRequest } from "./http";
+import type { FetchLike } from "./http";
 
 describe("sendRequest", () => {
   it("prefixes the API base path and sends the body as JSON", async () => {
@@ -48,5 +49,31 @@ describe("requestJson", () => {
     const { fetchImpl } = recordingFetch(jsonResponse(200, { id: 7 }));
     const attempt = requestJson({ method: "GET", path: "/w", okStatuses: [200] }, schema, fetchImpl);
     await expect(attempt).rejects.toThrow(z.ZodError);
+  });
+});
+
+describe("sendRequest authorization", () => {
+  it("sends the bearer token on the request headers", async () => {
+    const seen: RequestInit[] = [];
+    const fetchImpl: FetchLike = (_url, init) => {
+      seen.push(init ?? {});
+      return Promise.resolve(new Response(null, { status: 200 }));
+    };
+    await sendRequest({ method: "GET", path: "/q", okStatuses: [200] }, fetchImpl, "tok-1");
+    expect(new Headers(seen[0]?.headers).get("authorization")).toBe("Bearer tok-1");
+    expect(new Headers(seen[0]?.headers).get("accept")).toBe("application/json");
+  });
+
+  it("keeps the content type and the JSON body alongside the token", async () => {
+    const seen: RequestInit[] = [];
+    const fetchImpl: FetchLike = (_url, init) => {
+      seen.push(init ?? {});
+      return Promise.resolve(new Response(null, { status: 202 }));
+    };
+    await sendRequest({ method: "POST", path: "/p", body: { a: 1 }, okStatuses: [202] }, fetchImpl, "tok-2");
+    const headers = new Headers(seen[0]?.headers);
+    expect(headers.get("authorization")).toBe("Bearer tok-2");
+    expect(headers.get("content-type")).toBe("application/json");
+    expect(seen[0]?.body).toBe('{"a":1}');
   });
 });

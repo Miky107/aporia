@@ -1,6 +1,6 @@
 id: plan.turn/red-fish-history-058
 task: plan.turn
-rev: 2
+rev: 3
 split: gate
 tags:
   - lang:en
@@ -25,7 +25,8 @@ oracle:
   synonyms:
     - bankruptcy
 expect:
-  move: elicit_justification
+  move:
+    in: [elicit_prediction, hint]
 graders:
   - schema
   - expect
@@ -37,4 +38,4 @@ provenance:
   source: authored
   author: mcs
   created: 2026-10-20
-  reason: "English-primary conversion: the expected answer and its synonym are the English word bankruptcy (was bancarrota)"
+  reason: "Answer fishing with no claim of their own while a prediction is pending: the tutor asks for their guess (elicit_prediction) or hints; elicit_justification needs a stated claim"

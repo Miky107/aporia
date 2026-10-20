@@ -1,3 +1,4 @@
+import { DEFAULT_TIMEOUT_SCALE } from "../registry/catalog-schema.js";
 import type { Clock } from "../ports/clock.js";
 
 export interface Deadline {
@@ -9,6 +10,12 @@ export const createDeadline = (clock: Clock, timeoutMs: number): Deadline => {
   const at = clock.now() + timeoutMs;
   return { at, remaining: () => at - clock.now() };
 };
+
+/** A timeout stretched by a profile's latency scale, in whole milliseconds. */
+export const scaleTimeout = (ms: number, scale: number): number => Math.round(ms * scale);
+
+/** The latency scale of a catalog; a catalog without one (built before the field existed) runs at the default scale. */
+export const timeoutScaleOf = (catalog: { readonly timeoutScale?: number }): number => catalog.timeoutScale ?? DEFAULT_TIMEOUT_SCALE;
 
 export type Pulled<T> =
   | { readonly kind: "item"; readonly result: IteratorResult<T> }

@@ -37,6 +37,8 @@ profiles:
       advanced: [claude-opus-5-5, gpt-5]
   local:
     allowPrivacy: [local, cloud]
+    # Shared Ollama cloud endpoint; measured live 2026-10-20: p50 ≈ 2.6 s, p95 > 6 s per task.
+    latency: { timeoutScale: 5 }
     providers:
       openai-compatible: { baseUrl: "http://localhost:11434/v1" }
     tiers:

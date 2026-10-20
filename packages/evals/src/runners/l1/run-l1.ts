@@ -1,3 +1,4 @@
+import { judgeNotes } from "../../judge/notes";
 import { loadCases } from "../../cases/load";
 import { loadSuites } from "../../suites/load";
 import { NULL_SINK, type ResultSink } from "../../report/sink";
@@ -73,6 +74,7 @@ export async function runL1(options: RunL1Options): Promise<RunReport> {
       `executor: ${options.executor.name}`,
       `${String(cases.length)} eval cases, ${String(selected.length)} selected${skipped > 0 ? ` (${String(skipped)} skipped: all graders deferred)` : ""}`,
       ...plans.filter((plan) => plan.deferred.length > 0).map((plan) => deferredNote(plan.evalCase.id, plan.deferred)),
+      ...judgeNotes(runnable, results),
     ],
   };
 }

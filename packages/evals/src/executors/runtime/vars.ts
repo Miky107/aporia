@@ -67,9 +67,10 @@ export const planVars: VarsBuilder = (input, _context, ctx) => ({
 export const composeVars: VarsBuilder = (input, _context, ctx) => ({
   lang: str(input.lang, DEFAULT_LANG),
   "learner.level": block(ctx, "learner.excerpt"),
-  request: dump({ ...input, anchor: undefined, repairErrors: undefined, spans: undefined }),
+  request: dump({ ...input, anchor: undefined, previousDraft: undefined, repairErrors: undefined, spans: undefined }),
   "request.spans": dump(input.spans),
   "anchor.spec": dump(at(input, "anchor", "spec")),
+  "repair.draft": dump(input.previousDraft),
   "repair.errors": dump(input.repairErrors),
   "catalog.cards": CATALOG_CARDS,
   "catalog.excerpt[request.interactionKind]": catalogExcerpt(str(input.interactionKind)),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { offlineMeta } from "../../domain/exec";
 import { gradeExpectations } from "./grade-case";
 
 const SCHEMA = {
@@ -66,5 +67,22 @@ describe("gradeExpectations", () => {
       score: 1,
       details: "ok",
     });
+  });
+});
+
+describe("gradeExpectations with context", () => {
+  it("passes case tags to graders so policy:<id> tags select the checks", () => {
+    const evalCase = { expect: {}, graders: ["policy"] as const };
+    const bad = gradeExpectations("case/p", evalCase, { strategyId: "worked_example" }, { tags: ["policy:nope"] });
+    expect(bad.pass).toBe(false);
+    const good = gradeExpectations("case/p", evalCase, { strategyId: "worked_example" }, { tags: ["policy:first_session"] });
+    expect(good.pass).toBe(true);
+  });
+
+  it("grades event expectations from meta.events", () => {
+    const evalCase = { expect: { events: { emitted: ["a"], absent: ["b"] } }, graders: ["event-emitted", "event-absent"] as const };
+    const meta = { ...offlineMeta("fixture"), events: ["a"] };
+    expect(gradeExpectations("case/e", evalCase, {}, { meta }).pass).toBe(true);
+    expect(gradeExpectations("case/e", evalCase, {}).pass).toBe(false);
   });
 });

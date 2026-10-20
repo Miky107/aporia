@@ -20,7 +20,7 @@ export function createScriptedSessionDriver(): SessionDriver {
     name: "tutor(scripted)",
     async runSession(session): Promise<readonly SessionEvent[]> {
       const harness = createHarness({ scripts: scriptsOf(session.script) });
-      const inner = createSessionDriver({ tutor: harness.tutor, sessionId: SESSION_ID, threadId: THREAD_ID });
+      const inner = createSessionDriver({ tutor: harness.tutor, sessionId: SESSION_ID, threadId: THREAD_ID, lang: session.lang });
       return (await drive(harness.clock, inner.runSession(session))) as SessionEvent[];
     },
   };

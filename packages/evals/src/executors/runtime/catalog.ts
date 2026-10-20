@@ -4,7 +4,10 @@ type InteractionKind = Parameters<typeof primitivesForInteraction>[0];
 
 const metaOf = (type: PrimitiveType): PrimitiveMeta => PRIMITIVES[type];
 
-const card = (m: PrimitiveMeta): string => `- ${m.type} (${m.family}, marco ${m.frame}): ${m.description}`;
+/** Same card as the tutor composer sees: a primitive that is its own frame says so. */
+const frameOf = (m: PrimitiveMeta): string => (m.frames.includes("self") ? "frames: self" : `frame ${m.frame}`);
+
+const card = (m: PrimitiveMeta): string => `- ${m.type} (${m.family}, ${frameOf(m)}): ${m.description}`;
 
 const full = (m: PrimitiveMeta): string =>
   JSON.stringify({ type: m.type, frames: m.frames, props: m.props, bindable: m.bindable, derived: m.derived });

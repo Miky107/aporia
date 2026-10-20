@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRuntimeExecutorFromEnv, runtimeFromEnv } from "./index";
-import { DEFAULT_PROFILE, profileFromEnv } from "./profile";
+import { DEFAULT_PROFILE, profileFromEnv, setupProfile } from "./profile";
 import { PROFILES } from "@aporia/core/generated";
 
 let fetchSpy: ReturnType<typeof vi.fn>;
@@ -39,6 +39,13 @@ describe("runtimeFromEnv", () => {
     }
   });
 
+  it("exposes the selected profile's latency scale so the L2 driver can stretch turn limits", () => {
+    expect(runtimeFromEnv({ APORIA_PROFILE: "local" }).timeoutScale).toBe(PROFILES.local.latency?.timeoutScale ?? 1);
+    for (const profile of Object.keys(PROFILES)) {
+      expect(runtimeFromEnv({ APORIA_PROFILE: profile }).timeoutScale).toBeGreaterThan(0);
+    }
+  });
+
   it("rejects an unknown profile as a usage error", () => {
     expect(() => runtimeFromEnv({ APORIA_PROFILE: "nope" })).toThrow(/unknown APORIA_PROFILE "nope"/);
   });
@@ -48,5 +55,18 @@ describe("runtimeFromEnv", () => {
     const executor = createRuntimeExecutorFromEnv({});
     expect(executor.name).toBe("runtime");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("setupProfile routing", () => {
+  it("admits the local profile under cloud privacy, because its contract allows cloud-hosted models", () => {
+    expect(setupProfile("local").privacy).toBe("cloud");
+  });
+
+  it("routes the local profile under both the dev and cloud keys the tutor may ask for", () => {
+    const { registry } = setupProfile("local");
+    for (const profile of ["dev", "cloud"]) {
+      expect(registry.candidates({ tier: "intermediate", profile, privacy: "cloud", needs: [] }).length).toBeGreaterThan(0);
+    }
   });
 });

@@ -93,10 +93,10 @@ describe("runL1 grading", () => {
 
 describe("runL1 deferral", () => {
   it("records a deferred note and skips cases whose graders are all deferred", async () => {
-    await setup({ a: caseYaml("a", "[field-match, policy]"), b: caseYaml("b", "[judge]") });
+    await setup({ a: caseYaml("a", "[field-match, expr]"), b: caseYaml("b", "[leakage-sem]") });
     const report = await runL1(options(constantExecutor({ intent: "meta" })));
     expect(ids(report.results)).toEqual(["demo.task/a"]);
-    expect(report.notes.join("\n")).toContain("deferred grader(s) policy not implemented yet: demo.task/a");
+    expect(report.notes.join("\n")).toContain("deferred grader(s) expr not implemented yet: demo.task/a");
     expect(report.notes.join("\n")).toContain("1 skipped");
   });
 });

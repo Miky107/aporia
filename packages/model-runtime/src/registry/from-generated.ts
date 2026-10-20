@@ -7,7 +7,7 @@ import type {
   TierId,
 } from "@aporia/core/generated";
 import { CAPABILITIES, type Capability } from "../domain/capabilities.js";
-import type { ModelCatalog, ModelEntry, Pricing } from "./catalog-schema.js";
+import { DEFAULT_TIMEOUT_SCALE, type ModelCatalog, type ModelEntry, type Pricing } from "./catalog-schema.js";
 
 /** Structural slice of `PROVIDERS` the mapper needs. */
 export type GeneratedProviders = Readonly<Record<string, { readonly apiKeyEnv?: string; readonly baseUrlRequired?: boolean }>>;
@@ -106,6 +106,12 @@ function mapProviders(src: GeneratedCatalogSource, profile: string | undefined):
   );
 }
 
+/** The selected profile's latency scale; profiles without one, and no profile at all, run at the default scale. */
+function timeoutScaleOf(src: GeneratedCatalogSource, profile: string | undefined): number {
+  const declared = profile === undefined ? undefined : src.profiles[profile]?.latency?.timeoutScale;
+  return declared ?? DEFAULT_TIMEOUT_SCALE;
+}
+
 const TIERS: readonly TierId[] = ["economy", "intermediate", "advanced"];
 
 function mapTiers(profiles: GeneratedCatalogSource["profiles"]): ModelCatalog["tiers"] {
@@ -118,7 +124,12 @@ function mapTiers(profiles: GeneratedCatalogSource["profiles"]): ModelCatalog["t
  * Every ADR-034 §4 fact now comes from the contract; `zdr` privacy stays distinct from `cloud`.
  */
 export function catalogFromGenerated(src: GeneratedCatalogSource, options: CatalogFromGeneratedOptions = {}): ModelCatalog {
-  return { providers: mapProviders(src, options.profile), tiers: mapTiers(src.profiles), models: src.models.map((m) => mapModel(m, src)) };
+  return {
+    providers: mapProviders(src, options.profile),
+    tiers: mapTiers(src.profiles),
+    models: src.models.map((m) => mapModel(m, src)),
+    timeoutScale: timeoutScaleOf(src, options.profile),
+  };
 }
 
 export type { GeneratedModel, GeneratedModelId, GeneratedProviderId };

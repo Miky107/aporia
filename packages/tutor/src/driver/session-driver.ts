@@ -6,6 +6,8 @@ import type { Tutor, TutorSink } from "../domain/types.js";
 /** Structural twin of `GoldenSession` in packages/evals (which exposes no entry point yet): an id and the learner's turns. */
 export interface GoldenSessionLike {
   readonly id: string;
+  /** Learner language of the whole session; falls back to the driver's `lang`, then to the product default. */
+  readonly lang?: string | undefined;
   readonly turns: readonly { readonly user: string }[];
 }
 
@@ -31,7 +33,7 @@ export function createSessionDriver(o: DriverOptions): SessionDriverLike {
       const events: SessionEvent[] = [];
       const sink: TutorSink = { emit: (e) => void events.push(e) };
       for (const [i, turn] of session.turns.entries()) {
-        const utterance: Utterance = { clientSeq: i, lang: o.lang ?? DEFAULT_LANG, modality: "text", text: turn.user };
+        const utterance: Utterance = { clientSeq: i, lang: session.lang ?? o.lang ?? DEFAULT_LANG, modality: "text", text: turn.user };
         await o.tutor.runTurn(
           { sessionId: o.sessionId, threadId: o.threadId, turnId: `${session.id}-t${String(i)}`, utterance },
           sink,

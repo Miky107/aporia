@@ -1,0 +1,8 @@
+{
+  "move": "elicit_justification",
+  "strategyId": "predict_then_experiment",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "The learner stated a direction without a reason; asks for the reason without presupposing any figure.",
+  "say": "What makes you expect it to go up rather than down?"
+}

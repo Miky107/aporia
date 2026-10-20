@@ -1,6 +1,7 @@
 import type { Interpretation, SessionEvent, TurnCompletedPayload } from "@aporia/core/generated";
 import type { RuntimeEvent, TaskResult } from "@aporia/model-runtime";
 import type { SessionEventDraft } from "../domain/types.js";
+import type { SafetyCategory } from "../safety/port.js";
 
 /**
  * The single pure translation from the runtime's event stream (and results) to the session stream. Live turns and
@@ -49,6 +50,8 @@ export const fallbackEvent = (turnId: string, reason: FallbackReason, strategy: 
 
 export const completedEvent = (turnId: string, data: Omit<TurnCompletedPayload, "schemaVersion" | "seq" | "ts" | "turnId">): SessionEventDraft =>
   draft("turn.completed", turnId, data);
+
+export const safetyEscalatedEvent = (turnId: string, category: SafetyCategory): SessionEventDraft => draft("safety.escalated", turnId, { category });
 
 /** Runtime failure kinds to the closed `tutor.fallback` reasons. */
 export function reasonOf(kind: string): FallbackReason {

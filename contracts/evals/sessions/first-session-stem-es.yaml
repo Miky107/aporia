@@ -1,6 +1,7 @@
 # Spanish subset (first STEM session). Original Spanish content; the prediction comes before any explanation.
 id: first-session-stem-es
 description: First STEM session in Spanish; the prediction comes before any explanation.
+lang: es
 policies:
   - first_session
   - no_explain_before_attempt

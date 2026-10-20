@@ -145,6 +145,10 @@ export interface FallbackTexts {
   socratic(lang: string, span?: string): string;
   /** Sentence replacing an unresolvable `[[fig]]` marker. */
   noFigure(lang: string): string;
+  /** Crisis text after a self-harm signal: a trusted adult, crisis services and the region's resources. Never generated. */
+  crisis(lang: string, region?: string): string;
+  /** Short line returning the learner to the lesson after a harmful request. Never generated. */
+  redirect(lang: string): string;
 }
 
 /** Receives the result of `assess.justification` (evidence recording is a later wave). */

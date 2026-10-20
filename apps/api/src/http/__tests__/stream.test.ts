@@ -46,6 +46,14 @@ describe("GET /v1/sessions/{id}/stream", () => {
     expect(replay.slice(0, all.length - 1)).toEqual(all.slice(1));
   });
 
+  it("writes an open comment frame immediately so headers flush before the first event", async () => {
+    const { app } = boot();
+    const { sessionId } = await createThreadAndSession(app);
+    const stream = await open(app, { path: `/v1/sessions/${sessionId}/stream` });
+    const frames = await stream.waitFor((f) => f.length > 0, 500);
+    expect(frames[0]).toEqual({ comment: "open" });
+  });
+
   it("emits a system.tick heartbeat without an id while idle", async () => {
     const { app } = boot();
     const { sessionId } = await createThreadAndSession(app);

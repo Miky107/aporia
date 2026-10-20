@@ -3,6 +3,15 @@ import type { SessionEvent } from "@aporia/core/generated";
 const SCHEMA_VERSION = "1";
 
 /**
+ * Comment frame written the moment the stream opens. Node only flushes response headers with the first body bytes,
+ * so without it a proxy (the web dev server) and the browser's EventSource would not see the stream as open until
+ * the first event or heartbeat. Comments are invisible to EventSource and never move Last-Event-ID.
+ */
+export function encodeOpenFrame(): string {
+  return ": open\n\n";
+}
+
+/**
  * One tutor event as an SSE frame. The tutor and the event log already stamped `seq`, `turnId`, `ts` and
  * `schemaVersion` into `data`: the frame forwards them untouched, with `seq` as the SSE `id` for resume.
  */

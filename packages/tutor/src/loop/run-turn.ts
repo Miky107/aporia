@@ -5,6 +5,7 @@ import { fallback, type Finish } from "./finish.js";
 import { loadFrame, type Frame } from "./frame.js";
 import { interpret } from "./interpret.js";
 import { clarify, explain, plan } from "./respond.js";
+import { screenSafety } from "./safety.js";
 import { settle } from "./settle.js";
 import { TurnRun } from "./turn-run.js";
 import { watchTurn } from "./watchers.js";
@@ -15,6 +16,8 @@ import { watchTurn } from "./watchers.js";
  * Interpret and plan are the only serial model calls before the first `tutor.delta`.
  */
 async function stages(run: TurnRun, frame: Frame): Promise<Finish> {
+  const screened = screenSafety(run);
+  if (screened) return screened;
   const read = await interpret(run, frame);
   if (!read.ok) return fallback(read.kind);
   const interpretation = read.output;

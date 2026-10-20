@@ -8,6 +8,11 @@ profiles:
     allowPrivacy: [cloud]
     tiers:
       economy: [m1]
+  slow:
+    allowPrivacy: [cloud]
+    latency: { timeoutScale: 5 }
+    tiers:
+      economy: [m1]
 models:
   - id: m1
     provider: acme

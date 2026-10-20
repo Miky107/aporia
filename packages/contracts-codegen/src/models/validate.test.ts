@@ -58,4 +58,12 @@ describe("parseModels", () => {
     const ok = { default: { ...profiles.default, providers: { acme: { baseUrl: "https://eu.example.com/v1" } } } };
     expect(parseModels({ ...doc(), profiles: ok }).profiles["default"]?.providers?.["acme"]?.baseUrl).toBe("https://eu.example.com/v1");
   });
+
+  it("accepts an optional positive latency timeoutScale per profile and rejects out-of-range values", () => {
+    const withScale = (timeoutScale: number): Record<string, unknown> => ({ profiles: { default: { allowPrivacy: ["cloud"], tiers: { economy: ["m1"] }, latency: { timeoutScale } } } });
+    expect(parseModels({ ...doc(), ...withScale(5) }).profiles["default"]?.latency?.timeoutScale).toBe(5);
+    expect(() => parseModels({ ...doc(), ...withScale(0) })).toThrow(/timeoutScale/);
+    expect(() => parseModels({ ...doc(), ...withScale(21) })).toThrow(/timeoutScale/);
+    expect(() => parseModels({ ...doc(), profiles: { default: { allowPrivacy: ["cloud"], tiers: { economy: ["m1"] }, latency: { p50: 1 } } } })).toThrow(/latency/);
+  });
 });

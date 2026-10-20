@@ -21,18 +21,22 @@ export type ProviderKey = (typeof PROVIDER_IDS)[number];
 type Script = ScriptedOptions["script"];
 
 /** Ladder under test: advanced [A1(pa), A2(pb)], intermediate [I1(pc)], economy [E1(pd)]. */
-export function buildCatalog(over: Partial<ModelEntry> = {}): ModelCatalog {
+export function buildCatalog(over: Partial<ModelEntry> = {}, timeoutScale?: number): ModelCatalog {
   const m = (id: string, provider: string, tier: ModelEntry["costTier"]): ModelEntry => makeEntry(id, { provider, costTier: tier, ...over });
   const lists = (ids: string[]): Record<string, string[]> => ({ cloud: ids, dev: ids });
   const catalog = makeCatalog(
     [m("A1", "pa", "advanced"), m("A2", "pb", "advanced"), m("I1", "pc", "intermediate"), m("E1", "pd", "economy")],
     { advanced: lists(["A1", "A2"]), intermediate: lists(["I1"]), economy: lists(["E1"]) },
   );
-  return ModelCatalogSchema.parse({ ...catalog, providers: Object.fromEntries(PROVIDER_IDS.map((p) => [p, { adapter: "scripted" }])) });
+  return ModelCatalogSchema.parse({
+    ...catalog,
+    ...(timeoutScale === undefined ? {} : { timeoutScale }),
+    providers: Object.fromEntries(PROVIDER_IDS.map((p) => [p, { adapter: "scripted" }])),
+  });
 }
 
-export function buildRegistry(over: Partial<ModelEntry> = {}): ModelRegistry {
-  const made = createModelRegistry(buildCatalog(over));
+export function buildRegistry(over: Partial<ModelEntry> = {}, timeoutScale?: number): ModelRegistry {
+  const made = createModelRegistry(buildCatalog(over, timeoutScale));
   if (!made.ok) throw new Error(made.error.join("; "));
   return made.value;
 }
@@ -93,6 +97,8 @@ export interface HarnessOptions {
   readonly scripts?: Partial<Record<ProviderKey, Script>>;
   readonly policy?: Partial<RuntimePolicy>;
   readonly entry?: Partial<ModelEntry>;
+  /** The catalog's latency scale (the profile's `latency.timeoutScale`); unset = the default. */
+  readonly timeoutScale?: number;
   readonly deps?: Partial<RuntimeDeps>;
   /** Providers left unwired in the runtime (the scripted instance still exists for assertions). */
   readonly unwired?: readonly ProviderKey[];
@@ -119,7 +125,7 @@ export function createHarness(o: HarnessOptions = {}): Harness {
   const invocations = createMemoryInvocationStore();
   let n = 0;
   const runtime = createModelRuntime({
-    registry: buildRegistry(o.entry),
+    registry: buildRegistry(o.entry, o.timeoutScale),
     providers: new Map(PROVIDER_IDS.filter((id) => !o.unwired?.includes(id)).map((id) => [id, providers[id]])),
     policy: { stallFailoverMs: 1000, retryBackoffMs: 250, ...o.policy },
     invocations,

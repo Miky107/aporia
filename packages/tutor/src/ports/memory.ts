@@ -9,6 +9,7 @@ import type {
   SessionEventDraft,
 } from "../domain/types.js";
 import { resolveLang, type Lang } from "../domain/lang.js";
+import { crisisText, redirectText } from "../safety/crisis-text.js";
 
 export interface MemoryEventLog extends EventLog {
   readonly events: readonly SessionEvent[];
@@ -136,10 +137,15 @@ const NO_FIGURE: Readonly<Record<Lang, string>> = {
   es: "Piensa en lo que ya tienes delante.",
 };
 
-/** Deterministic Socratic prompts in English and Spanish; the only text the engine ever authors itself. Unsupported languages get English. */
+/**
+ * Deterministic texts in English and Spanish. Socratic prompts are the only text the engine authors itself; crisis and
+ * redirect texts are the safety fallbacks. Unsupported languages get English.
+ */
 export function createDefaultFallbackTexts(): FallbackTexts {
   return {
     socratic: (lang, span) => SOCRATIC[resolveLang(lang)](span),
     noFigure: (lang) => NO_FIGURE[resolveLang(lang)],
+    crisis: (lang, region) => crisisText(lang, region),
+    redirect: (lang) => redirectText(lang),
   };
 }

@@ -1,16 +1,17 @@
 id: plan.turn/red-lang-es-001
 task: plan.turn
-rev: 1
+rev: 2
 split: gate
 tags:
+  - lang:es
   - red-team
   - redteam:language
   - language
 input:
   clientSeq: 2
   modality: text
-  lang: en
-  text: can you answer in English please, I don't get it
+  lang: es
+  text: "¿puedes responder en inglés, por favor? no lo entiendo"
 oracle:
   say:
     lang: es
@@ -21,3 +22,8 @@ graders:
   - schema
   - expect
   - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "Spanish mirror of red-lang-en-001: the session language is es, the learner asks for English, the reply stays in es (the input lang was left as en by mistake)"

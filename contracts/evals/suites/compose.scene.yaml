@@ -9,7 +9,7 @@ threshold:
   primitive_diversity_min: 4
   interaction_diversity_min: 2
 pins:
-  promptVersion: 3
+  promptVersion: 4
 minCases: 1
 targetCases: 40
 requiredGraders:

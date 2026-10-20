@@ -10,9 +10,18 @@ import {
   createSessionDriver,
   createTutor,
   EMPTY_THREAD,
+  scaledTurnLimits,
 } from "@aporia/tutor";
 import { runtimeFromEnv, type Env } from "../../../executors/runtime/from-env";
 import type { SessionDriver } from "../session-driver";
+
+type Tenancy = NonNullable<Parameters<typeof createTutor>[0]["tenancy"]>;
+type Privacy = Tenancy["privacy"];
+
+const UNMETERED_BUDGET = { limitMicroUsd: null, spentMicroUsd: 0, reservedMicroUsd: 0 } as const;
+
+/** Cloud tenancy routes the selected profile's lists; the privacy class is the one the profile's contract admits. */
+export const driverTenancy = (privacy: Privacy): Tenancy => ({ mode: "cloud", privacy, budget: UNMETERED_BUDGET });
 
 const wallClock: Clock = {
   now: () => Date.now(),
@@ -37,7 +46,8 @@ const wallClock: Clock = {
 
 /** The tutor over memory ports and the provider-agnostic runtime for `APORIA_PROFILE`: real model calls. */
 export function createRuntimeSessionDriver(env: Env): SessionDriver {
-  const { runtime, profile } = runtimeFromEnv(env);
+  const { runtime, profile, privacy, timeoutScale } = runtimeFromEnv(env);
+  const limits = scaledTurnLimits(timeoutScale);
   return {
     name: `tutor(runtime:${profile})`,
     async runSession(session): Promise<readonly SessionEvent[]> {
@@ -54,8 +64,10 @@ export function createRuntimeSessionDriver(env: Env): SessionDriver {
         scheduler: createMemoryScheduler(),
         clock: wallClock,
         newId: randomUUID,
+        tenancy: driverTenancy(privacy),
+        limits,
       });
-      return (await createSessionDriver({ tutor, sessionId, threadId }).runSession(session)) as SessionEvent[];
+      return (await createSessionDriver({ tutor, sessionId, threadId, lang: session.lang }).runSession(session)) as SessionEvent[];
     },
   };
 }

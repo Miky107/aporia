@@ -8,7 +8,7 @@ import { compileTemplate, type PromptTemplate } from "../template/template.js";
 import { createPartialValidator } from "./partials.js";
 import type { RuntimeSpan } from "../ports/tracer.js";
 import { taskAttributes } from "../trace/attributes.js";
-import { createDeadline } from "./deadline.js";
+import { createDeadline, scaleTimeout, timeoutScaleOf } from "./deadline.js";
 import { failureResult, type RecordInput } from "./finalize.js";
 import { computeIdempotencyKey, computeInputHash } from "./idempotency.js";
 import type { Invocation } from "./invocation.js";
@@ -106,7 +106,7 @@ async function* body<I, O>(run: Run<I, O>): AsyncGenerator<RuntimeEvent<O>> {
     source,
     ctx,
     keys: run.base.keys,
-    deadline: createDeadline(deps.clock, task.contract.timeoutMs),
+    deadline: createDeadline(deps.clock, scaleTimeout(task.contract.timeoutMs, timeoutScaleOf(deps.registry.catalog))),
     span: run.span,
     progress: run.progress,
     validatePartial: createPartialValidator(task.output.kind === "object" ? task.output.streamSchemas : undefined),

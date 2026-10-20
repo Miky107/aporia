@@ -32,6 +32,8 @@ export const TurnSchema = z.strictObject({
 export const GoldenSessionSchema = z.strictObject({
   id: z.string().regex(SESSION_ID_PATTERN, "id must be lowercase words separated by dashes"),
   description: z.string().default(""),
+  /** Learner language for every turn (BCP 47 primary tag). English is the default, Spanish the alternative. */
+  lang: z.enum(["en", "es"]).default("en"),
   policies: z.array(z.string().min(1)).default([]),
   /** Scripted model replies per task, consumed in order by the scripted runtime. Ignored by real runtimes. */
   script: z.partialRecord(z.enum(SCRIPT_TASKS), z.array(ReplySchema)).optional(),

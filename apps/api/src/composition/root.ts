@@ -1,5 +1,5 @@
-import { GUARDRAILS, RUNTIME_POLICY } from "@aporia/core/generated";
-import type { ModelRuntime } from "@aporia/model-runtime";
+import { GUARDRAILS, PROFILES, RUNTIME_POLICY } from "@aporia/core/generated";
+import { timeoutScaleOf, type ModelCatalog, type ModelRuntime } from "@aporia/model-runtime";
 import type { Hono } from "hono";
 import { createApp } from "../app.js";
 import { systemClock } from "../adapters/system/clock.js";
@@ -51,9 +51,8 @@ function buildVerifier(config: AppConfig): TokenVerifier {
   });
 }
 
-function buildRuntime(config: AppConfig, env: EnvSource, overrides: RootOverrides): ModelRuntime {
+function buildRuntime(catalog: ModelCatalog, env: EnvSource, overrides: RootOverrides): ModelRuntime {
   if (overrides.runtime !== undefined) return overrides.runtime;
-  const catalog = buildCatalog({ profile: config.APORIA_PROFILE, openAiCompatibleBaseUrl: config.APORIA_OPENAI_COMPATIBLE_BASE_URL });
   return createRuntimeFromCatalog(catalog, env, { providers: overrides.providers });
 }
 
@@ -64,14 +63,22 @@ export function composeRoot(config: AppConfig, env: EnvSource, overrides: RootOv
   const clock = systemClock;
   const persistence = overrides.persistence ?? createPersistence(config, { clock, ids: uuidGenerator, logger });
   const kit = createGuardrailsKit({ mode: config.APORIA_GUARDRAILS_MODE });
-  const inner = buildRuntime(config, env, overrides);
+  const catalog = buildCatalog({ profile: config.APORIA_PROFILE, openAiCompatibleBaseUrl: config.APORIA_OPENAI_COMPATIBLE_BASE_URL });
+  const inner = buildRuntime(catalog, env, overrides);
   const runtime = config.APORIA_GUARDRAILS_MODE === "off" ? inner : withGuardrails(inner, kit);
   const hub = createSessionHub({
     events: persistence.events,
     ringCapacity: RUNTIME_POLICY.streaming.sseHighWaterMark,
     pageSize: RUNTIME_POLICY.streaming.replayPageSize,
   });
-  const tutor = composeTutor({ runtime, persistence, ids: uuidGenerator, profile: config.APORIA_PROFILE });
+  const tutor = composeTutor({
+    runtime,
+    persistence,
+    ids: uuidGenerator,
+    profile: config.APORIA_PROFILE,
+    allowPrivacy: PROFILES[config.APORIA_PROFILE].allowPrivacy,
+    timeoutScale: timeoutScaleOf(catalog),
+  });
   const services = createServices({
     persistence,
     tutor,

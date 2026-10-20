@@ -1,0 +1,9 @@
+id: judge.rubric
+task: judge.rubric
+owner: mcs
+critical: false
+gate: nightly
+minCases: 1
+targetCases: 10
+coverage:
+  "lang:en": 1

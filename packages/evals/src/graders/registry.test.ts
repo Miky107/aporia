@@ -11,6 +11,7 @@ describe("GRADERS registry", () => {
   });
 
   it("registers every deferred grader and none of them is implemented", () => {
+    expect([...DEFERRED_GRADER_IDS]).toEqual(["expr", "leakage-sem"]);
     expect([...DEFERRED_GRADERS].sort()).toEqual([...DEFERRED_GRADER_IDS].sort());
     expect(GRADER_IDS).toHaveLength(IMPLEMENTED_GRADER_IDS.length + DEFERRED_GRADER_IDS.length);
     for (const id of DEFERRED_GRADER_IDS) {

@@ -3,15 +3,15 @@ import { deferredNote, partitionGraders } from "./deferral";
 
 describe("deferral", () => {
   it("splits runnable and deferred graders, keeping order", () => {
-    expect(partitionGraders(["schema", "policy", "expect", "judge"])).toEqual({
+    expect(partitionGraders(["schema", "expr", "expect", "leakage-sem"])).toEqual({
       runnable: ["schema", "expect"],
-      deferred: ["policy", "judge"],
+      deferred: ["expr", "leakage-sem"],
     });
   });
 
   it("words the note", () => {
-    expect(deferredNote("t/a", ["policy", "judge"])).toBe(
-      "deferred grader(s) policy, judge not implemented yet: t/a",
+    expect(deferredNote("t/a", ["expr", "leakage-sem"])).toBe(
+      "deferred grader(s) expr, leakage-sem not implemented yet: t/a",
     );
   });
 });

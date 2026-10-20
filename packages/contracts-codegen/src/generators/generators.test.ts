@@ -32,7 +32,7 @@ describe.each([
 
   it("schemas: exports a Zod schema per domain schema and validates examples", () => {
     const schemas = mod("schemas")["SCHEMAS"] as Record<string, ZodType>;
-    expect(Object.keys(schemas).sort()).toEqual(real ? ["Citation", "Claim", "Consent", "ContextBlocks", "ExplainContext", "Explanation", "Fact", "FactPack", "GraphEdge", "GraphNode", "Grounding", "IngestExtract", "IngestInput", "Interaction", "InterpretInput", "Interpretation", "InterpretationDraft", "JustificationAssessment", "JustificationContext", "Layout", "Moment", "Notebook", "PlannerExcerpt", "Progression", "SceneDraft", "SceneRequest", "SceneSpec", "Simulation", "SummaryContext", "Thread", "ThreadSummary", "TurnContext", "TurnPlan", "Utterance"] : ["GraphEdge", "GraphNode", "Progression", "SceneSpec", "TurnPlan", "Widget"]);
+    expect(Object.keys(schemas).sort()).toEqual(real ? ["Citation", "Claim", "Consent", "ContextBlocks", "ExplainContext", "Explanation", "Fact", "FactPack", "GraphEdge", "GraphNode", "Grounding", "IngestExtract", "IngestInput", "Interaction", "InterpretInput", "Interpretation", "InterpretationDraft", "JudgeInput", "JudgeVerdict", "JustificationAssessment", "JustificationContext", "Layout", "Moment", "Notebook", "PlannerExcerpt", "Progression", "SceneDraft", "SceneRequest", "SceneSpec", "Simulation", "SummaryContext", "Thread", "ThreadSummary", "TurnContext", "TurnPlan", "Utterance"] : ["GraphEdge", "GraphNode", "Progression", "SceneSpec", "TurnPlan", "Widget"]);
     expect(mod("schemas")[real ? "MomentSchema" : "WidgetSchema"]).toBe(schemas[real ? "Moment" : "Widget"]);
   });
 
@@ -78,6 +78,22 @@ describe.each([
     expect((mod("policies")["POLICIES"] as unknown[]).length).toBe(real ? 12 : 1);
     expect((mod("models")["MODELS"] as unknown[]).length).toBe(real ? 8 : 1);
     expect(Object.keys(mod("metrics")["METRICS"] as object)).toEqual(real ? ["activation", "primary", "process", "safety", "voice"] : ["primary"]);
+  });
+});
+
+describe("models generator profile latency", () => {
+  it("carries the optional timeoutScale only on the profiles that declare it", async () => {
+    const cases = [[REAL_CTX, "local"], [FIXTURE_CTX, "slow"]] as const;
+    for (const [ctx, scaled] of cases) {
+      const m = materialize(await runPipeline(ctx));
+      try {
+        const { PROFILES } = (await m.load("models.ts")) as { PROFILES: Record<string, { latency?: { timeoutScale: number } }> };
+        expect(PROFILES[scaled]?.latency).toEqual({ timeoutScale: 5 });
+        expect(PROFILES["default"]).not.toHaveProperty("latency");
+      } finally {
+        m.dispose();
+      }
+    }
   });
 });
 

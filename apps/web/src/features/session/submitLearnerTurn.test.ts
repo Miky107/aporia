@@ -12,6 +12,12 @@ import type { ConversationState } from "./conversation/conversationStore";
 import { submitLearnerTurn } from "./submitLearnerTurn";
 import type { SubmitDeps } from "./submitLearnerTurn";
 
+// Pin the dev token off so the expectations do not depend on a developer's apps/web/.env.local.
+vi.mock("./api/authToken", async (importOriginal) => {
+  const actual = await importOriginal<object>();
+  return { ...actual, apiToken: undefined };
+});
+
 const THREAD: Thread = {
   id: THREAD_ID,
   title: "integrals",
@@ -19,7 +25,9 @@ const THREAD: Thread = {
   state: "active",
   createdAt: "2026-10-19T10:00:00Z",
 };
-const STREAM_URL = `/api/v1/sessions/${SESSION_ID}/events`;
+// The api reports an absolute streamUrl; the web opens it through the dev proxy.
+const STREAM_URL = `http://localhost:8787/v1/sessions/${SESSION_ID}/stream`;
+const PROXIED_STREAM_URL = `/api/v1/sessions/${SESSION_ID}/stream`;
 
 interface Harness {
   readonly deps: SubmitDeps;
@@ -63,7 +71,7 @@ describe("submitLearnerTurn on the first turn", () => {
     expect(chatStore.getState().items).toEqual([{ kind: "user", id: "chat-1", text: "integrals" }]);
     expect(createThread).toHaveBeenCalledWith({ goal: "integrals", lang: "en" });
     expect(createSession).toHaveBeenCalledWith(THREAD_ID);
-    expect(connect).toHaveBeenCalledWith(STREAM_URL);
+    expect(connect).toHaveBeenCalledWith(PROXIED_STREAM_URL);
     expect(postTurn).toHaveBeenCalledWith(SESSION_ID, {
       clientSeq: 0,
       modality: "text",

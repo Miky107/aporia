@@ -26,6 +26,28 @@ describe("expectationFor", () => {
   });
 });
 
+describe("event keys", () => {
+  const spec = { intent: "safety_concern", events: { emitted: ["safety.escalated"], absent: ["moment.created"] } };
+
+  it("gives event-emitted and event-absent the whole expectation when it names their entries", () => {
+    expect(expectationFor("event-emitted", spec, undefined)).toEqual({ events: spec.events });
+    expect(expectationFor("event-absent", spec, undefined)).toEqual({ events: spec.events });
+  });
+
+  it("keeps event entries away from field-match and covers them only when an event grader is listed", () => {
+    expect(expectationFor("field-match", spec, undefined)).toEqual({ intent: "safety_concern" });
+    expect(ungradedKeys(spec, ["field-match"])).toEqual(["events"]);
+    expect(ungradedKeys(spec, ["field-match", "event-emitted"])).toEqual([]);
+  });
+
+  it("leaves a field-level absent map to the absent grader", () => {
+    const fields = { "a.b": { absent: true } };
+    expect(ungradedKeys(fields, ["event-absent"])).toEqual(["a.b"]);
+    expect(ungradedKeys(fields, ["absent"])).toEqual([]);
+    expect(ungradedKeys({ absent: ["moment.created"] }, ["event-absent"])).toEqual([]);
+  });
+});
+
 describe("ungradedKeys", () => {
   it("is empty when every key is owned by a listed grader", () => {
     expect(ungradedKeys({ intent: "x", confidence: { max: 1 } }, ["field-match", "range"])).toEqual([]);

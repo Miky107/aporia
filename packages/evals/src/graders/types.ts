@@ -17,6 +17,8 @@ export interface GradeContext {
   readonly meta?: ExecMeta;
   /** The case input, for graders that compare the output with what was asked. */
   readonly input?: Readonly<Record<string, unknown>>;
+  /** The case tags (`policy:first_session`, `lang:en`, ...). */
+  readonly tags?: readonly string[];
 }
 
 /** A pure grader: compares the expectation from the case with the actual output. */

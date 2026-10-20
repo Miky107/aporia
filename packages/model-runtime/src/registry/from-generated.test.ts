@@ -69,4 +69,15 @@ describe("catalogFromGenerated v2 facts", () => {
     const scoped = catalogFromGenerated({ models: MODELS, providers: PROVIDERS, profiles: PROFILES }, { profile: "local" });
     expect(scoped.providers["openai-compatible"]?.baseUrlDefault).toBe(PROFILES.local.providers?.["openai-compatible"]?.baseUrl);
   });
+
+  it("takes the timeoutScale of the selected profile and defaults to 1 without one", () => {
+    expect(catalogFromGenerated({ models: MODELS, providers: PROVIDERS, profiles: PROFILES }, { profile: "local" }).timeoutScale).toBe(5);
+    expect(catalogFromGenerated({ models: MODELS, providers: PROVIDERS, profiles: PROFILES }, { profile: "default" }).timeoutScale).toBe(1);
+    expect(catalog.timeoutScale).toBe(1);
+  });
+
+  it("defaults the scale when the input carries none", () => {
+    expect(ModelCatalogSchema.parse({ ...catalog, timeoutScale: undefined }).timeoutScale).toBe(1);
+    expect(ModelCatalogSchema.safeParse({ ...catalog, timeoutScale: 0 }).success).toBe(false);
+  });
 });

@@ -4,6 +4,7 @@ import type { SessionEventDraft } from "../domain/types.js";
 import type { TurnRun } from "../loop/turn-run.js";
 import { draft } from "../stream/map-event.js";
 import { composeTask } from "../tasks/registry.js";
+import type { ComposeTaskInput } from "../tasks/definitions.js";
 import type { SceneOutcome } from "./types.js";
 import { degradeSpec, verifyScene, type Rung, type VerifyOptions } from "./verify.js";
 
@@ -17,6 +18,12 @@ export interface ComposeInput {
 interface Draft {
   readonly spec: SceneSpec;
   readonly title: string;
+}
+
+/** The draft that failed verification, with the verifier's errors for it. */
+interface Repair {
+  readonly draft: Draft;
+  readonly errors: readonly string[];
 }
 
 const WORST_ACCEPTED_FIRST: Rung = "primitive";
@@ -68,20 +75,30 @@ class Composition {
     return this.run.abortKind === "soft" ? "deadline" : kind;
   }
 
+  /** Task input for one attempt; a repair attempt carries the draft it repairs and the errors flagged in it. */
+  private taskInput(repair: Repair | undefined): ComposeTaskInput {
+    const { run, input } = this;
+    return {
+      ...input.request,
+      lang: run.input.utterance.lang,
+      ...(repair ? { previousDraft: repair.draft, repairErrors: [...repair.errors] } : {}),
+    };
+  }
+
   async execute(): Promise<SceneOutcome> {
     const { run, input } = this;
     const assembled = run.deps.assembler.assemble("compose.scene", input.src);
-    let repairErrors: readonly string[] | undefined;
+    let repair: Repair | undefined;
     let last: { found: Draft; paths: readonly string[] } | undefined;
     for (let attempt = 0; attempt <= run.deps.limits.maxRepairsPerTask; attempt += 1) {
-      const out = await run.call(composeTask, { ...input.request, lang: run.input.utterance.lang, ...(repairErrors ? { repairErrors: [...repairErrors] } : {}) }, assembled);
+      const out = await run.call(composeTask, this.taskInput(repair), assembled);
       if (!out.ok) return this.fallback(this.reasonFor(out.kind));
       const found = { spec: out.output.spec, title: out.output.title };
       if (out.output.gap) this.note("catalog.gap", out.output.gap);
       const checked = verifyScene(found.spec, { maxRung: WORST_ACCEPTED_FIRST, ...this.grounding });
       if (checked.ok) return this.accept(found, false);
       this.note("scene.invalid", { errors: checked.errors, momentId: this.momentId });
-      repairErrors = checked.errors;
+      repair = { draft: found, errors: checked.errors };
       last = { found, paths: checked.paths };
     }
     return this.degrade(last);

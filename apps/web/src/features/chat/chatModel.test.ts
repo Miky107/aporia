@@ -22,6 +22,19 @@ describe("appendTutorDelta", () => {
     ]);
   });
 
+  it("separates a sentence that follows a finished one with a space", () => {
+    const first = appendTutorDelta([], "turn-1", "Think about it.");
+    const items = appendTutorDelta(first, "turn-1", "What do you expect?");
+    expect(items[0]).toMatchObject({ text: "Think about it. What do you expect?" });
+  });
+
+  it("keeps mid-sentence chunks and leading punctuation glued", () => {
+    const first = appendTutorDelta([], "turn-1", "The value is 3.");
+    expect(appendTutorDelta(first, "turn-1", "14")[0]).toMatchObject({ text: "The value is 3.14" });
+    const quoted = appendTutorDelta([], "turn-1", 'He said "go."');
+    expect(appendTutorDelta(quoted, "turn-1", " Then left.")[0]).toMatchObject({ text: 'He said "go." Then left.' });
+  });
+
   it("starts a new item when the turn changes", () => {
     const first = appendTutorDelta([], "turn-1", "Uno");
     expect(appendTutorDelta(first, "turn-2", "Dos")).toHaveLength(2);

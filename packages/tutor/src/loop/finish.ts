@@ -4,9 +4,19 @@ import type { Facts } from "../engine/decide.js";
 import type { EngineMove, EpistemicType } from "../domain/types.js";
 import type { SceneOutcome } from "../scene/types.js";
 import type { FallbackReason } from "../stream/map-event.js";
+import type { SafetyCategory } from "../safety/port.js";
 
 /** How the stages ended; `settle` turns it (plus the abort cause) into the closing events. */
 export type Finish =
+  | {
+      /** A safety verdict closed the turn before any model call: fixed text, no scene, no planner. */
+      readonly kind: "safety";
+      readonly category: SafetyCategory;
+      readonly move: "close" | "answer_briefly";
+      readonly text: string;
+      readonly interpretation: Interpretation;
+      readonly facts?: Facts | undefined;
+    }
   | {
       readonly kind: "done";
       readonly move: EngineMove;

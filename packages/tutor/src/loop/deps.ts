@@ -2,6 +2,7 @@ import type { TURN_LIMITS } from "@aporia/core/generated";
 import type { Clock, ModelRuntime, RunContext } from "@aporia/model-runtime";
 import type { Assembler } from "../context/assembler.js";
 import type { AssessmentSink, ContextStore, EventLog, FallbackTexts, GraphReader, MomentStore, Scheduler } from "../domain/types.js";
+import type { SafetyScreen } from "../safety/port.js";
 import type { OutputGuard } from "../text/output-guard.js";
 
 export type TurnLimits = { readonly [K in keyof typeof TURN_LIMITS]: (typeof TURN_LIMITS)[K] extends number ? number : (typeof TURN_LIMITS)[K] };
@@ -23,9 +24,14 @@ export interface TutorDeps {
   readonly guard?: OutputGuard;
   readonly assembler?: Assembler;
   readonly assessments?: AssessmentSink;
+  /** Deterministic pre-model screen of the utterance; defaults to the guardrails kit. */
+  readonly safety?: SafetyScreen;
+  /** Deployment region selecting the crisis resources. Unset means the language's home region, else the generic line. */
+  readonly region?: string;
 }
 
-export type ResolvedDeps = Required<Omit<TutorDeps, "limits" | "tenancy" | "aiMode" | "assessments">> & {
+export type ResolvedDeps = Required<Omit<TutorDeps, "limits" | "tenancy" | "aiMode" | "assessments" | "region">> & {
+  readonly region?: string;
   readonly limits: TurnLimits;
   readonly tenancy: RunContext["tenancy"];
   readonly aiMode: RunContext["aiMode"];

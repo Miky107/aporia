@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import { apiToken, authHeaders } from "./authToken";
+
 // The OpenAPI server base is /v1; the browser reaches it through the dev proxy at /api (vite.config.ts).
 export const API_BASE_PATH = "/api/v1";
 
@@ -27,22 +29,22 @@ export interface ApiRequest {
 const ACCEPT_HEADERS = { accept: "application/json" };
 const JSON_HEADERS = { "content-type": "application/json", accept: "application/json" };
 
-function buildInit(request: ApiRequest): RequestInit {
+function buildInit(request: ApiRequest, token: string | undefined): RequestInit {
+  const contentHeaders = request.body === undefined ? ACCEPT_HEADERS : JSON_HEADERS;
+  const headers = { ...contentHeaders, ...authHeaders(token) };
   if (request.body === undefined) {
-    return { method: request.method, headers: ACCEPT_HEADERS };
+    return { method: request.method, headers };
   }
-  return {
-    method: request.method,
-    headers: JSON_HEADERS,
-    body: JSON.stringify(request.body),
-  };
+  return { method: request.method, headers, body: JSON.stringify(request.body) };
 }
 
+/** `token` defaults to the configured dev token; pass one explicitly to override it (tests). */
 export async function sendRequest(
   request: ApiRequest,
   fetchImpl: FetchLike = fetch,
+  token: string | undefined = apiToken,
 ): Promise<Response> {
-  const response = await fetchImpl(API_BASE_PATH + request.path, buildInit(request));
+  const response = await fetchImpl(API_BASE_PATH + request.path, buildInit(request, token));
   if (!request.okStatuses.includes(response.status)) {
     throw new ApiError(response.status, request.path);
   }

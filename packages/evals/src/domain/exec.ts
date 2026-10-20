@@ -6,6 +6,14 @@ export interface ExecUsage {
   readonly outputTokens: number;
 }
 
+/** Verdict of the rubric judge for one case, recorded by the judge stage before grading. */
+export interface ExecJudge {
+  readonly pass: boolean;
+  readonly score: number;
+  readonly rationale: string;
+  readonly rubricVersion: number;
+}
+
 /** What one task execution reports besides its output (R-09 section 4, TaskExecutor v2). */
 export interface ExecMeta {
   readonly providerProfile: string;
@@ -21,6 +29,10 @@ export interface ExecMeta {
   readonly latencyMs: number;
   readonly ttftMs: number | null;
   readonly source: ExecSource;
+  /** Names of the session events a tutor turn emitted for this case (turn-level cases only). */
+  readonly events?: readonly string[];
+  /** Rubric verdict (cases that list the `judge` grader and ran a judge stage). */
+  readonly judge?: ExecJudge;
 }
 
 /** The output plus the measurements that budgets and reports need. */

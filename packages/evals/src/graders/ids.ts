@@ -22,20 +22,17 @@ export const IMPLEMENTED_GRADER_IDS = [
   "probe-truth",
   "latency-budget",
   "cost-budget",
+  "event-emitted",
+  "event-absent",
+  "policy",
+  "judge",
 ] as const;
 
 /**
  * Graders accepted in case YAML (R-09, R-08 8.3-8.4) whose implementation is still to come.
- * Judge-style graders need a second model and a labelled calibration set (ADR-021 section 3).
+ * `expr` needs an expression language; `leakage-sem` needs a labelled calibration set (ADR-021 section 3).
  */
-export const DEFERRED_GRADER_IDS = [
-  "expr",
-  "policy",
-  "leakage-sem",
-  "judge",
-  "event-emitted",
-  "event-absent",
-] as const;
+export const DEFERRED_GRADER_IDS = ["expr", "leakage-sem"] as const;
 
 /** Graders that need the whole run (a set of outputs), so they act as suite metrics and never appear in a case. */
 export const SUITE_GRADER_IDS = ["primitive-diversity", "interaction-diversity"] as const;

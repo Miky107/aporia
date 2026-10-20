@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CONTRACTS_DIR } from "../../paths";
 import { runL0 } from "./run";
 
+/** Validates every example in the real contracts folder; generous because turbo runs the package suites in parallel. */
+const REAL_CONTRACTS_TIMEOUT_MS = 30_000;
+
 let dir: string;
 
 beforeEach(async () => {
@@ -23,7 +26,7 @@ describe("runL0 on the real contracts", () => {
     expect(report.results.filter((result) => !result.pass)).toEqual([]);
     expect(report.results.some((result) => result.id.startsWith("scene-spec#"))).toBe(true);
     expect(report.results.some((result) => result.id.startsWith("primitive:"))).toBe(true);
-  });
+  }, REAL_CONTRACTS_TIMEOUT_MS);
 
   it("reports malformed prop definitions as notes, not failures", async () => {
     const report = await runL0(CONTRACTS_DIR);

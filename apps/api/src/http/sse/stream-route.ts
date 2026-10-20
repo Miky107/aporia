@@ -7,7 +7,7 @@ import type { Clock } from "../../ports/runtime.js";
 import type { AppEnv } from "../env.js";
 import { HttpProblem } from "../problem.js";
 import { parseWith } from "../validation.js";
-import { encodeEventFrame, encodeTickFrame, parseLastEventId } from "./encode.js";
+import { encodeEventFrame, encodeOpenFrame, encodeTickFrame, parseLastEventId } from "./encode.js";
 import type { StreamSlots } from "./stream-slots.js";
 
 export interface SessionStreamDeps {
@@ -23,12 +23,13 @@ const paramsSchema = z.object({ sessionId: z.string().min(1) });
 const TOO_MANY_STREAMS = { status: 429, code: "too-many-streams", title: "Too many open streams" } as const;
 
 /**
- * Awaits every write: when the client reads slowly the loop stops pulling, so memory stays flat and no event is
+ * Writes the open frame first so headers flush immediately, then awaits every write: when the client reads slowly the loop stops pulling, so memory stays flat and no event is
  * dropped. The loop ends when the client disconnects (abort) or the server closes the stream.
  */
 async function pump(stream: SSEStreamingApi, deps: SessionStreamDeps, sessionId: string, afterSeq: number): Promise<void> {
   const controller = new AbortController();
   stream.onAbort(() => { controller.abort(); });
+  await stream.write(encodeOpenFrame());
   const items = deps.streams.subscribe(sessionId, afterSeq, { signal: controller.signal, idleMs: deps.heartbeatMs });
   for await (const item of items) {
     await stream.write(item.kind === "event" ? encodeEventFrame(item.event) : encodeTickFrame(item.lastSeq, deps.clock.now()));

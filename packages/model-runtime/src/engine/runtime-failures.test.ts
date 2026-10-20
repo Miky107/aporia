@@ -169,6 +169,14 @@ describe("abort and deadline", () => {
     expect(h.providers.pb.calls).toBe(0);
   });
 
+  it("stretches the contract deadline by the catalog's profile timeoutScale", async () => {
+    const h = createHarness({ scripts: { pa: [[{ type: "hang" }]], pb: [OK] }, policy: { stallFailoverMs: 8000 }, timeoutScale: 3 });
+    const events = await h.events(textTask({ timeoutMs: 500 }));
+    const result = expectSingleFinalDone(events);
+    expect(!result.ok && result.error.kind).toBe("deadline");
+    expect(h.clock.now()).toBe(1500);
+  });
+
   it("fails with deadline after visible output too", async () => {
     const h = createHarness({ scripts: { pa: [[{ type: "text-delta", text: "a" }, { type: "hang" }]] }, policy: { stallFailoverMs: 8000 } });
     const result = await h.run(textTask({ timeoutMs: 500 }));

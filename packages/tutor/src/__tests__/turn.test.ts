@@ -1,4 +1,5 @@
 import { SessionEventSchema } from "@aporia/core/generated";
+import type { ModelRequest } from "@aporia/model-runtime";
 import { describe, expect, it } from "vitest";
 import {
   brokenFunctionSpec,
@@ -19,6 +20,14 @@ import {
 const names = (o: TurnOutcome): string[] => o.events.map((e) => e.event);
 const seqs = (o: TurnOutcome): number[] => o.events.map((e) => e.data.seq);
 const planWithScene = { json: planOf({ scene: newScene() }) };
+
+/** The text after `label` on the rendered prompt line that carries it, or undefined when the request has no such line. */
+const promptValue = (r: ModelRequest, label: string): string | undefined =>
+  [...r.system.map((b) => b.text), ...r.messages.map((m) => m.text)]
+    .join("\n")
+    .split("\n")
+    .find((line) => line.includes(label))
+    ?.split(label)[1];
 
 function expectValid(o: TurnOutcome): void {
   for (const e of o.events) expect(SessionEventSchema.safeParse(e).success, JSON.stringify(e)).toBe(true);
@@ -187,6 +196,27 @@ describe("turn loop: scene ladder", () => {
     expect(names(out)).not.toContain("moment.created");
     expect(out.events.find((e) => e.event === "scene.degraded")?.data).toMatchObject({ fallback: "previous_moment", momentId: momentOf().id });
     expect(out.result).toMatchObject({ status: "done", momentId: null, degraded: true });
+  });
+});
+
+describe("turn loop: repair input", () => {
+  it("sends the failed draft and its verifier errors back on the repair call", async () => {
+    const broken = draftOf(brokenFunctionSpec());
+    const h = createHarness({
+      scripts: {
+        interpret_utterance: [{ json: interpretationOf() }],
+        plan_turn: [planWithScene],
+        compose_scene: [{ json: broken }, { json: draftOf() }],
+      },
+    });
+    const out = await h.turn("What is an integral?");
+    const flagged = out.events.find((e) => e.event === "scene.invalid")?.data as { errors: string[] } | undefined;
+    const [first, second] = h.provider.requests.filter((_, i) => h.tasks()[i] === "compose_scene");
+    // The first attempt renders the state line with an empty value: there is no draft to repair yet.
+    expect(first && promptValue(first, "Your previous draft (repair only): ")).toBeFalsy();
+    expect(second && JSON.parse(promptValue(second, "Your previous draft (repair only): ") ?? "null")).toEqual(broken);
+    expect(second && JSON.parse(promptValue(second, "Errors from the previous version: ") ?? "null")).toEqual(flagged?.errors);
+    expect(flagged?.errors.length).toBeGreaterThan(0);
   });
 });
 

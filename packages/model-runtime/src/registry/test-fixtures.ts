@@ -1,7 +1,7 @@
 import type { ModelCapabilities } from "../domain/capabilities.js";
 import type { PromptContract } from "../domain/contract.js";
 import type { RunContext } from "../domain/context.js";
-import type { ModelCatalog, ModelEntry } from "./catalog-schema.js";
+import { DEFAULT_TIMEOUT_SCALE, type ModelCatalog, type ModelEntry } from "./catalog-schema.js";
 
 export const baseCaps: ModelCapabilities = {
   structuredOutput: { jsonSchema: "none", jsonObject: false },
@@ -40,7 +40,7 @@ export function makeEntry(id: string, over: Partial<ModelEntry> = {}): ModelEntr
 }
 
 export function makeCatalog(models: readonly ModelEntry[], tiers: ModelCatalog["tiers"]): ModelCatalog {
-  return { providers: { p: { adapter: "x" } }, tiers, models: [...models] };
+  return { providers: { p: { adapter: "x" } }, tiers, models: [...models], timeoutScale: DEFAULT_TIMEOUT_SCALE };
 }
 
 export function makeContract(over: Partial<PromptContract> = {}): PromptContract {
