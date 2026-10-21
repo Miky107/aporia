@@ -1,0 +1,18 @@
+{
+  "frame": "problem",
+  "kind": "solve",
+  "level": 1,
+  "problem": "In 1773 colonists threw tea into Boston harbour, and within two years fighting broke out between the colonies and Britain. First, list what had been building between them in the years before the tea was thrown. Then decide which events were long-term causes and which was the spark.",
+  "setting": "Boston Tea Party and the American Revolution",
+  "lookFor": [
+    "separates long-running tensions from the single spark",
+    "gives a reason for each placement"
+  ],
+  "answer": null,
+  "check": {
+    "kind": "none",
+    "values": [],
+    "tolerance": null,
+    "criteria": []
+  }
+}

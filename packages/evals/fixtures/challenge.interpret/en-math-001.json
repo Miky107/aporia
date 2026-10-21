@@ -1,0 +1,12 @@
+{
+  "outcome": "full",
+  "criteriaMet": [0, 1],
+  "value": 16,
+  "unit": "litres",
+  "span": "the rate keeps rising inside each minute",
+  "step": null,
+  "stuck": false,
+  "certainty": "high",
+  "needsClarification": false,
+  "clarificationHint": null
+}

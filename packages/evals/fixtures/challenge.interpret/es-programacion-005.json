@@ -1,0 +1,12 @@
+{
+  "outcome": "unclear",
+  "criteriaMet": [],
+  "value": null,
+  "unit": null,
+  "span": null,
+  "step": null,
+  "stuck": false,
+  "certainty": "low",
+  "needsClarification": true,
+  "clarificationHint": "¿Te refieres al momento entre consultar el stock y guardar la venta?"
+}

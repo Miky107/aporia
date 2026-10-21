@@ -1,0 +1,149 @@
+{
+  "title": "Inserting 45 into a binary search tree",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 3],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "n50"
+          },
+          {
+            "id": "n30"
+          },
+          {
+            "id": "n70"
+          },
+          {
+            "id": "n20"
+          },
+          {
+            "id": "n40"
+          },
+          {
+            "id": "n45"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n50",
+            "to": "n30"
+          },
+          {
+            "from": "n50",
+            "to": "n70"
+          },
+          {
+            "from": "n30",
+            "to": "n20"
+          },
+          {
+            "from": "n30",
+            "to": "n40"
+          },
+          {
+            "from": "n40",
+            "to": "n45"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "bst",
+        "layout": "layered",
+        "step": "$step",
+        "nodes": [
+          {
+            "id": "n50",
+            "label": "50",
+            "stage": 1
+          },
+          {
+            "id": "n30",
+            "label": "30",
+            "stage": 2
+          },
+          {
+            "id": "n70",
+            "label": "70"
+          },
+          {
+            "id": "n20",
+            "label": "20"
+          },
+          {
+            "id": "n40",
+            "label": "40",
+            "stage": 3
+          },
+          {
+            "id": "n45",
+            "label": "45 (new)",
+            "stage": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "n50",
+            "to": "n30",
+            "directed": true,
+            "label": "45 < 50",
+            "stage": 2
+          },
+          {
+            "from": "n50",
+            "to": "n70",
+            "directed": true
+          },
+          {
+            "from": "n30",
+            "to": "n20",
+            "directed": true
+          },
+          {
+            "from": "n30",
+            "to": "n40",
+            "directed": true,
+            "label": "45 > 30",
+            "stage": 3
+          },
+          {
+            "from": "n40",
+            "to": "n45",
+            "directed": true,
+            "label": "45 > 40",
+            "stage": 3
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Step",
+        "sets": "step",
+        "range": [0, 3],
+        "step": 1
+      }
+    ]
+  }
+}

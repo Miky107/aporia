@@ -1,0 +1,12 @@
+{
+  "outcome": "full",
+  "criteriaMet": [0, 1],
+  "value": null,
+  "unit": null,
+  "span": "no multiplica por la derivada de 2t, que es 2",
+  "step": null,
+  "stuck": false,
+  "certainty": "high",
+  "needsClarification": false,
+  "clarificationHint": null
+}

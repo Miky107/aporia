@@ -1,0 +1,12 @@
+{
+  "outcome": "full",
+  "criteriaMet": [0, 1],
+  "value": null,
+  "unit": null,
+  "span": "Resultado (20, 22)",
+  "step": null,
+  "stuck": false,
+  "certainty": "high",
+  "needsClarification": false,
+  "clarificationHint": null
+}

@@ -1,0 +1,204 @@
+{
+  "title": "Which earlier words each word attends to",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 3],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "q0"
+          },
+          {
+            "id": "q1"
+          },
+          {
+            "id": "q2"
+          },
+          {
+            "id": "q3"
+          },
+          {
+            "id": "k0"
+          },
+          {
+            "id": "k1"
+          },
+          {
+            "id": "k2"
+          },
+          {
+            "id": "k3"
+          }
+        ],
+        "edges": [
+          {
+            "from": "q0",
+            "to": "k0"
+          },
+          {
+            "from": "q0",
+            "to": "k1"
+          },
+          {
+            "from": "q1",
+            "to": "k1"
+          },
+          {
+            "from": "q1",
+            "to": "k2"
+          },
+          {
+            "from": "q2",
+            "to": "k1"
+          },
+          {
+            "from": "q2",
+            "to": "k2"
+          },
+          {
+            "from": "q3",
+            "to": "k2"
+          },
+          {
+            "from": "q3",
+            "to": "k3"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "attn",
+        "layout": "layered",
+        "step": "$step",
+        "nodes": [
+          {
+            "id": "q0",
+            "label": "The (query)",
+            "stage": 0
+          },
+          {
+            "id": "q1",
+            "label": "cat (query)",
+            "stage": 1
+          },
+          {
+            "id": "q2",
+            "label": "sat (query)",
+            "stage": 2
+          },
+          {
+            "id": "q3",
+            "label": "down (query)",
+            "stage": 3
+          },
+          {
+            "id": "k0",
+            "label": "The"
+          },
+          {
+            "id": "k1",
+            "label": "cat"
+          },
+          {
+            "id": "k2",
+            "label": "sat"
+          },
+          {
+            "id": "k3",
+            "label": "down"
+          }
+        ],
+        "edges": [
+          {
+            "from": "q0",
+            "to": "k0",
+            "stage": 0,
+            "directed": true
+          },
+          {
+            "from": "q0",
+            "to": "k1",
+            "stage": 0,
+            "directed": true
+          },
+          {
+            "from": "q1",
+            "to": "k1",
+            "stage": 1,
+            "directed": true
+          },
+          {
+            "from": "q1",
+            "to": "k2",
+            "stage": 1,
+            "directed": true
+          },
+          {
+            "from": "q2",
+            "to": "k1",
+            "stage": 2,
+            "directed": true
+          },
+          {
+            "from": "q2",
+            "to": "k2",
+            "stage": 2,
+            "directed": true
+          },
+          {
+            "from": "q3",
+            "to": "k2",
+            "stage": 3,
+            "directed": true
+          },
+          {
+            "from": "q3",
+            "to": "k3",
+            "stage": 3,
+            "directed": true
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Query word",
+        "sets": "step",
+        "range": [0, 3],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["attn.step"]
+      }
+    ],
+    "question": {
+      "text": "Which words does sat look at most?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

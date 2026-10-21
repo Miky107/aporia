@@ -1,0 +1,29 @@
+{
+  "frame": "problem",
+  "kind": "transfer",
+  "level": 3,
+  "problem": "A toy launcher compresses a spring and fires a 0.2 kg marble straight up. The spring stores 1.96 joules. Ignoring air, how high does the marble rise above the launch point, and what would change if the marble were twice as heavy?",
+  "setting": "spring toy launcher",
+  "lookFor": [
+    "equates stored spring energy with gained potential energy",
+    "notes the height halves for double mass"
+  ],
+  "answer": {
+    "claim": {
+      "id": "k1",
+      "text": "Height reached by the marble",
+      "kind": "computation",
+      "grounding": {
+        "mode": "computed",
+        "expr": "1.96 / (0.2 * 9.8)"
+      }
+    },
+    "unit": "m"
+  },
+  "check": {
+    "kind": "numeric",
+    "values": ["1.96 / (0.2 * 9.8)"],
+    "tolerance": null,
+    "criteria": [0]
+  }
+}
