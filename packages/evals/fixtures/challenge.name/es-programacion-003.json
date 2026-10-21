@@ -1,6 +1,0 @@
-{
-  "concepts": [
-    { "index": 0, "label": "Recursión infinita" },
-    { "index": 1, "label": "Caso base de la recursión" }
-  ]
-}

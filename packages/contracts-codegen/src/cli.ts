@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build, check, hash, type Paths } from "./commands.js";
+import { build, check, type Paths } from "./commands.js";
 
 const PACKAGE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = join(PACKAGE_DIR, "..", "..");
@@ -11,7 +11,7 @@ const PATHS: Paths = {
   scratchRoot: join(PACKAGE_DIR, ".tmp"),
 };
 
-const COMMANDS: Readonly<Record<string, (paths: Paths) => Promise<number>>> = { build, check, hash };
+const COMMANDS: Readonly<Record<string, (paths: Paths) => Promise<number>>> = { build, check };
 
 async function main(argv: readonly string[]): Promise<number> {
   const run = COMMANDS[argv[0] ?? ""];

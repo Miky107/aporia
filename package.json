@@ -6,21 +6,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm db:migrate && turbo run dev",
-    "dev:infra": "docker compose up -d --wait",
-    "dev:infra:down": "docker compose down",
-    "dev:infra:obs": "docker compose --profile observability up -d --wait",
-    "db:migrate": "node --env-file-if-exists=.env --import tsx packages/db/src/migrate.ts",
-    "replay": "node --env-file-if-exists=.env --import tsx apps/api/src/cli/replay.ts",
+    "dev": "pnpm --filter @aporia/mcp dev",
     "build": "turbo run build",
     "test": "pnpm contracts:build && turbo run test",
-    "test:perf": "APORIA_PERF=1 pnpm --filter @aporia/guardrails test",
-    "lint": "turbo run lint && pnpm lint:loc && pnpm lint:migrations",
+    "lint": "turbo run lint && pnpm lint:loc",
     "lint:loc": "node tools/check-loc.mjs",
-    "lint:migrations": "node tools/check-migrations.mjs",
     "typecheck": "pnpm contracts:build && turbo run typecheck",
     "contracts:build": "pnpm --filter @aporia/contracts-codegen run build-contracts",
-    "contracts:hash": "pnpm --filter @aporia/contracts-codegen run hash-contracts",
     "contracts:check": "pnpm --filter @aporia/contracts-codegen run check-contracts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check",
     "prepare": "simple-git-hooks"
@@ -49,7 +41,6 @@
     "eslint-plugin-import-x": "^4.15.0",
     "vitest": "^3.2.0",
     "prettier": "^3.6.0",
-    "tsx": "^4.23.15",
     "simple-git-hooks": "^2.14.0",
     "lint-staged": "^17.6.0"
   },

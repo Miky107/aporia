@@ -29,7 +29,16 @@ afterEach(() => {
 describe("diffFiles", () => {
   it("is empty when equal and describes changed, added and removed files otherwise", () => {
     expect(diffFiles(new Map([["a", "x\n"]]), new Map([["a", "x\n"]]))).toEqual([]);
-    const diffs = diffFiles(new Map([["a", "new\n"], ["b", "b\n"]]), new Map([["a", "old\n"], ["c", "c\n"]]));
+    const diffs = diffFiles(
+      new Map([
+        ["a", "new\n"],
+        ["b", "b\n"],
+      ]),
+      new Map([
+        ["a", "old\n"],
+        ["c", "c\n"],
+      ]),
+    );
     expect(diffs).toHaveLength(3);
     expect(diffs[0]).toContain("-old");
     expect(diffs[0]).toContain("+new");
@@ -37,9 +46,20 @@ describe("diffFiles", () => {
 });
 
 describe("validateExamples", () => {
-  const reg = (schema: ZodType): { SCHEMAS: Record<string, ZodType>; PRIMITIVE_PROPS_SCHEMAS: Record<string, ZodType> } => ({
-    SCHEMAS: { SceneSpec: z.unknown(), Widget: schema, GraphNode: z.unknown(), GraphEdge: z.unknown(), Progression: z.unknown(), TurnPlan: z.unknown() },
-    PRIMITIVE_PROPS_SCHEMAS: { dot: z.strictObject({ at: z.array(z.number()).optional(), size: z.number().optional() }) },
+  const reg = (
+    schema: ZodType,
+  ): { SCHEMAS: Record<string, ZodType>; PRIMITIVE_PROPS_SCHEMAS: Record<string, ZodType> } => ({
+    SCHEMAS: {
+      SceneSpec: z.unknown(),
+      Widget: schema,
+      GraphNode: z.unknown(),
+      GraphEdge: z.unknown(),
+      Progression: z.unknown(),
+      TurnPlan: z.unknown(),
+    },
+    PRIMITIVE_PROPS_SCHEMAS: {
+      dot: z.strictObject({ at: z.array(z.number()).optional(), size: z.number().optional() }),
+    },
   });
 
   it("passes valid examples and reports invalid ones with their path", () => {
@@ -75,11 +95,11 @@ describe("build and check commands", () => {
     const dir = out();
     expect(await build(paths(dir))).toBe(0);
     expect(await check(paths(dir))).toBe(0);
-    writeFileSync(join(dir, "models.ts"), "// tampered\n");
+    writeFileSync(join(dir, "templates.ts"), "// tampered\n");
     expect(await check(paths(dir))).toBe(1);
     expect(errors.mock.calls.flat().join("\n")).toContain("DRIFT");
     expect(await build(paths(dir))).toBe(0);
-    expect(readGenerated(dir).get("models.ts")).toContain("GENERATED");
+    expect(readGenerated(dir).get("templates.ts")).toContain("GENERATED");
     expect(await check(paths(dir))).toBe(0);
   });
 
@@ -94,7 +114,12 @@ describe("build and check commands", () => {
     const contracts = out();
     const { cpSync } = await import("node:fs");
     cpSync(join(HERE, "..", "__fixtures__", "contracts"), contracts, { recursive: true });
-    writeFileSync(join(contracts, "schemas", "primitives", "dot.yaml"), (await import("node:fs")).readFileSync(join(contracts, "schemas", "primitives", "dot.yaml"), "utf8").replace("at: [1, 2]", "at: [1, x]"));
+    writeFileSync(
+      join(contracts, "schemas", "primitives", "dot.yaml"),
+      (await import("node:fs"))
+        .readFileSync(join(contracts, "schemas", "primitives", "dot.yaml"), "utf8")
+        .replace("at: [1, 2]", "at: [1, x]"),
+    );
     const p = { ...paths(out()), contractsDir: contracts };
     await build(p);
     expect(await check(p)).toBe(1);

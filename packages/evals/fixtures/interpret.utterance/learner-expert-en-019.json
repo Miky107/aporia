@@ -1,8 +1,0 @@
-{
-  "intent": "question",
-  "request": "answer",
-  "learnerLevel": "expert",
-  "confidence": 0.9,
-  "learnerCertainty": "high",
-  "needsClarification": false
-}

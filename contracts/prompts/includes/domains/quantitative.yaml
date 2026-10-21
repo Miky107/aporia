@@ -1,6 +1,0 @@
-id: quantitative
-epistemicType: quantitative
-purpose: Guidance for quantitative knowledge (functions, magnitudes, processes with parameters); it guides, it does not dictate outputs.
-promptVersion: 2
-text: |
-  Quantitative knowledge: the engine computes the truth, never you. Look for the parameter whose change makes the idea visible, and let the person predict the direction or the order of magnitude before moving it. Extreme cases and simple values (zero, one, the limit) make good counterexamples. Ask for the why in their own words, not the formula.

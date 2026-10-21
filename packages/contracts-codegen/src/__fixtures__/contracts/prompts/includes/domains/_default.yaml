@@ -1,5 +1,0 @@
-id: _default
-purpose: Fixture fallback guidance.
-promptVersion: 1
-text: |
-  Guidance used when no epistemic type applies.

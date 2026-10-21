@@ -1,18 +1,7 @@
 import { withHeader } from "./emit/header.js";
-import { asyncapiGenerator } from "./generators/asyncapi.js";
-import { blocksGenerator } from "./generators/blocks.js";
 import { commonGenerator } from "./generators/common.js";
 import { expressionGenerator } from "./generators/expression.js";
-import { graphGenerator } from "./generators/graph.js";
-import { guidanceGenerator } from "./generators/guidance.js";
-import { lexiconsGenerator } from "./generators/lexicons.js";
-import { metricsGenerator } from "./generators/metrics.js";
-import { modelsGenerator } from "./generators/models.js";
-import { openapiGenerator } from "./generators/openapi.js";
-import { policiesGenerator } from "./generators/policies.js";
 import { primitivesGenerator } from "./generators/primitives.js";
-import { promptsGenerator } from "./generators/prompts.js";
-import { providersGenerator } from "./generators/providers.js";
 import { schemasGenerator } from "./generators/schemas.js";
 import { templatesGenerator } from "./generators/templates.js";
 import type { Generator, GeneratorContext } from "./generators/types.js";
@@ -23,19 +12,8 @@ import type { FileMap } from "./io/files.js";
 export const GENERATORS: readonly Generator[] = [
   commonGenerator,
   schemasGenerator,
-  openapiGenerator,
-  asyncapiGenerator,
   primitivesGenerator,
   expressionGenerator,
-  policiesGenerator,
-  modelsGenerator,
-  providersGenerator,
-  metricsGenerator,
-  graphGenerator,
-  guidanceGenerator,
-  lexiconsGenerator,
-  promptsGenerator,
-  blocksGenerator,
   templatesGenerator,
 ];
 

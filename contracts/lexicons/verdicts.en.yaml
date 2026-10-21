@@ -1,9 +1,0 @@
-# Verdict words the tutor must not use (constitution rule 3, guardrail OUT-tone).
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: verdicts.en
-lang: en
-kind: verdicts
-groups:
-  - tag: verdict
-    weight: 1
-    phrases: ["correct", "incorrect", "wrong", "right answer", "that's right", "that is right", "you're right", "you are right", "you're wrong", "you are wrong", "that's wrong", "that is wrong", "that's false", "that is false", "that's true", "that is true", "exactly", "well done", "good job", "great job", "nice job", "good answer", "your mistake", "not correct", "not right"]

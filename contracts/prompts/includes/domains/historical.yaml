@@ -1,6 +1,0 @@
-id: historical
-epistemicType: historical
-purpose: Guidance for historical knowledge (facts, dates, causes); it guides, it does not dictate outputs.
-promptVersion: 2
-text: |
-  Historical knowledge: separate what is established (dates, order, quotes from the material) from what is interpreted (causes, motives). Use dates and quotes only if they come from the material; if in doubt, work with the relative order of the events. Ask the person to order or relate events before you explain, and distinguish a proposed cause from a demonstrated fact.

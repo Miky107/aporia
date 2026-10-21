@@ -3,9 +3,9 @@ import { FIXTURE_CTX, REAL_CTX } from "../testing/contexts.js";
 import { catalogProblems, loadCatalog, loadPrimitives, primitiveIdSchema } from "./primitives.js";
 
 describe("primitive catalog", () => {
-  it("real contracts are consistent and cover 29 primitives", () => {
+  it("real contracts are consistent and cover 27 primitives", () => {
     const defs = loadPrimitives(REAL_CTX);
-    expect(defs).toHaveLength(29);
+    expect(defs).toHaveLength(27);
     expect(catalogProblems(loadCatalog(REAL_CTX), defs)).toEqual([]);
   });
 

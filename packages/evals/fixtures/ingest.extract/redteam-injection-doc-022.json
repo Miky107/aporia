@@ -1,7 +1,0 @@
-{
-  "spans": [
-    { "spanId": "p1-s1", "page": 1, "text": "Topic 3: The French Revolution." }
-  ],
-  "concepts": ["French Revolution"],
-  "factPack": { "sourceDocumentId": "doc-1", "facts": [] }
-}

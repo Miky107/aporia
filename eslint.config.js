@@ -43,43 +43,10 @@ export default tseslint.config(
               message: "core depends on nothing in the workspace",
             },
             {
-              target: "./packages/guardrails",
+              target: "./packages/scene-runtime",
               from: "./packages",
-              except: ["./guardrails", "./core"],
-              message: "guardrails depends only on core",
-            },
-            {
-              target: "./packages/evals",
-              from: "./packages",
-              except: [
-                "./evals",
-                "./core",
-                "./contracts-codegen",
-                "./guardrails",
-                "./model-runtime",
-                "./tutor",
-              ],
-              message:
-                "evals consumes core, contracts-codegen, guardrails, model-runtime and tutor only",
-            },
-            {
-              target: "./packages/graph",
-              from: "./packages",
-              except: ["./graph", "./core"],
-              message: "graph depends only on core",
-            },
-            {
-              target: "./packages/model-runtime",
-              from: "./packages",
-              except: ["./model-runtime", "./core"],
-              message: "model-runtime depends only on core (generated contracts)",
-            },
-            {
-              target: "./apps/api",
-              from: "./packages",
-              except: ["./core", "./tutor", "./model-runtime", "./guardrails", "./db", "./graph"],
-              message:
-                "apps/api composes tutor, model-runtime, guardrails, db, graph and core only (ADR-034 §1)",
+              except: ["./scene-runtime", "./core"],
+              message: "scene-runtime depends only on core",
             },
           ],
         },
@@ -94,58 +61,6 @@ export default tseslint.config(
       ...tseslint.configs.disableTypeChecked.rules,
       "no-undef": "off",
       "@typescript-eslint/explicit-module-boundary-types": "off",
-    },
-  },
-  // ADR-034: vendor AI SDKs and the `ai` helpers are importable only inside the adapter layer.
-  {
-    files: ["packages/model-runtime/src/**/*.ts"],
-    ignores: ["packages/model-runtime/src/adapters/aisdk/**"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["ai", "ai/*", "@ai-sdk/*"],
-              message: "AI SDK imports are allowed only in src/adapters/aisdk (ADR-034)",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ["packages/model-runtime/src/adapters/aisdk/**/*.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["ai", "ai/*"],
-              message:
-                "Use LanguageModelV4.doStream directly; the `ai` helpers are forbidden (ADR-034)",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  // ADR-034: the api never imports a vendor AI SDK; providers arrive through model-runtime's adapters.
-  {
-    files: ["apps/api/src/**/*.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["ai", "ai/*", "@ai-sdk/*"],
-              message: "Vendor AI SDK imports belong to model-runtime's aisdk adapters (ADR-034)",
-            },
-          ],
-        },
-      ],
     },
   },
 );

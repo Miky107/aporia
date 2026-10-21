@@ -1,8 +1,0 @@
-{
-  "intent": "request_hint",
-  "request": "simpler",
-  "notKnowing": true,
-  "confidence": 0.8,
-  "learnerCertainty": "low",
-  "needsClarification": false
-}

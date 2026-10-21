@@ -1,4 +1,0 @@
-version: 1
-primary:
-  m_one: { from: events, target: ">=1" }
-  note_text: "a plain string note"

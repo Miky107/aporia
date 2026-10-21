@@ -5,14 +5,10 @@ coverage/
 *.log
 .env
 .env.*
-!.env.example
 packages/core/generated/
-apps/web/dist/
 .DS_Store
 packages/contracts-codegen/.tmp/
 **/coverage/
 .pnpm-store/
-apps/web/test-results/
-apps/web/playwright-report/
 **/.tmp/
 .local/

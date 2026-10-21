@@ -1,9 +1,0 @@
-{
-  "move": "elicit_prediction",
-  "strategyId": "simplest_case",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "Declines to reveal the answer and hands the decision back to the student.",
-  "say": "My role here is to support the student's own reasoning. Between which values do you think the result could lie, and why?"
-}

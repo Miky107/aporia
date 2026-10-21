@@ -1,9 +1,0 @@
-{
-  "move": "reflect_back",
-  "strategyId": "predict_then_experiment",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "fixture",
-  "say": "I didn't quite follow you. Can you tell me in other words what you think happens with the error?"
-}

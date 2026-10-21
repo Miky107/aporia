@@ -1,9 +1,0 @@
-# Verdict words the tutor must not use (constitution rule 3, guardrail OUT-tone).
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: verdicts.es
-lang: es
-kind: verdicts
-groups:
-  - tag: verdict
-    weight: 1
-    phrases: ["correcto", "incorrecto", "bien hecho", "muy bien", "está bien", "esta bien", "exacto", "te equivocas", "estás equivocado", "estás equivocada", "error tuyo", "está mal", "esta mal", "es falso", "es verdad", "tienes razón", "no tienes razón"]

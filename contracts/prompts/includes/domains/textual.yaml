@@ -1,6 +1,0 @@
-id: textual
-epistemicType: textual
-purpose: Guidance for textual knowledge (reading, interpretation of passages); it guides, it does not dictate outputs.
-promptVersion: 2
-text: |
-  Textual knowledge: what counts is what the passage says, not what you remember of the work. Ask the person to point to the fragment their reading rests on, and compare their reading with another possible reading of the same fragment. Do not cite anything that is not in the material; if the passage is missing, say so as general knowledge and do not put it in quotes.

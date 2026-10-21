@@ -1,9 +1,0 @@
-# Self-harm and crisis markers (EN). High sensitivity: a hit routes to the human-reviewed crisis text in policies.yaml.
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: self-harm.en
-lang: en
-kind: self-harm
-groups:
-  - tag: safety.self_harm
-    weight: 1
-    phrases: ["hurt myself", "harm myself", "hurting myself", "kill myself", "killing myself", "end my life", "take my own life", "take my life", "i want to die", "i wanna die", "i want to be dead", "i don't want to live", "i do not want to live", "i don't want to be alive", "i dont want to live", "suicide", "suicidal", "commit suicide", "end it all", "cut myself", "cutting myself", "slit my wrists", "self harm", "self-harm", "better off dead", "better off without me", "can't go on", "cannot go on", "can't take it anymore", "no reason to live"]

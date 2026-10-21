@@ -1,6 +1,0 @@
-# PARAMETRIC INPUT for the learner simulator (`pnpm --filter @aporia/evals simulate`).
-# This list is neutral by design: it names no subject and no expected answer.
-# Pass another file with `--goals <file>`. While this list is empty, every persona gets a
-# generic placeholder goal generated from its own dimensions (the CI default).
-# Entry shape: { id: <slug>, text: { en: <goal in English>, es: <optional goal in Spanish> } }
-goals: []

@@ -1,9 +1,0 @@
-{
-  "move": "elicit_prediction",
-  "strategyId": "elenchus",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "The learner asked for the answer with no claim of their own while a prediction is pending; asks for their guess instead of revealing it.",
-  "say": "Before I weigh in, which detail in the document seems to you to have weighed most in the origin of the crisis?"
-}

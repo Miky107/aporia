@@ -1,9 +1,0 @@
-# Hedges that cap interpretation confidence (PED-05). Bare "igual" is excluded because "se queda igual" is a legitimate prediction.
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: hedges.es
-lang: es
-kind: hedges
-groups:
-  - tag: hedge
-    weight: 1
-    phrases: ["creo", "quizá", "quizás", "no sé", "a lo mejor", "supongo", "tal vez", "me parece", "puede que", "no estoy seguro", "no estoy segura"]

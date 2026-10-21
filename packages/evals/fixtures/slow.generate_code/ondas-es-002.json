@@ -1,4 +1,0 @@
-{
-  "kind": "svg",
-  "code": "aporia.register(function (ctx) {\n  var sdk = ctx.sdk;\n  var root = sdk.svg(ctx.width, ctx.height);\n  var phase = ctx.params.phase;\n  var mid = ctx.height / 2;\n  var pts = [];\n  for (var i = 0; i <= 120; i++) {\n    var x = sdk.lerp(0, 4 * Math.PI, i / 120);\n    var y = Math.sin(x) + Math.sin(x + phase);\n    pts.push(sdk.scale(x, 0, 4 * Math.PI, 0, ctx.width) + \",\" + (mid - y * mid * 0.4));\n  }\n  root.appendChild(sdk.el(\"polyline\", { points: pts.join(\" \"), fill: \"none\", stroke: sdk.color(\"accent\"), \"stroke-width\": 2 }));\n  root.appendChild(sdk.text(\"Suma de ondas\", 12, 20, { fill: sdk.color(\"muted\") }));\n  return root;\n});"
-}

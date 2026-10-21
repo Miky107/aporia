@@ -4,8 +4,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { loadAllRenderers } from "../renderers.js";
 import { displayProblems } from "./display.js";
 
-/** The display-gate eval fixtures: verified drafts the gate must let through at the web's default canvas. */
-const DIR = fileURLToPath(new URL("../../../evals/fixtures/compose.scene/", import.meta.url));
+/** The display-gate scene fixtures (contracts/scenes-fixtures): verified drafts the gate must let through at the web's default canvas. */
+const DIR = fileURLToPath(
+  new URL("../../../../contracts/scenes-fixtures/compose.scene/", import.meta.url),
+);
 const GATE = readdirSync(DIR).filter((name) => name.startsWith("gate-") && name.endsWith(".json"));
 
 beforeAll(async () => {

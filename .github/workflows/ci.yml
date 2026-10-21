@@ -5,14 +5,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env: { POSTGRES_PASSWORD: aporia, POSTGRES_DB: aporia }
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://postgres:aporia@localhost:5432/aporia
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -24,9 +17,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm test:perf
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm --filter @aporia/web test:e2e
   loc:
     runs-on: ubuntu-latest
     permissions: { contents: read }
@@ -35,34 +25,3 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node tools/check-loc.mjs
-  contracts:
-    runs-on: ubuntu-latest
-    permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm contracts:build
-      - run: pnpm contracts:check
-      - run: pnpm --filter @aporia/api exec vitest run src/http/__tests__/openapi-contract.test.ts
-  integration:
-    runs-on: ubuntu-latest
-    permissions: { contents: read }
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env: { POSTGRES_PASSWORD: aporia, POSTGRES_DB: aporia }
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://postgres:aporia@localhost:5432/aporia
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm db:migrate
-      - run: pnpm --filter @aporia/db test

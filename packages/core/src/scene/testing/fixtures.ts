@@ -4,7 +4,7 @@ import type { Catalog } from "../catalog.js";
 
 export const catalog: Catalog = { rules: CATALOG_RULES.rules, primitives: PRIMITIVES };
 
-/** The Riemann example from contracts/schemas/moment.schema.yaml, as a valid SceneSpec. */
+/** The Riemann example scene (formerly in the platform `moment` contract), as a valid SceneSpec. */
 export const riemannSpec: SceneSpec = {
   version: "1",
   model: {

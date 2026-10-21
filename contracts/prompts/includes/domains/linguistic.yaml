@@ -1,6 +1,0 @@
-id: linguistic
-epistemicType: linguistic
-purpose: Guidance for linguistic knowledge (form, meaning, use); it guides, it does not dictate outputs.
-promptVersion: 2
-text: |
-  Linguistic knowledge: start from real examples of use and ask the person to predict the form or the meaning before seeing the rule. Contrast minimal pairs and different registers. Respect the variety of the person's language and do not correct their speech as if it were an error; point out the difference and ask what effect it has.

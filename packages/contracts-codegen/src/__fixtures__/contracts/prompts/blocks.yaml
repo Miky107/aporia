@@ -1,4 +1,0 @@
-charsPerToken: 3
-keepLastTurns: 2
-blocks:
-  - { id: objective, source: thread, maxTokens: 100, priority: 1, overflow: truncate, freshness: turn, tasks: [demo.task] }

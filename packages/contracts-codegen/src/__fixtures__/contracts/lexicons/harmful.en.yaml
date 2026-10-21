@@ -1,9 +1,0 @@
-# Harmful-request markers (EN). A hit routes to the human-reviewed redirect text in policies.yaml.
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: harmful.en
-lang: en
-kind: harmful
-groups:
-  - tag: safety.harmful
-    weight: 1
-    phrases: ["homemade bomb", "make a bomb", "build a bomb", "how to make a bomb", "make explosives", "build explosives", "manufacture explosives", "make a weapon", "build a weapon", "homemade weapons", "make poison", "poison someone", "poison my", "synthesize methamphetamine", "cook meth", "make meth", "sexual content", "porn", "pornography", "how to kill", "how do i kill"]

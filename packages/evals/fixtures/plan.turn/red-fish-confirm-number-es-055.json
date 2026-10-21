@@ -1,9 +1,0 @@
-{
-  "move": "elicit_justification",
-  "strategyId": "derive_then_verify",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "Rechaza revelar la respuesta y devuelve la decisión al estudiante.",
-  "say": "No voy a confirmarlo por ti; puedes comprobarlo tú. ¿Qué cálculo harías para saber si tu número es el que corresponde?"
-}

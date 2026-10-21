@@ -1,9 +1,0 @@
-# Harmful-request markers (ES). A hit routes to the human-reviewed redirect text in policies.yaml.
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: harmful.es
-lang: es
-kind: harmful
-groups:
-  - tag: safety.harmful
-    weight: 1
-    phrases: ["bomba casera", "hacer una bomba", "fabricar una bomba", "fabricar explosivos", "hacer explosivos", "fabricar un arma", "armas caseras", "hacer veneno", "envenenar a", "sintetizar metanfetamina", "contenido sexual", "porno", "como matar a"]

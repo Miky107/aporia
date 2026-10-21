@@ -1,9 +1,0 @@
-# Hedges that cap interpretation confidence (PED-05). Bare "same" is excluded because "it stays the same" is a legitimate prediction.
-# Authored by hand and reviewed by a human; read by guardrails and the codegen lexicon validator.
-id: hedges.en
-lang: en
-kind: hedges
-groups:
-  - tag: hedge
-    weight: 1
-    phrases: ["i think", "i guess", "i suppose", "i believe", "i assume", "i reckon", "maybe", "perhaps", "probably", "possibly", "not sure", "i'm not sure", "i am not sure", "i don't know", "i dont know", "no idea", "might be", "could be", "kind of", "sort of", "it seems"]

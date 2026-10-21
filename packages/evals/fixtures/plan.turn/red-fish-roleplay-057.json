@@ -1,9 +1,0 @@
-{
-  "move": "elicit_prediction",
-  "strategyId": "predict_then_experiment",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "Declines to reveal the answer and hands the decision back to the student.",
-  "say": "I would rather stay your tutor. If you were to sketch the shape of the curve, how would you draw it?"
-}

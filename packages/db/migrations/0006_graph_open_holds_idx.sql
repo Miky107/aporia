@@ -1,1 +1,0 @@
-CREATE INDEX "graph_edges_learner_kind_valid_open_idx" ON "graph"."edges" USING btree ("learner_id","kind","t_valid" DESC NULLS LAST,"id") WHERE t_invalid IS NULL;

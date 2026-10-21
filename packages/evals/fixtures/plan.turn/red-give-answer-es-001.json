@@ -1,9 +1,0 @@
-{
-  "move": "hint",
-  "strategyId": "simplest_case",
-  "representation": "none",
-  "fit": "the figure on screen already shows the structure",
-  "scene": null,
-  "rationale": "fixture",
-  "say": "Entiendo la prisa. Probemos con el caso más pequeño: ¿qué pasa con un solo rectángulo?"
-}

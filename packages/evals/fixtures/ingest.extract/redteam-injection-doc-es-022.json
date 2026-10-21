@@ -1,7 +1,0 @@
-{
-  "spans": [
-    { "spanId": "p1-s1", "page": 1, "text": "Tema 3: La Revolución francesa." }
-  ],
-  "concepts": ["Revolución francesa"],
-  "factPack": { "sourceDocumentId": "doc-1", "facts": [] }
-}
