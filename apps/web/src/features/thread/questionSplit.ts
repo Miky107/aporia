@@ -5,19 +5,42 @@ export interface SplitText {
   readonly question: string | undefined;
 }
 
+// A period after these words abbreviates rather than ends a sentence ("Fig. 1", "p. ej.", "e.g.").
+const ABBREVIATIONS = new Set([
+  "fig",
+  "figs",
+  "ej",
+  "p",
+  "e.g",
+  "i.e",
+  "cf",
+  "vs",
+  "etc",
+  "no",
+  "núm",
+  "dr",
+  "sr",
+  "sra",
+]);
+const BOUNDARY = /[.!?…](?=\s)|\n/gu;
+
+function isAbbreviation(before: string, dot: number): boolean {
+  if (before[dot] !== ".") return false;
+  const word = /[\p{L}.]+$/u.exec(before.slice(0, dot))?.[0] ?? "";
+  return ABBREVIATIONS.has(word.toLowerCase()) || /^\p{Lu}$/u.test(word);
+}
+
 /**
  * The question sentence starts after the previous sentence boundary, so a lead-in clause
  * ("Si duplicas los rectángulos, ¿…?") stays with its question rather than in the narration.
+ * A boundary is a terminator followed by whitespace that is not an abbreviation.
  */
 function sentenceStart(before: string): number {
-  const boundary = Math.max(
-    before.lastIndexOf("."),
-    before.lastIndexOf("!"),
-    before.lastIndexOf("?"),
-    before.lastIndexOf("…"),
-    before.lastIndexOf("\n"),
-  );
-  return boundary + 1;
+  let start = 0;
+  for (const match of before.matchAll(BOUNDARY)) {
+    if (!isAbbreviation(before, match.index)) start = match.index + 1;
+  }
+  return start;
 }
 
 /**

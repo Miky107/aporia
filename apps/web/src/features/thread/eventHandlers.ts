@@ -36,7 +36,7 @@ function evidenceMark(payload: EventOf<"evidence.recorded">["payload"]): Evidenc
 }
 
 function applyPatch(figure: Figure, patch: EventOf<"moment.patch">["payload"]): Figure {
-  const outcome = receivePatch(figure.spec, figure.cursor, patch.patchSeq, patch.ops);
+  const outcome = receivePatch(figure.spec, figure.cursor, patch);
   const ready = patch.final === true && figure.status === "drawing";
   return {
     ...figure,
@@ -91,6 +91,8 @@ export const handlers: HandlerTable = {
     return withNote(failed, event.turnId, "fallback");
   },
   "turn.completed": (data, event) => {
+    // A control change opened no tutor turn, so its completion has nothing to settle or close.
+    if (event.payload.evidenceOnly === true) return data;
     const settled = updateTurnFigures(
       data,
       event.turnId,
@@ -112,7 +114,11 @@ export const handlers: HandlerTable = {
   "moment.created": (data, event) => addFigure(data, newFigure(event.payload, event.turnId)),
   "moment.patch": (data, event) =>
     updateFigure(data, event.payload.momentId, (figure) => patchWithHistory(figure, event)),
-  "moment.slow_ready": ignore,
+  "moment.slow_ready": (data, event) =>
+    updateFigure(data, event.payload.momentId, (figure) => ({
+      ...figure,
+      sandboxRef: event.payload.sandboxRef,
+    })),
   "scene.degraded": (data, event) =>
     updateFigure(data, event.payload.momentId, (figure) => markUnavailable(figure, "degraded")),
   "scene.invalid": (data, event) =>
@@ -120,6 +126,10 @@ export const handlers: HandlerTable = {
   "catalog.gap": ignore,
   "annotation.add": ignore,
   "interpretation.made": ignore,
+  "thread.mode_changed": (data, event) => ({
+    ...data,
+    stance: { mode: event.payload.mode, source: event.payload.source },
+  }),
   "memory.recalled": (data, event) =>
     updateTutor(data, event.turnId, (turn) => ({ ...turn, memory: event.payload.summary })),
   "review.pending": ignore,

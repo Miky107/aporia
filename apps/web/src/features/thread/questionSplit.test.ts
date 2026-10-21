@@ -54,3 +54,18 @@ describe("splitQuestion", () => {
     expect(splitQuestion("   ")).toEqual({ body: "", question: undefined });
   });
 });
+
+describe("splitQuestion abbreviations", () => {
+  it("keeps a figure reference inside its question", () => {
+    expect(splitQuestion("Mira el ciclo. En Fig. 1, ¿qué palabra falta?")).toEqual({
+      body: "Mira el ciclo.",
+      question: "En Fig. 1, ¿qué palabra falta?",
+    });
+  });
+
+  it("does not split on a decimal point", () => {
+    expect(splitQuestion("Usa 2.5 metros. Si vale 3.5, ¿cambia?").question).toBe(
+      "Si vale 3.5, ¿cambia?",
+    );
+  });
+});

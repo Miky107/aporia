@@ -3,7 +3,7 @@ import type { MomentList } from "@aporia/core/generated";
 import { INITIAL_CURSOR } from "../moments/momentPatches";
 import { snapshotOf } from "../session/conversation/conversationStore";
 import { sceneSpecSchema } from "../session/contracts";
-import { addFigure, findTutor, numericParams, updateTutor } from "./threadData";
+import { addFigure, findTutor, numericParams, sameFigureOf, updateTutor } from "./threadData";
 import type { RecoveryDeps } from "./threadRecovery";
 import { threadDataOf } from "./threadStore";
 import type { Figure, ThreadData } from "./threadTypes";
@@ -39,14 +39,14 @@ function figureOf(latest: LatestFigure): Figure | null {
 /**
  * Puts the thread's newest figure back when this device lost it, for example when the page closed before the last
  * save. A figure the device still has is kept as it is, because it may carry later states and this session's
- * control values. A turn that only the figure brings back is complete: it is history, not a turn in progress.
+ * control values; that includes the stored copy of a streamed figure under another id (same turn, same figure number). A turn that only the figure brings back is complete: it is history, not a turn in progress.
  */
 export function withLatestFigure(data: ThreadData, latest: LatestFigure | null): ThreadData {
-  if (latest === null || data.figures[latest.id] !== undefined) {
+  if (latest === null) {
     return data;
   }
   const figure = figureOf(latest);
-  if (figure === null) {
+  if (figure === null || sameFigureOf(data, figure) !== undefined) {
     return data;
   }
   const known = findTutor(data, latest.turnId) !== undefined;

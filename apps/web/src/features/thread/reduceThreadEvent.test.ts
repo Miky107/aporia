@@ -4,7 +4,8 @@ import { createdEvent, eventFor, SAMPLES } from "../../test/events";
 import { MOMENT_ID, TURN_ID } from "../../test/fixtures";
 import type { SessionEvent, SessionEventName } from "../session/contracts";
 import { reduceThreadEvent } from "./reduceThreadEvent";
-import { EMPTY_THREAD, findTutor } from "./threadData";
+import { appendLearnerMessage, EMPTY_THREAD, findTutor } from "./threadData";
+import { threadColumn } from "./threadScenes";
 import type { ThreadData } from "./threadTypes";
 
 function run(data: ThreadData, events: readonly SessionEvent[]): ThreadData {
@@ -60,6 +61,14 @@ describe("reduceThreadEvent", () => {
       eventFor("moment.patch", { momentId: MOMENT_ID, patchSeq: 1, ops: [], final: true }, 3),
     );
     expect(final.figures[MOMENT_ID]?.status).toBe("ready");
+  });
+
+  it("gives the figure its slow layer when moment.slow_ready names it", () => {
+    const data = run(EMPTY_THREAD, [
+      createdEvent(1),
+      eventFor("moment.slow_ready", { momentId: MOMENT_ID, sandboxRef: "sbx-1" }, 2),
+    ]);
+    expect(data.figures[MOMENT_ID]?.sandboxRef).toBe("sbx-1");
   });
 });
 
@@ -140,6 +149,19 @@ describe("reduceThreadEvent: evidence, notes and pins", () => {
     expect(findTutor(repaired, TURN_ID)?.notes).toEqual(["reviewed"]);
   });
 
+  it("takes the stance from thread.mode_changed, the person's choice included", () => {
+    const inferred = run(EMPTY_THREAD, [
+      eventFor("thread.mode_changed", { mode: "debug", source: "inferred", confidence: 0.7 }, 1),
+    ]);
+    expect(inferred.stance).toEqual({ mode: "debug", source: "inferred" });
+    const chosen = reduceThreadEvent(
+      inferred,
+      eventFor("thread.mode_changed", { mode: "learn", previous: "debug", source: "person" }, 2),
+    );
+    expect(chosen.stance).toEqual({ mode: "learn", source: "person" });
+    expect(chosen.items).toBe(inferred.items);
+  });
+
   it("clears the pinned mark on moment.unpin", () => {
     const data = run(EMPTY_THREAD, [createdEvent(1)]);
     const figure = data.figures[MOMENT_ID];
@@ -150,5 +172,44 @@ describe("reduceThreadEvent: evidence, notes and pins", () => {
       eventFor("moment.unpin", { momentId: MOMENT_ID }, 2),
     );
     expect(unpinned.figures[MOMENT_ID]?.pinned).toBe(false);
+  });
+});
+
+describe("reduceThreadEvent: a control change opens no tutor turn", () => {
+  const gestureDone = (seq: number): SessionEvent =>
+    eventFor(
+      "turn.completed",
+      { awaiting: "learner", reason: "done", degraded: false, evidenceOnly: true },
+      seq,
+    );
+
+  it("keeps the thinking block of a learner message still waiting for its answer", () => {
+    const asked = appendLearnerMessage(EMPTY_THREAD, {
+      text: "¿Por qué sube?",
+      fromMomentId: null,
+      role: "message",
+    });
+    const data = reduceThreadEvent(asked, gestureDone(1));
+    expect(data.items).toEqual(asked.items);
+    expect(threadColumn(data).at(-1)).toEqual({ kind: "thinking", key: "thinking" });
+  });
+
+  it("would hide that thinking block if the completion settled a tutor turn", () => {
+    const asked = appendLearnerMessage(EMPTY_THREAD, {
+      text: "¿Por qué sube?",
+      fromMomentId: null,
+      role: "message",
+    });
+    const settled = reduceThreadEvent(
+      asked,
+      eventFor("turn.completed", { awaiting: "learner", reason: "done", degraded: false }, 1),
+    );
+    expect(threadColumn(settled).at(-1)).not.toEqual({ kind: "thinking", key: "thinking" });
+  });
+
+  it("leaves an empty thread empty", () => {
+    const data = reduceThreadEvent(EMPTY_THREAD, gestureDone(1));
+    expect(data.items).toEqual([]);
+    expect(threadColumn(data)).toEqual([]);
   });
 });
