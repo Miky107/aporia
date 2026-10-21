@@ -1,0 +1,183 @@
+import { h, type VNode } from "../../vdom/index.js";
+import { charsFitting, wrapLines } from "../shared/ellipsis.js";
+import { color, SURFACE, TEXT_INK, TEXT_MUTED } from "../shared/tones.js";
+import { uiText } from "../shared/text.js";
+import type { Bounds, Pt } from "./geometry.js";
+
+/** A callout ready to place: its number, resolved text, where its leader lands and which column it uses. */
+export interface CalloutItem {
+  readonly n: number;
+  /** The piece the callout names, so a host can light the pair together. */
+  readonly target: string;
+  readonly text: string;
+  readonly anchor: Pt;
+  readonly side: "left" | "right";
+  readonly hot: boolean;
+  readonly dim: boolean;
+  /** The text follows the params (it has variants): hosts list it as a state readout. */
+  readonly readout?: boolean | undefined;
+}
+
+const BADGE_R = 9;
+/** Distance from the badge centre to the near edge of its text. */
+const TEXT_GAP = 14;
+const FONT = 12;
+/** Estimated advance of 12px semibold UI text. */
+const CHAR_W = 6.9;
+const LINE_H = 15;
+const SLOT_PAD = 10;
+const MAX_LINES = 2;
+/** A column never shrinks below this many characters of label. */
+const MIN_CHARS = 8;
+
+/**
+ * O(n) The pixel width a column needs for its labels: the longest label on one line, or about half of it when it would
+ * wrap onto two. 0 when the column holds no callout.
+ */
+export function columnNeed(texts: readonly string[]): number {
+  if (texts.length === 0) return 0;
+  const chars = Math.max(
+    MIN_CHARS,
+    ...texts.map((t) => (t.length <= 22 ? t.length : Math.ceil(t.length / MAX_LINES) + 3)),
+  );
+  return BADGE_R * 2 + TEXT_GAP + chars * CHAR_W;
+}
+
+interface Placed extends CalloutItem {
+  readonly lines: readonly string[];
+  readonly y: number;
+}
+
+const slot = (lines: number): number => lines * LINE_H + SLOT_PAD;
+
+/** O(n) Ys as close to their anchors as possible, a slot apart, inside the column (top pass, then bottom pass). */
+function spread(
+  items: readonly { readonly want: number; readonly lines: number }[],
+  column: Bounds,
+): number[] {
+  const top = column.y + BADGE_R + 2;
+  const ys: number[] = [];
+  items.forEach((it, i) => {
+    const prev = items[i - 1];
+    const min =
+      prev === undefined ? top : (ys[i - 1] ?? top) + (slot(prev.lines) + slot(it.lines)) / 2;
+    ys.push(Math.max(it.want, min));
+  });
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it === undefined) continue;
+    const next = items[i + 1];
+    const max =
+      next === undefined
+        ? column.y + column.h - (it.lines - 1) * LINE_H - 4
+        : (ys[i + 1] ?? 0) - (slot(it.lines) + slot(next.lines)) / 2;
+    ys[i] = Math.max(Math.min(ys[i] ?? top, max), top);
+  }
+  return ys;
+}
+
+/** O(n log n) One column's callouts, ordered by anchor height so leaders do not cross, wrapped to its width. */
+function placeColumn(items: readonly CalloutItem[], column: Bounds): Placed[] {
+  const max = charsFitting(column.w - TEXT_GAP - 4, CHAR_W);
+  const sorted = [...items]
+    .sort((a, b) => a.anchor.y - b.anchor.y)
+    .map((it) => ({ ...it, lines: wrapLines(it.text, max, MAX_LINES) }));
+  const ys = spread(
+    sorted.map((it) => ({ want: it.anchor.y, lines: it.lines.length })),
+    column,
+  );
+  return sorted.map((it, i) => ({ ...it, y: ys[i] ?? column.y }));
+}
+
+/** O(1) The leader to the piece, its anchor dot and the numbered badge. */
+function marker(it: Placed, bx: number, ink: string): VNode[] {
+  const toward = Math.sign(it.anchor.x - bx) || 1;
+  const leader = h("polyline", {
+    points: `${String(bx + toward * BADGE_R)},${String(it.y)} ${String(it.anchor.x)},${String(it.anchor.y)}`,
+    fill: "none",
+    stroke: ink,
+    "stroke-width": it.hot ? 1 : 0.7,
+    "stroke-opacity": it.hot ? 1 : 0.75,
+  });
+  const dot = h("circle", {
+    cx: it.anchor.x,
+    cy: it.anchor.y,
+    r: 2.4,
+    fill: ink,
+    stroke: SURFACE,
+    "stroke-width": 1,
+  });
+  const badge = h("circle", {
+    cx: bx,
+    cy: it.y,
+    r: BADGE_R,
+    fill: ink,
+    stroke: SURFACE,
+    "stroke-width": 1,
+  });
+  const number = uiText(
+    {
+      x: bx,
+      y: it.y + 3.6,
+      "text-anchor": "middle",
+      "font-size": 10,
+      "font-weight": 700,
+      fill: SURFACE,
+    },
+    String(it.n),
+  );
+  return [leader, dot, badge, number];
+}
+
+/** O(L) The wrapped label lines beside the badge. */
+function labelLines(it: Placed, tx: number): VNode[] {
+  return it.lines.map((line, i) =>
+    uiText(
+      {
+        x: tx,
+        y: it.y + 4 + i * LINE_H,
+        "text-anchor": it.side === "left" ? "end" : "start",
+        "font-size": FONT,
+        "font-weight": it.dim ? 500 : 600,
+        fill: TEXT_INK,
+        stroke: SURFACE,
+        "stroke-width": 3,
+        "paint-order": "stroke",
+      },
+      line,
+    ),
+  );
+}
+
+function drawOne(it: Placed, column: Bounds, key: string): VNode {
+  const left = it.side === "left";
+  const bx = left ? column.x + column.w - BADGE_R - 2 : column.x + BADGE_R + 2;
+  const tx = left ? bx - TEXT_GAP : bx + TEXT_GAP;
+  // A stage not reached yet mutes its badge and leader only: the label keeps full ink, so it never reads as disabled.
+  const ink = it.hot ? color("accent") : it.dim ? TEXT_MUTED : TEXT_INK;
+  return h(
+    "g",
+    {
+      "data-key": `${key}-callout-${String(it.n)}`,
+      "data-callout": String(it.n),
+      "data-target": it.target,
+      ...(it.readout ? { "data-readout": it.text } : {}),
+    },
+    [...marker(it, bx, ink), ...labelLines(it, tx)],
+  );
+}
+
+/** O(n log n) Numbered badges in the side columns with leaders to their pieces; badges and text never overlap. */
+export function drawCallouts(
+  items: readonly CalloutItem[],
+  columns: { readonly left: Bounds; readonly right: Bounds },
+  key: string,
+): VNode[] {
+  return (["left", "right"] as const).flatMap((side) => {
+    const column = columns[side];
+    return placeColumn(
+      items.filter((it) => it.side === side),
+      column,
+    ).map((it) => drawOne(it, column, key));
+  });
+}
