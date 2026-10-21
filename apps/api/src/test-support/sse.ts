@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import type { AppEnv } from "../http/env.js";
-import { mintToken } from "./tokens.js";
+import { authorizationFor } from "./http.js";
 
 export interface SseFrame {
   readonly id?: number;
@@ -11,12 +11,14 @@ export interface SseFrame {
 
 /** Parses one SSE block (the text between blank lines) into a frame. */
 export function parseSseBlock(block: string): SseFrame {
-  const frame: { id?: number; event?: string; data?: Record<string, unknown>; comment?: string } = {};
+  const frame: { id?: number; event?: string; data?: Record<string, unknown>; comment?: string } =
+    {};
   for (const line of block.split("\n")) {
     if (line.startsWith(": ")) frame.comment = line.slice(2);
     else if (line.startsWith("id: ")) frame.id = Number(line.slice(4));
     else if (line.startsWith("event: ")) frame.event = line.slice(7);
-    else if (line.startsWith("data: ")) frame.data = JSON.parse(line.slice(6)) as Record<string, unknown>;
+    else if (line.startsWith("data: "))
+      frame.data = JSON.parse(line.slice(6)) as Record<string, unknown>;
   }
   return frame;
 }
@@ -24,14 +26,22 @@ export function parseSseBlock(block: string): SseFrame {
 export interface StreamOptions {
   readonly path: string;
   readonly headers?: Readonly<Record<string, string>>;
+  /** Learner whose personal access token is sent. Defaults to the owner learner. */
   readonly as?: string;
+  /** Sends this raw credential as the bearer token instead of a learner's token. */
+  readonly token?: string;
+  /** Send no Authorization header, for example to exercise cookie authentication. */
+  readonly anonymous?: boolean;
 }
 
 export interface OpenStream {
   readonly status: number;
   readonly frames: SseFrame[];
   /** Resolves once `predicate` matches the frames read so far, or rejects after `timeoutMs`. */
-  waitFor(predicate: (frames: readonly SseFrame[]) => boolean, timeoutMs?: number): Promise<SseFrame[]>;
+  waitFor(
+    predicate: (frames: readonly SseFrame[]) => boolean,
+    timeoutMs?: number,
+  ): Promise<SseFrame[]>;
   close(): void;
 }
 
@@ -45,10 +55,12 @@ export function splitBlocks(buffer: string): { blocks: string[]; rest: string } 
 /** Opens the SSE stream through `app.request` and reads frames from the response body as they arrive. */
 export async function openStream(app: Hono<AppEnv>, options: StreamOptions): Promise<OpenStream> {
   const controller = new AbortController();
-  const response = await app.request(options.path, {
-    headers: { authorization: `Bearer ${await mintToken(options.as === undefined ? {} : { sub: options.as })}`, ...options.headers },
-    signal: controller.signal,
-  });
+  const authorization = await authorizationFor(app, options);
+  const headers: Record<string, string> = {
+    ...(authorization === undefined ? {} : { authorization }),
+    ...options.headers,
+  };
+  const response = await app.request(options.path, { headers, signal: controller.signal });
   const frames: SseFrame[] = [];
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();
@@ -75,7 +87,11 @@ export async function openStream(app: Hono<AppEnv>, options: StreamOptions): Pro
     waitFor: (predicate, timeoutMs = 2000) =>
       new Promise<SseFrame[]>((resolve, reject) => {
         const timer = setTimeout(() => {
-          reject(new Error(`timed out after ${String(timeoutMs)} ms with ${String(frames.length)} frames`));
+          reject(
+            new Error(
+              `timed out after ${String(timeoutMs)} ms with ${String(frames.length)} frames`,
+            ),
+          );
         }, timeoutMs);
         const check = (): void => {
           if (!predicate(frames)) return;

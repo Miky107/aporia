@@ -30,7 +30,10 @@ export type TaskKey =
   | "notebook_summary"
   | "retention_question"
   | "retention_interpret"
-  | "retention_reply";
+  | "retention_reply"
+  | "challenge_write"
+  | "challenge_interpret"
+  | "challenge_reply";
 export type Replies = Partial<Record<TaskKey, unknown>>;
 
 export const INTERPRETATION = { intent: "question", confidence: 0.95, needsClarification: false };
@@ -49,6 +52,23 @@ export const RETENTION_REPLY = {
   reply:
     "You tie the steps to how well they fit the curve. Next, look at what happens to the heights when n doubles.",
 };
+/** A partial attempt with no number: rescheduled, recorded as evidence, and replied to with what to look at next. */
+export const CHALLENGE_INTERPRETATION = {
+  outcome: "partial",
+  certainty: "medium",
+  criteriaMet: [0],
+  needsClarification: false,
+  clarificationHint: null,
+  span: null,
+  step: null,
+  stuck: false,
+  unit: null,
+  value: null,
+};
+export const CHALLENGE_REPLY = {
+  move: "note_on_work",
+  reply: "You set up the comparison first. Next, look at what changes when the interval doubles.",
+};
 export const PLAN = {
   move: "elicit_prediction",
   rationale: "The learner asks; invite them to predict before seeing.",
@@ -62,6 +82,8 @@ const DEFAULT_REPLIES: Replies = {
   retention_question: RETENTION_QUESTION,
   retention_interpret: RETENTION_INTERPRETATION,
   retention_reply: RETENTION_REPLY,
+  challenge_interpret: CHALLENGE_INTERPRETATION,
+  challenge_reply: CHALLENGE_REPLY,
 };
 
 const FRAGMENT = 64;
