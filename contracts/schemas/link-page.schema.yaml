@@ -1,0 +1,14 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/link-page
+title: LinkPage
+description: One keyset page of the learner's concept links, newest first (ADR-036).
+type: object
+required: [items, nextCursor]
+additionalProperties: false
+properties:
+  items: { type: array, items: { $ref: "./concept-link.schema.yaml" } }
+  nextCursor:
+    { type: [string, "null"], description: Opaque cursor for the next page; null on the last page }
+examples:
+  - items: []
+    nextCursor: null

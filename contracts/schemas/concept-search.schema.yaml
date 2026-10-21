@@ -1,0 +1,21 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/concept-search
+title: ConceptSearch
+description: Concepts of the signed-in learner whose title contains the query (ADR-036).
+type: object
+required: [items]
+additionalProperties: false
+properties:
+  items: { type: array, items: { $ref: "#/$defs/conceptHit" } }
+$defs:
+  conceptHit:
+    type: object
+    required: [conceptId, title]
+    additionalProperties: false
+    properties:
+      conceptId: { type: string }
+      title: { type: string }
+examples:
+  - items:
+      - conceptId: c-ohm
+        title: Ohm's law

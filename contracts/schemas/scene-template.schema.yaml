@@ -1,0 +1,60 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/scene-template
+title: SceneTemplate
+description: Fast-path template (R-05 §5) - a parametrised SceneSpec that core expands from typed holes without a model call. A whole-string `{{name}}` takes the hole's typed value; a hole inside longer text takes its plain decimal. Derived holes (contracts/templates/_catalog.yaml) are computed by the expander.
+type: object
+required: [id, version, title, holes, spec]
+properties:
+  id: { type: string, minLength: 1, maxLength: 48 }
+  version: { type: integer, minimum: 1 }
+  title: { type: string, minLength: 1, maxLength: 120 }
+  description: { type: string, maxLength: 400 }
+  modelKind: { type: string, enum: [function] }
+  holes:
+    type: object
+    description: Holes the request supplies, by name. Derived names are not declared here.
+    additionalProperties:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [expression, number, integer, string] }
+        range:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: Inclusive bounds of a number or integer hole,
+          }
+        enum:
+          {
+            type: array,
+            items: { type: string },
+            minItems: 1,
+            description: Allowed values of a string hole,
+          }
+        description: { type: string, maxLength: 200 }
+  spec:
+    type: object
+    description: SceneSpec with holes. Every expanded spec is validated by validateScene and runChecks before use.
+    additionalProperties: true
+examples:
+  - id: function-curve
+    version: 1
+    title: Graph of a function over an interval
+    holes:
+      expr: { type: expression, description: Function of x }
+      a: { type: number }
+      b: { type: number }
+    spec:
+      version: "2"
+      model: { kind: function, expr: "{{expr}}", domain: ["{{a}}", "{{b}}"] }
+      primitives:
+        [
+          {
+            type: axes,
+            id: ax,
+            x: { range: ["{{a}}", "{{b}}"], label: x },
+            y: { range: "{{yRange}}", label: "f(x)" },
+          },
+        ]

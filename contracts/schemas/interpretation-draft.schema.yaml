@@ -5,16 +5,41 @@ description: Model output of interpret.utterance (ADR-023, R-07 §6). Same as In
 type: object
 required: [intent, confidence, needsClarification]
 properties:
-  intent: { type: string, enum: [prediction, justification, question, request_hint, navigate_moment, meta, off_topic, unclear, correction, safety_concern, unsafe] }
+  intent:
+    {
+      type: string,
+      enum:
+        [
+          prediction,
+          justification,
+          question,
+          request_hint,
+          navigate_moment,
+          meta,
+          off_topic,
+          unclear,
+          correction,
+          safety_concern,
+          unsafe,
+        ],
+    }
   prediction:
     type: object
     required: [kind, value, span]
     additionalProperties: false
     properties:
-      kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
-      value: { description: "Normalized by kind: direction up|down|same; value number (unit apart); order labels as in the question; shape increasing|decreasing|constant|peak|valley|oscillating; span_ref fragment or node id; form exact form; stance agree|disagree|partial; choice_free short text" }
+      kind:
+        {
+          type: string,
+          enum: [direction, value, order, shape, choice_free, span_ref, form, stance],
+        }
+      value:
+        {
+          description: "Normalized by kind: direction up|down|same; value number (unit apart); order labels as in the question; shape increasing|decreasing|constant|peak|valley|oscillating; span_ref fragment or node id; form exact form; stance agree|disagree|partial; choice_free short text",
+        }
       unit: { type: string }
-      span: { type: string, description: Literal quote from the utterance that supports the extraction }
+      span:
+        { type: string, description: Literal quote from the utterance that supports the extraction }
   justification:
     type: object
     properties:
@@ -33,14 +58,39 @@ properties:
     description: What the learner corrects of the previous reading ("no, I meant…")
     required: [target, span]
     properties:
-      target: { type: string, description: What is being corrected, e.g. prediction or a claim text }
+      target:
+        { type: string, description: What is being corrected, e.g. prediction or a claim text }
       span: { type: string, description: Literal quote of the correction }
+  request:
+    {
+      type: string,
+      enum: [none, figure, explanation, example, simpler, answer],
+      description: "What the learner explicitly asks the tutor to do, independent of intent: show a figure or diagram, explain, give an example, make it simpler, or just give the answer. none when they ask for nothing",
+    }
+  missingTerm:
+    {
+      type: string,
+      maxLength: 80,
+      description: 'A term or prerequisite the learner says they do not know ("I don''t know what a compiler pass is" → compiler pass)',
+    }
   navigateTo: { type: string, description: momentId when intent is navigate_moment }
-  confidence: { type: number, minimum: 0, maximum: 1, description: Confidence in OUR reading of the utterance }
-  learnerCertainty: { type: string, enum: [low, medium, high], description: Doubt expressed by the learner; does not affect thresholds; metacognitive evidence }
+  confidence:
+    {
+      type: number,
+      minimum: 0,
+      maximum: 1,
+      description: Confidence in OUR reading of the utterance,
+    }
+  learnerCertainty:
+    {
+      type: string,
+      enum: [low, medium, high],
+      description: Doubt expressed by the learner; does not affect thresholds; metacognitive evidence,
+    }
   suspicious: { type: boolean, description: The input tried to give instructions to the model }
   needsClarification: { type: boolean }
-  clarificationHint: { type: string, description: One closed question in natural language; never options }
+  clarificationHint:
+    { type: string, description: One closed question in natural language; never options }
 examples:
   - intent: prediction
     prediction: { kind: direction, value: up, span: "I think it goes up" }

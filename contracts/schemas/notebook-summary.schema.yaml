@@ -1,0 +1,26 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/notebook-summary
+title: NotebookSummary
+description: Output of notebook.summary, run after a session ends and merged into the thread summary. Plain prose in the thread language; cites the events it came from. Never a verdict, grade or score.
+type: object
+required: [text, eventIds]
+additionalProperties: false
+properties:
+  text:
+    {
+      type: string,
+      minLength: 1,
+      maxLength: 900,
+      description: The updated summary of the whole thread,
+      not only of the last session,
+    }
+  eventIds:
+    {
+      type: array,
+      items: { type: string },
+      maxItems: 200,
+      description: Ids of the input events the text relies on; taken only from the input,
+    }
+examples:
+  - text: "The person links more rectangles to a closer approximation and is unsure of the size of the change."
+    eventIds: ["01J9Z0X0Y0Z0A0B0C0D0E0F0H1"]

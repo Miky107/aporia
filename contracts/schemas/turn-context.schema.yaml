@@ -12,7 +12,12 @@ properties:
     required: [domain, mode]
     properties:
       domain: { type: string, description: Subject label of the thread; never selects prompt files }
-      epistemicType: { type: string, enum: [quantitative, textual, historical, linguistic, argumentative], description: "Kind of knowledge at stake, chosen by the planner on an earlier turn; selects prompts/includes/domains/<epistemicType> and falls back to _default" }
+      epistemicType:
+        {
+          type: string,
+          enum: [quantitative, textual, historical, linguistic, argumentative],
+          description: "Kind of knowledge at stake, chosen by the planner on an earlier turn; selects prompts/includes/domains/<epistemicType> and falls back to _default",
+        }
       mode: { type: string }
       summary: { $ref: "./thread-summary.schema.yaml" }
   objective: { type: string }
@@ -20,11 +25,39 @@ properties:
     type: object
     required: [allowedMoves, autonomy, ladderRung]
     properties:
-      allowedMoves: { type: array, minItems: 1, items: { type: string, enum: [elicit_prediction, contrast, elicit_justification, press_consequence, hint, shift_scene, reflect_back, answer_briefly, close] } }
+      allowedMoves:
+        {
+          type: array,
+          minItems: 1,
+          items:
+            {
+              type: string,
+              enum:
+                [
+                  teach,
+                  answer,
+                  note_on_work,
+                  elicit_prediction,
+                  contrast,
+                  elicit_justification,
+                  press_consequence,
+                  hint,
+                  shift_scene,
+                  reflect_back,
+                  answer_briefly,
+                  close,
+                ],
+            },
+        }
       autonomy: { type: string, enum: [guided, assisted, independent] }
       ladderRung: { type: integer, minimum: 0, maximum: 4 }
       stuckCounter: { type: integer, minimum: 0 }
       truthHidden: { type: boolean }
+      sceneRequired:
+        {
+          type: boolean,
+          description: "The person asked for a figure: the plan must carry a scene (ADR-035; otherwise the representation decides)",
+        }
   activity:
     type: object
     properties:
@@ -56,7 +89,8 @@ properties:
         role: { type: string, enum: [learner, tutor] }
         text: { type: string }
   progression: { $ref: "./planner-excerpt.schema.yaml" }
-  catalogExcerpt: { type: array, items: { type: string }, description: Primitive ids shown to the planner }
+  catalogExcerpt:
+    { type: array, items: { type: string }, description: Primitive ids shown to the planner }
   utterance:
     type: object
     required: [text]
@@ -67,12 +101,30 @@ examples:
     modality: text
     thread: { domain: math, mode: discover, epistemicType: quantitative }
     objective: "Understand why the left sum falls short"
-    constraints: { allowedMoves: [contrast, elicit_justification], autonomy: guided, ladderRung: 0, stuckCounter: 0, truthHidden: false }
+    constraints:
+      {
+        allowedMoves: [contrast, elicit_justification],
+        autonomy: guided,
+        ladderRung: 0,
+        stuckCounter: 0,
+        truthHidden: false,
+      }
     activity: { hasResponse: true }
     previous: { move: elicit_prediction }
-    interpretation: { utteranceId: u-1, intent: prediction, prediction: { kind: direction, value: up, span: "I think it goes up" }, confidence: 0.9, needsClarification: false }
+    interpretation:
+      {
+        utteranceId: u-1,
+        intent: prediction,
+        prediction: { kind: direction, value: up, span: "I think it goes up" },
+        confidence: 0.9,
+        needsClarification: false,
+      }
     verifier: { result: match, truth: up }
     moment: { figNumber: 3, title: "Area with 4 rectangles" }
-    recentTurns: [{ role: tutor, text: "What do you think happens if you double n?" }, { role: learner, text: "I think it goes up" }]
+    recentTurns:
+      [
+        { role: tutor, text: "What do you think happens if you double n?" },
+        { role: learner, text: "I think it goes up" },
+      ]
     catalogExcerpt: [axes, curve, area, label-readout]
     utterance: { text: "I think it goes up" }

@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/session
+title: Session
+description: A sitting inside a thread; owns the SSE stream (ADR-024).
+type: object
+required: [id, threadId, startedAt, endedAt]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid, description: Session identifier }
+  threadId: { type: string, format: uuid, description: Thread the session belongs to }
+  startedAt: { type: string, format: date-time, description: When the session was started }
+  endedAt:
+    {
+      type: [string, "null"],
+      format: date-time,
+      description: When the session was ended; null while it is open,
+    }
+examples:
+  - {
+      id: 2b3c4d5e-0000-4000-8000-000000000002,
+      threadId: 1a2b3c4d-0000-4000-8000-000000000001,
+      startedAt: "2026-10-19T14:05:00Z",
+      endedAt: null,
+    }

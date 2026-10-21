@@ -1,0 +1,38 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/job
+title: Job
+description: Status of one background job owned by the signed-in person. Internal lease and error details are not exposed.
+type: object
+required: [id, kind, status, attempt, progress, resultRef]
+properties:
+  id: { type: string, format: uuid, description: Identifier of the job }
+  kind: { type: string, description: Job kind, such as export.bundle or erase.scope }
+  status:
+    {
+      type: string,
+      enum: [queued, running, succeeded, failed, cancelled],
+      description: Lifecycle state; the last three are final,
+    }
+  attempt:
+    { type: integer, minimum: 0, description: Attempts started so far, counting the current one }
+  progress:
+    {
+      type: [number, "null"],
+      minimum: 0,
+      maximum: 1,
+      description: Fraction done as reported by the handler; null until it reports,
+    }
+  resultRef:
+    {
+      type: [string, "null"],
+      description: Reference to the output the handler produced; null until the job succeeds,
+    }
+examples:
+  - {
+      id: 6f1d2c7e-3b8a-4e51-9c0d-2a7b5e9f1a44,
+      kind: export.bundle,
+      status: running,
+      attempt: 1,
+      progress: 0.4,
+      resultRef: null,
+    }

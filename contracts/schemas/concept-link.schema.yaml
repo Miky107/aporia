@@ -1,0 +1,75 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/concept-link
+title: ConceptLink
+description: A link between two concepts of one learner (ADR-036). A suggested link is shown to the learner only; it reaches the tutor once confirmed.
+type: object
+required:
+  [
+    id,
+    sessionId,
+    nodeAId,
+    nodeBId,
+    fromTitle,
+    toTitle,
+    relation,
+    mapping,
+    status,
+    score,
+    origin,
+    recordedAt,
+    decidedAt,
+  ]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  sessionId:
+    {
+      type: string,
+      format: uuid,
+      description: Session of the suggesting event; a decision is recorded into the same session,
+    }
+  nodeAId: { type: string }
+  nodeBId: { type: string }
+  fromTitle:
+    {
+      type: [string, "null"],
+      description: Title of the concept nodeAId; null when that concept has no node,
+    }
+  toTitle:
+    {
+      type: [string, "null"],
+      description: Title of the concept nodeBId; null when that concept has no node,
+    }
+  relation: { type: string, enum: [same_concept, prerequisite, analogy, contrasts_with] }
+  mapping:
+    { type: [string, "null"], description: How the two concepts correspond; set for an analogy }
+  status: { type: string, enum: [suggested, confirmed, rejected] }
+  score:
+    {
+      type: [number, "null"],
+      minimum: -1,
+      maximum: 1,
+      description: Cosine similarity; null when a person proposed the link,
+    }
+  origin: { type: string, enum: [system, joint] }
+  recordedAt: { type: string, format: date-time }
+  decidedAt:
+    {
+      type: [string, "null"],
+      format: date-time,
+      description: Set once a person confirms or rejects the link,
+    }
+examples:
+  - id: 3c5f2b8e-8a2b-4f1f-8d5f-3b2c4d5e6f70
+    sessionId: 1a2b3c4d-0000-4000-8000-000000000002
+    nodeAId: c-ohm
+    nodeBId: c-resistance
+    fromTitle: Ohm's law
+    toTitle: Resistance
+    relation: same_concept
+    mapping: null
+    status: suggested
+    score: 0.91
+    origin: system
+    recordedAt: "2026-10-20T15:00:00Z"
+    decidedAt: null

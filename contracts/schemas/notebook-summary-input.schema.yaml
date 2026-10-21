@@ -1,0 +1,30 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/notebook-summary-input
+title: NotebookSummaryInput
+description: Input of notebook.summary. The previous summary is the state; the events are the new session's turns, literal and untrusted.
+type: object
+required: [lang, previous, events]
+additionalProperties: false
+properties:
+  lang: { type: string, description: BCP-47 of the thread }
+  previous: { type: [string, "null"], maxLength: 900 }
+  events:
+    type: array
+    maxItems: 200
+    items:
+      type: object
+      required: [eventId, role, text]
+      additionalProperties: false
+      properties:
+        eventId: { type: string }
+        role: { type: string, enum: [learner, tutor] }
+        text: { type: string, maxLength: 4000 }
+examples:
+  - lang: en
+    previous: null
+    events:
+      - {
+          eventId: "01J9Z0X0Y0Z0A0B0C0D0E0F0H1",
+          role: learner,
+          text: "I think it goes up, but I'm not sure by how much",
+        }

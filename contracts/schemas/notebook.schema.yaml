@@ -1,24 +1,140 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/notebook
 title: Notebook
-description: Three flat readings of a thread (ADR-024 §5). No graph canvas.
+description: Per-thread reading built from the session events (ADR-024 §5). Flat sections, no graph canvas. Explanations are the person's own words, quoted literally. Only explanations are paginated; the other sections are bounded by the thread.
 type: object
-required: [discovered, toReview, pending]
+required: [threadId, discovered, explanations, pending, toReview, summary, nextCursor]
+additionalProperties: false
 properties:
-  discovered: { type: array, items: { $ref: "#/$defs/line" } }
-  toReview: { type: array, items: { allOf: [{ $ref: "#/$defs/line" }, { type: object, properties: { mergeQuestion: { type: string } } }] } }
-  pending: { type: array, items: { $ref: "#/$defs/line" } }
+  threadId: { type: string, format: uuid }
+  discovered:
+    { type: array, items: { $ref: "#/$defs/line" }, description: Pinned figures, in pin order }
+  explanations:
+    {
+      type: array,
+      items: { $ref: "#/$defs/explanation" },
+      description: One page of the person's own explanations,
+      oldest first,
+    }
+  pending:
+    {
+      type: array,
+      items: { $ref: "#/$defs/questionLine" },
+      description: Questions the person asked,
+      oldest first in the thread; closed is true once a later prediction or justification in the same session has worked them through,
+    }
+  toReview:
+    {
+      type: array,
+      items: { $ref: "#/$defs/reviewLine" },
+      description: Review items of this thread that are due or not yet prepared,
+    }
+  summary:
+    {
+      oneOf: [{ type: "null" }, { $ref: "#/$defs/summary" }],
+      description: Rolling summary of the thread,
+      null before the first session ends,
+    }
+  nextCursor:
+    {
+      type: [string, "null"],
+      description: Opaque cursor for the next page of explanations; null on the last page,
+    }
 $defs:
   line:
     type: object
     required: [text]
+    additionalProperties: false
     properties:
-      text: { type: string }
+      text: { type: string, maxLength: 500 }
       momentId: { type: [string, "null"], format: uuid }
       figNumber: { type: [integer, "null"] }
-      nodeId: { type: string }
-      fromThreadId: { type: [string, "null"], format: uuid, description: Only set in the cross-thread "to review" reading }
+      nodeId: { type: string, description: "m_<momentId> for figures; q_<eventId> for questions" }
+  questionLine:
+    type: object
+    required: [text, closed]
+    additionalProperties: false
+    properties:
+      text: { type: string, maxLength: 500 }
+      momentId: { type: [string, "null"], format: uuid }
+      nodeId: { type: string, description: "q_<eventId> for questions" }
+      closed:
+        {
+          type: boolean,
+          description: "True once the question has been worked through; open questions are false",
+        }
+  explanation:
+    type: object
+    required: [id, text, eventId, createdAt]
+    additionalProperties: false
+    properties:
+      id: { type: string, description: Entry id; the cursor is derived from it }
+      text: { type: string, maxLength: 1000, description: Literal quote of the person's words }
+      momentId: { type: [string, "null"], format: uuid }
+      figNumber: { type: [integer, "null"] }
+      eventId: { type: string, description: Source event; the quote is a span of that utterance }
+      createdAt: { type: string, format: date-time }
+  reviewLine:
+    type: object
+    required: [itemId, text, dueAt]
+    additionalProperties: false
+    properties:
+      itemId: { type: string, format: uuid }
+      text:
+        {
+          type: string,
+          maxLength: 500,
+          description: The retrieval prompt,
+          or the figure title until it is prepared,
+        }
+      momentId: { type: [string, "null"], format: uuid }
+      figNumber: { type: [integer, "null"] }
+      conceptLabel: { type: [string, "null"], maxLength: 80 }
+      dueAt: { type: string, format: date-time }
+  summary:
+    type: object
+    required: [text, lang, updatedAt]
+    additionalProperties: false
+    properties:
+      text: { type: string, maxLength: 900 }
+      lang: { type: string, description: BCP-47 of the thread at the time of the summary }
+      updatedAt: { type: string, format: date-time }
 examples:
-  - discovered: [{ text: "More rectangles → the sum approaches the area", momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f, figNumber: 3, nodeId: h_12 }]
+  - threadId: 1a2b3c4d-0000-4000-8000-000000000001
+    discovered:
+      [
+        {
+          text: "Fig. 3 · Area under the curve with 4 rectangles",
+          momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f,
+          figNumber: 3,
+          nodeId: "m_2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f",
+        },
+      ]
+    explanations:
+      [
+        {
+          id: "01J9Z0X0Y0Z0A0B0C0D0E0F0H1",
+          text: "I think it goes up, but I'm not sure by how much",
+          momentId: null,
+          figNumber: null,
+          eventId: "01J9Z0X0Y0Z0A0B0C0D0E0F0H1",
+          createdAt: "2026-10-19T15:02:00Z",
+        },
+      ]
+    pending:
+      [
+        {
+          text: "What happens if the function drops below zero?",
+          momentId: null,
+          nodeId: "q_01J9Z0X0Y0Z0A0B0C0D0E0F0H2",
+          closed: false,
+        },
+      ]
     toReview: []
-    pending: [{ text: "What happens if the function drops below zero?", momentId: null, figNumber: null, nodeId: q_03 }]
+    summary:
+      {
+        text: "The person links more rectangles to a closer approximation and is unsure of the size of the change.",
+        lang: en,
+        updatedAt: "2026-10-19T15:10:00Z",
+      }
+    nextCursor: null
