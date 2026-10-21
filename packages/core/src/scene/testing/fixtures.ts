@@ -1,6 +1,6 @@
-import { CATALOG_RULES, PRIMITIVES } from "../../generated/primitives.js";
-import type { SceneSpec } from "../contracts.js";
-import type { Catalog } from "./catalog.js";
+import { CATALOG_RULES, PRIMITIVES } from "../../../generated/primitives.js";
+import type { SceneSpec } from "../../contracts.js";
+import type { Catalog } from "../catalog.js";
 
 export const catalog: Catalog = { rules: CATALOG_RULES.rules, primitives: PRIMITIVES };
 
@@ -17,7 +17,12 @@ export const riemannSpec: SceneSpec = {
     ],
   },
   primitives: [
-    { type: "axes", id: "ax", x: { range: [0, 2], label: "x" }, y: { range: [0, 4], label: "f(x)" } },
+    {
+      type: "axes",
+      id: "ax",
+      x: { range: [0, 2], label: "x" },
+      y: { range: [0, 4], label: "f(x)" },
+    },
     { type: "curve", id: "f", of: "model", on: "ax" },
     { type: "area", id: "riemann", under: "f", method: "left", n: "$n", on: "ax", tone: "accent" },
     { type: "label-readout", id: "sum", value: "riemann_left($n)", unit: "", corner: "top-right" },
