@@ -9,11 +9,42 @@ interface Doc {
 }
 
 const base = (): Doc => ({
-  turn: { deadlineMs: 6000, hardAbortMs: 8000, thinkingIndicatorMs: 1500, maxModelCalls: 6, maxRepairsPerTask: 1, figMarkerHoldMs: 1500, fallbackChain: ["repair", "degrade_scene", "keep_previous_moment", "socratic_text_turn"] },
+  turn: {
+    deadlineMs: 6000,
+    hardAbortMs: 8000,
+    thinkingIndicatorMs: 1500,
+    maxModelCalls: 6,
+    maxRepairsPerTask: 1,
+    figMarkerHoldMs: 1500,
+    fallbackChain: ["repair", "degrade_scene", "keep_previous_moment", "socratic_text_turn"],
+  },
   text: { maxQuestionsPerTurn: 1, maxSentences: 3, maxWordsPerSentence: 18 },
   context: { recentTurns: 4, summarizeEveryTurns: 6 },
+  scene: { fastPath: { enabled: false, budgetMs: 1000 } },
+  curriculum: {
+    maxConcepts: 30,
+    maxPrerequisites: 60,
+    maxSections: 80,
+    minEdgeConfidence: 0.4,
+    linkCandidatesK: 5,
+    linkSuggestThreshold: 0.8,
+  },
   moves: { m: { when: "x", then: { action: "forbid_moves", moves: ["explain"] } } },
-  runtime: { retry: {}, repair: {}, stall: {}, structured: {}, fallback: { ladder: [{ kind: "give-up", reason: "socratic_text" }] }, budget: {}, streaming: {}, telemetry: {} },
+  discovery: {
+    initial: "s.one",
+    states: { "s.one": { moves: ["teach"] }, "s.two": { moves: ["close"] } },
+    transitions: [{ id: "t.one", from: "*", when: "a == true", to: "s.two" }],
+  },
+  runtime: {
+    retry: {},
+    repair: {},
+    stall: {},
+    structured: {},
+    fallback: { ladder: [{ kind: "give-up", reason: "socratic_text" }] },
+    budget: {},
+    streaming: {},
+    telemetry: {},
+  },
   guardrails: { defaults: { mode: "enforce" }, pinned: ["IN-07", "OUT-09"] },
 });
 
@@ -51,5 +82,22 @@ describe("parsePolicyExtras", () => {
     const c = base();
     c.turn["fallbackChain"] = ["template_turn"];
     expect(() => parsePolicyExtras(c)).toThrow(/templates/);
+  });
+  it("rejects discovery transitions that name undeclared states", () => {
+    const d = base();
+    d["discovery"] = {
+      initial: "s.one",
+      states: { "s.one": { moves: ["teach"] } },
+      transitions: [{ id: "t.one", from: "*", when: "a == true", to: "s.ghost" }],
+    };
+    expect(() => parsePolicyExtras(d)).toThrow(/undeclared states: s\.ghost/);
+  });
+  it("requires the ADR-036 curriculum section with thresholds in [0, 1]", () => {
+    const rest: Partial<Doc> = base();
+    delete rest["curriculum"];
+    expect(() => parsePolicyExtras(rest)).toThrow(/curriculum/);
+    const bad = base();
+    bad["curriculum"] = { ...(bad["curriculum"] as object), linkSuggestThreshold: 1.5 };
+    expect(() => parsePolicyExtras(bad)).toThrow(/linkSuggestThreshold/);
   });
 });

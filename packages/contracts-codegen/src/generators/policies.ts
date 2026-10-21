@@ -10,6 +10,10 @@ const TYPES = `export interface InterpretationThresholds {
   readonly maxClarifications: number;
 }
 
+export interface SceneRules {
+  readonly fastPath: { readonly enabled: boolean; readonly budgetMs: number };
+}
+
 export interface PolicyAction {
   readonly action: PolicyActionName;
   /** Action-specific parameters, as written in the contract. */
@@ -51,10 +55,16 @@ export const policiesGenerator: Generator = {
       exportAsConst("CONTEXT_RULES", extras.context),
       "/** Move filters the engine applies before plan.turn. */",
       exportAsConst("MOVE_FILTERS", extras.moves),
+      "/** Discovery Engine states, admitted moves and ordered transitions (SPEC-05, ADR-005, ADR-039). */",
+      exportAsConst("DISCOVERY_POLICY", extras.discovery),
       "/** ADR-034 model-layer runtime behaviour. */",
       exportAsConst("RUNTIME_POLICY", extras.runtime),
       "/** R-08 guardrail configuration. */",
       exportAsConst("GUARDRAILS", extras.guardrails),
+      "/** Scene fast path (R-05 §5): template expansion in place of the compose model call, behind a flag. */",
+      exportConst("SCENE_POLICY", "SceneRules", extras.scene),
+      "/** ADR-036 curriculum compile limits and link suggestion thresholds (provisional until measured). */",
+      exportAsConst("CURRICULUM_POLICY", extras.curriculum),
     ].join("\n");
   },
 };

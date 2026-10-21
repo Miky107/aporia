@@ -1,12 +1,39 @@
 version: 2
-interpretation: { acceptAt: 0.75, reflectBetween: [0.45, 0.75], clarifyBelow: 0.45, maxClarifications: 1 }
+interpretation:
+  { acceptAt: 0.75, reflectBetween: [0.45, 0.75], clarifyBelow: 0.45, maxClarifications: 1 }
 policies:
   - { id: p.one, when: "a == true", then: { action: ignore, log: true } }
-turn: { deadlineMs: 6000, hardAbortMs: 8000, thinkingIndicatorMs: 1500, maxModelCalls: 6, maxRepairsPerTask: 1, figMarkerHoldMs: 1500, fallbackChain: [repair, degrade_scene, keep_previous_moment, socratic_text_turn] }
+turn:
+  {
+    deadlineMs: 6000,
+    hardAbortMs: 8000,
+    thinkingIndicatorMs: 1500,
+    maxModelCalls: 6,
+    maxRepairsPerTask: 1,
+    figMarkerHoldMs: 1500,
+    fallbackChain: [repair, degrade_scene, keep_previous_moment, socratic_text_turn],
+  }
 text: { maxQuestionsPerTurn: 1, maxSentences: 3, maxWordsPerSentence: 18 }
 context: { recentTurns: 4, summarizeEveryTurns: 6 }
+scene: { fastPath: { enabled: false, budgetMs: 1000 } }
+curriculum:
+  {
+    maxConcepts: 30,
+    maxPrerequisites: 60,
+    maxSections: 80,
+    minEdgeConfidence: 0.4,
+    linkCandidatesK: 5,
+    linkSuggestThreshold: 0.8,
+  }
 moves:
   m.one: { when: "a == true", then: { action: forbid_moves, moves: [explain] } }
+discovery:
+  initial: s.one
+  states:
+    s.one: { moves: [teach] }
+    s.two: { moves: [close] }
+  transitions:
+    - { id: t.one, from: "*", when: "a == true", to: s.two }
 runtime:
   retry: { transportRetriesPerModel: 1 }
   repair: { maxAttempts: 1 }

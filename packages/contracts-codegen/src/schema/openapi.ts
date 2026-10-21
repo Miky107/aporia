@@ -29,10 +29,10 @@ export function deriveOperationId(method: string, path: string): string {
 
 function successStatus(operation: Readonly<Record<string, unknown>>, where: string): number {
   const codes = Object.keys(asRecord(operation["responses"], `${where} responses`))
-    .filter((code) => code.startsWith("2"))
+    .filter((code) => code.startsWith("2") || code.startsWith("3"))
     .sort();
   const first = codes[0];
-  if (first === undefined) throw new ContractError(`${where}: no 2xx response documented`);
+  if (first === undefined) throw new ContractError(`${where}: no 2xx or 3xx response documented`);
   return Number(first);
 }
 

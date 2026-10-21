@@ -6,7 +6,11 @@ type Json = Readonly<Record<string, unknown>>;
 
 const DEF_PREFIX = "#/$defs/";
 
-function rewriteRef(ref: string, owner: string | undefined, domain: readonly DomainSchema[]): string {
+function rewriteRef(
+  ref: string,
+  owner: string | undefined,
+  domain: readonly DomainSchema[],
+): string {
   if (ref.startsWith(DEF_PREFIX) && owner !== undefined) {
     return `#/components/schemas/${owner}${pascal(ref.slice(DEF_PREFIX.length))}`;
   }
@@ -17,18 +21,27 @@ function rewriteRef(ref: string, owner: string | undefined, domain: readonly Dom
 }
 
 /** Rewrites `$ref`s (file refs -> components, local `$defs` -> prefixed components) throughout a value. */
-function rewrite(value: unknown, owner: string | undefined, domain: readonly DomainSchema[]): unknown {
+function rewrite(
+  value: unknown,
+  owner: string | undefined,
+  domain: readonly DomainSchema[],
+): unknown {
   if (Array.isArray(value)) return value.map((item) => rewrite(item, owner, domain));
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(
     Object.entries(value as Json).map(([key, inner]) => [
       key,
-      key === "$ref" && typeof inner === "string" ? rewriteRef(inner, owner, domain) : rewrite(inner, owner, domain),
+      key === "$ref" && typeof inner === "string"
+        ? rewriteRef(inner, owner, domain)
+        : rewrite(inner, owner, domain),
     ]),
   );
 }
 
-function componentsOf(entry: DomainSchema, domain: readonly DomainSchema[]): readonly (readonly [string, unknown])[] {
+function componentsOf(
+  entry: DomainSchema,
+  domain: readonly DomainSchema[],
+): readonly (readonly [string, unknown])[] {
   const full = entry.schema as Json;
   const $defs = full["$defs"];
   const main = omitKeys(full, ["$schema", "$id", "$defs", "examples"]);
@@ -45,10 +58,13 @@ function componentsOf(entry: DomainSchema, domain: readonly DomainSchema[]): rea
 export function bundleOpenApi(doc: unknown, domain: readonly DomainSchema[]): unknown {
   const root = asRecord(doc, "openapi");
   const components = asRecord(root["components"] ?? {}, "components");
-  if ("schemas" in components) throw new ContractError("openapi components.schemas already defined; bundling would clash");
+  if ("schemas" in components)
+    throw new ContractError("openapi components.schemas already defined; bundling would clash");
   const schemas = Object.fromEntries(domain.flatMap((entry) => componentsOf(entry, domain)));
+  const rewritten = rewrite(root, undefined, domain) as Json;
+  // Use the rewritten components too: file refs inside components.responses/parameters must become component refs.
   return {
-    ...(rewrite(root, undefined, domain) as Json),
-    components: { ...components, schemas },
+    ...rewritten,
+    components: { ...(rewritten["components"] as Json), schemas },
   };
 }

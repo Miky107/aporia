@@ -1,0 +1,10 @@
+version: 1
+limits: { maxExpressionChars: 160, maxSlices: 512 }
+derivedHoles:
+  {
+    mid: domain midpoint,
+    midY: function value at the midpoint,
+    yRange: vertical axis range,
+    tol: absolute tolerance,
+  }
+templates: []

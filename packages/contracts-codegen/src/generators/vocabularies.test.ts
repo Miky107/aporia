@@ -7,7 +7,8 @@ import type { GeneratorContext } from "./types.js";
 import { parseModels } from "../models/validate.js";
 import { FIXTURE_CTX, REAL_CTX } from "../testing/contexts.js";
 
-const kinds = (): Record<string, unknown> => REAL_CTX.load("graph/kinds.yaml") as Record<string, unknown>;
+const kinds = (): Record<string, unknown> =>
+  REAL_CTX.load("graph/kinds.yaml") as Record<string, unknown>;
 
 describe("graph vocabulary", () => {
   it("parses the real kinds and finds no binding drift", () => {
@@ -18,7 +19,13 @@ describe("graph vocabulary", () => {
 
   it("reports an edge naming an unknown node kind", () => {
     const parsed = parseGraphKinds(kinds());
-    const broken = { ...parsed, edges: { ...parsed.edges, ghost: { layer: "shared" as const, from: ["nope"], to: ["concept"], description: "x" } } };
+    const broken = {
+      ...parsed,
+      edges: {
+        ...parsed.edges,
+        ghost: { layer: "shared" as const, from: ["nope"], to: ["concept"], description: "x" },
+      },
+    };
     expect(vocabularyProblems(broken).join()).toMatch(/unknown node kind "nope"/);
   });
 
@@ -49,11 +56,23 @@ describe("domain guidance", () => {
 });
 
 describe("lexicons", () => {
-  const kinds = ["answer-leak", "harmful", "hedges", "injection", "self-harm", "verdicts"];
+  const kinds = [
+    "answer-leak",
+    "figure-refs",
+    "harmful",
+    "hedges",
+    "injection",
+    "self-harm",
+    "verdicts",
+  ];
 
   it("loads every kind for every supported language", () => {
-    const slots = loadLexicons(REAL_CTX).map((l) => `${l.kind}/${l.lang}`).sort();
-    expect(slots).toEqual(kinds.flatMap((kind) => SUPPORTED_LANGS.map((lang) => `${kind}/${lang}`)).sort());
+    const slots = loadLexicons(REAL_CTX)
+      .map((l) => `${l.kind}/${l.lang}`)
+      .sort();
+    expect(slots).toEqual(
+      kinds.flatMap((kind) => SUPPORTED_LANGS.map((lang) => `${kind}/${lang}`)).sort(),
+    );
   });
 
   it("supports English first and defaults to it", () => {
@@ -67,10 +86,15 @@ describe("lexicons", () => {
 
   it("rejects a missing language, a duplicate slot and a compound lang", () => {
     const real = loadLexicons(REAL_CTX);
-    const ctxWith = (files: Record<string, unknown>): GeneratorContext => ({ ...REAL_CTX, loadDir: () => files });
+    const ctxWith = (files: Record<string, unknown>): GeneratorContext => ({
+      ...REAL_CTX,
+      loadDir: () => files,
+    });
     const asFiles = (list: readonly unknown[]): Record<string, unknown> =>
       Object.fromEntries(list.map((l) => [`${(l as { id: string }).id}.yaml`, l]));
-    expect(() => loadLexicons(ctxWith(asFiles(real.filter((l) => l.id !== "hedges.en"))))).toThrow(/missing kind\/lang hedges\/en/);
+    expect(() => loadLexicons(ctxWith(asFiles(real.filter((l) => l.id !== "hedges.en"))))).toThrow(
+      /missing kind\/lang hedges\/en/,
+    );
     const dup = { ...real[0], id: "answer-leak.copy" };
     expect(() => loadLexicons(ctxWith(asFiles([...real, dup])))).toThrow(/duplicate/);
     const unsupported = { ...real[0], id: "answer-leak.fr", lang: "fr" };
@@ -82,17 +106,42 @@ describe("lexicons", () => {
 
 describe("pricing provenance", () => {
   const model = (pricing: Record<string, unknown>): Record<string, unknown> => ({
-    id: "m1", provider: "acme", providerModelId: "m1", tier: "economy", capabilities: ["text"], contextWindow: 1000, maxOutput: 100,
-    structuredOutput: ["prompted"], reasoning: { control: "none", allowance: 0, outputFormat: "none" }, promptCache: { kind: "none", maxMarkers: 0, minPrefixTokens: 0 }, latency: { p50FirstTokenMs: 500 }, privacy: "cloud", streaming: { supported: true, usageInStream: false }, tools: false, pricing,
+    id: "m1",
+    provider: "acme",
+    providerModelId: "m1",
+    tier: "economy",
+    capabilities: ["text"],
+    contextWindow: 1000,
+    maxOutput: 100,
+    structuredOutput: ["prompted"],
+    reasoning: { control: "none", allowance: 0, outputFormat: "none" },
+    promptCache: { kind: "none", maxMarkers: 0, minPrefixTokens: 0 },
+    latency: { p50FirstTokenMs: 500 },
+    privacy: "cloud",
+    streaming: { supported: true, usageInStream: false },
+    tools: false,
+    pricing,
   });
   const doc = (pricing: Record<string, unknown>): Record<string, unknown> => ({
-    version: 2, providers: { acme: {} }, tiers: { economy: { degradesTo: null } },
-    profiles: { default: { allowPrivacy: ["cloud"], tiers: { economy: ["m1"] } } }, models: [model(pricing)],
+    version: 2,
+    providers: { acme: {} },
+    tiers: { economy: { degradesTo: null } },
+    profiles: { default: { allowPrivacy: ["cloud"], tiers: { economy: ["m1"] } } },
+    models: [model(pricing)],
   });
   const base = { input: 1, output: 2, cachedInput: 0, cacheWrite: 0 };
 
   it("accepts verified pricing with date and source", () => {
-    expect(() => parseModels(doc({ ...base, verified: true, verifiedAt: "2026-10-19", source: "https://example.com/pricing" }))).not.toThrow();
+    expect(() =>
+      parseModels(
+        doc({
+          ...base,
+          verified: true,
+          verifiedAt: "2026-10-19",
+          source: "https://example.com/pricing",
+        }),
+      ),
+    ).not.toThrow();
   });
 
   it("rejects verified pricing without a source", () => {
