@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { MisconceptionRow, OpenHold } from "@aporia/graph";
 import type { AporiaTx } from "../repositories/_shared/scope";
+import { executeRows } from "../driver/result";
 
 type HoldRow = {
   readonly hold_id: string;
@@ -23,17 +24,20 @@ export async function openMisconceptionRows(
   learnerId: string,
   k: number,
 ): Promise<MisconceptionRow[]> {
-  const rows = await tx.execute<{
+  const rows = await executeRows<{
     misconception_id: string;
     concept_id: string;
     confidence: number | null;
     repaired_by: string[] | null;
-  }>(sql`
+  }>(
+    tx,
+    sql`
     SELECT e.to_kn_id AS misconception_id, mo.to_id AS concept_id, e.confidence,
       (SELECT array_agg(rb.to_id ORDER BY rb.to_id) FROM knowledge.knowledge_edges rb
         WHERE rb.from_id = e.to_kn_id AND rb.type = 'repaired_by' AND rb.t_invalid IS NULL) AS repaired_by
     ${HOLDS} AND e.learner_id = ${learnerId}
-    ORDER BY e.t_valid DESC, e.id LIMIT ${k}`);
+    ORDER BY e.t_valid DESC, e.id LIMIT ${k}`,
+  );
   return rows.map((row) => ({
     misconceptionId: row.misconception_id,
     conceptId: row.concept_id,
@@ -58,18 +62,24 @@ export async function openHoldsOn(
   if (conceptIds.length === 0) {
     return [];
   }
-  const holds = await tx.execute<HoldRow>(sql`
+  const holds = await executeRows<HoldRow>(
+    tx,
+    sql`
     SELECT e.id AS hold_id, e.to_kn_id AS misconception_id, mo.to_id AS concept_id, e.confidence, e.t_valid AS opened_at
-    ${HOLDS} AND e.learner_id = ${learnerId} AND mo.to_id = ANY(ARRAY[${idList(conceptIds)}])`);
+    ${HOLDS} AND e.learner_id = ${learnerId} AND mo.to_id = ANY(ARRAY[${idList(conceptIds)}])`,
+  );
   if (holds.length === 0) {
     return [];
   }
-  const evidence = await tx.execute<{ concept_id: string; kind: string; created_at: Date }>(sql`
+  const evidence = await executeRows<{ concept_id: string; kind: string; created_at: Date }>(
+    tx,
+    sql`
     SELECT k AS concept_id, e.kind, e.created_at
     FROM learner.assessment_evidence e, unnest(e.kn_ids) AS k
     WHERE e.learner_id = ${learnerId} AND e.outcome = 'consistent'
       AND e.kn_ids && ARRAY[${idList(holds.map((hold) => hold.concept_id))}]::uuid[]
-      AND e.created_at >= ${new Date(Math.min(...holds.map((hold) => new Date(hold.opened_at).getTime()))).toISOString()}::timestamptz`);
+      AND e.created_at >= ${new Date(Math.min(...holds.map((hold) => new Date(hold.opened_at).getTime()))).toISOString()}::timestamptz`,
+  );
   return holds.map((hold): OpenHold => {
     const opened = new Date(hold.opened_at);
     const kinds = evidence

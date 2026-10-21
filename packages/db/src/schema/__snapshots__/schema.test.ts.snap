@@ -169,6 +169,24 @@ interaction.annotations
   layer jsonb not null
   author text not null
   created_at timestamp with time zone not null
+interaction.challenges
+  id uuid not null
+  learner_id uuid not null
+  thread_id uuid not null
+  concept_key text not null
+  concept_label text not null
+  moment_id uuid
+  stage text not null
+  level smallint not null
+  support text not null
+  fsrs_state jsonb not null
+  due_at timestamp with time zone not null
+  spec_sealed text
+  previous_sealed text
+  lang text
+  history jsonb not null
+  created_at timestamp with time zone not null
+  updated_at timestamp with time zone not null
 interaction.decisions
   id uuid not null
   session_id uuid not null
@@ -286,6 +304,19 @@ interaction.sessions
   started_at timestamp with time zone not null
   ended_at timestamp with time zone
   summary jsonb
+interaction.slow_layers
+  id uuid not null
+  learner_id uuid not null
+  thread_id uuid not null
+  session_id uuid not null
+  moment_id text not null
+  turn_id text not null
+  sandbox_ref uuid not null
+  kind text not null
+  code text not null
+  concept text not null
+  gap_reported_at timestamp with time zone
+  created_at timestamp with time zone not null
 interaction.thread_summaries
   thread_id uuid not null
   learner_id uuid not null
