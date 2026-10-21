@@ -23,4 +23,29 @@ export function createTranslator(locale: Locale = DEFAULT_LOCALE): Translator {
   return (key, params) => interpolate(catalog[key], params);
 }
 
-export const t: Translator = createTranslator();
+/** The first preferred language that has a catalog, else the default. */
+export function detectUiLocale(languages: readonly string[]): Locale {
+  for (const tag of languages) {
+    const primary = tag.toLowerCase().split("-")[0];
+    if (isLocale(primary)) {
+      return primary;
+    }
+  }
+  return DEFAULT_LOCALE;
+}
+
+function isLocale(value: string | undefined): value is Locale {
+  return value !== undefined && Object.hasOwn(CATALOGS, value);
+}
+
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === "undefined") {
+    return [];
+  }
+  return navigator.languages.length > 0 ? navigator.languages : [navigator.language];
+}
+
+/** The interface language, from the browser's preferences. The tutor's language follows what the learner writes. */
+export const UI_LOCALE: Locale = detectUiLocale(browserLanguages());
+
+export const t: Translator = createTranslator(UI_LOCALE);
