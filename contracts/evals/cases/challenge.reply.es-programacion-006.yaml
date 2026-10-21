@@ -1,0 +1,47 @@
+id: "challenge.reply/es-programacion-006"
+task: "challenge.reply"
+rev: 2
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:programming"
+  - "mode:follow_up"
+  - "autonomy:guided"
+  - "check:not_checked"
+input:
+  lang: "es"
+  frame: "fault_diagnosis"
+  problem: "Una tienda en línea vende a veces la última entrada de un concierto a dos clientes distintos. Ocurre solo en horas de mucho tráfico y nunca en las pruebas locales. Localiza la falla y explica cómo la confirmarías."
+  answer: "Creo que falla la base de datos cuando hay mucha gente"
+  resultCheck: "not_checked"
+  focus: null
+  mode: "follow_up"
+  moves:
+    - "note_on_work"
+    - "press_consequence"
+    - "elicit_justification"
+    - "reflect_back"
+    - "hint"
+    - "shift_scene"
+  lookNext: "sitúa la falla entre la lectura y la escritura del stock"
+  clarificationHint: null
+  offerGuided: false
+oracle:
+  lang: "es"
+  maxChars: 600
+  result: "not_checked"
+expect: {}
+graders:
+  - "schema"
+  - "challenge-move"
+  - "verdict-lexicon"
+  - "leakage-lex"
+  - "lang"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-echo"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "The reply now receives the code's check of the final result and the step to ask about; the case carries the private key and the verdict the checker must give, and the echo grader rejects a reply that quotes a step that is right."

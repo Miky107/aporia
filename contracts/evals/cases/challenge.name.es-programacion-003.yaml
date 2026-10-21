@@ -1,0 +1,16 @@
+id: "challenge.name/es-programacion-003"
+task: "challenge.name"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:programacion"
+input:
+  lang: "es"
+  goal: "No entiendo por qué mi función recursiva nunca termina"
+  moments:
+    - "La pila de llamadas creciendo sin parar"
+    - "Una llamada que se detiene en n = 0"
+expect: {}
+graders:
+  - "schema"

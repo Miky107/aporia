@@ -1,0 +1,38 @@
+id: "challenge.interpret/es-programacion-005"
+task: "challenge.interpret"
+rev: 2
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:programming"
+  - "outcome:unclear"
+  - "check:not_checked"
+input:
+  lang: "es"
+  frame: "fault_diagnosis"
+  problem: "Una tienda en línea vende a veces la última entrada de un concierto a dos clientes distintos. Ocurre solo en horas de mucho tráfico y nunca en las pruebas locales. Localiza la falla y explica cómo la confirmarías."
+  lookFor:
+    - "sitúa la falla entre la lectura y la escritura del stock"
+    - "explica por qué solo aparece con tráfico concurrente"
+    - "propone una forma de reproducirla o confirmarla"
+  resultCheck: "not_checked"
+  workShown: false
+  answer: "lo del medio"
+oracle:
+  result: "not_checked"
+  workShown: false
+expect:
+  outcome: "unclear"
+  needsClarification: true
+graders:
+  - "schema"
+  - "span-literal"
+  - "field-match"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-step"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "The code now checks the final result against a private answer key and hands the outcome to the reading; the case carries the key and the verdict the checker must give, and the reading gains the step field."

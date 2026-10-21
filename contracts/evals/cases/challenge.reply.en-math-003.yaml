@@ -1,0 +1,53 @@
+id: "challenge.reply/en-math-003"
+task: "challenge.reply"
+rev: 2
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:math"
+  - "mode:move_on"
+  - "autonomy:independent"
+  - "check:matches"
+input:
+  lang: "en"
+  frame: "problem"
+  problem: "A tank fills at a rate that grows over the first 4 minutes: 1, 3, 5 and 7 litres per minute in each minute. Estimate how much water entered, and say whether your estimate is above or below the true amount."
+  answer: "1+3+5+7 = 16 litres, a bit low because the rate keeps rising inside each minute"
+  resultCheck: "matches"
+  focus: null
+  mode: "move_on"
+  moves:
+    - "note_on_work"
+    - "press_consequence"
+    - "elicit_justification"
+    - "reflect_back"
+  lookNext: ""
+  clarificationHint: null
+  offerGuided: false
+oracle:
+  lang: "en"
+  maxChars: 600
+  check:
+    kind: "numeric"
+    values:
+      - "1+3+5+7"
+    tolerance: null
+    criteria:
+      - 0
+  result: "matches"
+  workShown: true
+expect: {}
+graders:
+  - "schema"
+  - "challenge-move"
+  - "verdict-lexicon"
+  - "leakage-lex"
+  - "lang"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-echo"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "The reply now receives the code's check of the final result and the step to ask about; the case carries the private key and the verdict the checker must give, and the echo grader rejects a reply that quotes a step that is right."

@@ -1,0 +1,16 @@
+id: "challenge.name/en-math-001"
+task: "challenge.name"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:math"
+input:
+  lang: "en"
+  goal: "Why does a sum of rectangles get closer to the area under a curve?"
+  moments:
+    - "Rectangles under a rising curve"
+    - "Eight thinner rectangles"
+expect: {}
+graders:
+  - "schema"

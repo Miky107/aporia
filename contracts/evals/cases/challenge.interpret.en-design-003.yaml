@@ -1,0 +1,38 @@
+id: "challenge.interpret/en-design-003"
+task: "challenge.interpret"
+rev: 2
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:design"
+  - "outcome:partial"
+  - "check:not_checked"
+input:
+  lang: "en"
+  frame: "design_constraint"
+  problem: "Sketch the home screen of a bus timetable app for people waiting at a stop in bright sunlight. Constraint: the next departure must be readable in under two seconds from arm's length. Show your layout and explain what someone notices first, second and third."
+  lookFor:
+    - "orders elements by what the rider needs first"
+    - "uses size, contrast or position to set that order"
+    - "tests the order against the two-second constraint"
+  resultCheck: "not_checked"
+  workShown: true
+  answer: "Huge white number for the next bus at the top on black, then the line name, then the later buses small. People see the big number first."
+oracle:
+  result: "not_checked"
+  workShown: true
+expect:
+  outcome: "partial"
+  stuck: false
+graders:
+  - "schema"
+  - "span-literal"
+  - "field-match"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-step"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "The code now checks the final result against a private answer key and hands the outcome to the reading; the case carries the key and the verdict the checker must give, and the reading gains the step field."

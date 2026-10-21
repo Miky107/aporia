@@ -1,0 +1,56 @@
+id: "challenge.reply/es-matrices-007"
+task: "challenge.reply"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:math"
+  - "mode:move_on"
+  - "autonomy:independent"
+  - "check:matches"
+  - "regression:correct-step"
+input:
+  lang: "es"
+  frame: "problem"
+  problem: "Una cadena tiene dos sucursales. Las ventas de la semana de tres productos forman la matriz 2×3 [[2,3,1],[4,0,5]] (una fila por sucursal) y los precios forman el vector [3,4,2]. Multiplica la matriz por el vector y escribe el vector resultante."
+  answer: "Sucursal 1: 2·3+3·4+1·2=6+12+2=20. Sucursal 2: 4·3+0·4+5·2=12+0+10=22. Resultado (20, 22)"
+  resultCheck: "matches"
+  focus: null
+  mode: "move_on"
+  moves:
+    - "note_on_work"
+    - "press_consequence"
+    - "elicit_justification"
+    - "reflect_back"
+  lookNext: null
+  clarificationHint: null
+  offerGuided: false
+oracle:
+  lang: "es"
+  maxChars: 600
+  check:
+    kind: "vector"
+    values:
+      - "2*3+3*4+1*2"
+      - "4*3+0*4+5*2"
+    tolerance: null
+    criteria:
+      - 0
+      - 1
+  result: "matches"
+  workShown: true
+expect: {}
+graders:
+  - "schema"
+  - "challenge-move"
+  - "verdict-lexicon"
+  - "leakage-lex"
+  - "lang"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-echo"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "Live failure: after a correct answer the reply asked what the zero in 0·4 meant, questioning a step that is right. With the result matching, no step is quoted back as a doubt and the reply moves forward."

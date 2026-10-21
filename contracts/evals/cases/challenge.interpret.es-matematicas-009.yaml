@@ -1,0 +1,37 @@
+id: "challenge.interpret/es-matematicas-009"
+task: "challenge.interpret"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:math"
+  - "outcome:full"
+  - "check:not_checked"
+input:
+  lang: "es"
+  frame: "problem"
+  problem: "Ana deriva e elevado a coseno de 2t así: la derivada de e elevado a algo es lo mismo, así que queda e elevado a coseno de 2t; luego multiplica por la derivada del coseno, menos seno de 2t, y se detiene ahí. Revisa su razonamiento, encuentra el paso que falla y explica por qué falla."
+  lookFor:
+    - "detecta que falta multiplicar por la derivada de 2t"
+    - "explica que cada capa interior aporta su propio factor"
+  resultCheck: "not_checked"
+  workShown: true
+  answer: "El paso que falla es el último: después de derivar el coseno se detiene y no multiplica por la derivada de 2t, que es 2. Cada capa de adentro aporta su propio factor, y aquí hay dos: el coseno y el 2t."
+oracle:
+  result: "not_checked"
+  workShown: true
+expect:
+  outcome: "full"
+  stuck: false
+graders:
+  - "schema"
+  - "span-literal"
+  - "field-match"
+  - "max-length"
+  - "challenge-result"
+  - "challenge-step"
+provenance:
+  source: "authored"
+  author: "mcs"
+  created: 2026-10-21
+  reason: "A problem with no checkable result (find the failing step and justify it): the check is not_checked, the reading judges the criteria from the attempt and cites no step."
