@@ -184,6 +184,13 @@
   }
 }
 
+/* With a mouse and a wide screen the input matches the reading size; touch keeps 16px so iOS does not zoom. */
+@media (min-width: 641px) and (hover: hover) and (pointer: fine) {
+  .composer__input {
+    font-size: var(--text-base);
+  }
+}
+
 @media (max-width: 640px) {
   .composer__box {
     padding-left: var(--space-3);
