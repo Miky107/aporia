@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aporia/agent-gateway": "workspace:*",
     "@aporia/core": "workspace:*",
     "@aporia/db": "workspace:*",
     "@aporia/graph": "workspace:*",
