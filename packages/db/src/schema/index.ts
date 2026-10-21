@@ -5,3 +5,6 @@ export * from "./interaction";
 export * from "./security";
 export * from "./ai";
 export * from "./graph";
+export * from "./auth";
+export * from "./materials";
+export { EMBEDDING_DIMENSIONS } from "./_types/vector";

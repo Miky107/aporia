@@ -8,3 +8,5 @@ export const interaction = pgSchema("interaction");
 export const security = pgSchema("security");
 export const ai = pgSchema("ai");
 export const graph = pgSchema("graph");
+// Identity and credentials (ADR-037). No foreign key from learner.learners.user_id to auth.users (deliberate).
+export const auth = pgSchema("auth");

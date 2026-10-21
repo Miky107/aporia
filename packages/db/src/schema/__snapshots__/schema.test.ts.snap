@@ -24,6 +24,70 @@ exports[`schema definitions > matches the committed column snapshot 1`] = `
   outcome invocation_outcome not null
   error_code text
   created_at timestamp with time zone not null
+auth.oauth_identities
+  id uuid not null
+  user_id uuid not null
+  provider text not null
+  subject text not null
+  email citext not null
+  created_at timestamp with time zone not null
+auth.one_time_tokens
+  id uuid not null
+  user_id uuid not null
+  purpose text not null
+  token_hash bytea not null
+  created_at timestamp with time zone not null
+  expires_at timestamp with time zone not null
+  consumed_at timestamp with time zone
+auth.password_credentials
+  user_id uuid not null
+  algorithm text not null
+  params jsonb not null
+  hash text not null
+  updated_at timestamp with time zone not null
+auth.personal_access_tokens
+  id uuid not null
+  user_id uuid not null
+  name text not null
+  scopes text[] not null
+  token_hash bytea not null
+  created_at timestamp with time zone not null
+  last_used_at timestamp with time zone
+  expires_at timestamp with time zone not null
+  revoked_at timestamp with time zone
+auth.sessions
+  id uuid not null
+  user_id uuid not null
+  token_hash bytea not null
+  user_agent_hash bytea
+  ip_hash bytea
+  created_at timestamp with time zone not null
+  last_seen_at timestamp with time zone not null
+  idle_expires_at timestamp with time zone not null
+  absolute_expires_at timestamp with time zone not null
+  revoked_at timestamp with time zone
+auth.users
+  id uuid not null
+  email citext not null
+  verified_at timestamp with time zone
+  display_name text
+  tenant_id uuid not null
+  created_at timestamp with time zone not null
+  updated_at timestamp with time zone not null
+graph.concept_links
+  id uuid not null
+  learner_id uuid not null
+  node_a_id uuid not null
+  node_b_id uuid not null
+  relation text not null
+  mapping text
+  status text not null
+  score real
+  origin text not null
+  suggested_event_id text not null
+  decided_event_id text
+  recorded_at timestamp with time zone not null
+  decided_at timestamp with time zone
 graph.edges
   id uuid not null
   learner_id uuid not null
@@ -74,6 +138,9 @@ graph.nodes
   state text
   importance real
   embedding vector(1024)
+  canonical_key text
+  embedding_model text
+  embedding_at timestamp with time zone
   origin text not null
   confidence real
   source_event_id text not null
@@ -131,6 +198,17 @@ interaction.jobs
   spent jsonb
   result_ref text
   created_at timestamp with time zone not null
+  payload jsonb not null
+  attempt integer not null
+  max_attempts integer not null
+  run_at timestamp with time zone not null
+  dedupe_key text
+  locked_by text
+  locked_until timestamp with time zone
+  cancel_requested_at timestamp with time zone
+  last_error text
+  started_at timestamp with time zone
+  finished_at timestamp with time zone
 interaction.moment_pins
   source_event_id text not null
   learner_id uuid not null
@@ -151,6 +229,21 @@ interaction.moments
   user_params jsonb not null
   thumb_ref text
   created_at timestamp with time zone not null
+interaction.notebook_cursors
+  learner_id uuid not null
+  last_event_id text
+  updated_at timestamp with time zone not null
+interaction.notebook_entries
+  id text not null
+  learner_id uuid not null
+  thread_id uuid not null
+  session_id uuid
+  kind text not null
+  source_event_id text not null
+  moment_id uuid
+  body_sealed text not null
+  resolved_by_event_id text
+  created_at timestamp with time zone not null
 interaction.reflections
   id uuid not null
   session_id uuid not null
@@ -159,6 +252,29 @@ interaction.reflections
   summary text not null
   pointers uuid[]
   created_at timestamp with time zone not null
+interaction.review_answers
+  id text not null
+  learner_id uuid not null
+  item_id uuid not null
+  answer_sealed text not null
+  outcome text not null
+  certainty text not null
+  grade smallint
+  answered_at timestamp with time zone not null
+interaction.review_items
+  id uuid not null
+  learner_id uuid not null
+  thread_id uuid not null
+  moment_id uuid not null
+  concept_id text
+  concept_label text not null
+  prompt_sealed text
+  lang text
+  due_at timestamp with time zone not null
+  fsrs_state jsonb not null
+  last_reviewed_at timestamp with time zone
+  created_at timestamp with time zone not null
+  updated_at timestamp with time zone not null
 interaction.sessions
   id uuid not null
   thread_id uuid not null
@@ -170,6 +286,14 @@ interaction.sessions
   started_at timestamp with time zone not null
   ended_at timestamp with time zone
   summary jsonb
+interaction.thread_summaries
+  thread_id uuid not null
+  learner_id uuid not null
+  text text not null
+  lang text not null
+  source_event_ids jsonb not null
+  last_event_id text not null
+  updated_at timestamp with time zone not null
 interaction.threads
   id uuid not null
   learner_id uuid not null
@@ -180,6 +304,8 @@ interaction.threads
   root_goal_node_id uuid
   last_moment_id uuid
   experiment_arm experiment_arm
+  engine jsonb
+  lang text
   archived_at timestamp with time zone
   created_at timestamp with time zone not null
   updated_at timestamp with time zone not null
@@ -302,6 +428,13 @@ learner.coverage_ledger
   practiced_at timestamp with time zone
   demonstrated_at timestamp with time zone
   reviewed_at timestamp with time zone
+learner.coverage_marks
+  event_id text not null
+  learner_id uuid not null
+  thread_id uuid not null
+  concept_key text not null
+  mark text not null
+  recorded_at timestamp with time zone not null
 learner.learners
   id uuid not null
   user_id uuid not null
@@ -332,6 +465,47 @@ learner.mastery_migration_orphans
   source_key text not null
   payload jsonb not null
   created_at timestamp with time zone not null
+learner.thread_curriculum_versions
+  id uuid not null
+  learner_id uuid not null
+  thread_id uuid not null
+  version integer not null
+  input_hash text not null
+  job_id uuid
+  draft jsonb not null
+  compiled jsonb not null
+  created_at timestamp with time zone not null
+materials.chunks
+  id uuid not null
+  document_id uuid not null
+  owner_id uuid not null
+  ordinal integer not null
+  section_path text[] not null
+  kind text not null
+  page integer
+  content text not null
+  tsv tsvector
+  embedding_key_version integer not null
+  embedding_ciphertext text not null
+  embedding_model text not null
+materials.documents
+  id uuid not null
+  owner_id uuid not null
+  title text not null
+  kind text not null
+  origin text not null
+  origin_url text
+  mime text not null
+  size_bytes bigint not null
+  sha256 text not null
+  blob_key text not null
+  status text not null
+  failure_code text
+  chunk_count integer not null
+  summary text
+  outline jsonb not null
+  created_at timestamp with time zone not null
+  updated_at timestamp with time zone not null
 project.artifact_versions
   id uuid not null
   artifact_id uuid not null
@@ -421,6 +595,13 @@ security.companion_devices
   name text not null
   public_key text not null
   last_seen_at timestamp with time zone
+security.consent_events
+  id uuid not null
+  user_id uuid not null
+  purpose text not null
+  granted boolean not null
+  policy_version integer not null
+  recorded_at timestamp with time zone not null
 security.consents
   id uuid not null
   learner_id uuid not null
@@ -428,6 +609,34 @@ security.consents
   scope jsonb
   granted_at timestamp with time zone not null
   revoked_at timestamp with time zone
+security.data_exports
+  id uuid not null
+  user_id uuid not null
+  status text not null
+  job_id uuid
+  progress double precision
+  format text not null
+  requested_at timestamp with time zone not null
+  completed_at timestamp with time zone
+  expires_at timestamp with time zone
+  blob_key text
+  size_bytes bigint
+  sha256 text
+  token_hash text
+  token_expires_at timestamp with time zone
+  token_used_at timestamp with time zone
+security.erasures
+  id uuid not null
+  user_id uuid
+  target_id uuid
+  scope text not null
+  scope_hash text not null
+  status text not null
+  requested_at timestamp with time zone not null
+  grace_until timestamp with time zone not null
+  completed_at timestamp with time zone
+  report jsonb
+  created_at timestamp with time zone not null
 security.permissions
   id uuid not null
   user_id uuid not null
@@ -442,5 +651,9 @@ security.provider_credentials
   provider text not null
   encrypted_key text not null
   created_at timestamp with time zone not null
-  last_validated_at timestamp with time zone"
+  last_validated_at timestamp with time zone
+security.rate_limit_buckets
+  key text not null
+  tokens double precision not null
+  updated_at_ms bigint not null"
 `;

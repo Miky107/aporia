@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, inject } from "vitest";
 import { type AporiaClient, createClient } from "../client";
 import { createRepositories } from "../repositories/index";
+import { createTestCipher } from "./test-cipher";
 import type { Repositories } from "../repositories/ports/repositories";
 import { SKIP_REASON } from "./docker";
 
@@ -31,7 +32,7 @@ export function describeWithDatabase(
     beforeAll(() => {
       const app = createClient(urls.appUrl, { maxConnections: 5 });
       const admin = createClient(urls.adminUrl, { maxConnections: 2 });
-      database = { app, admin, repos: createRepositories(app.db) };
+      database = { app, admin, repos: createRepositories(app.db, { cipher: createTestCipher() }) };
     });
     afterAll(async () => {
       await Promise.all([database?.app.close(), database?.admin.close()]);

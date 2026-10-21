@@ -3,7 +3,17 @@ import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "./index";
 
-const PG_SCHEMAS = ["knowledge", "learner", "project", "interaction", "security", "ai", "graph"];
+const PG_SCHEMAS = [
+  "knowledge",
+  "learner",
+  "project",
+  "interaction",
+  "security",
+  "ai",
+  "graph",
+  "auth",
+  "materials",
+];
 
 function allTables(): PgTable[] {
   const values: unknown[] = Object.values(schema);
@@ -20,11 +30,11 @@ function describeTable(table: PgTable): string {
 }
 
 describe("schema definitions", () => {
-  it("declares the 47 tables (SPEC-14, ADR-018/ADR-024, R-10 graph and ai layers)", () => {
-    expect(allTables()).toHaveLength(47);
+  it("declares the 67 tables (SPEC-14, ADR-018/ADR-024, R-10 graph and ai layers, ADR-036 concept links and curriculum, ADR-037 auth, ADR-025 privacy, notebook and review tables, materials)", () => {
+    expect(allTables()).toHaveLength(67);
   });
 
-  it("places every table in one of the seven pg schemas", () => {
+  it("places every table in one of the nine pg schemas", () => {
     const owners = new Set(allTables().map((table) => getTableConfig(table).schema));
     for (const owner of owners) {
       expect(PG_SCHEMAS).toContain(owner);
