@@ -1,0 +1,269 @@
+{
+  "title": "How the knee bends",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": {
+        "angle": {
+          "init": 30,
+          "range": [0, 120],
+          "step": 1
+        },
+        "stage": {
+          "init": 0,
+          "range": [0, 3],
+          "step": 1
+        }
+      },
+      "checks": [
+        {
+          "invariant": "angle >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "assembly",
+        "id": "knee",
+        "pieces": [
+          {
+            "id": "tibia-rest",
+            "label": "Rest position",
+            "material": "ghost",
+            "points": [
+              [42, 60],
+              [58, 60],
+              [56, 67],
+              [55, 98],
+              [46, 98],
+              [45, 67]
+            ],
+            "smooth": false
+          },
+          {
+            "id": "quad",
+            "label": "Quadriceps",
+            "material": "muscle",
+            "points": [
+              [57, 4],
+              [63, 6],
+              [66, 22],
+              [65, 40],
+              [61, 45],
+              [58, 36],
+              [56, 20]
+            ]
+          },
+          {
+            "id": "hamstring",
+            "label": "Hamstring",
+            "shape": "band",
+            "material": "muscle",
+            "from": [38, 24],
+            "to": [45, 68],
+            "toJoint": "knee",
+            "rest": 38,
+            "width": 3.2,
+            "active": "$angle > 20",
+            "stage": 2
+          },
+          {
+            "id": "femur",
+            "label": "Femur",
+            "material": "bone",
+            "points": [
+              [44, 0],
+              [55, 0],
+              [56, 38],
+              [61, 47],
+              [60, 55],
+              [53, 58],
+              [47, 58],
+              [40, 55],
+              [40, 47],
+              [44, 38]
+            ],
+            "smooth": false
+          },
+          {
+            "id": "tibia",
+            "label": "Tibia",
+            "material": "bone",
+            "points": [
+              [42, 60],
+              [58, 60],
+              [56, 67],
+              [55, 98],
+              [46, 98],
+              [45, 67]
+            ],
+            "joint": "knee",
+            "smooth": false
+          },
+          {
+            "id": "meniscus",
+            "label": "Meniscus",
+            "shape": "ellipse",
+            "material": "cartilage",
+            "center": [50, 59],
+            "radii": [9, 1.4],
+            "joint": "knee",
+            "stage": 3
+          },
+          {
+            "id": "acl",
+            "label": "ACL",
+            "shape": "band",
+            "material": "tissue",
+            "from": [52, 52],
+            "to": [48, 63],
+            "toJoint": "knee",
+            "rest": 12,
+            "width": 1.6,
+            "stage": 1
+          },
+          {
+            "id": "patella",
+            "label": "Patella",
+            "shape": "ellipse",
+            "material": "bone",
+            "center": [63.5, 51],
+            "radii": [2.8, 4.6],
+            "joint": "patella"
+          },
+          {
+            "id": "tendon",
+            "label": "Patellar tendon",
+            "shape": "band",
+            "material": "tissue",
+            "from": [63, 55],
+            "fromJoint": "patella",
+            "to": [57, 67],
+            "toJoint": "knee",
+            "rest": 14,
+            "width": 2,
+            "stage": 2
+          }
+        ],
+        "joints": [
+          {
+            "id": "knee",
+            "kind": "rotate",
+            "value": "$angle",
+            "pivot": [50, 56],
+            "min": 0,
+            "max": 120
+          },
+          {
+            "id": "patella",
+            "kind": "rotate",
+            "value": "$angle * 0.5",
+            "pivot": [50, 52],
+            "min": 0,
+            "max": 60
+          }
+        ],
+        "callouts": [
+          {
+            "target": "femur"
+          },
+          {
+            "target": "quad",
+            "variants": [
+              {
+                "when": "$angle > 60",
+                "text": "Quadriceps, lengthened"
+              }
+            ]
+          },
+          {
+            "target": "patella"
+          },
+          {
+            "target": "tendon",
+            "variants": [
+              {
+                "when": "$angle > 60",
+                "text": "Patellar tendon, pulled taut"
+              }
+            ]
+          },
+          {
+            "target": "acl"
+          },
+          {
+            "target": "meniscus"
+          },
+          {
+            "target": "tibia"
+          },
+          {
+            "target": "hamstring",
+            "variants": [
+              {
+                "when": "$angle > 20",
+                "text": "Hamstring, contracting"
+              }
+            ]
+          }
+        ],
+        "notes": [
+          {
+            "text": "FRONT",
+            "at": [72, 2]
+          },
+          {
+            "text": "BACK",
+            "at": [30, 2]
+          }
+        ],
+        "step": "$stage"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-angle",
+        "label": "Knee bend",
+        "sets": "angle",
+        "range": [0, 120],
+        "step": 1
+      }
+    ],
+    "tour": [
+      {
+        "say": "Straight leg: the bones line up.",
+        "focus": "knee",
+        "set": {
+          "angle": 0,
+          "stage": 0
+        }
+      },
+      {
+        "say": "Bending a little lets the ACL slacken.",
+        "focus": "knee",
+        "set": {
+          "angle": 30,
+          "stage": 1
+        }
+      },
+      {
+        "say": "Deeper bend: the tendon is pulled around the patella.",
+        "focus": "knee",
+        "set": {
+          "angle": 70,
+          "stage": 2
+        }
+      },
+      {
+        "say": "Full bend: the meniscus carries the load.",
+        "focus": "knee",
+        "set": {
+          "angle": 100,
+          "stage": 3
+        }
+      }
+    ]
+  }
+}

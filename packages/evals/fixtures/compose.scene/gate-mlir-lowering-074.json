@@ -1,0 +1,167 @@
+{
+  "title": "Lowering a program through dialects",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 5],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "src"
+          },
+          {
+            "id": "high"
+          },
+          {
+            "id": "affine"
+          },
+          {
+            "id": "scf"
+          },
+          {
+            "id": "llvmd"
+          },
+          {
+            "id": "ir"
+          }
+        ],
+        "edges": [
+          {
+            "from": "src",
+            "to": "high"
+          },
+          {
+            "from": "high",
+            "to": "affine"
+          },
+          {
+            "from": "affine",
+            "to": "scf"
+          },
+          {
+            "from": "scf",
+            "to": "llvmd"
+          },
+          {
+            "from": "llvmd",
+            "to": "ir"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "acyclic"
+        },
+        {
+          "structure": "connected"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "pipe",
+        "layout": "layered",
+        "step": "$step",
+        "nodes": [
+          {
+            "id": "src",
+            "label": "Source program",
+            "stage": 0
+          },
+          {
+            "id": "high",
+            "label": "High-level dialect",
+            "stage": 1
+          },
+          {
+            "id": "affine",
+            "label": "Affine loops",
+            "stage": 2
+          },
+          {
+            "id": "scf",
+            "label": "Structured control",
+            "stage": 3
+          },
+          {
+            "id": "llvmd",
+            "label": "LLVM dialect",
+            "stage": 4
+          },
+          {
+            "id": "ir",
+            "label": "LLVM IR",
+            "stage": 5
+          }
+        ],
+        "edges": [
+          {
+            "from": "src",
+            "to": "high",
+            "directed": true,
+            "label": "lowers",
+            "stage": 1
+          },
+          {
+            "from": "high",
+            "to": "affine",
+            "directed": true,
+            "label": "lowers",
+            "stage": 2
+          },
+          {
+            "from": "affine",
+            "to": "scf",
+            "directed": true,
+            "label": "lowers",
+            "stage": 3
+          },
+          {
+            "from": "scf",
+            "to": "llvmd",
+            "directed": true,
+            "label": "lowers",
+            "stage": 4
+          },
+          {
+            "from": "llvmd",
+            "to": "ir",
+            "directed": true,
+            "label": "lowers",
+            "stage": 5
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Lowering step",
+        "sets": "step",
+        "range": [0, 5],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["pipe.step"]
+      }
+    ],
+    "question": {
+      "text": "Which form does the program take right before LLVM IR?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

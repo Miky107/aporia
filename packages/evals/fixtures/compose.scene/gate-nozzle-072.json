@@ -1,0 +1,138 @@
+{
+  "title": "Flow through a converging-diverging nozzle",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "1 + 0.1*(x-4)^2",
+      "domain": [0, 10],
+      "params": {
+        "p": {
+          "init": 1.5,
+          "range": [0.5, 3],
+          "step": 0.25
+        }
+      },
+      "derived": {
+        "v": "2*$p"
+      },
+      "checks": [
+        {
+          "at": {
+            "x": 4
+          },
+          "expect": {
+            "y": 1
+          },
+          "tol": 1e-9
+        },
+        {
+          "invariant": "f(x) >= 1"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": {
+          "range": [0, 10],
+          "label": "position along the nozzle"
+        },
+        "y": {
+          "range": [0, 5],
+          "label": "wall radius"
+        }
+      },
+      {
+        "type": "curve",
+        "id": "wall",
+        "of": "model",
+        "on": "ax"
+      },
+      {
+        "type": "shape",
+        "id": "chamber",
+        "on": "ax",
+        "kind": "polygon",
+        "points": [
+          [0.2, 0.2],
+          [2.5, 0.2],
+          [2.5, 1.2],
+          [0.2, 1.2]
+        ],
+        "fill": true,
+        "tone": "muted",
+        "label": "Chamber"
+      },
+      {
+        "type": "shape",
+        "id": "throat",
+        "on": "ax",
+        "kind": "polygon",
+        "points": [
+          [3.5, 0.2],
+          [4.5, 0.2],
+          [4.5, 0.9],
+          [3.5, 0.9]
+        ],
+        "fill": true,
+        "tone": "muted",
+        "label": "Throat"
+      },
+      {
+        "type": "shape",
+        "id": "bell",
+        "on": "ax",
+        "kind": "polygon",
+        "points": [
+          [6, 0.2],
+          [9.6, 0.2],
+          [9.6, 1.2],
+          [6, 1.2]
+        ],
+        "fill": true,
+        "tone": "muted",
+        "label": "Expanding bell"
+      },
+      {
+        "type": "particle-flow",
+        "id": "gas",
+        "on": "ax",
+        "field": "uniform",
+        "strength": "$p",
+        "count": 80,
+        "tone": "accent"
+      },
+      {
+        "type": "label-readout",
+        "id": "speed",
+        "value": "$v",
+        "label": "exhaust speed (relative)",
+        "corner": "top-left"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-p",
+        "label": "Chamber pressure",
+        "sets": "p",
+        "range": [0.5, 3],
+        "step": 0.25
+      }
+    ],
+    "bindings": [
+      {
+        "param": "p",
+        "to": ["gas.strength", "speed.value"]
+      }
+    ],
+    "question": {
+      "text": "What happens to the exhaust speed when the chamber pressure rises?",
+      "expects": {
+        "kind": "direction"
+      }
+    }
+  }
+}
