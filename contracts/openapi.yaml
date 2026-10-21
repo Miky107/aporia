@@ -12,7 +12,36 @@ tags:
   - { name: moments, description: Panel history; focus/pin never rewrite (ADR-018) }
   - { name: data, description: Export, erasure, consents (ADR-025) }
   - { name: settings, description: Providers, MCP servers, voice (ADR-012, ADR-031) }
+  - {
+      name: speech,
+      description: Voice input and output,
+      one utterance per request (SPEC-16,
+      ADR-038),
+    }
+  - { name: jobs, description: Background work of the signed-in person; status and cancel }
+  - {
+      name: materials,
+      description: Study material intake (upload,
+      URL,
+      git),
+      search and retrieval (ADR-042),
+    }
+  - {
+      name: review,
+      description: Retrieval prompts from pinned moments,
+      answered in the person's own words (SPEC-08,
+      SPEC-15 Phase II),
+    }
+  - {
+      name: concepts,
+      description: Concept links between a learner's concepts (ADR-036) - search,
+      suggestions,
+      confirmation,
+      rejection,
+    }
+  - { name: auth, description: Accounts, browser sessions and personal access tokens (ADR-037) }
 security:
+  - cookieAuth: []
   - bearerAuth: []
 paths:
   /threads:
@@ -20,7 +49,11 @@ paths:
       tags: [threads]
       summary: List threads of the current learner
       parameters:
-        - { name: state, in: query, schema: { type: string, enum: [active, paused, closed, archived] } }
+        - {
+            name: state,
+            in: query,
+            schema: { type: string, enum: [active, paused, closed, archived] },
+          }
       responses:
         "200":
           description: Threads, most recently active first
@@ -38,15 +71,129 @@ paths:
               type: object
               required: [goal]
               properties:
-                goal: { type: string, maxLength: 500, description: Free-text goal; the engine infers mode }
+                goal:
+                  {
+                    type: string,
+                    maxLength: 500,
+                    description: Free-text goal; the engine infers mode,
+                  }
                 lang: { type: string, description: BCP-47, defaults to profile }
             examples:
-              calculus: { value: { goal: "I want to really understand integrals, not just memorize them", lang: en } }
+              calculus:
+                {
+                  value:
+                    {
+                      goal: "I want to really understand integrals, not just memorize them",
+                      lang: en,
+                    },
+                }
       responses:
         "201":
           description: Thread created; a session is started lazily on first turn
           content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+  /threads/search:
+    get:
+      tags: [threads]
+      summary: Full-text search over thread titles and rolling summaries; every word must match
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 200 },
+          }
+        - {
+            name: state,
+            in: query,
+            schema: { type: string, enum: [active, paused, closed, archived] },
+          }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: Matching threads, most recently active first. Without a state, archived threads are left out
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "./schemas/thread.schema.yaml" } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /threads/{threadId}:
+    get:
+      tags: [threads]
+      summary: Read one thread of the current learner
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: The thread, archived or not
+          content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+        "404": { description: No such thread for this learner }
+    patch:
+      tags: [threads]
+      summary: Rename a thread and/or set its language; archived threads answer 409 (ADR-024)
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                title:
+                  {
+                    type: string,
+                    minLength: 1,
+                    maxLength: 80,
+                    description: New title; trimmed before storing,
+                  }
+                lang:
+                  {
+                    type: string,
+                    maxLength: 35,
+                    pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+                    description: BCP-47 language; may change after the first turn (ADR-024),
+                  }
+      responses:
+        "200":
+          description: Renamed thread
+          content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+        "404": { description: No such thread for this learner }
+        "409": { description: Thread is archived and cannot be renamed }
+  /threads/{threadId}/archive:
+    post:
+      tags: [threads]
+      summary: Archive a thread; it leaves the list and keeps all its content (ADR-024)
+      description: Idempotent. Archived threads are hidden from the list but stay readable by id. Real deletion is ADR-025 erasure.
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: The archived thread
+          content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+        "404": { description: No such thread for this learner }
+  /threads/{threadId}/unarchive:
+    post:
+      tags: [threads]
+      summary: Restore an archived thread to the list (ADR-024)
+      description: Idempotent. An active thread answers unchanged. Archive kept the content, so nothing is recreated.
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: The restored thread
+          content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
+        "404": { description: No such thread for this learner }
   /threads/{threadId}/sessions:
+    get:
+      tags: [sessions]
+      summary: List the sessions of a thread, oldest first
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: Sessions of the thread
+          content:
+            {
+              application/json:
+                { schema: { type: array, items: { $ref: "./schemas/session.schema.yaml" } } },
+            }
+        "404": { description: No such thread for this learner }
     post:
       tags: [sessions]
       summary: Start a session in a thread
@@ -61,7 +208,23 @@ paths:
                 required: [sessionId, streamUrl]
                 properties:
                   sessionId: { type: string, format: uuid }
-                  streamUrl: { type: string, format: uri, description: GET here with Accept text/event-stream; see asyncapi.yaml channel session-stream }
+                  streamUrl:
+                    {
+                      type: string,
+                      format: uri,
+                      description: GET here with Accept text/event-stream; see asyncapi.yaml channel session-stream,
+                    }
+  /sessions/{sessionId}/end:
+    post:
+      tags: [sessions]
+      summary: End an open session; further turns on it are refused
+      parameters: [{ $ref: "#/components/parameters/sessionId" }]
+      responses:
+        "200":
+          description: The ended session
+          content: { application/json: { schema: { $ref: "./schemas/session.schema.yaml" } } }
+        "404": { description: No such session for this learner }
+        "409": { description: Session already ended }
   /sessions/{sessionId}/turns:
     post:
       tags: [turns]
@@ -75,41 +238,229 @@ paths:
             schema: { $ref: "./schemas/utterance.schema.yaml" }
       responses:
         "202": { description: Accepted; results arrive on the session stream }
-        "409": { description: Duplicate clientSeq; already processed }
+        "409": { description: Duplicate clientSeq (already processed), or the session has ended }
         "413": { description: Body over guardrails.input.maxBodyBytes }
         "429": { description: Rate limited (guardrails.rateLimit); honor Retry-After }
   /sessions/{sessionId}/moments/{momentId}/focus:
     post:
       tags: [moments]
       summary: Enter focus mode on a past moment (no decision is generated)
-      parameters: [{ $ref: "#/components/parameters/sessionId" }, { $ref: "#/components/parameters/momentId" }]
+      parameters:
+        [
+          { $ref: "#/components/parameters/sessionId" },
+          { $ref: "#/components/parameters/momentId" },
+        ]
       responses: { "204": { description: Focus recorded as an event } }
   /sessions/{sessionId}/moments/{momentId}/pin:
     post:
       tags: [moments]
       summary: Pin a moment with an optional name
-      parameters: [{ $ref: "#/components/parameters/sessionId" }, { $ref: "#/components/parameters/momentId" }]
+      parameters:
+        [
+          { $ref: "#/components/parameters/sessionId" },
+          { $ref: "#/components/parameters/momentId" },
+        ]
       requestBody:
-        content: { application/json: { schema: { type: object, properties: { name: { type: string, maxLength: 60 } } } } }
+        content:
+          {
+            application/json:
+              { schema: { type: object, properties: { name: { type: string, maxLength: 60 } } } },
+          }
       responses: { "204": { description: Pinned } }
   /threads/{threadId}/notebook:
     get:
       tags: [threads]
-      summary: Notebook projection of a thread (discovered / to-review / pending)
-      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      summary: Notebook projection of a thread (discovered / to-review / pending); explanations are paged
+      parameters:
+        - { $ref: "#/components/parameters/threadId" }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
           description: Three flat lists
           content: { application/json: { schema: { $ref: "./schemas/notebook.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /threads/{threadId}/moments:
+    get:
+      tags: [moments]
+      summary: Keyset page of a thread's moments, newest first, with the latest moment
+      parameters:
+        - { $ref: "#/components/parameters/threadId" }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page of moment references and the latest one
+          content: { application/json: { schema: { $ref: "./schemas/moment-list.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /notebook/review:
+    get:
+      tags: [review]
+      summary: Review items due now, across threads, earliest due first (prepared items only)
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page of due review items
+          content: { application/json: { schema: { $ref: "./schemas/review-page.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+  /review/next:
+    get:
+      tags: [review]
+      summary: The next prompt due for the learner, or no content when none is due
+      responses:
+        "200":
+          description: The prompt to ask now
+          content: { application/json: { schema: { $ref: "./schemas/review-prompt.schema.yaml" } } }
+        "204": { description: Nothing is due }
+  /review/{itemId}/answer:
+    post:
+      tags: [review]
+      summary: Answer a review prompt in the person's own words; the reply says what to look at next, never a verdict
+      parameters: [{ $ref: "#/components/parameters/itemId" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "./schemas/review-answer.schema.yaml" } } }
+      responses:
+        "200":
+          description: The reply and when the item comes back
+          content: { application/json: { schema: { $ref: "./schemas/review-reply.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /review/summary:
+    get:
+      tags: [review]
+      summary: How many review prompts are due now, and when the next one is
+      responses:
+        "200":
+          description: Counts only
+          content:
+            { application/json: { schema: { $ref: "./schemas/review-summary.schema.yaml" } } }
+  /threads/{threadId}/curriculum:
+    get:
+      tags: [threads]
+      summary: Newest compiled curriculum of a thread, or one version by number
+      description: Versions are immutable and diffable (ADR-036). This read never compiles; POST /threads/{threadId}/curriculum/compile does.
+      parameters:
+        - { $ref: "#/components/parameters/threadId" }
+        - {
+            name: version,
+            in: query,
+            required: false,
+            schema: { type: integer, minimum: 1 },
+            description: Version number; omit for the newest,
+          }
+      responses:
+        "200":
+          description: The curriculum version
+          content:
+            { application/json: { schema: { $ref: "./schemas/curriculum-version.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { description: No such thread, version or curriculum yet for this learner }
+  /threads/{threadId}/curriculum/compile:
+    post:
+      tags: [threads]
+      summary: Enqueue a curriculum compile for the thread and return its job
+      description: Runs as the curriculum.compile job. Repeating the same request while the job is pending returns the same job; inputs that already have a version create no new one. The body is optional; a request with a different goal or materials is a separate job.
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      requestBody:
+        required: false
+        content:
+          {
+            application/json:
+              { schema: { $ref: "./schemas/curriculum-compile-request.schema.yaml" } },
+          }
+      responses:
+        "202":
+          description: The job; poll GET /jobs/{jobId}
+          content: { application/json: { schema: { $ref: "./schemas/job.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { description: No such thread, or a material id that is not the learner's }
+        "422": { $ref: "#/components/responses/Problem" }
+  /threads/{threadId}/coverage:
+    get:
+      tags: [threads]
+      summary: Coverage per concept of a thread, reduced from the coverage ledger
+      parameters: [{ $ref: "#/components/parameters/threadId" }]
+      responses:
+        "200":
+          description: One row per concept the thread touched
+          content:
+            {
+              application/json:
+                { schema: { type: array, items: { $ref: "./schemas/coverage-row.schema.yaml" } } },
+            }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { description: No such thread for this learner }
   /me/export:
     post:
       tags: [data]
-      summary: Request a full export bundle (aporia-export/v1)
-      responses: { "202": { description: Job started; link arrives by event job.completed } }
+      summary: Start an export bundle job (aporia-export/v1); one open job per user, a second request returns the open job
+      responses:
+        "202":
+          description: Job accepted or already open
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-export.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /me/exports:
+    get:
+      tags: [data]
+      summary: Keyset page of the account's export jobs, newest first. Items carry no download token; read one with GET /me/exports/{exportId}
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page of export jobs
+          content: { application/json: { schema: { $ref: "./schemas/export-list.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /me/exports/{exportId}:
+    get:
+      tags: [data]
+      summary: Export job status; when ready, includes a short-lived single-use download token
+      parameters: [{ $ref: "#/components/parameters/exportId" }]
+      responses:
+        "200":
+          description: Export job
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-export.schema.yaml" } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /me/exports/{exportId}/download:
+    get:
+      tags: [data]
+      summary: Stream the ZIP bundle; requires the single-use token from GET /me/exports/{exportId}
+      parameters:
+        - { $ref: "#/components/parameters/exportId" }
+        - { name: token, in: query, required: true, schema: { type: string, minLength: 32 } }
+      responses:
+        "200":
+          description: ZIP archive (application/zip)
+          content: { application/zip: { schema: { type: string, format: binary } } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
   /me/erase:
+    get:
+      tags: [data]
+      summary: Keyset page of the account's erasures, newest first. A completed erasure has lost its owner and is not listed
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page of erasures
+          content: { application/json: { schema: { $ref: "./schemas/erasure-list.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
     post:
       tags: [data]
-      summary: Erase account or a thread; completes within 30 days (ADR-025 §2)
+      summary: Request erasure of the account or one thread. Sessions are revoked now; rows are deleted after the grace period (ADR-025 section 2)
       requestBody:
         required: true
         content:
@@ -120,15 +471,169 @@ paths:
               properties:
                 scope: { type: string, enum: [account, thread] }
                 threadId: { type: string, format: uuid }
-      responses: { "202": { description: Erasure scheduled } }
+      responses:
+        "202":
+          description: Erasure scheduled
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-erasure.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /me/erase/{erasureId}:
+    get:
+      tags: [data]
+      summary: Erasure status
+      parameters: [{ $ref: "#/components/parameters/erasureId" }]
+      responses:
+        "200":
+          description: Erasure job
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-erasure.schema.yaml" } } }
+        "404": { $ref: "#/components/responses/Problem" }
+  /me/erase/{erasureId}/cancel:
+    post:
+      tags: [data]
+      summary: Cancel a pending erasure during its grace period. Logging in does not cancel it.
+      parameters: [{ $ref: "#/components/parameters/erasureId" }]
+      responses:
+        "200":
+          description: Erasure cancelled
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-erasure.schema.yaml" } } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /me/consents:
     get:
       tags: [data]
-      summary: Current consents (data-for-evals, audio retention, MCP servers per thread)
+      summary: Current state of each consent purpose (trace content, training/eval use, product email, voice audio retention) and the policy version to send back on PUT
       responses:
         "200":
-          description: Consents
-          content: { application/json: { schema: { type: array, items: { $ref: "./schemas/consent.schema.yaml" } } } }
+          description: Consent states with the current policy version
+          content: { application/json: { schema: { $ref: "./schemas/consent-list.schema.yaml" } } }
+    put:
+      tags: [data]
+      summary: Grant or revoke one consent purpose; the change is appended to the history with its policy version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose, granted, policyVersion]
+              properties:
+                purpose:
+                  {
+                    type: string,
+                    enum: [trace_content, training_eval_use, product_email, voice_audio_retention],
+                  }
+                granted: { type: boolean }
+                policyVersion: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Consent state after the change
+          content:
+            { application/json: { schema: { $ref: "./schemas/privacy-consent.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /speech/transcriptions:
+    post:
+      tags: [speech]
+      summary: Transcribe one utterance of learner speech (SPEC-16)
+      description: One utterance per request, raw audio body. Audio is never stored; the engine is an OpenAI-compatible server.
+      parameters:
+        - {
+            name: lang,
+            in: query,
+            required: true,
+            schema: { type: string, maxLength: 35, description: BCP-47 },
+          }
+      requestBody:
+        required: true
+        content:
+          audio/wav: { schema: { type: string, format: binary } }
+          audio/webm: { schema: { type: string, format: binary } }
+          audio/ogg: { schema: { type: string, format: binary } }
+          audio/mp4: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Transcript of the utterance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [text, language]
+                properties:
+                  text: { type: string }
+                  language: { type: [string, "null"] }
+        "413": { description: Audio over guardrails.speech.maxAudioBytes }
+        "415": { description: Audio type not in guardrails.speech.audioTypes }
+        "422": { description: Empty audio, or the engine refused it }
+        "429": { description: Rate limited (guardrails.rateLimit); honor Retry-After }
+        "503": { description: No speech-to-text engine configured, or it is down }
+        "504": { description: The engine did not answer within the deadline }
+  /speech/synthesis:
+    post:
+      tags: [speech]
+      summary: Synthesize one sentence of tutor text as WAV (SPEC-16)
+      description: One sentence per request. The client keeps the order of its own playback queue.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, lang]
+              additionalProperties: false
+              properties:
+                text:
+                  {
+                    type: string,
+                    minLength: 1,
+                    maxLength: 1200,
+                    description: Bounded by guardrails.speech.maxTtsChars,
+                  }
+                lang: { type: string, maxLength: 35, description: BCP-47 }
+      responses:
+        "200":
+          description: Audio of the sentence
+          content:
+            audio/wav: { schema: { type: string, format: binary } }
+        "413": { description: Body over guardrails.speech.maxAudioBytes }
+        "422":
+          {
+            description: Empty text,
+            text over guardrails.speech.maxTtsChars,
+            or the engine refused it,
+          }
+        "429": { description: Rate limited (guardrails.rateLimit); honor Retry-After }
+        "503": { description: No synthesis engine configured for this language, or it is down }
+        "504": { description: The engine did not answer within the deadline }
+  /speech/latency:
+    post:
+      tags: [speech]
+      summary: Report client-measured voice latency (logged only; metrics sink is pending)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [samples]
+              additionalProperties: false
+              properties:
+                samples:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [stage, ms]
+                    additionalProperties: false
+                    properties:
+                      stage: { type: string, enum: [capture, stt, first_token, first_audio] }
+                      ms: { type: integer, minimum: 0, maximum: 600000 }
+                      turnId: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "204": { description: Recorded }
   /settings/providers:
     put:
       tags: [settings]
@@ -141,14 +646,572 @@ paths:
               type: object
               required: [provider, apiKey]
               properties:
-                provider: { type: string, enum: [anthropic, openai, google, deepgram, elevenlabs, custom] }
+                provider:
+                  { type: string, enum: [anthropic, openai, google, deepgram, elevenlabs, custom] }
                 apiKey: { type: string, writeOnly: true }
                 baseUrl: { type: string, format: uri, pattern: "^https://" }
-      responses: { "204": { description: Stored encrypted }, "422": { description: Key failed validation } }
+      responses:
+        { "204": { description: Stored encrypted }, "422": { description: Key failed validation } }
+  /auth/signup:
+    post:
+      tags: [auth]
+      summary: Create an account with email and password
+      description: Always answers 202, so the response never reveals whether the email is already registered. A verification email is sent when the address is new (ADR-037).
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "./schemas/auth-signup.schema.yaml" } } }
+      responses:
+        "202": { description: Accepted; verification email sent when the address is new }
+        "422": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Sign in with email and password
+      description: Sets the session cookie. Unknown emails and wrong passwords get the same problem.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "./schemas/auth-login.schema.yaml" } } }
+      responses:
+        "200":
+          description: Signed in; the session cookie is set
+          headers:
+            Set-Cookie:
+              {
+                schema: { type: string },
+                description: "__Host-aporia_session=aps_…; Path=/; HttpOnly; Secure; SameSite=Lax",
+              }
+          content: { application/json: { schema: { $ref: "./schemas/auth-user.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: End the current session
+      description: Revokes the session of the cookie or bearer token that made the request and clears the cookie.
+      responses:
+        "204": { description: Session revoked; cookie cleared }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /auth/logout-all:
+    post:
+      tags: [auth]
+      summary: End every browser session of the account
+      description: Personal access tokens are kept; revoke them under /auth/tokens.
+      responses:
+        "204": { description: All sessions revoked; cookie cleared }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      summary: Email a password-reset link
+      description: Always answers 202 (no account-existence leak). Rate limited per IP and per address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: "./schemas/auth-email-request.schema.yaml" } } }
+      responses:
+        "202": { description: Accepted; a link is sent when the account exists }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      summary: Set a new password with a one-time reset token
+      description: Revokes every session and personal access token of the account (ADR-037).
+      security: []
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: "./schemas/auth-password-reset.schema.yaml" } } }
+      responses:
+        "204": { description: Password changed; every session and token revoked }
+        "422": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/email/verify:
+    post:
+      tags: [auth]
+      summary: Confirm an email address with a one-time token
+      security: []
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: "./schemas/auth-verify-request.schema.yaml" } } }
+      responses:
+        "204": { description: Email verified }
+        "422": { $ref: "#/components/responses/Problem" }
+  /auth/email/resend:
+    post:
+      tags: [auth]
+      summary: Email a fresh verification link
+      description: Always answers 202 (no account-existence leak). A new link is sent only when the account exists and its email is not yet verified. Rate limited per IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: "./schemas/auth-email-request.schema.yaml" } } }
+      responses:
+        "202": { description: Accepted; a link is sent when an unverified account exists }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/oauth/{provider}/start:
+    get:
+      tags: [auth]
+      summary: Start an OAuth sign-in (authorization code with PKCE)
+      description: Redirects to the provider. Sets a short-lived signed cookie that holds state, nonce and the PKCE verifier. Answers 404 when the provider is not configured.
+      security: []
+      parameters:
+        - {
+            name: provider,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [google, github] },
+          }
+        - {
+            name: next,
+            in: query,
+            required: false,
+            schema: { type: string, pattern: "^/(?!/)" },
+            description: Same-origin path to return to after sign-in,
+          }
+      responses:
+        "302": { description: Redirect to the provider; sets the OAuth state cookie }
+        "404": { $ref: "#/components/responses/Problem" }
+  /auth/oauth/{provider}/callback:
+    get:
+      tags: [auth]
+      summary: Finish an OAuth sign-in
+      description: Checks state and nonce, exchanges the code with the PKCE verifier, and links the identity to an account only by a verified email (ADR-037 §6).
+      security: []
+      parameters:
+        - {
+            name: provider,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [google, github] },
+          }
+        - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: state, in: query, required: false, schema: { type: string } }
+        - {
+            name: error,
+            in: query,
+            required: false,
+            schema: { type: string },
+            description: Set by the provider when the user declines,
+          }
+      responses:
+        "302": { description: Signed in; session cookie set; redirect to next or the app root }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: The current account
+      responses:
+        "200":
+          description: The signed-in account
+          content: { application/json: { schema: { $ref: "./schemas/auth-user.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /auth/sessions:
+    get:
+      tags: [auth]
+      summary: List the browser sessions of the current account
+      responses:
+        "200":
+          description: Sessions, most recently used first
+          content:
+            {
+              application/json:
+                { schema: { type: array, items: { $ref: "./schemas/auth-session.schema.yaml" } } },
+            }
+        "401": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [auth]
+      summary: Revoke every other browser session of the account
+      description: Keeps the session that made the request. Use /auth/logout-all to end all of them.
+      responses:
+        "204": { description: Other sessions revoked }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+  /auth/tokens:
+    get:
+      tags: [auth]
+      summary: List personal access tokens (metadata only)
+      responses:
+        "200":
+          description: Tokens of the current account
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    { type: array, items: { $ref: "./schemas/auth-personal-token.schema.yaml" } },
+                },
+            }
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [auth]
+      summary: Create a personal access token
+      description: The secret is returned once. Creating a token requires a browser session, so a leaked token cannot mint another one.
+      requestBody:
+        required: true
+        content:
+          {
+            application/json:
+              { schema: { $ref: "./schemas/auth-personal-token-request.schema.yaml" } },
+          }
+      responses:
+        "201":
+          description: Token created; the secret is shown only here
+          content:
+            {
+              application/json:
+                { schema: { $ref: "./schemas/auth-personal-token-created.schema.yaml" } },
+            }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [auth]
+      summary: Revoke a personal access token
+      description: Requires a browser session. Revocation takes effect at once.
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Token revoked }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /jobs/{jobId}:
+    get:
+      tags: [jobs]
+      summary: Status of one background job owned by the caller
+      parameters: [{ $ref: "#/components/parameters/jobId" }]
+      responses:
+        "200":
+          description: Job
+          content: { application/json: { schema: { $ref: "./schemas/job.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [jobs]
+      summary: Request cancellation. A queued job is cancelled at once; a running one stops at its next check. A finished job answers 409.
+      parameters: [{ $ref: "#/components/parameters/jobId" }]
+      responses:
+        "202":
+          description: Cancellation requested; the body shows the job as it is now
+          content: { application/json: { schema: { $ref: "./schemas/job.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /materials:
+    get:
+      tags: [materials]
+      summary: List the study materials of the current learner, newest first
+      parameters:
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
+      responses:
+        "200":
+          description: Materials, newest first
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-list.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [materials]
+      summary: Upload a study material as a raw body (ADR-042)
+      description: The body streams to the server and is refused past the size cap while it is read. Content-Type names the format. Content the learner already owns answers 200 with the existing material instead of 202.
+      parameters:
+        - {
+            name: X-Filename,
+            in: header,
+            required: false,
+            schema: { type: string },
+            description: "File name, percent-encoded",
+          }
+      requestBody:
+        required: true
+        description: Raw file bytes. The format is decided from the bytes (a PDF signature, or UTF-8 text without NUL bytes) and the X-Filename extension; the Content-Type header is advisory. Bytes that are neither answer 415.
+        content:
+          application/pdf: { schema: { type: string, format: binary } }
+          text/html: { schema: { type: string, format: binary } }
+          text/markdown: { schema: { type: string, format: binary } }
+          text/plain: { schema: { type: string, format: binary } }
+      responses:
+        "200":
+          description: Identical content already owned; the existing material, with no Location header
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "202":
+          description: Material accepted and queued for ingestion
+          headers:
+            Location:
+              {
+                schema: { type: string },
+                description: "/v1/materials/{materialId} of the new material",
+              }
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /materials/url:
+    post:
+      tags: [materials]
+      summary: Import one web page as a study material (ADR-042)
+      description: The server fetches the address itself. A disallowed address answers 422; a failed fetch answers 502. The fetched page is judged like an upload. A page over the size cap answers 413, and content that is neither PDF nor text answers 415. Content the learner already owns answers 200.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties:
+                url:
+                  {
+                    type: string,
+                    minLength: 1,
+                    maxLength: 2048,
+                    description: Web address of the page,
+                  }
+            examples:
+              page: { value: { url: "https://example.com/notes/integrals" } }
+      responses:
+        "200":
+          description: Identical content already owned; the existing material, with no Location header
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "202":
+          description: Material accepted and queued for ingestion
+          headers:
+            Location:
+              {
+                schema: { type: string },
+                description: "/v1/materials/{materialId} of the new material",
+              }
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "415": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "502": { $ref: "#/components/responses/Problem" }
+  /materials/git:
+    post:
+      tags: [materials]
+      summary: Import one git repository at one ref as a study material (ADR-042)
+      description: The server clones the repository itself. A disallowed address answers 422; a failed clone or read answers 502; a repository over the file-count or text-size caps answers 413. Content the learner already owns answers 200.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties:
+                url:
+                  { type: string, minLength: 1, maxLength: 2048, description: Repository address }
+                ref:
+                  {
+                    type: string,
+                    minLength: 1,
+                    maxLength: 200,
+                    pattern: "^[^-]",
+                    description: Branch,
+                    tag or commit; must not start with a dash,
+                  }
+            examples:
+              repository: { value: { url: "https://github.com/example/notes", ref: main } }
+      responses:
+        "200":
+          description: Identical content already owned; the existing material, with no Location header
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "202":
+          description: Material accepted and queued for ingestion
+          headers:
+            Location:
+              {
+                schema: { type: string },
+                description: "/v1/materials/{materialId} of the new material",
+              }
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "502": { $ref: "#/components/responses/Problem" }
+  /materials/search:
+    get:
+      tags: [materials]
+      summary: Search the study materials of the current learner; ranked passages from full-text and embedding search (ADR-042)
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 500 },
+          }
+        - {
+            name: limit,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 100, default: 20 },
+          }
+      responses:
+        "200":
+          description: Passages, highest score first
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-search.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /materials/{materialId}:
+    get:
+      tags: [materials]
+      summary: Read one study material of the current learner
+      parameters:
+        - { name: materialId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The material
+          content:
+            { application/json: { schema: { $ref: "./schemas/materials-material.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [materials]
+      summary: Delete one study material of the current learner; another learner's material answers 404
+      parameters:
+        - { name: materialId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /concepts:
+    get:
+      tags: [concepts]
+      summary: Concepts of the current learner whose title contains q, at most 20; the learner picks two to link
+      parameters:
+        - {
+            name: q,
+            in: query,
+            required: true,
+            schema: { type: string, minLength: 1, maxLength: 500 },
+          }
+      responses:
+        "200":
+          description: Matching concepts
+          content:
+            { application/json: { schema: { $ref: "./schemas/concept-search.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /links:
+    get:
+      tags: [concepts]
+      summary: Keyset page of the current learner's concept links, newest first, optionally in one status
+      parameters:
+        - {
+            name: status,
+            in: query,
+            required: false,
+            schema: { type: string, enum: [suggested, confirmed, rejected] },
+          }
+        - {
+            name: threadId,
+            in: query,
+            required: false,
+            description: Only the links suggested in this thread,
+            schema: { type: string, format: uuid },
+          }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page of links
+          content: { application/json: { schema: { $ref: "./schemas/link-page.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /links/{linkId}/confirm:
+    post:
+      tags: [concepts]
+      summary: The learner confirms a suggested link; only a confirmed link reaches the tutor (ADR-036)
+      parameters:
+        - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The link, confirmed
+          content: { application/json: { schema: { $ref: "./schemas/concept-link.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /links/{linkId}/reject:
+    post:
+      tags: [concepts]
+      summary: The learner rejects a suggested link; a rejected link is never suggested again
+      parameters:
+        - { name: linkId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The link, rejected
+          content: { application/json: { schema: { $ref: "./schemas/concept-link.schema.yaml" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
-    bearerAuth: { type: http, scheme: bearer }
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-aporia_session
+      description: Browser session (ADR-037); set by POST /auth/login or the OAuth callback
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Personal access token (apt_…) for non-browser clients
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        application/problem+json: { schema: { $ref: "./schemas/auth-problem.schema.yaml" } }
+    RateLimited:
+      description: Too many attempts; retry after the number of seconds in Retry-After
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1 } }
+      content:
+        application/problem+json: { schema: { $ref: "./schemas/auth-problem.schema.yaml" } }
   parameters:
     threadId: { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
     sessionId: { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } }
     momentId: { name: momentId, in: path, required: true, schema: { type: string, format: uuid } }
+    exportId: { name: exportId, in: path, required: true, schema: { type: string, format: uuid } }
+    erasureId: { name: erasureId, in: path, required: true, schema: { type: string, format: uuid } }
+    jobId: { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    limit:
+      {
+        name: limit,
+        in: query,
+        required: false,
+        schema: { type: integer, minimum: 1, maximum: 200, default: 50 },
+      }
+    cursor:
+      {
+        name: cursor,
+        in: query,
+        required: false,
+        schema: { type: string, minLength: 1, maxLength: 512 },
+      }
