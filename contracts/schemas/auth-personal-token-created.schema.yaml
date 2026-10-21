@@ -1,0 +1,27 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/auth-personal-token-created
+title: AuthPersonalTokenCreated
+description: Response to creating a personal access token. The token is returned exactly once; only its SHA-256 is stored.
+type: object
+required: [token, record]
+additionalProperties: false
+properties:
+  token:
+    {
+      type: string,
+      pattern: "^apt_[A-Za-z0-9_-]{43}$",
+      description: Send as Authorization Bearer; shown once,
+    }
+  record: { $ref: "./auth-personal-token.schema.yaml" }
+examples:
+  - token: apt_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG
+    record:
+      {
+        id: 7e6d5c4b-3a29-4180-9f7e-aabbccddeeff,
+        name: laptop script,
+        scopes: [read],
+        createdAt: "2026-10-20T09:00:00Z",
+        lastUsedAt: null,
+        expiresAt: "2027-01-18T09:00:00Z",
+        revokedAt: null,
+      }

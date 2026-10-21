@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/auth-verify-request
+title: AuthVerifyRequest
+description: Consumes a one-time email verification token. Tokens are single use and expire.
+type: object
+required: [token]
+additionalProperties: false
+properties:
+  token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+examples:
+  - { token: 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG }

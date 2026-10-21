@@ -1,0 +1,32 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/auth-session
+title: AuthSession
+description: One signed-in browser session of the current account. The token itself is never returned after login (ADR-037).
+type: object
+required: [id, createdAt, lastSeenAt, expiresAt, current]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  createdAt: { type: string, format: date-time }
+  lastSeenAt:
+    {
+      type: string,
+      format: date-time,
+      description: Written in batches,
+      so it may lag by a few minutes,
+    }
+  expiresAt:
+    {
+      type: string,
+      format: date-time,
+      description: Earlier of the 14-day idle expiry and the 60-day absolute expiry,
+    }
+  current: { type: boolean, description: True for the session that made this request }
+examples:
+  - {
+      id: 5d4c3b2a-1f0e-4d9c-8b7a-665544332211,
+      createdAt: "2026-10-19T08:00:00Z",
+      lastSeenAt: "2026-10-20T10:00:00Z",
+      expiresAt: "2026-11-02T10:00:00Z",
+      current: true,
+    }

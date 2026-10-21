@@ -1,0 +1,22 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/auth-user
+title: AuthUser
+description: The signed-in account as the API reports it. Never carries a password, token or hash (ADR-037).
+type: object
+required: [id, email, emailVerified, createdAt]
+additionalProperties: false
+properties:
+  id: { type: string, format: uuid }
+  email: { type: string, format: email, maxLength: 254 }
+  emailVerified:
+    { type: boolean, description: True once the address was confirmed by a one-time link }
+  displayName: { type: [string, "null"], maxLength: 80 }
+  createdAt: { type: string, format: date-time }
+examples:
+  - {
+      id: 9a1c2e3f-4b5d-4c6e-8f70-112233445566,
+      email: ana@example.com,
+      emailVerified: true,
+      displayName: Ana,
+      createdAt: "2026-10-20T10:00:00Z",
+    }

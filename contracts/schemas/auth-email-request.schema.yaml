@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/auth-email-request
+title: AuthEmailRequest
+description: Asks for a password-reset or verification email. The response is always 202, whether or not the account exists.
+type: object
+required: [email]
+additionalProperties: false
+properties:
+  email: { type: string, format: email, maxLength: 254 }
+examples:
+  - { email: ana@example.com }
