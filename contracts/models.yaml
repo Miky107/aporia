@@ -56,12 +56,21 @@ models:
     maxOutput: 64000
     structuredOutput: [json-schema-strict, forced-tool, prompted]
     reasoning: { control: budget, allowance: 2048, outputFormat: channel }
-    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 4096 }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 512 }
     latency: { p50FirstTokenMs: 400 }
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 100000, output: 500000, cachedInput: 10000, cacheWrite: 125000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+    pricing:
+      {
+        input: 100000,
+        output: 500000,
+        cachedInput: 10000,
+        cacheWrite: 125000,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://platform.claude.com/docs/en/about-claude/pricing",
+      }
   - id: claude-sonnet-5-5
     provider: anthropic
     providerModelId: claude-sonnet-5-5
@@ -71,12 +80,21 @@ models:
     maxOutput: 64000
     structuredOutput: [json-schema-strict, forced-tool, prompted]
     reasoning: { control: budget, allowance: 4096, outputFormat: channel }
-    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 1024 }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 512 }
     latency: { p50FirstTokenMs: 700 }
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 2000000, output: 10000000, cachedInput: 100000, cacheWrite: 2500000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+    pricing:
+      {
+        input: 2000000,
+        output: 10000000,
+        cachedInput: 100000,
+        cacheWrite: 2500000,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://platform.claude.com/docs/en/about-claude/pricing",
+      }
   - id: claude-opus-5-5
     provider: anthropic
     providerModelId: claude-opus-5-5
@@ -86,12 +104,21 @@ models:
     maxOutput: 64000
     structuredOutput: [json-schema-strict, forced-tool, prompted]
     reasoning: { control: budget, allowance: 8192, outputFormat: channel }
-    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 1024 }
+    promptCache: { kind: explicit-markers, maxMarkers: 4, minPrefixTokens: 512 }
     latency: { p50FirstTokenMs: 1200 }
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 4000000, output: 20000000, cachedInput: 200000, cacheWrite: 5000000, verified: true, verifiedAt: 2026-10-19, source: "https://platform.claude.com/docs/en/about-claude/pricing" }
+    pricing:
+      {
+        input: 4000000,
+        output: 20000000,
+        cachedInput: 200000,
+        cacheWrite: 5000000,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://platform.claude.com/docs/en/about-claude/pricing",
+      }
   - id: gpt-5-mini
     provider: openai
     providerModelId: gpt-5-mini
@@ -106,7 +133,16 @@ models:
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 250000, output: 2000000, cachedInput: 25000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://developers.openai.com/api/docs/pricing" }
+    pricing:
+      {
+        input: 250000,
+        output: 2000000,
+        cachedInput: 25000,
+        cacheWrite: 0,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://developers.openai.com/api/docs/pricing",
+      }
   - id: gpt-5
     provider: openai
     providerModelId: gpt-5
@@ -121,7 +157,16 @@ models:
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 1250000, output: 10000000, cachedInput: 125000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://developers.openai.com/api/docs/pricing" }
+    pricing:
+      {
+        input: 1250000,
+        output: 10000000,
+        cachedInput: 125000,
+        cacheWrite: 0,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://developers.openai.com/api/docs/pricing",
+      }
   - id: gemini-2-5-flash
     provider: google
     providerModelId: gemini-2.5-flash
@@ -136,7 +181,16 @@ models:
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 300000, output: 2500000, cachedInput: 30000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://ai.google.dev/gemini-api/docs/pricing" }
+    pricing:
+      {
+        input: 300000,
+        output: 2500000,
+        cachedInput: 30000,
+        cacheWrite: 0,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://ai.google.dev/gemini-api/docs/pricing",
+      }
   - id: gemini-2-5-pro
     provider: google
     providerModelId: gemini-2.5-pro
@@ -151,7 +205,16 @@ models:
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: true
-    pricing: { input: 1250000, output: 10000000, cachedInput: 125000, cacheWrite: 0, verified: true, verifiedAt: 2026-10-19, source: "https://ai.google.dev/gemini-api/docs/pricing" }
+    pricing:
+      {
+        input: 1250000,
+        output: 10000000,
+        cachedInput: 125000,
+        cacheWrite: 0,
+        verified: true,
+        verifiedAt: 2026-10-19,
+        source: "https://ai.google.dev/gemini-api/docs/pricing",
+      }
   # Local-profile model: served by an Ollama cloud-hosted tag, so data still leaves the machine (privacy: cloud).
   - id: local-deepseek-v4-1-flash
     provider: openai-compatible
@@ -168,7 +231,15 @@ models:
     privacy: cloud
     streaming: { supported: true, usageInStream: true }
     tools: false
-    pricing: { input: 0, output: 0, cachedInput: 0, cacheWrite: 0, verified: false, source: "https://api-docs.deepseek.com/quick_start/pricing" }
+    pricing:
+      {
+        input: 0,
+        output: 0,
+        cachedInput: 0,
+        cacheWrite: 0,
+        verified: false,
+        source: "https://api-docs.deepseek.com/quick_start/pricing",
+      }
 
 # Speech models are not part of the text ladder.
 audio:

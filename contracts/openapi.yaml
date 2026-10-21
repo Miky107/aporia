@@ -40,10 +40,32 @@ tags:
       rejection,
     }
   - { name: auth, description: Accounts, browser sessions and personal access tokens (ADR-037) }
+  - { name: health, description: Liveness and runtime profile; unauthenticated }
 security:
   - cookieAuth: []
   - bearerAuth: []
 paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Liveness and the runtime profile, for the desktop shell's readiness probe
+      description: Served at the origin root, outside /v1. Carries no learner data. Desktop answers 403 when the Host header is not loopback.
+      security: []
+      servers: [{ url: "/" }]
+      responses:
+        "200":
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, runtime, persistence]
+                additionalProperties: false
+                properties:
+                  ok: { type: boolean, const: true }
+                  runtime: { type: string, enum: [desktop, hosted] }
+                  persistence: { type: string, enum: [memory, db, pglite] }
+        "403": { $ref: "#/components/responses/Problem" }
   /threads:
     get:
       tags: [threads]
@@ -127,7 +149,7 @@ paths:
         "404": { description: No such thread for this learner }
     patch:
       tags: [threads]
-      summary: Rename a thread and/or set its language; archived threads answer 409 (ADR-024)
+      summary: Rename a thread, set its language and/or its stance; archived threads answer 409 (ADR-024, ADR-035)
       parameters: [{ $ref: "#/components/parameters/threadId" }]
       requestBody:
         required: true
@@ -152,9 +174,15 @@ paths:
                     pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
                     description: BCP-47 language; may change after the first turn (ADR-024),
                   }
+                mode:
+                  {
+                    type: string,
+                    enum: [learn, practice, studio, research, debug, auto],
+                    description: "The person's stance for this thread; it stays until they change it again. auto hands the stance back to inference (ADR-035)",
+                  }
       responses:
         "200":
-          description: Renamed thread
+          description: Updated thread
           content: { application/json: { schema: { $ref: "./schemas/thread.schema.yaml" } } }
         "404": { description: No such thread for this learner }
         "409": { description: Thread is archived and cannot be renamed }
@@ -339,6 +367,33 @@ paths:
           description: Counts only
           content:
             { application/json: { schema: { $ref: "./schemas/review-summary.schema.yaml" } } }
+  /review/up-next:
+    get:
+      tags: [review]
+      summary: The next recall prompt or challenge, interleaved, or no content when nothing is due
+      responses:
+        "200":
+          description: One recall prompt or one challenge
+          content:
+            { application/json: { schema: { $ref: "./schemas/review-up-next.schema.yaml" } } }
+        "204": { description: Nothing is due }
+  /challenges/{challengeId}/attempt:
+    post:
+      tags: [review]
+      summary: Attempt a challenge without help; recorded as evidence, the reply says what to look at next, never a verdict
+      parameters: [{ $ref: "#/components/parameters/challengeId" }]
+      requestBody:
+        required: true
+        content:
+          { application/json: { schema: { $ref: "./schemas/challenge-attempt.schema.yaml" } } }
+      responses:
+        "200":
+          description: The reply, an offer to reopen the concept when stuck, and when the next challenge comes
+          content:
+            { application/json: { schema: { $ref: "./schemas/challenge-outcome.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /threads/{threadId}/curriculum:
     get:
       tags: [threads]
@@ -634,24 +689,166 @@ paths:
                       turnId: { type: string, minLength: 1, maxLength: 64 }
       responses:
         "204": { description: Recorded }
+  /settings/agents:
+    get:
+      tags: [settings]
+      summary: List the coding agents installed on the desktop host
+      description: Detection only (PATH lookup and a version probe). Nothing is started and no credentials are read. Cached for about a minute. Exists only when the server runs with APORIA_RUNTIME=desktop; otherwise answers 404.
+      responses:
+        "200":
+          description: One entry per supported agent, installed or not
+          content:
+            application/json: { schema: { $ref: "./schemas/agent-list.schema.yaml" } }
+        "404": { $ref: "#/components/responses/Problem" }
   /settings/providers:
+    get:
+      tags: [settings]
+      summary: List the learner's BYOK connections (never the key; last four characters only)
+      responses:
+        "200":
+          description: Stored connections, one per provider
+          content:
+            application/json: { schema: { $ref: "./schemas/provider-connection-list.schema.yaml" } }
     put:
       tags: [settings]
       summary: Store a BYOK credential (validated before saving)
+      description: Write-only. Replacing a key keeps the per-tier model picks and resets the status to untested. The provider is a registered id (contracts/providers.yaml); `custom` is a legacy alias of openai-compatible and is accepted only here. apiKey is required unless the provider's auth is none (local runtimes). baseUrl must agree with the registry (fixed providers reject a different value; required providers need one) and passes the SSRF policy. Plain http is accepted only on loopback, and only for providers that run on desktop when the server runs in desktop mode.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [provider, apiKey]
+              required: [provider]
               properties:
                 provider:
-                  { type: string, enum: [anthropic, openai, google, deepgram, elevenlabs, custom] }
+                  {
+                    type: string,
+                    enum:
+                      [
+                        anthropic,
+                        openai,
+                        google,
+                        openrouter,
+                        openai-compatible,
+                        ollama,
+                        deepgram,
+                        elevenlabs,
+                        mistral,
+                        groq,
+                        deepseek,
+                        xai,
+                        together,
+                        fireworks,
+                        ollama-local,
+                        lmstudio,
+                        custom,
+                      ],
+                  }
                 apiKey: { type: string, writeOnly: true }
-                baseUrl: { type: string, format: uri, pattern: "^https://" }
+                baseUrl: { type: string, format: uri, pattern: "^https?://" }
       responses:
         { "204": { description: Stored encrypted }, "422": { description: Key failed validation } }
+  /settings/providers/{provider}:
+    delete:
+      tags: [settings]
+      summary: Delete one BYOK connection
+      parameters: [{ $ref: "#/components/parameters/provider" }]
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Problem" }
+  /settings/providers/{provider}/test:
+    post:
+      tags: [settings]
+      summary: Test a stored key with one minimal real model call
+      description: Reports ok, auth_error, model_not_found, quota, network or error and records it on the connection. The key and the provider's raw error text are never logged or returned. Rate-limited per learner (policies.yaml runtime.byok).
+      parameters: [{ $ref: "#/components/parameters/provider" }]
+      responses:
+        "200":
+          description: Test outcome
+          content:
+            application/json: { schema: { $ref: "./schemas/provider-test-result.schema.yaml" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /settings/providers/{provider}/models:
+    put:
+      tags: [settings]
+      summary: Choose the model per cost tier for one connection (null keeps the models.yaml default)
+      parameters: [{ $ref: "#/components/parameters/provider" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "./schemas/provider-models.schema.yaml" } } }
+      responses:
+        "200":
+          description: The connection with its new picks
+          content:
+            application/json: { schema: { $ref: "./schemas/provider-connection.schema.yaml" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /settings/providers/{provider}/oauth/start:
+    post:
+      tags: [settings]
+      summary: Start connecting a provider with OAuth PKCE (S256)
+      description: Only for providers whose registry entry offers oauth_pkce. Issues a state and keeps the code verifier server-side, bound to the learner's session for a short time. The callback URL is the configured allow-listed one.
+      parameters: [{ $ref: "#/components/parameters/provider" }]
+      responses:
+        "200":
+          description: Where to send the learner
+          content:
+            application/json:
+              { schema: { $ref: "./schemas/provider-oauth-authorization.schema.yaml" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /settings/providers/{provider}/oauth/callback:
+    post:
+      tags: [settings]
+      summary: Finish connecting a provider; exchanges the code server-side and stores the issued key
+      description: The state must match an unexpired start by the same learner and session, and is single-use. The key is stored under the provider with auth method oauth_pkce.
+      parameters: [{ $ref: "#/components/parameters/provider" }]
+      requestBody:
+        required: true
+        content:
+          {
+            application/json: { schema: { $ref: "./schemas/provider-oauth-callback.schema.yaml" } },
+          }
+      responses:
+        "200":
+          description: The stored connection
+          content:
+            application/json: { schema: { $ref: "./schemas/provider-connection.schema.yaml" } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "502": { $ref: "#/components/responses/Problem" }
+  /settings/providers/openrouter/oauth/start:
+    post:
+      deprecated: true
+      tags: [settings]
+      summary: Deprecated alias of POST /settings/providers/{provider}/oauth/start with provider openrouter
+      responses:
+        "200":
+          description: Where to send the learner
+          content:
+            application/json:
+              { schema: { $ref: "./schemas/provider-oauth-authorization.schema.yaml" } }
+  /settings/providers/openrouter/oauth/callback:
+    post:
+      deprecated: true
+      tags: [settings]
+      summary: Deprecated alias of POST /settings/providers/{provider}/oauth/callback with provider openrouter
+      requestBody:
+        required: true
+        content:
+          {
+            application/json: { schema: { $ref: "./schemas/provider-oauth-callback.schema.yaml" } },
+          }
+      responses:
+        "200":
+          description: The stored connection
+          content:
+            application/json: { schema: { $ref: "./schemas/provider-connection.schema.yaml" } }
+        "422": { $ref: "#/components/responses/Problem" }
+        "502": { $ref: "#/components/responses/Problem" }
   /auth/signup:
     post:
       tags: [auth]
@@ -1171,6 +1368,32 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /sandboxes/{sandboxRef}:
+    get:
+      tags: [moments]
+      summary: The checked code of one slow layer, for the sandboxed frame; another learner's layer answers 404
+      description: Sent with Cache-Control no-store. The ref comes from the moment.slow_ready event.
+      parameters: [{ $ref: "#/components/parameters/sandboxRef" }]
+      responses:
+        "200":
+          description: The layer
+          content: { application/json: { schema: { $ref: "./schemas/sandbox-layer.schema.yaml" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /sandboxes/{sandboxRef}/gap:
+    post:
+      tags: [moments]
+      summary: Report that a slow layer could not draw; appends one catalog.gap to the layer's session, at most once per layer
+      parameters: [{ $ref: "#/components/parameters/sandboxRef" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "./schemas/sandbox-gap.schema.yaml" } } }
+      responses:
+        "204": { description: Recorded, or already recorded for this layer }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     cookieAuth:
@@ -1200,7 +1423,40 @@ components:
     exportId: { name: exportId, in: path, required: true, schema: { type: string, format: uuid } }
     erasureId: { name: erasureId, in: path, required: true, schema: { type: string, format: uuid } }
     jobId: { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    provider:
+      {
+        name: provider,
+        in: path,
+        required: true,
+        schema:
+          {
+            type: string,
+            enum:
+              [
+                anthropic,
+                openai,
+                google,
+                openrouter,
+                openai-compatible,
+                ollama,
+                deepgram,
+                elevenlabs,
+                mistral,
+                groq,
+                deepseek,
+                xai,
+                together,
+                fireworks,
+                ollama-local,
+                lmstudio,
+              ],
+          },
+      }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    challengeId:
+      { name: challengeId, in: path, required: true, schema: { type: string, format: uuid } }
+    sandboxRef:
+      { name: sandboxRef, in: path, required: true, schema: { type: string, format: uuid } }
     limit:
       {
         name: limit,

@@ -22,9 +22,6 @@ policies:
   - id: scene.verify_before_paint
     when: "scene.checksPassed == false"
     then: { action: degrade_scene, policy: "ADR-028 §1" }
-  - id: budget.tier_down
-    when: "session.spentUsd > session.budgetUsd * 0.8"
-    then: { action: tier_down }
   - id: first_session
     when: "learner.sessions == 0 && (thread.mode == 'learn' || thread.mode == 'practice')" # studio, research and debug start from the person's own work (ADR-035)
     then:
@@ -87,13 +84,15 @@ scene:
 
 # Move filters evaluated by the engine before plan.turn; the planner only sees the surviving allowedMoves.
 moves:
-  # Prediction before explanation applies to a concrete question on screen, not to a person who has nothing to look at yet.
+  # Prediction before explanation applies to a concrete question on screen, not to a person who has nothing to look at yet,
+  # and only in the stances that ask for a prediction first (stances.<mode>.predictFirst).
   no_explain_before_attempt:
-    when: "question.pending && !activity.hasResponse && ladderRung < 2 && !request.explains && !safety"
+    when: "question.pending && !activity.hasResponse && ladderRung < 2 && !request.explains && !safety && stance.predictFirst"
     then: { action: forbid_moves, moves: [explain] }
   # With nothing on screen Aporia orients a newcomer or answers someone who already has a model (ADR-035); the figure is optional.
+  # Stances that start from the person's own work orient with their own list instead (stances.<mode>.admit.orient).
   orient_first:
-    when: "!moment.active && !safety"
+    when: "!moment.active && !safety && stance.orientFirst"
     then: { action: only_moves, moves: [teach, answer, close] }
   # An explicit request for a figure or diagram is honoured on the same turn.
   figure_requested:
@@ -106,8 +105,63 @@ moves:
     when: "learner.autonomy == 'independent'"
     then: { action: forbid_moves, moves: [hint, shift_scene] }
   reapply_after_explain:
-    when: "previous.move == 'explain' && !request.any"
+    when: "previous.move == 'explain' && !request.any && stance.predictFirst"
     then: { action: only_moves, moves: [elicit_prediction] }
+
+# Thread stance inference (ADR-001, ADR-035). interpret.utterance proposes a stance with a confidence each turn; pure code
+# keeps the current one unless the evidence is strong and repeated, so the stance does not flap. A stance the person chose
+# is never replaced by inference. Thresholds are provisional until L1 stance evals calibrate them.
+stance:
+  adoptAt: 0.6 # the first reading at or above this sets the stance of a new thread
+  switchAt: 0.75 # a different stance must reach this ...
+  switchAfter: 2 # ... on this many consecutive turns
+  switchNowAt: 0.9 # or reach this once (the person says outright what they are doing)
+
+# What each stance changes in behaviour, not only in prose (ADR-035). The stance is a hint, never a cage: a request in the
+# message (a figure, an explanation, the answer) still widens the moves as for any stance.
+#   predictFirst  prediction before explanation (gates no_explain_before_attempt and reapply_after_explain)
+#   orientFirst   with nothing on screen, orient a newcomer (gates orient_first)
+#   hiddenAnswer  a pending question has a correct answer the tutor holds back; false never withholds one
+#   widen         moves added to what the reading allows (never to a safety reading)
+#   forbid        moves the stance never takes
+#   admit         per discovery state, the moves the stance admits in place of the state's own list
+stances:
+  learn: { predictFirst: true, orientFirst: true, hiddenAnswer: true, widen: [], forbid: [] }
+  practice:
+    {
+      predictFirst: true,
+      orientFirst: true,
+      hiddenAnswer: true,
+      widen: [elicit_prediction, hint],
+      forbid: [],
+    }
+  studio:
+    {
+      predictFirst: false,
+      orientFirst: false,
+      hiddenAnswer: false,
+      widen: [answer, note_on_work, reflect_back, press_consequence],
+      forbid: [elicit_prediction],
+      admit: { orient: [note_on_work, answer, reflect_back, teach, close] },
+    }
+  research:
+    {
+      predictFirst: false,
+      orientFirst: false,
+      hiddenAnswer: false,
+      widen: [answer, elicit_justification, press_consequence],
+      forbid: [elicit_prediction, contrast],
+      admit: { orient: [answer, elicit_justification, press_consequence, teach, close] },
+    }
+  debug:
+    {
+      predictFirst: false,
+      orientFirst: false,
+      hiddenAnswer: false,
+      widen: [answer, note_on_work, elicit_justification],
+      forbid: [],
+      admit: { orient: [answer, note_on_work, elicit_justification, teach, close] },
+    }
 
 # Discovery Engine state machine (SPEC-05 §1 and §6, ADR-005, ADR-039). Pure code walks it once per turn, before the planner:
 # the first transition in order whose `from` lists the current state (or "*") and whose `when` holds fires; none fires, the state stays.
@@ -226,6 +280,9 @@ runtime:
   budget: { charsPerToken: 3, reserveBeforeCall: true, hardStopAt: 1.0 }
   streaming: { coalesceMs: 40, flushOnSentence: true, sseHighWaterMark: 256, replayPageSize: 500 }
   telemetry: { captureContent: false }
+  # Bring-your-own-key (ADR-012, ADR-034 §tenancy). A user with a usable credential runs on their own key; Cloud never
+  # pays for a BYOK user's failed turn unless cloudFallback is switched on. The connection test is rate-limited per user.
+  byok: { cloudFallback: false, testPerMinute: 3, testPerHour: 20, credentialCacheMs: 30000 }
 
 # Guardrails (R-08 §8.1). Phrase lists live only in contracts/lexicons/<kind>.<lang>.yaml (validated and emitted to
 # generated/lexicons.ts, one file per kind and language, English first); this block holds thresholds and routing, never phrases.
@@ -261,16 +318,10 @@ guardrails:
   answerLeak: { holdBackChars: 48, relTolerance: 0.02, requireRevealAfterForTargetReadouts: true }
   tone: { maxChars: 600, maxQuestions: 1 } # verdict words: contracts/lexicons/verdicts.<lang>.yaml
   budgets:
-    {
-      turnUsd: 0.02,
-      sessionUsd: 0.50,
-      userDayUsd: 2.00,
-      globalDayUsd: 50.00,
-      maxAiCallsPerTurn: 4,
-      turnDeadlineMs: 8000,
-    }
+    { turnUsd: 0.02, sessionUsd: 0.50, userDayUsd: 2.00, globalDayUsd: 50.00, turnDeadlineMs: 8000 }
+  # Request-rate abuse guard only; model cost is capped by budgets above, so ordinary navigation must never hit it.
   rateLimit:
-    { perUser: { perMinute: 20, perHour: 300 }, anonymous: { perMinute: 10 }, streamsPerUser: 2 }
+    { perUser: { perMinute: 240, perHour: 3000 }, anonymous: { perMinute: 10 }, streamsPerUser: 2 }
   tools: { allow: { plan.turn: [], slow.generate_code: [run_in_sandbox] }, maxResultBytes: 8192 }
   privacy:
     sendUserIds: false

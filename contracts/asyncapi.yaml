@@ -26,6 +26,7 @@ channels:
       catalog.gap: { $ref: "#/components/messages/catalogGap" }
       annotation.add: { $ref: "#/components/messages/annotationAdd" }
       interpretation.made: { $ref: "#/components/messages/interpretationMade" }
+      thread.mode_changed: { $ref: "#/components/messages/threadModeChanged" }
       memory.recalled: { $ref: "#/components/messages/memoryRecalled" }
       review.pending: { $ref: "#/components/messages/reviewPending" }
       evidence.recorded: { $ref: "#/components/messages/evidenceRecorded" }
@@ -132,6 +133,11 @@ components:
               reason: { type: string, enum: [done, fallback, aborted, superseded] }
               degraded:
                 { type: boolean, description: True when any rung of the fallback chain was used }
+              evidenceOnly:
+                {
+                  type: boolean,
+                  description: "True when the turn only recorded learner evidence for a control change, with no tutor speech, figure or model call",
+                }
     safetyEscalated:
       description: A safety guard routed the turn to human-reviewed text. Carries no learner text (R-08).
       payload:
@@ -264,6 +270,40 @@ components:
             { $ref: "#/components/schemas/envelope" },
             { $ref: "./schemas/interpretation.schema.yaml" },
           ]
+    threadModeChanged:
+      description: "The thread's stance changed (ADR-035): inference adopted or switched it, or the person chose it or handed it back. The stance is a hint the person can correct, never a cage."
+      payload:
+        allOf:
+          # The envelope without a required turnId: a stance the person picks outside a turn (PATCH /threads/{id}) has none.
+          - type: object
+            required: [schemaVersion, seq, ts]
+            properties:
+              schemaVersion: { type: string, const: "1" }
+              seq: { type: integer, minimum: 0 }
+              turnId:
+                {
+                  type: string,
+                  description: Absent when the person chose the stance outside a turn,
+                }
+              ts: { type: string, format: date-time }
+          - type: object
+            required: [mode, source]
+            properties:
+              mode: { type: string, enum: [learn, practice, studio, research, debug] }
+              previous: { type: string, enum: [learn, practice, studio, research, debug] }
+              source:
+                {
+                  type: string,
+                  enum: [inferred, person],
+                  description: "inferred when the reading set it; person when the person chose it, which inference keeps until they hand it back",
+                }
+              confidence:
+                {
+                  type: number,
+                  minimum: 0,
+                  maximum: 1,
+                  description: Confidence of the reading that set an inferred stance,
+                }
     memoryRecalled:
       payload:
         allOf:
@@ -318,6 +358,24 @@ components:
                 { type: string, description: Hash of the item so repeats do not count twice }
               verifier: { type: string, enum: [engine, rubric, learner, human] }
               momentId: { type: string }
+              knIds:
+                {
+                  type: array,
+                  items: { type: string, format: uuid },
+                  description: Graph concept nodes the mastery projection updates,
+                }
+              conceptKeys:
+                {
+                  type: array,
+                  items: { type: string },
+                  description: Canonical concept keys the coverage ledger marks (independent when helpLevel is 0 and the outcome is consistent),
+                }
+              challengeId:
+                {
+                  type: string,
+                  format: uuid,
+                  description: Set when the evidence comes from a challenge attempt,
+                }
     misconceptionDetected:
       payload:
         allOf:
