@@ -11,3 +11,6 @@ export * from "./excerpt/index.js";
 export * from "./projection/index.js";
 export type * from "./ports/index.js";
 export { MAX_BATCH } from "./ports/reader.js";
+export * from "./concepts/index.js";
+export * from "./coverage/index.js";
+export * from "./curriculum/index.js";
