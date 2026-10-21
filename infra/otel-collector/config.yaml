@@ -1,0 +1,41 @@
+# Local-only OpenTelemetry Collector (ADR-038 section 2).
+#
+# The API runs on the host and exports OTLP to 127.0.0.1:4317 (gRPC) or
+# 127.0.0.1:4318 (HTTP). The collector forwards traces to the local Langfuse
+# instance in the same Compose project. Only the traces pipeline is wired.
+#
+# Credentials: LANGFUSE_BASIC_AUTH is the base64 of the local-only Langfuse
+# project keys. docker-compose.yml provides the default. Local only: never
+# reuse these keys or this value outside this machine.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Applied first so the collector refuses data before it runs out of memory.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    send_batch_size: 512
+    timeout: 5s
+
+exporters:
+  otlp_http/langfuse:
+    # The exporter appends /v1/traces to this base endpoint.
+    endpoint: http://langfuse-web:3000/api/public/otel
+    headers:
+      Authorization: "Basic ${env:LANGFUSE_BASIC_AUTH}"
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/langfuse]

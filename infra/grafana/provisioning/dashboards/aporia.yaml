@@ -1,0 +1,15 @@
+# Loads the Aporia dashboards from the read-only mount at /var/lib/grafana/dashboards.
+# Dashboards are versioned in git, so UI edits are disabled and deletion is blocked.
+apiVersion: 1
+
+providers:
+  - name: aporia
+    orgId: 1
+    folder: Aporia
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

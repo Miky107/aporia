@@ -1,0 +1,15 @@
+# Local-only Prometheus scrape configuration for the Aporia API (ADR-038 section 3).
+#
+# The API runs on the host, outside Compose. The container reaches it through
+# host.docker.internal, which docker-compose.yml maps to the host gateway.
+# Retention (7 days) is set by the container command in docker-compose.yml.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: aporia-api
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["host.docker.internal:9464"]
