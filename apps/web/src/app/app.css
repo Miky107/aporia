@@ -1,8 +1,8 @@
 /* App shell: top bar over a map rail and the conversation column. */
 
 :root {
-  --rail-width: 256px;
-  --top-height: 56px;
+  --rail-width: 260px;
+  --top-height: 52px;
 }
 
 .shell {
@@ -35,11 +35,41 @@
   border-bottom: 1px solid var(--color-line);
 }
 
+/* Desktop on macOS: the traffic lights sit over the left of the bar. */
+:root[data-titlebar="overlay"] .top {
+  padding-left: 84px;
+}
+
 .top__brand {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding: 4px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
   font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.top__brand:hover {
+  background: var(--color-surface);
+}
+
+.top__brand:active {
+  transform: scale(0.97);
+}
+
+.top__brand:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .top__brand svg {
@@ -111,9 +141,14 @@
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-xl);
-  box-shadow: 0 12px 32px rgb(20 26 33 / 0.14);
+  box-shadow: var(--shadow-float);
   translate: -50% 0;
-  animation: status-in var(--motion-base) ease both;
+  transform-origin: top center;
+  animation: popover-in var(--motion-base) var(--ease-out) both;
+}
+
+.top__panel[data-leaving] {
+  animation: popover-out var(--motion-fast) var(--ease-in) both;
 }
 
 /* Account entries sit under the thread list: sessions and sign out. */
@@ -347,7 +382,7 @@
 
 @media (max-width: 640px) {
   :root {
-    --top-height: 52px;
+    --top-height: 48px;
   }
 
   .shell,

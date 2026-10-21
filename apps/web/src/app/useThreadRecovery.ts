@@ -12,6 +12,7 @@ import {
   restoreThread,
 } from "../features/thread/threadRecovery";
 import type { RecoveryDeps, ResumePoint } from "../features/thread/threadRecovery";
+import { useThreadDeepLink } from "../features/thread/threadDeepLink";
 import { threadStore } from "../features/thread/threadStore";
 
 const DEPS: RecoveryDeps = { thread: threadStore, conversation: conversationStore };
@@ -56,4 +57,6 @@ export function useThreadRecovery(): void {
       persistence.dispose();
     };
   }, [connect]);
+  // After the restore above: `/?thread=<id>` then opens that thread instead.
+  useThreadDeepLink();
 }

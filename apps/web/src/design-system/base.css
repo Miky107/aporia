@@ -32,6 +32,28 @@ em {
   font-style: italic;
 }
 
+/* Popovers (thread list, account menu) grow from their toggle and shrink back into it; transform and opacity only. */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes popover-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* A theme change cross-fades the page (theme.ts starts a view transition); opacity only. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-base);
+  animation-timing-function: ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
