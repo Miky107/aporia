@@ -3,7 +3,7 @@ type: area
 version: 1
 status: experimental
 family: mark
-description: Region under a curve, between two curves, or a Riemann/trapezoid approximation.
+description: Region under a curve or between two curves, exact or approximated by n slices.
 renderer: svg
 frame: axes
 tags: [continuous]
@@ -11,7 +11,14 @@ props:
   on: { type: string }
   under: { type: string, description: curve id }
   above: { type: string, description: optional second curve id }
-  interval: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  interval:
+    {
+      type: array,
+      items: { type: [number, string] },
+      minItems: 2,
+      maxItems: 2,
+      description: "endpoints, numbers or $param",
+    }
   method: { type: string, enum: [exact, left, right, mid, trapezoid], default: exact }
   n: { type: [integer, string], description: count or $param }
   tone: { type: string, enum: [accent, tension, muted], default: accent }

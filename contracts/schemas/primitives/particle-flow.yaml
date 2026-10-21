@@ -3,20 +3,52 @@ type: particle-flow
 version: 1
 status: experimental
 family: mark
-description: Particles advected by a vector field or along a curve; motion envelope stops off-screen.
-renderer: canvas
+description: Seeded particles advected by a vector field over the plot; under reduced motion they stay static at their seeded positions.
+renderer: svg
 frame: axes
 tags: [continuous, spatial]
 props:
   on: { type: string }
-  field: { type: object, description: "{ vx: expr, vy: expr } in x, y" }
-  count: { type: integer, default: 200, maximum: 2000 }
-  speed: { type: number, default: 1 }
-bindable: [field, speed]
-derived: { divergence: "numeric divergence at center" }
+  field:
+    {
+      type: string,
+      enum: [rotation, uniform],
+      default: rotation,
+      description: "rotation: vx = -strength*y, vy = strength*x; uniform: vx = strength, vy = 0",
+    }
+  count:
+    {
+      type: [integer, string],
+      minimum: 1,
+      maximum: 2000,
+      default: 200,
+      description: "particle count, 1 to 2000, or $param",
+    }
+  strength: { type: [number, string], default: 1, description: "field strength, or $param" }
+  seed:
+    {
+      type: integer,
+      minimum: 0,
+      maximum: 4294967295,
+      default: 1,
+      description: "PRNG seed for the initial positions",
+    }
+  tone: { type: string, enum: [accent, tension, muted], default: accent }
+bindable: [count, strength]
+derived: { count: "number of particles drawn" }
 a11y:
-  describe: "Field with {count} particles, {flowDescription}"
+  describe: "{derived.count} particles in a {field} field, {motion}"
   verifiedWith: []
-degradesTo: vector
+degradesTo: null
 examples:
-  - { type: particle-flow, id: pf, field: { vx: "-y", vy: "x" }, on: ax }
+  - { type: particle-flow, id: pf, on: ax, field: rotation, count: 200, seed: 1 }
+  - {
+      type: particle-flow,
+      id: pf2,
+      on: ax,
+      field: uniform,
+      strength: 0.5,
+      count: 64,
+      seed: 7,
+      tone: muted,
+    }

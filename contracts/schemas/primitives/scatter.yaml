@@ -1,23 +1,39 @@
-# Primitive `scatter` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+# Primitive `scatter` (R-05 §2, family mark). Enters the catalog per R-05 §6; RFC in docs/rfc/primitive-scatter.md.
 type: scatter
 version: 1
 status: experimental
 family: mark
-description: Points from a dataset with optional fitted line.
+description: Points from observed (x, y) pairs on an axes frame.
 renderer: svg
 frame: axes
 tags: [continuous, spatial, tabular]
 props:
   on: { type: string }
-  data: { type: string }
-  x: { type: string }
-  y: { type: string }
-  fit: { type: string, enum: [none, linear], default: none }
-bindable: [data]
-derived: { r: "pearson r", slope: "fit slope" }
+  points:
+    type: array
+    maxItems: 500
+    items:
+      type: array
+      items: { type: number }
+      minItems: 2
+      maxItems: 2
+  tone: { type: string, enum: [accent, tension, muted], default: accent }
+  radius: { type: [number, string], minimum: 1, maximum: 12, default: 3 }
+bindable: [radius]
+derived:
+  count: "number of well-formed points"
+  slope: "least-squares slope over well-formed points"
 a11y:
-  describe: "{n} points, correlation {derived.r}"
+  describe: "{derived.count} points"
   verifiedWith: []
 degradesTo: table
 examples:
-  - { type: scatter, id: sc, data: pts, x: h, y: w, fit: linear, on: ax }
+  - { type: scatter, id: sc, on: ax, points: [[1, 2], [2, 3.5], [3, 3.9]], tone: accent }
+  - {
+      type: scatter,
+      id: sc-warn,
+      on: ax,
+      points: [[0.5, 4], [1.5, 2.5]],
+      tone: tension,
+      radius: "$r",
+    }

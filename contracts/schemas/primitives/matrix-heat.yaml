@@ -3,21 +3,27 @@ type: matrix-heat
 version: 1
 status: experimental
 family: mark
-description: Matrix with cell color by value; attention weights, adjacency, confusion.
-renderer: canvas
+description: Matrix of numbers, each cell shaded by its value, drawn over a grid frame of the same size.
+renderer: svg
 frame: grid
-tags: [tabular, spatial]
+tags: [tabular, continuous]
 props:
-  on: { type: string }
-  values: { type: string, description: "model.data key or expression over (i, j)" }
-  rowLabels: { type: array, items: { type: string } }
-  colLabels: { type: array, items: { type: string } }
-  selected: { type: [integer, string], description: row index or $param }
-bindable: [values, selected]
-derived: { rowMax: "argmax of selected row" }
+  on: { type: string, description: "id of the grid frame; its rows and cols equal the matrix size" }
+  values:
+    {
+      type: array,
+      maxItems: 32,
+      items: { type: array, maxItems: 32, items: { type: [number, string] } },
+      description: "rows of numbers with equal length; a cell may be a $param",
+    }
+  tone: { type: string, enum: [accent, tension, muted], default: accent }
+  scale: { type: string, enum: [linear], default: linear }
+bindable: []
+derived: { min: "smallest value (0 when empty)", max: "largest value (0 when empty)" }
 a11y:
-  describe: "Matrix of {rows} by {cols}; in row {selected} the largest weight is at {derived.rowMax}"
+  describe: "Matrix of {rows} by {cols}, values from {derived.min} to {derived.max}"
   verifiedWith: []
 degradesTo: table
 examples:
-  - { type: matrix-heat, id: att, values: weights, selected: "$q", on: g }
+  - { type: matrix-heat, id: m, on: g, values: [[1, 2, 3], [4, 5, 6], [7, 8, 9]] }
+  - { type: matrix-heat, id: w, on: g, tone: tension, values: [[0.2, "$w"], [0.5, 0.1]] }

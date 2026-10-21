@@ -3,22 +3,51 @@ type: shape
 version: 1
 status: experimental
 family: mark
-description: Polygon, circle or rectangle in model coordinates.
+description: Circle or polygon in model coordinates, outlined or filled, with its area derived.
 renderer: svg
-frame: axes|iso-frame|grid
-tags: [spatial]
+frame: axes
+tags: [spatial, continuous]
 props:
   on: { type: string }
-  kind: { type: string, enum: [polygon, circle, rect] }
-  points: { type: array, items: { type: object } }
-  center: { type: object }
-  radius: { type: [number, string] }
-  tone: { type: string, default: muted }
-bindable: [points, radius, center]
-derived: { area: "area of shape", perimeter: "perimeter" }
+  kind: { type: string, enum: [circle, polygon], default: circle }
+  center:
+    {
+      type: array,
+      items: { type: [number, string] },
+      minItems: 2,
+      maxItems: 2,
+      description: "[x, y] in model units, numbers or $param",
+    }
+  radius:
+    {
+      type: [number, string],
+      exclusiveMinimum: 0,
+      description: "circle radius, number > 0 or $param",
+    }
+  points:
+    {
+      type: array,
+      items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+      minItems: 3,
+      maxItems: 64,
+      description: "polygon vertices as [x, y] pairs",
+    }
+  tone: { type: string, enum: [accent, tension, muted], default: accent }
+  fill: { type: boolean, default: false }
+bindable: [center, radius, points]
+derived: { area: "pi r^2 for a circle, shoelace area for a polygon (0 below 3 points)" }
 a11y:
   describe: "{kind} with area {derived.area}"
   verifiedWith: []
 degradesTo: null
 examples:
-  - { type: shape, id: c, kind: circle, center: { x: 0, y: 0 }, radius: "$r", on: ax }
+  - { type: shape, id: c, on: ax, kind: circle, center: [0, 0], radius: "$r" }
+  - {
+      type: shape,
+      id: p,
+      on: ax,
+      kind: polygon,
+      points: [[0, 0], [2, 0], [2, 1], [0, 1]],
+      fill: true,
+      tone: muted,
+    }

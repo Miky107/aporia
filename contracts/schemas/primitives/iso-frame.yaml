@@ -3,12 +3,19 @@ type: iso-frame
 version: 1
 status: experimental
 family: frame
-description: Isometric 30° frame for simple spatial scenes (springs, beams, lattices); canvas-based.
+description: Isometric 30° frame for simple 3D spatial scenes; canvas-based.
 renderer: canvas
 frame: self
 tags: [spatial]
 props:
-  extent: { type: array, items: { type: number }, minItems: 3, maxItems: 3, description: "[dx, dy, dz] in model units" }
+  extent:
+    {
+      type: array,
+      items: { type: number },
+      minItems: 3,
+      maxItems: 3,
+      description: "[dx, dy, dz] in model units",
+    }
   unit: { type: string }
 bindable: [extent]
 derived: []
