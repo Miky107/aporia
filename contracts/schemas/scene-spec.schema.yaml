@@ -22,8 +22,28 @@ properties:
     description: Truth model the primitives read from and the learner's prediction is compared against
     required: [kind, checks]
     properties:
-      kind: { type: string, enum: [function, dataset, state-machine, vector-field, graph, timeline, document, simulation, engine, custom] }
-      expr: { type: string, description: Expression in the scene expression language with explicit units (ADR-029 §3) }
+      kind:
+        {
+          type: string,
+          enum:
+            [
+              function,
+              dataset,
+              state-machine,
+              vector-field,
+              graph,
+              timeline,
+              document,
+              simulation,
+              engine,
+              custom,
+            ],
+        }
+      expr:
+        {
+          type: string,
+          description: Expression in the scene expression language with explicit units (ADR-029 §3),
+        }
       domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
       params:
         type: object
@@ -64,8 +84,17 @@ properties:
                 label: { type: string, maxLength: 200 }
                 at: { type: [number, string] }
                 order: { type: number }
-                source: { type: string, description: Id of the material fragment that supports the fact (legacy; prefer claims) }
-                provenance: { type: string, enum: [material, general], description: Legacy; prefer claims with grounding }
+                source:
+                  {
+                    type: string,
+                    description: Id of the material fragment that supports the fact (legacy; prefer claims),
+                  }
+                provenance:
+                  {
+                    type: string,
+                    enum: [material, general],
+                    description: Legacy; prefer claims with grounding,
+                  }
       checks:
         type: array
         minItems: 1
@@ -76,7 +105,12 @@ properties:
             at: { type: object, additionalProperties: { type: number } }
             expect: { type: object, additionalProperties: { type: number } }
             invariant: { type: string }
-            structure: { type: string, enum: [acyclic, connected, spans_all_tokens, ordered], description: Structural check on model.data; ordered requires model.data.events sorted by order (or at) }
+            structure:
+              {
+                type: string,
+                enum: [acyclic, connected, spans_all_tokens, ordered],
+                description: Structural check on model.data; ordered requires model.data.events sorted by order (or at),
+              }
             tol: { type: number, default: 1e-6 }
   primitives:
     type: array
@@ -135,14 +169,29 @@ properties:
           param: { type: string, description: Control param swept between from and to }
           from: { type: number }
           to: { type: number }
-          order: { type: string, description: Key in model.data (e.g. events) whose sorted order is the truth }
-          span: { type: array, items: { type: integer, minimum: 0 }, minItems: 2, maxItems: 2, description: "[start, end) character or token range that is the truth" }
+          order:
+            {
+              type: string,
+              description: Key in model.data (e.g. events) whose sorted order is the truth,
+            }
+          span:
+            {
+              type: array,
+              items: { type: integer, minimum: 0 },
+              minItems: 2,
+              maxItems: 2,
+              description: "[start, end) character or token range that is the truth",
+            }
           lookup: { type: string, description: Key in model.data whose value is the exact form }
       expects:
         type: object
         required: [kind]
         properties:
-          kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
+          kind:
+            {
+              type: string,
+              enum: [direction, value, order, shape, choice_free, span_ref, form, stance],
+            }
           unit: { type: string }
   annotations:
     type: array
@@ -182,12 +231,22 @@ properties:
       required: [say, focus]
       properties:
         say: { type: string, maxLength: 300 }
-        focus: { type: string, description: primitive id }
+        title:
+          {
+            type: string,
+            maxLength: 32,
+            description: 'short name of the stage for its card ("Straight leg"); no verdicts',
+          }
+        focus:
+          {
+            type: string,
+            description: "primitive id, or the id of the assembly piece the sentence is about (it is highlighted with its callout)",
+          }
         set: { type: object, additionalProperties: { type: [number, string, boolean] } }
   slowLayer:
     type: [object, "null"]
     properties:
-      kind: { type: string, enum: [p5, three, d3] }
+      kind: { type: string, enum: [p5, three, d3, canvas, svg] }
       sandboxRef: { type: string }
       contract: { type: string, const: model-json-v1 }
 examples:
@@ -198,7 +257,12 @@ examples:
       domain: [-3, 3]
       checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }]
     primitives:
-      - { type: axes, id: ax, x: { range: [-3, 3], label: x }, y: { range: [-1, 10], label: "f(x)" } }
+      - {
+          type: axes,
+          id: ax,
+          x: { range: [-3, 3], label: x },
+          y: { range: [-1, 10], label: "f(x)" },
+        }
       - { type: curve, id: f, of: model, on: ax }
       - { type: label-readout, id: fx, value: "f($x0)", label: "f(x₀)", corner: top-right }
     control: { type: slider, param: x0, range: [-3, 3], step: 0.1, label: "x₀" }
@@ -206,12 +270,41 @@ examples:
   - version: "2"
     model:
       kind: timeline
-      data: { events: [{ id: e1, label: "League founded", order: 1 }, { id: e2, label: "Treaty signed", order: 2 }] }
+      data:
+        {
+          events:
+            [
+              { id: e1, label: "League founded", order: 1 },
+              { id: e2, label: "Treaty signed", order: 2 },
+            ],
+        }
       checks: [{ structure: ordered }]
-    citations: [{ id: c1, sourceDocumentId: doc-1, spanId: p1-s1, quote: "The league was founded first; years later the treaty was signed." }]
+    citations:
+      [
+        {
+          id: c1,
+          sourceDocumentId: doc-1,
+          spanId: p1-s1,
+          quote: "The league was founded first; years later the treaty was signed.",
+        },
+      ]
     claims:
-      - { id: k1, text: "The league was founded before the treaty", kind: fact, targets: ["event:e1", "event:e2"], grounding: { mode: cited, citations: [c1] } }
+      - {
+          id: k1,
+          text: "The league was founded before the treaty",
+          kind: fact,
+          targets: ["event:e1", "event:e2"],
+          grounding: { mode: cited, citations: [c1] },
+        }
     primitives:
-      - { type: timeline, id: tl, events: [{ id: e1, at: "1", label: "League founded" }, { id: e2, at: "2", label: "Treaty signed" }] }
+      - {
+          type: timeline,
+          id: tl,
+          events:
+            [
+              { id: e1, at: "1", label: "League founded" },
+              { id: e2, at: "2", label: "Treaty signed" },
+            ],
+        }
     interaction: [{ kind: order, label: "Order the events", items: [e1, e2], as: answerOrder }]
     question: { text: "What happened first?", probe: { order: events }, expects: { kind: order } }

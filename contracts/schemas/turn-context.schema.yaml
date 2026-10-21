@@ -53,6 +53,12 @@ properties:
       ladderRung: { type: integer, minimum: 0, maximum: 4 }
       stuckCounter: { type: integer, minimum: 0 }
       truthHidden: { type: boolean }
+      gapStreak:
+        {
+          type: integer,
+          minimum: 0,
+          description: "Consecutive turns in which the learner offered no idea of their own; each one moves the help one rung up and the plan must change its representation, not repeat it",
+        }
       sceneRequired:
         {
           type: boolean,

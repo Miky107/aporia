@@ -1,0 +1,12 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/provider-oauth-callback
+title: ProviderOAuthCallback
+description: The code the provider returned to the allow-listed callback URL, with the state the start call issued.
+type: object
+required: [code, state]
+additionalProperties: false
+properties:
+  code: { type: string, minLength: 1, maxLength: 512 }
+  state: { type: string, minLength: 16, maxLength: 128 }
+examples:
+  - { code: "or_code_123", state: st_0123456789abcdef }

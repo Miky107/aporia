@@ -12,8 +12,12 @@ properties:
     {
       type: string,
       enum: [learn, practice, studio, research, debug],
-      description: Intellectual mode (ADR-001),
+      description: "Stance of the thread (ADR-001, ADR-035): inferred from the goal and the messages, re-read every turn, or chosen by the person",
     }
+  modeSource:
+    type: string
+    enum: [pending, inferred, person]
+    description: "pending until the first reading sets the stance; inferred while Aporia reads it; person once the person chose it, which inference never overrides until they hand it back"
   state: { type: string, enum: [active, paused, closed, archived] }
   contractId: { type: [string, "null"], format: uuid }
   rootGoalNodeId: { type: string }
@@ -40,6 +44,7 @@ examples:
       id: 1a2b3c4d-0000-4000-8000-000000000001,
       title: "Understanding integrals",
       mode: learn,
+      modeSource: inferred,
       state: active,
       contractId: null,
       rootGoalNodeId: g_01,

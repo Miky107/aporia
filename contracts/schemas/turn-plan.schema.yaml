@@ -101,6 +101,11 @@ properties:
         properties:
           id: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
           params: { type: object, additionalProperties: true }
+  asks:
+    type: array
+    maxItems: 6
+    description: "Concept keys the closing question relies on; each is introduced in say, a scene conceptId, or the person's own words. Empty when the question needs none. Checked by the tutor before a question is spoken (grounding)."
+    items: { type: string, minLength: 1, maxLength: 60 }
   epistemicType:
     {
       type: string,

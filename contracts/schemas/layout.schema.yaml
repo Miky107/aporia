@@ -1,14 +1,14 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/layout
 title: Layout
-description: Constraint-based arrangement of at most two linked views (R-11 §5). Supersedes scene-runtime `LayoutSchema`.
+description: "Constraint-based arrangement of up to four linked views (R-11 §5), such as a plot beside its table or a pipeline of tables stacked stage by stage. Supersedes scene-runtime `LayoutSchema`."
 type: object
 additionalProperties: false
 properties:
   regions:
     type: array
-    maxItems: 2
-    description: Linked views; each lists the primitive ids drawn in it
+    maxItems: 4
+    description: "Linked views; each lists the primitive ids drawn in it. A row or a column gives each view an equal slice of the canvas, so the more views, the smaller each one"
     items:
       type: object
       additionalProperties: false
@@ -31,4 +31,8 @@ properties:
         gap: { type: number, minimum: 0, description: Distance between a and b in scene units }
   labels: { type: string, enum: [auto, none] }
 examples:
-  - { regions: [{ id: left, primitives: [ax, f] }, { id: right, primitives: [fx] }], arrange: row, constraints: [{ a: fx, rel: rightOf, b: ax }] }
+  - {
+      regions: [{ id: left, primitives: [ax, f] }, { id: right, primitives: [fx] }],
+      arrange: row,
+      constraints: [{ a: fx, rel: rightOf, b: ax }],
+    }

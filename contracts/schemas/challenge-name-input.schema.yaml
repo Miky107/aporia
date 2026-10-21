@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/challenge-name-input
+title: ChallengeNameInput
+description: Input of challenge.name. The figures a thread showed, by title, whose concept nothing names yet; the thread goal is the person's words, so it is untrusted data.
+type: object
+required: [lang, goal, moments]
+additionalProperties: false
+properties:
+  lang: { type: string, description: BCP-47 of the thread }
+  goal: { type: string, maxLength: 600, description: What the person asked the thread for }
+  moments:
+    type: array
+    minItems: 1
+    maxItems: 20
+    items: { type: string, maxLength: 160, description: Title of one figure the tutor showed }
+examples:
+  - lang: en
+    goal: "Why does a sum of rectangles get closer to the area under a curve?"
+    moments: ["Rectangles under a rising curve", "Eight thinner rectangles"]

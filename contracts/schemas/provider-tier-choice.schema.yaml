@@ -1,0 +1,33 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/provider-tier-choice
+title: ProviderTierChoice
+description: The model a BYOK connection uses for one cost tier (ADR-012). selected is the learner's pick; null means the models.yaml default applies. Providers with freeText accept any model id the provider serves.
+type: object
+required: [selected, default, options, freeText]
+additionalProperties: false
+properties:
+  selected:
+    {
+      type: [string, "null"],
+      maxLength: 200,
+      description: The learner's model id,
+      or null for the default,
+    }
+  default:
+    {
+      type: [string, "null"],
+      maxLength: 200,
+      description: The models.yaml default for this provider and tier; null when the learner must name one,
+    }
+  options:
+    {
+      type: array,
+      items: { type: string, maxLength: 200 },
+      description: Catalog model ids allowed for this tier; empty for free-text providers,
+    }
+  freeText: { type: boolean, description: True when any provider model id is accepted }
+examples:
+  - selected: null
+    default: claude-haiku-5-5
+    options: [claude-haiku-5-5]
+    freeText: false

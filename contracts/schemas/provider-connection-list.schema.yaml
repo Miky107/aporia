@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/provider-connection-list
+title: ProviderConnectionList
+description: The learner's stored BYOK connections, one per provider. Keys are never included.
+type: object
+required: [items]
+additionalProperties: false
+properties:
+  items: { type: array, items: { $ref: "./provider-connection.schema.yaml" } }
+examples:
+  - items: []

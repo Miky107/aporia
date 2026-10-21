@@ -1,0 +1,30 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/challenge-prompt
+title: ChallengePrompt
+description: A challenge Aporia proposes on a concept the person already worked (ADR-001 success metric, SPEC-08 §4). Only the problem text is returned; the criteria, the computed answer and the scheduling state stay on the server.
+type: object
+required: [challengeId, threadId, conceptLabel, frame, kind, support, problem, dueAt]
+additionalProperties: false
+properties:
+  challengeId: { type: string, format: uuid }
+  threadId: { type: string, format: uuid }
+  conceptLabel: { type: string, maxLength: 80 }
+  frame: { type: string, enum: [problem, design_constraint, test_design, fault_diagnosis] }
+  kind: { type: string, enum: [solve, transfer, justify] }
+  support:
+    {
+      type: string,
+      enum: [independent, stepped],
+      description: "independent: solved without help, no hints or scene shifts; stepped: the problem names a first step after an earlier attempt that did not land",
+    }
+  problem: { type: string, minLength: 1, maxLength: 600 }
+  dueAt: { type: string, format: date-time }
+examples:
+  - challengeId: 7a1d2e3f-0000-4000-8000-0000000000c1
+    threadId: 3c5e2b8f-8f2b-4f1e-9d5f-3b2c4d5e6f70
+    conceptLabel: Riemann sums
+    frame: problem
+    kind: transfer
+    support: independent
+    problem: "A tank fills at a rate that grows over the first 4 minutes: 1, 3, 5 and 7 litres per minute in each minute. Estimate how much water entered, and say whether your estimate is above or below the true amount."
+    dueAt: "2026-10-20T08:00:00Z"

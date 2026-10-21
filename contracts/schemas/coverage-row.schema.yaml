@@ -1,7 +1,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/coverage-row
 title: CoverageRow
-description: "How far the learner got with one concept in one thread (SPEC-07, ADR-036 decision 6). Reduced from the coverage ledger; each mark keeps the first time it was reached."
+description: "How far the learner got with one concept in one thread (SPEC-07, ADR-036 decision 6). Reduced from the coverage ledger; each mark keeps the first time it was reached. practiced and explained without independent read as understood with help; independent means a challenge on the concept was solved without help (helpLevel 0)."
 type: object
 additionalProperties: false
 required: [conceptKey, current, lastAt, marks]
@@ -10,7 +10,7 @@ properties:
   current:
     {
       type: string,
-      enum: [seen, practiced, explained, review],
+      enum: [seen, practiced, explained, review, independent],
       description: "The most recent mark",
     }
   lastAt: { type: string, format: date-time }
@@ -23,6 +23,8 @@ properties:
       practiced: { type: string, format: date-time }
       explained: { type: string, format: date-time }
       review: { type: string, format: date-time }
+      independent:
+        { type: string, format: date-time, description: "First challenge solved without help" }
 examples:
   - {
       conceptKey: riemann-sum,

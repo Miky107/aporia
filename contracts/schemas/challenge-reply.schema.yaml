@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/challenge-reply
+title: ChallengeReply
+description: Output of challenge.reply. Says what to look at next in the person's own attempt. No verdict, no grade, no answer, and no hint when the move set forbids it.
+type: object
+required: [reply, move]
+additionalProperties: false
+properties:
+  reply: { type: string, minLength: 1, maxLength: 600 }
+  move:
+    {
+      type: string,
+      enum:
+        [note_on_work, press_consequence, elicit_justification, reflect_back, hint, shift_scene],
+      description: One of the allowed moves,
+    }
+examples:
+  - reply: "You added each minute's rate. Now look at what the rate does inside a minute, and what that means for your total."
+    move: press_consequence

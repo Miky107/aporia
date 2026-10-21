@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/agent-status
+title: AgentStatus
+description: One coding agent the desktop host can drive. Detection only; nothing is started and no credentials are read.
+type: object
+required: [id, name, available]
+additionalProperties: false
+properties:
+  id: { type: string, enum: [claude-code, codex, gemini, copilot] }
+  name: { type: string }
+  available: { type: boolean }
+  transport: { type: string, enum: [acp, headless] }
+  version: { type: string }
+  installHint: { type: string }
+examples:
+  - id: claude-code
+    name: Claude Code
+    available: false
+    installHint: Install the Claude Code CLI and sign in once from a terminal.

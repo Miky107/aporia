@@ -16,7 +16,11 @@ properties:
         type: object
         required: [kind]
         properties:
-          kind: { type: string, enum: [direction, value, order, shape, choice_free, span_ref, form, stance] }
+          kind:
+            {
+              type: string,
+              enum: [direction, value, order, shape, choice_free, span_ref, form, stance],
+            }
           unit: { type: string }
   moment:
     type: object
@@ -25,9 +29,24 @@ properties:
     properties:
       figNumber: { type: integer, minimum: 1 }
       title: { type: string, maxLength: 80 }
-  vocabulary: { type: array, items: { type: string }, description: Vocabulary of the current objective }
+  thread:
+    type: object
+    description: The stance the thread holds now and the goal it was opened with (ADR-035); the reading may propose another stance
+    required: [mode]
+    properties:
+      mode: { type: string, enum: [learn, practice, studio, research, debug] }
+      objective: { type: string, maxLength: 500 }
 examples:
-  - utterance: { clientSeq: 3, modality: text, lang: en, text: "I think it goes up, but I'm not sure by how much" }
-    question: { text: "If you double n, does the sum go up, go down, or stay the same?", expects: { kind: direction } }
+  - utterance:
+      {
+        clientSeq: 3,
+        modality: text,
+        lang: en,
+        text: "I think it goes up, but I'm not sure by how much",
+      }
+    question:
+      {
+        text: "If you double n, does the sum go up, go down, or stay the same?",
+        expects: { kind: direction },
+      }
     moment: { figNumber: 3, title: "Area with 4 rectangles" }
-    vocabulary: [rectangle, left sum]

@@ -10,10 +10,6 @@ properties:
   thread: { type: object, properties: { domain: { type: string } } }
   objective: { type: string }
   spec: { $ref: "./scene-spec.schema.yaml" }
-  interpretationHistory:
-    type: array
-    maxItems: 3
-    items: { $ref: "./interpretation.schema.yaml" }
   misconceptions: { type: array, items: { type: string } }
   utterance:
     type: object
@@ -27,10 +23,20 @@ examples:
     objective: "Understand why the left sum falls short"
     spec:
       version: "1"
-      model: { kind: function, expr: "x^2", domain: [-3, 3], checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }] }
+      model:
+        {
+          kind: function,
+          expr: "x^2",
+          domain: [-3, 3],
+          checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }],
+        }
       primitives:
-        - { type: axes, id: ax, x: { range: [-3, 3], label: x }, y: { range: [-1, 10], label: "f(x)" } }
+        - {
+            type: axes,
+            id: ax,
+            x: { range: [-3, 3], label: x },
+            y: { range: [-1, 10], label: "f(x)" },
+          }
         - { type: curve, id: f, of: model, on: ax }
-    interpretationHistory: [{ utteranceId: u-1, intent: prediction, prediction: { kind: direction, value: same, span: "stays the same" }, confidence: 0.9, needsClarification: false }]
     misconceptions: ["the sum does not depend on n"]
     utterance: { text: "I don't understand why it goes up" }

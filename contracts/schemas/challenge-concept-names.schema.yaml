@@ -1,0 +1,34 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/challenge-concept-names
+title: ChallengeConceptNames
+description: Output of challenge.name. The concept each figure teaches, named as a textbook index would; a figure that shows no teachable idea is left out. Labels the challenge tracks and their knowledge nodes; never a figure title.
+type: object
+required: [concepts]
+additionalProperties: false
+properties:
+  concepts:
+    type: array
+    maxItems: 20
+    items:
+      type: object
+      required: [index, label]
+      additionalProperties: false
+      properties:
+        index:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 19,
+            description: Position of the figure in the input moments,
+          }
+        label:
+          {
+            type: string,
+            minLength: 2,
+            maxLength: 80,
+            description: Short noun phrase in the thread language,
+          }
+examples:
+  - concepts:
+      - { index: 0, label: "Riemann sums" }
+      - { index: 1, label: "Riemann sums" }
