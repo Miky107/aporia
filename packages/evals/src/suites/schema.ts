@@ -16,7 +16,7 @@ const PinsSchema = z.strictObject({
 
 /** One eval suite, as written in contracts/evals/suites/<id>.yaml (see suite.schema.yaml). */
 export const SuiteSchema = z.strictObject({
-  id: z.string().regex(/^[a-z][a-z0-9.-]*$/, "id must be lowercase dotted segments"),
+  id: z.string().regex(/^[a-z][a-z0-9._-]*$/, "id must be lowercase dotted segments"),
   /** Omitted for cross-task suites. */
   task: z.string().min(1).optional(),
   owner: z.string().min(1),
