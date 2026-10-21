@@ -1,0 +1,30 @@
+id: compose.scene/gate-supply-ceiling-084
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - gen:free
+  - display:gate
+  - interaction:slider
+  - representation:plot
+  - domain:economics
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: What happens in a market when the government sets a price ceiling below the equilibrium price?
+  representation: plot
+  fit: supply and demand curves over quantity, with a ceiling the reader moves
+  interactionKind: slider
+  epistemicType: causal
+oracle:
+  lang: en
+  primitivesAnyOf:
+    - curve
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - scene-display

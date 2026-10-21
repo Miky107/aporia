@@ -1,0 +1,28 @@
+id: "challenge.write/es-programacion-005"
+task: "challenge.write"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:programming"
+  - "mode:debug"
+  - "kind:solve"
+  - "support:stepped"
+input:
+  lang: "es"
+  mode: "debug"
+  frame: "fault_diagnosis"
+  kind: "solve"
+  level: 2
+  support: "stepped"
+  conceptLabel: "condición de carrera"
+  original:
+    title: "Contador compartido entre dos hilos"
+    learnerWords:
+      - "los dos hilos escriben a la vez"
+  previous: []
+  repair: null
+expect: {}
+graders:
+  - "schema"
+  - "challenge-draft"

@@ -1,0 +1,24 @@
+id: interpret.utterance/learner-novice-en-018
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:learner-level
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: en
+  text: "I have never written a compiler, so what is a pass?"
+expect:
+  intent: question
+  learnerLevel: novice
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "A newcomer who says so and asks a term is read as novice, from their own words, not from the topic"

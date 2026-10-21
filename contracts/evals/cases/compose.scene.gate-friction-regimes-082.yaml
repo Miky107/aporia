@@ -1,0 +1,35 @@
+id: compose.scene/gate-friction-regimes-082
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - gen:free
+  - display:gate
+  - interaction:slider
+  - representation:spatial
+  - domain:physics
+input:
+  action: new
+  lang: es
+  kind: custom
+  intent: ¿Cuál es la diferencia entre el rozamiento estático y el cinético?
+  representation: device
+  fit: a physical setup; the block, the incline and the forces on it, with a control for the push
+  interactionKind: slider
+  epistemicType: causal
+oracle:
+  lang: es
+  primitivesAnyOf:
+    - assembly
+  primitivesExclude:
+    - bar
+    - scatter
+    - area
+    - matrix-heat
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - scene-display

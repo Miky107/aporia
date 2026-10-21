@@ -1,0 +1,39 @@
+id: compose.scene/gate-heart-chambers-075
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - gen:free
+  - display:gate
+  - interaction:stepper
+  - representation:spatial
+  - domain:anatomy
+input:
+  action: new
+  lang: en
+  kind: graph
+  intent: explain how blood moves through the chambers of the heart
+  representation: device
+  fit: a physical object; its parts in their real arrangement with the flow through them
+  interactionKind: stepper
+  epistemicType: structural
+oracle:
+  lang: en
+  structure:
+    - connected
+  primitivesAnyOf:
+    - assembly
+    - parts-map
+  primitivesExclude:
+    - curve
+    - bar
+    - scatter
+    - area
+    - matrix-heat
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - scene-display

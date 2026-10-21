@@ -1,0 +1,30 @@
+id: interpret.utterance/not-knowing-en-020
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:not-knowing
+  - modality:text
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "so what?"
+context:
+  question:
+    text: "What does the pass change in the program's meaning?"
+    expects:
+      kind: choice_free
+expect:
+  intent: request_hint
+  request: simpler
+  notKnowing: true
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "A bare follow-up after a question with no attempt is notKnowing; the streak counts it so the help escalates"

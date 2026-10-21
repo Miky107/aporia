@@ -1,0 +1,29 @@
+id: compose.scene/gate-hash-join-echo-085
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - gen:free
+  - display:gate
+  - interaction:stepper
+  - representation:tabular
+  - domain:databases
+input:
+  action: new
+  lang: en
+  kind: custom
+  intent: Walk me through a hash join, one row at a time
+  representation: table
+  fit: three tables read in order; the rows of one are hashed into buckets and probed by the other
+  interactionKind: stepper
+  epistemicType: procedural
+oracle:
+  lang: en
+  minRegions: 3
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - scene-display

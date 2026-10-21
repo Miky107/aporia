@@ -1,0 +1,28 @@
+id: "challenge.write/es-matematicas-006"
+task: "challenge.write"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:math"
+  - "mode:practice"
+  - "kind:justify"
+input:
+  lang: "es"
+  mode: "practice"
+  frame: "problem"
+  kind: "justify"
+  level: 4
+  support: "independent"
+  conceptLabel: "regla de la cadena"
+  original:
+    title: "Derivada de sen(x al cuadrado)"
+    learnerWords:
+      - "primero la de fuera y luego por la de dentro"
+  previous:
+    - "Halla la derivada de la raíz de 3x más 1 y explica cada paso."
+  repair: null
+expect: {}
+graders:
+  - "schema"
+  - "challenge-draft"

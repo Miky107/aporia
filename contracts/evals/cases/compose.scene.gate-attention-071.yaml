@@ -1,0 +1,29 @@
+id: compose.scene/gate-attention-071
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - gen:free
+  - display:gate
+  - interaction:stepper
+input:
+  action: new
+  lang: en
+  kind: graph
+  intent: show which earlier words each word attends to in self-attention
+  interactionKind: stepper
+  epistemicType: structural
+oracle:
+  lang: en
+  structure:
+    - acyclic
+    - connected
+  primitivesInclude:
+    - graph-nodes
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks
+  - scene-display
