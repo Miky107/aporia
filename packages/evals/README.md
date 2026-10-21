@@ -4,11 +4,11 @@ Eval harness for the tutor. Cases, suites and gates are contracts under `contrac
 
 ## Levels
 
-| Level | What it checks | Needs a model |
-| --- | --- | --- |
-| L0 | Contracts and cases are well formed (schemas, suites, guardrail lexicons). | no |
-| L1 | One task at a time: an executor produces the output of a case, graders compare it with the case expectations, gates read the report. | per executor |
-| L2 | Whole tutor sessions replayed through a session driver (`contracts/evals/sessions`). | per executor |
+| Level | What it checks                                                                                                                       | Needs a model |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| L0    | Contracts and cases are well formed (schemas, suites, guardrail lexicons).                                                           | no            |
+| L1    | One task at a time: an executor produces the output of a case, graders compare it with the case expectations, gates read the report. | per executor  |
+| L2    | Whole tutor sessions replayed through a session driver (`contracts/evals/sessions`).                                                 | per executor  |
 
 ## Executors (`--executor`)
 
@@ -48,6 +48,20 @@ APORIA_PROFILE=<profile> pnpm --filter @aporia/evals eval --level l1 --executor 
 ```
 
 Flags: `--level`, `--executor`, `--suite`, `--tags`, `--task`, `--session` (repeatable or comma-separated), `--threshold`, `--format`, `--contracts`, `--out`.
+
+## Simulator
+
+A learner simulator runs seeded personas (level, misconception, verbosity, language, hurry, mode) through multi-turn sessions against the real tutor engine, then grades every turn: one question where a move needs one, no verdict words, valid figure references, the tutor's language matching the learner's, at most `--turns` turns, and at most `TURN_LIMITS.maxModelCalls` model calls per turn.
+
+```sh
+pnpm --filter @aporia/evals simulate --personas 2 --turns 3
+# optional: --seed S, --profile scripted|local, --goals file, --out dir
+```
+
+- `scripted` (default, CI): deterministic replies on a virtual clock; no network, no keys.
+- `local`: the real models of the active profile. Requires `APORIA_PROFILE=local`.
+- Goals come from `--goals <file>` or `contracts/evals/simulator/goals.yaml`, which is parametric and empty by default; with no goals each persona gets a placeholder goal.
+- Output: `report.json`, `summary.md` and `results.jsonl` under `packages/evals/reports/simulate/<timestamp>/` unless `--out` is given. Exit 0 when every persona passes, 1 otherwise, 2 on usage or setup errors.
 
 ## Environment
 

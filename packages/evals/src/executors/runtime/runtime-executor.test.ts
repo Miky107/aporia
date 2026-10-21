@@ -1,5 +1,14 @@
 import { createModelRuntime, type ModelRuntime } from "@aporia/model-runtime";
-import { createScriptedProvider, createVirtualClock, drive, errorOf, failAttempt, jsonAttempt, usage, type ScriptedProvider } from "@aporia/model-runtime/testing";
+import {
+  createScriptedProvider,
+  createVirtualClock,
+  drive,
+  errorOf,
+  failAttempt,
+  jsonAttempt,
+  usage,
+  type ScriptedProvider,
+} from "@aporia/model-runtime/testing";
 import { testRegistry } from "@aporia/tutor/testing";
 import { describe, expect, it } from "vitest";
 import type { ExecOutcome } from "../../domain/exec";
@@ -10,9 +19,27 @@ const SIGNAL = new AbortController().signal;
 
 const OUTPUTS: Readonly<Record<string, unknown>> = {
   "interpret.utterance": { intent: "question", confidence: 0.9, needsClarification: false },
-  "plan.turn": { move: "elicit_prediction", rationale: "invite a prediction", say: ["Look at the figure.", "What do you think will happen?"], scene: null, strategyId: "predict_then_experiment" },
-  "summarize.thread": { established: [{ text: "explores", eventIds: ["t1:learner"] }], figRefs: [], misconceptions: [], openHypotheses: [], pendingQuestions: [] },
-  "explain.mechanism": { mechanism: [], reapply: { question: "And with x cubed?", set: { n: 8 } }, say: ["Each rectangle fits better."] },
+  "plan.turn": {
+    move: "elicit_prediction",
+    representation: "none",
+    fit: "the figure on screen already shows the sum",
+    rationale: "invite a prediction",
+    say: ["Look at the figure.", "What do you think will happen?"],
+    scene: null,
+    strategyId: "predict_then_experiment",
+  },
+  "summarize.thread": {
+    established: [{ text: "explores", eventIds: ["t1:learner"] }],
+    figRefs: [],
+    misconceptions: [],
+    openHypotheses: [],
+    pendingQuestions: [],
+  },
+  "explain.mechanism": {
+    mechanism: [],
+    reapply: { question: "And with x cubed?", set: { n: 8 } },
+    say: ["Each rectangle fits better."],
+  },
 };
 
 interface Rig {
@@ -34,25 +61,42 @@ function rig(script: Parameters<typeof createScriptedProvider>[0]["script"]): Ri
   return { executor, provider, run: (task) => drive(clock, executor.execute(task, SIGNAL)) };
 }
 
-const caseOf = (task: string, input: Record<string, unknown> = {}): TaskInput => ({ caseId: `${task}/case`, task, input, context: {} });
+const caseOf = (task: string, input: Record<string, unknown> = {}): TaskInput => ({
+  caseId: `${task}/case`,
+  task,
+  input,
+  context: {},
+});
 
-const byTask = (_call: number, req: { output: { kind: string; name?: string } }): ReturnType<typeof jsonAttempt> => {
-  const name = req.output.kind === "json" ? (req.output.name ?? "").replace(/^emit_/, "").replace("_", ".") : "";
+const byTask = (
+  _call: number,
+  req: { output: { kind: string; name?: string } },
+): ReturnType<typeof jsonAttempt> => {
+  const name =
+    req.output.kind === "json"
+      ? (req.output.name ?? "").replace(/^emit_/, "").replace("_", ".")
+      : "";
   return jsonAttempt(JSON.stringify(OUTPUTS[name] ?? {}), 40, usage(100, 20));
 };
 
 describe("createRuntimeExecutor with a scripted provider", () => {
   it.each(Object.keys(OUTPUTS))("executes %s and returns the scripted output", async (task) => {
     const { run, provider } = rig(byTask);
-    const outcome = await run(caseOf(task, { utterance: "hello", thread: { epistemicType: "empirical" } }));
+    const outcome = await run(
+      caseOf(task, { utterance: "hello", thread: { epistemicType: "empirical" } }),
+    );
     expect(provider.calls).toBe(1);
     expect(outcome.output).not.toHaveProperty("error");
-    expect(outcome.output).toMatchObject(task === "interpret.utterance" ? { intent: "question" } : {});
+    expect(outcome.output).toMatchObject(
+      task === "interpret.utterance" ? { intent: "question" } : {},
+    );
   });
 
   it("joins the plan say array into one string", async () => {
     const outcome = await rig(byTask).run(caseOf("plan.turn", { utterance: "hello" }));
-    expect(outcome.output).toMatchObject({ say: "Look at the figure. What do you think will happen?" });
+    expect(outcome.output).toMatchObject({
+      say: "Look at the figure. What do you think will happen?",
+    });
   });
 
   it("meta carries latency, cost and token fields from the invocation", async () => {

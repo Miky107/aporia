@@ -1,5 +1,6 @@
 import { passesGate, toJson, toMarkdown } from "../report/index";
 import type { RunReport } from "../report/types";
+import { simulateCommand } from "../simulator/run";
 import { parseCommandLine, type CliOptions } from "./args";
 import { runCommand } from "./commands";
 import { createRunOutput } from "./output";
@@ -10,7 +11,8 @@ export const EXIT_FAIL = 1;
 export const EXIT_USAGE = 2;
 
 const USAGE =
-  "usage: eval --level <l0|l1|l2> [--executor fixture|replay|runtime] [--suite id[,id]] [--tags t[,t]] [--task id] [--session id] [--threshold 0..1] [--format markdown|json] [--contracts dir] [--out dir]";
+  "usage: eval --level <l0|l1|l2> [--executor fixture|replay|runtime] [--suite id[,id]] [--tags t[,t]] [--task id] [--session id] [--threshold 0..1] [--format markdown|json] [--contracts dir] [--out dir]\n" +
+  "       eval simulate --personas N --turns M [--seed S] [--profile scripted|local] [--goals file] [--out dir]";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -20,10 +22,16 @@ function passes(report: RunReport, options: CliOptions): boolean {
   return passesGate(report, options.threshold ?? fallback);
 }
 
-const render = (report: RunReport, options: CliOptions): string => (options.format === "json" ? toJson(report) : toMarkdown(report));
+const render = (report: RunReport, options: CliOptions): string =>
+  options.format === "json" ? toJson(report) : toMarkdown(report);
 
 /** Runs one CLI invocation and returns its exit code. `print` receives the rendered report or the error. */
-export async function main(argv: readonly string[], print: (text: string) => void, env: Env = process.env): Promise<number> {
+export async function main(
+  argv: readonly string[],
+  print: (text: string) => void,
+  env: Env = process.env,
+): Promise<number> {
+  if (argv[0] === "simulate") return simulateCommand(argv.slice(1), print, env);
   const parsed = parseCommandLine(argv);
   if (!parsed.ok) {
     print(`${parsed.error}\n${USAGE}\n`);

@@ -11,7 +11,8 @@
     "eval": "tsx src/cli.ts",
     "l0": "tsx src/cli.ts --level l0",
     "l1": "tsx src/cli.ts --level l1 --executor fixture",
-    "l2": "tsx src/cli.ts --level l2 --executor fixture"
+    "l2": "tsx src/cli.ts --level l2 --executor fixture",
+    "simulate": "tsx src/cli.ts simulate"
   },
   "dependencies": {
     "@aporia/contracts-codegen": "workspace:*",

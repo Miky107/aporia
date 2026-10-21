@@ -1,7 +1,7 @@
 import type { ExecMeta } from "../domain/exec";
 import type { GateOutcome } from "../gates/types";
 
-export type Level = "l0" | "l1" | "l2";
+export type Level = "l0" | "l1" | "l2" | "simulate";
 
 /** One grader's verdict inside a case result. */
 export interface GraderOutcome {
@@ -34,6 +34,8 @@ export interface CheckResult {
   readonly expectKeys?: readonly string[];
   /** Top-level boolean fields of the output, for rate metrics such as `needsClarification`. */
   readonly observed?: Readonly<Record<string, boolean>>;
+  /** The move the tutor chose on each turn of a simulated session, in order. */
+  readonly moves?: readonly string[];
   readonly meta?: ExecMeta;
   readonly facets?: Facets;
 }

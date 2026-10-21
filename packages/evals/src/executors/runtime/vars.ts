@@ -1,7 +1,7 @@
 import type { TemplateVars } from "@aporia/model-runtime";
 import type { AssembledContext } from "@aporia/model-runtime";
+import { catalogCards, catalogExcerpt } from "@aporia/tutor";
 import { at, dump, list, rec, str, type Rec } from "./access";
-import { CATALOG_CARDS, catalogExcerpt } from "./catalog";
 
 /** Language used when neither the input nor the case names one. English is the primary product language. */
 const DEFAULT_LANG = "en";
@@ -9,7 +9,8 @@ const DEFAULT_LANG = "en";
 /** Provider-agnostic: the request builder adds the schema block for the prompted strategy, so the slot stays empty. */
 const OUTPUT_CONTRACT = "";
 
-const block = (ctx: AssembledContext, id: string): string => ctx.blocks.find((b) => b.id === id)?.text ?? "";
+const block = (ctx: AssembledContext, id: string): string =>
+  ctx.blocks.find((b) => b.id === id)?.text ?? "";
 const untrusted = (text: string): { untrusted: string } => ({ untrusted: text });
 
 /** Eval case inputs are partial: the utterance is either nested under `utterance` or flat on the input. */
@@ -39,7 +40,11 @@ export const interpretVars: VarsBuilder = (input, context, ctx) => {
     "moment.card": block(ctx, "moment.card"),
     "previous.interpretation": block(ctx, "previous.interpretation"),
     "recent.turns": block(ctx, "recent.turns"),
-    vocabulary: Array.isArray(context.vocabulary) ? list(context.vocabulary).map((v) => str(v)).join(", ") : str(context.vocabulary),
+    vocabulary: Array.isArray(context.vocabulary)
+      ? list(context.vocabulary)
+          .map((v) => str(v))
+          .join(", ")
+      : str(context.vocabulary),
     outputContract: OUTPUT_CONTRACT,
   };
 };
@@ -67,12 +72,18 @@ export const planVars: VarsBuilder = (input, _context, ctx) => ({
 export const composeVars: VarsBuilder = (input, _context, ctx) => ({
   lang: str(input.lang, DEFAULT_LANG),
   "learner.level": block(ctx, "learner.excerpt"),
-  request: dump({ ...input, anchor: undefined, previousDraft: undefined, repairErrors: undefined, spans: undefined }),
+  request: dump({
+    ...input,
+    anchor: undefined,
+    previousDraft: undefined,
+    repairErrors: undefined,
+    spans: undefined,
+  }),
   "request.spans": dump(input.spans),
   "anchor.spec": dump(at(input, "anchor", "spec")),
   "repair.draft": dump(input.previousDraft),
   "repair.errors": dump(input.repairErrors),
-  "catalog.cards": CATALOG_CARDS,
+  "catalog.cards": catalogCards(),
   "catalog.excerpt[request.interactionKind]": catalogExcerpt(str(input.interactionKind)),
   outputContract: OUTPUT_CONTRACT,
 });
@@ -114,5 +125,16 @@ export const ingestVars: VarsBuilder = (input) => ({
   lang: str(input.lang, DEFAULT_LANG),
   "request.document": untrusted(str(input.document)),
   "request.sourceDocumentId": str(input.sourceDocumentId, "doc-eval"),
+  outputContract: OUTPUT_CONTRACT,
+});
+
+export const curriculumVars: VarsBuilder = (input) => ({
+  lang: str(input.lang, DEFAULT_LANG),
+  "request.goal": str(input.goal),
+  "request.existingKeys": JSON.stringify(
+    Array.isArray(input.existingKeys) ? input.existingKeys : [],
+  ),
+  "request.outline": untrusted(JSON.stringify(Array.isArray(input.outline) ? input.outline : [])),
+  "request.document": untrusted(str(input.document)),
   outputContract: OUTPUT_CONTRACT,
 });

@@ -17,7 +17,10 @@ export const SCRIPT_TASKS = [
 ] as const;
 
 /** One scripted model reply: the JSON the task returns, optionally after a virtual delay. */
-const ReplySchema = z.strictObject({ json: z.unknown(), delayMs: z.number().int().nonnegative().optional() });
+const ReplySchema = z.strictObject({
+  json: z.unknown(),
+  delayMs: z.number().int().nonnegative().optional(),
+});
 
 /** One learner turn and what the tutor should produce for it (graded against its TurnView). */
 export const TurnSchema = z.strictObject({
@@ -35,6 +38,8 @@ export const GoldenSessionSchema = z.strictObject({
   /** Learner language for every turn (BCP 47 primary tag). English is the default, Spanish the alternative. */
   lang: z.enum(["en", "es"]).default("en"),
   policies: z.array(z.string().min(1)).default([]),
+  /** The session starts with a figure already on screen (the scripted driver anchors the turns to a fixture moment). */
+  onScreen: z.boolean().default(false),
   /** Scripted model replies per task, consumed in order by the scripted runtime. Ignored by real runtimes. */
   script: z.partialRecord(z.enum(SCRIPT_TASKS), z.array(ReplySchema)).optional(),
   turns: z.array(TurnSchema).min(1),

@@ -6,6 +6,7 @@ const LEVEL_TITLES: Readonly<Record<Level, string>> = {
   l0: "L0 contracts",
   l1: "L1 task evals",
   l2: "L2 session evals",
+  simulate: "Learner simulator",
 };
 
 /** Renders a report as Markdown: a heading, a summary line, suite gates, a results table and any notes. */
@@ -26,8 +27,13 @@ export function toMarkdown(report: RunReport): string {
   return `${lines.join("\n")}\n`;
 }
 
-function latencyText(latency: { readonly p50: number | null; readonly p95: number | null }): string {
-  return latency.p50 === null || latency.p95 === null ? "" : `, latency p50 ${latency.p50.toFixed(0)} ms, p95 ${latency.p95.toFixed(0)} ms`;
+function latencyText(latency: {
+  readonly p50: number | null;
+  readonly p95: number | null;
+}): string {
+  return latency.p50 === null || latency.p95 === null
+    ? ""
+    : `, latency p50 ${latency.p50.toFixed(0)} ms, p95 ${latency.p95.toFixed(0)} ms`;
 }
 
 function gatesSection(gates: readonly GateOutcome[]): string[] {
@@ -39,7 +45,9 @@ function gatesSection(gates: readonly GateOutcome[]): string[] {
     "| Suite | Gate | Cases | Failed checks |",
     "| --- | --- | --- | --- |",
     ...gates.map((gate) => {
-      const failed = gate.checks.filter((check) => !check.pass).map((check) => `${check.metric}: ${check.reason}`);
+      const failed = gate.checks
+        .filter((check) => !check.pass)
+        .map((check) => `${check.metric}: ${check.reason}`);
       return `| ${gate.suiteId} | ${gate.pass ? "PASS" : "FAIL"} | ${String(gate.cases)} | ${escapeCell(failed.join("; ") || "-")} |`;
     }),
   ];
