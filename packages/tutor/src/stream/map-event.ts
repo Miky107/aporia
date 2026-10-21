@@ -7,16 +7,33 @@ import type { SafetyCategory } from "../safety/port.js";
  * The single pure translation from the runtime's event stream (and results) to the session stream. Live turns and
  * replays both go through it, so the same recorded invocations always yield the same events.
  */
-export type FieldName = "move" | "strategyId" | "scene" | "say" | "mechanism" | "reapply";
+export type FieldName =
+  "move" | "strategyId" | "representation" | "fit" | "scene" | "say" | "mechanism" | "reapply";
 
 export type Signal =
-  | { readonly type: "field"; readonly name: FieldName; readonly value: unknown; readonly index?: number }
+  | {
+      readonly type: "field";
+      readonly name: FieldName;
+      readonly value: unknown;
+      readonly index?: number;
+    }
   | { readonly type: "done"; readonly result: TaskResult<unknown> };
 
-const FIELDS: ReadonlySet<string> = new Set<FieldName>(["move", "strategyId", "scene", "say", "mechanism", "reapply"]);
+const FIELDS: ReadonlySet<string> = new Set<FieldName>([
+  "move",
+  "strategyId",
+  "representation",
+  "fit",
+  "scene",
+  "say",
+  "mechanism",
+  "reapply",
+]);
 
 /** `/say/2` is element 2 of `say`; `/scene` is the whole field. Deeper or unknown pointers are not tutor fields. */
-function fieldOf(pointer: string): { readonly name: FieldName; readonly index?: number } | undefined {
+function fieldOf(
+  pointer: string,
+): { readonly name: FieldName; readonly index?: number } | undefined {
   const [, name = "", at, ...deeper] = pointer.split("/");
   if (!FIELDS.has(name) || deeper.length > 0) return undefined;
   if (at === undefined) return { name: name as FieldName };
@@ -38,20 +55,27 @@ export function draft(event: Name, turnId: string, data: object): SessionEventDr
   return { event, data: { turnId, ...data } } as SessionEventDraft;
 }
 
-export const interpretationEvent = (turnId: string, i: Interpretation): SessionEventDraft => draft("interpretation.made", turnId, i);
+export const interpretationEvent = (turnId: string, i: Interpretation): SessionEventDraft =>
+  draft("interpretation.made", turnId, i);
 
 export const deltaEvent = (turnId: string, text: string, momentRef?: string): SessionEventDraft =>
   draft("tutor.delta", turnId, { text, ...(momentRef ? { momentRef } : {}) });
 
 export type FallbackReason = "provider_down" | "invalid_output" | "budget" | "guard";
 
-export const fallbackEvent = (turnId: string, reason: FallbackReason, strategy: string): SessionEventDraft =>
-  draft("tutor.fallback", turnId, { reason, strategy });
+export const fallbackEvent = (
+  turnId: string,
+  reason: FallbackReason,
+  strategy: string,
+): SessionEventDraft => draft("tutor.fallback", turnId, { reason, strategy });
 
-export const completedEvent = (turnId: string, data: Omit<TurnCompletedPayload, "schemaVersion" | "seq" | "ts" | "turnId">): SessionEventDraft =>
-  draft("turn.completed", turnId, data);
+export const completedEvent = (
+  turnId: string,
+  data: Omit<TurnCompletedPayload, "schemaVersion" | "seq" | "ts" | "turnId">,
+): SessionEventDraft => draft("turn.completed", turnId, data);
 
-export const safetyEscalatedEvent = (turnId: string, category: SafetyCategory): SessionEventDraft => draft("safety.escalated", turnId, { category });
+export const safetyEscalatedEvent = (turnId: string, category: SafetyCategory): SessionEventDraft =>
+  draft("safety.escalated", turnId, { category });
 
 /** Runtime failure kinds to the closed `tutor.fallback` reasons. */
 export function reasonOf(kind: string): FallbackReason {

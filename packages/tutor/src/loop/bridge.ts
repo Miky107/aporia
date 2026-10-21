@@ -2,7 +2,7 @@ import type { Interpretation } from "@aporia/core/generated";
 import type { Decision } from "../engine/decide.js";
 import { sourceOf, type Frame } from "./frame.js";
 import { planTask } from "../tasks/registry.js";
-import { deltaEvent, fallbackEvent, type FallbackReason } from "../stream/map-event.js";
+import { fallbackEvent, type FallbackReason } from "../stream/map-event.js";
 import { fallback, type Finish } from "./finish.js";
 import { turnContext } from "./inputs.js";
 import type { Speaker } from "./speaker.js";
@@ -28,44 +28,51 @@ const BRIDGE_STRATEGY = "socratic_bridge";
 const ENDS_ASKING = /\?["'”»)\]]*$/;
 const BRIDGE_SENTENCES = 2;
 
-const reasonOf = (reason: Cut["reason"]): FallbackReason => (reason === "aborted" || reason === "limit" ? "budget" : reason);
+const reasonOf = (reason: Cut["reason"]): FallbackReason =>
+  reason === "aborted" || reason === "limit" ? "budget" : reason;
 
-async function say(run: TurnRun, text: string): Promise<void> {
-  run.spoken.push(text);
-  run.deltas += 1;
-  await run.emit(deltaEvent(run.turnId, text));
-}
-
-/** The same frame, with what was just said as the tutor's last line, so the bridge continues instead of repeating. */
+/** The same frame, with what was just said as the tutor's last line, flagged as cut, so the bridge continues instead of repeating. */
 function interrupted(run: TurnRun, frame: Frame): Frame {
   const recent = [
     ...frame.state.recent,
     { role: "learner" as const, text: run.input.utterance.text ?? "" },
-    { role: "tutor" as const, text: `${run.spoken.join(" ")} [interrumpido]` },
+    { role: "tutor" as const, text: run.spoken.join(" "), interrupted: true },
   ];
   return { ...frame, state: { ...frame.state, recent } };
 }
 
-/** One short Socratic transition written by the model, spoken through the same gate and guards. True when something was said. */
-async function ask(cut: Cut): Promise<boolean> {
+/** One short Socratic transition written by the model, spoken through the same gate and guards. */
+async function ask(cut: Cut): Promise<void> {
   const { run, decision, interpretation } = cut;
   const frame = interrupted(run, cut.frame);
-  const narrowed: Facing = { ...decision, constraints: { ...decision.constraints, allowedMoves: ["reflect_back"] } };
+  const narrowed: Facing = {
+    ...decision,
+    constraints: { ...decision.constraints, allowedMoves: ["reflect_back"] },
+  };
   const speaker = speakerFor(run, frame, narrowed, { maxSentences: BRIDGE_SENTENCES });
-  const src = sourceOf(frame, { interpretation, constraints: narrowed.constraints, verifier: { result: decision.facts.verifier, truth: decision.facts.truth } });
-  const task = planTask(["reflect_back"], frame.state.epistemicType);
-  const out = await run.callStreaming(task, turnContext(run, frame, interpretation, narrowed), run.deps.assembler.assemble("plan.turn", src), async (name, value, index) => {
-    if (name === "say" && index !== undefined) await speaker.sentence(String(value));
+  const src = sourceOf(frame, {
+    interpretation,
+    constraints: narrowed.constraints,
+    verifier: { result: decision.facts.verifier, truth: decision.facts.truth },
   });
+  const task = planTask(["reflect_back"], frame.state.epistemicType);
+  const out = await run.callStreaming(
+    task,
+    turnContext(run, frame, interpretation, narrowed),
+    run.deps.assembler.assemble("plan.turn", src),
+    async (name, value, index) => {
+      if (name === "say" && index !== undefined) await speaker.sentence(String(value));
+    },
+  );
   if (out.ok && speaker.offered === 0) await speaker.text(out.output.say);
-  return (await speaker.finish()) === "spoken";
+  await speaker.finish();
 }
 
 /**
  * Ends a turn whose stream was cut after speech started (soft deadline, late provider failure, guard block).
  * The sentence in flight is finished, then, unless the learner was already asked something, a model-written
- * Socratic transition follows if the call budget and time allow; otherwise the grounded closing of the fallback ladder.
- * Never a fixed template of ours: the closing text comes from the `texts` port, the same rung used before any speech.
+ * Socratic transition follows if the call budget and time allow. If the model cannot ask, the turn ends where the
+ * speech already given ends: no line of ours is added.
  */
 export async function bridge(cut: Cut): Promise<Finish> {
   const { run, interpretation, decision } = cut;
@@ -75,7 +82,6 @@ export async function bridge(cut: Cut): Promise<Finish> {
   const done = fallback(cut.reason, interpretation, decision.facts);
   if (ENDS_ASKING.test(last) || run.abortKind !== "none") return done;
   await run.emit(fallbackEvent(run.turnId, reasonOf(cut.reason), BRIDGE_STRATEGY));
-  const spoken = cut.mayAsk && !run.controller.signal.aborted ? await ask(cut).catch(() => false) : false;
-  if (!spoken && !run.controller.signal.aborted) await say(run, run.deps.texts.socratic(run.input.utterance.lang, interpretation.prediction?.span));
+  if (cut.mayAsk && !run.controller.signal.aborted) await ask(cut).catch(() => undefined);
   return done;
 }

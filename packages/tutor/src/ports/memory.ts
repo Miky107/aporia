@@ -8,7 +8,6 @@ import type {
   Scheduler,
   SessionEventDraft,
 } from "../domain/types.js";
-import { resolveLang, type Lang } from "../domain/lang.js";
 import { crisisText, redirectText } from "../safety/crisis-text.js";
 
 export interface MemoryEventLog extends EventLog {
@@ -54,7 +53,9 @@ export function createMemoryMomentStore(): MemoryMomentStore {
       return Promise.resolve();
     },
     nextFigNumber: (threadId) => {
-      const figs = [...moments.values()].filter((m) => m.threadId === threadId).map((m) => m.figNumber ?? 0);
+      const figs = [...moments.values()]
+        .filter((m) => m.threadId === threadId)
+        .map((m) => m.figNumber ?? 0);
       return Promise.resolve(Math.max(0, ...figs) + 1);
     },
   };
@@ -128,23 +129,9 @@ export function createMemoryScheduler(concurrency = 2): MemoryScheduler {
   };
 }
 
-const SOCRATIC: Readonly<Record<Lang, (span?: string) => string>> = {
-  en: (span) => (span ? `You said "${span}". What makes you think so?` : "What do you think will happen, and why?"),
-  es: (span) => (span ? `Dijiste "${span}". ¿Qué te hace pensar eso?` : "¿Qué crees que pasará y por qué?"),
-};
-const NO_FIGURE: Readonly<Record<Lang, string>> = {
-  en: "Think about what you already have in front of you.",
-  es: "Piensa en lo que ya tienes delante.",
-};
-
-/**
- * Deterministic texts in English and Spanish. Socratic prompts are the only text the engine authors itself; crisis and
- * redirect texts are the safety fallbacks. Unsupported languages get English.
- */
+/** The safety texts only: crisis and redirect, fixed and reviewed. Nothing else is written by the engine. */
 export function createDefaultFallbackTexts(): FallbackTexts {
   return {
-    socratic: (lang, span) => SOCRATIC[resolveLang(lang)](span),
-    noFigure: (lang) => NO_FIGURE[resolveLang(lang)],
     crisis: (lang, region) => crisisText(lang, region),
     redirect: (lang) => redirectText(lang),
   };

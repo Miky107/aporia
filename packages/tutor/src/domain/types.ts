@@ -7,6 +7,7 @@ import type {
   TurnPlan,
   Utterance,
 } from "@aporia/core/generated";
+import type { EngineSnapshot } from "../discovery/snapshot.js";
 
 export type Move = TurnPlan["move"];
 /** Engine move universe: the nine planner moves plus the two engine-only ones (MOVE_FILTERS reference `explain`). */
@@ -28,6 +29,20 @@ export interface TurnInput {
   readonly utterance: Utterance;
   /** Moment the learner is looking at (focus mode), if any. */
   readonly anchorMomentId?: string | undefined;
+  /** Owner of the thread. Needed to read its curriculum; without it the turn runs without curriculum context. */
+  readonly ownerId?: string | undefined;
+}
+
+/** Where the thread stands in its curriculum; the same shape the api's reader returns. */
+export interface CurriculumContext {
+  readonly nextConcept: { readonly key: string; readonly title: string } | null;
+  readonly unseenPrerequisites: readonly { readonly key: string; readonly title: string }[];
+  readonly suggestedTemplate: string | null;
+}
+
+/** Reads the curriculum context of an owned thread; null when the thread has no curriculum. */
+export interface CurriculumReader {
+  read(ownerId: string, threadId: string): Promise<CurriculumContext | null>;
 }
 
 export type TurnResult =
@@ -53,6 +68,8 @@ export interface Tutor {
 export interface TurnLine {
   readonly role: "learner" | "tutor";
   readonly text: string;
+  /** A tutor line the learner's interruption cut short: the prompt renders it as cut, not as a finished turn. */
+  readonly interrupted?: boolean;
 }
 
 export interface LearnerProfile {
@@ -83,6 +100,8 @@ export interface ThreadState {
   readonly pendingQuestion: boolean;
   readonly activeMomentId?: string | undefined;
   readonly memoryRecalled?: string | undefined;
+  /** Discovery Engine position (SPEC-05 §1); absent until the first turn that reaches the decision step. */
+  readonly engine?: EngineSnapshot | undefined;
   readonly recentEventIds: readonly string[];
 }
 
@@ -104,6 +123,7 @@ export type ContextEvent =
       readonly stuckCounter: number;
       readonly clarified: boolean;
       readonly epistemicType?: EpistemicType | undefined;
+      readonly engine?: EngineSnapshot | undefined;
     }
   | { readonly kind: "summary"; readonly summary: ThreadSummary }
   | { readonly kind: "learner"; readonly learner: Partial<LearnerProfile> };
@@ -140,11 +160,8 @@ export interface Scheduler {
   idle(): Promise<void>;
 }
 
+/** Fixed safety texts only. The engine authors no tutor speech: a turn without model text ends with `tutor.fallback` and no delta. */
 export interface FallbackTexts {
-  /** Deterministic Socratic question used when no model produced text. Never a figure template. */
-  socratic(lang: string, span?: string): string;
-  /** Sentence replacing an unresolvable `[[fig]]` marker. */
-  noFigure(lang: string): string;
   /** Crisis text after a self-harm signal: a trusted adult, crisis services and the region's resources. Never generated. */
   crisis(lang: string, region?: string): string;
   /** Short line returning the learner to the lesson after a harmful request. Never generated. */
@@ -153,5 +170,9 @@ export interface FallbackTexts {
 
 /** Receives the result of `assess.justification` (evidence recording is a later wave). */
 export interface AssessmentSink {
-  record(entry: { readonly threadId: string; readonly turnId: string; readonly assessment: unknown }): void | Promise<void>;
+  record(entry: {
+    readonly threadId: string;
+    readonly turnId: string;
+    readonly assessment: unknown;
+  }): void | Promise<void>;
 }

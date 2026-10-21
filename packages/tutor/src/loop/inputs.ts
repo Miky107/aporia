@@ -1,5 +1,12 @@
 import { PRIMITIVES } from "@aporia/core/generated";
-import type { ExplainContext, Interpretation, InterpretInput, SceneRequest, TurnContext, TurnPlan } from "@aporia/core/generated";
+import type {
+  ExplainContext,
+  Interpretation,
+  InterpretInput,
+  SceneRequest,
+  TurnContext,
+  TurnPlan,
+} from "@aporia/core/generated";
 import type { Decision } from "../engine/decide.js";
 import { revealsTruth } from "../engine/reveal.js";
 import type { Frame } from "./frame.js";
@@ -20,17 +27,31 @@ export function interpretInput(run: TurnRun, frame: Frame): InterpretInput {
   return compact<InterpretInput>({
     utterance: run.input.utterance,
     moment: momentRef(frame),
-    question: question ? compact({ text: question.text, expects: compact({ kind: question.expects.kind, unit: question.expects.unit }) }) : undefined,
+    question: question
+      ? compact({
+          text: question.text,
+          expects: compact({ kind: question.expects.kind, unit: question.expects.unit }),
+        })
+      : undefined,
   });
 }
 
-export function turnContext(run: TurnRun, frame: Frame, interpretation: Interpretation, decision: Exclude<Decision, { kind: "clarify" }>): TurnContext {
+export function turnContext(
+  run: TurnRun,
+  frame: Frame,
+  interpretation: Interpretation,
+  decision: Exclude<Decision, { kind: "clarify" }>,
+): TurnContext {
   const { state } = frame;
   const { facts, constraints } = decision;
   return compact<TurnContext>({
     activity: { hasResponse: facts.hasResponse },
     catalogExcerpt: Object.keys(PRIMITIVES),
-    constraints: compact({ ...constraints, allowedMoves: [...constraints.allowedMoves], autonomy: state.learner.autonomy }),
+    constraints: compact({
+      ...constraints,
+      allowedMoves: [...constraints.allowedMoves],
+      autonomy: state.learner.autonomy,
+    }),
     interpretation,
     lang: run.input.utterance.lang,
     modality: run.input.utterance.modality,
@@ -39,17 +60,31 @@ export function turnContext(run: TurnRun, frame: Frame, interpretation: Interpre
     previous: compact({ interpretation: state.previousInterpretation, move: state.previousMove }),
     progression: frame.excerpt,
     recentTurns: state.recent.slice(-MAX_RECENT),
-    thread: compact({ domain: state.domain, epistemicType: state.epistemicType, mode: state.mode, summary: state.summary }),
+    thread: compact({
+      domain: state.domain,
+      epistemicType: state.epistemicType,
+      mode: state.mode,
+      summary: state.summary,
+    }),
     utterance: { text: run.input.utterance.text ?? "" },
-    verifier: { result: facts.verifier, ...(revealsTruth(constraints) && facts.truth ? { truth: facts.truth } : {}) },
+    verifier: {
+      result: facts.verifier,
+      ...(revealsTruth(constraints) && facts.truth ? { truth: facts.truth } : {}),
+    },
   });
 }
 
-export function explainInput(run: TurnRun, frame: Frame, interpretation: Interpretation): ExplainContext | undefined {
+export function explainInput(
+  run: TurnRun,
+  frame: Frame,
+  interpretation: Interpretation,
+): ExplainContext | undefined {
   if (!frame.anchor) return undefined;
   const { state } = frame;
   return compact<ExplainContext>({
-    interpretationHistory: [state.previousInterpretation, interpretation].filter((i): i is Interpretation => i !== undefined),
+    interpretationHistory: [state.previousInterpretation, interpretation].filter(
+      (i): i is Interpretation => i !== undefined,
+    ),
     lang: run.input.utterance.lang,
     modality: run.input.utterance.modality,
     objective: state.objective,
@@ -59,15 +94,32 @@ export function explainInput(run: TurnRun, frame: Frame, interpretation: Interpr
   });
 }
 
-export function sceneRequest(frame: Frame, plan: NonNullable<TurnPlan["scene"]>, strategyId: string | undefined): SceneRequest {
+/** What the planner chose around the scene (ADR-035): the strategy, the representation that fits, and why. */
+export interface PlanShape {
+  readonly strategyId?: string | undefined;
+  readonly representation?: TurnPlan["representation"] | undefined;
+  readonly fit?: string | undefined;
+}
+
+export function sceneRequest(
+  frame: Frame,
+  plan: NonNullable<TurnPlan["scene"]>,
+  shape: PlanShape,
+): SceneRequest {
   return compact<SceneRequest>({
     action: plan.action,
-    anchor: plan.action === "patch_anchor" && frame.anchor ? { figNumber: frame.anchor.figNumber ?? 1, spec: frame.anchor.spec } : undefined,
+    anchor:
+      plan.action === "patch_anchor" && frame.anchor
+        ? { figNumber: frame.anchor.figNumber ?? 1, spec: frame.anchor.spec }
+        : undefined,
     conceptIds: plan.conceptIds,
     epistemicType: frame.state.epistemicType,
+    fit: shape.fit,
     intent: plan.intent,
     interactionKind: plan.interactionKind,
     kind: plan.kind,
-    strategyId,
+    representation: shape.representation,
+    strategyId: shape.strategyId,
+    template: plan.template,
   });
 }

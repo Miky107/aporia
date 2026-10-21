@@ -1,4 +1,10 @@
-import type { AssembledContext, RunContext, TaskDefinition, TaskResult } from "@aporia/model-runtime";
+import type {
+  AssembledContext,
+  RunContext,
+  TaskDefinition,
+  TaskResult,
+} from "@aporia/model-runtime";
+import type { EngineSnapshot } from "../discovery/snapshot.js";
 import type { SessionEventDraft, TurnInput, TutorSink } from "../domain/types.js";
 import { reasonOf, signalOf, type FallbackReason, type FieldName } from "../stream/map-event.js";
 import { CallBudget } from "./call-budget.js";
@@ -16,7 +22,9 @@ export type FieldHandler = (name: FieldName, value: unknown, index?: number) => 
 const outcomeOf = <O>(result: TaskResult<O> | undefined): CallOutcome<O> => {
   if (!result) return { ok: false, kind: "provider_down" };
   if (result.ok) return { ok: true, output: result.output };
-  return result.error.kind === "aborted" ? { ok: false, kind: "aborted" } : { ok: false, kind: reasonOf(result.error.kind) };
+  return result.error.kind === "aborted"
+    ? { ok: false, kind: "aborted" }
+    : { ok: false, kind: reasonOf(result.error.kind) };
 };
 
 /**
@@ -27,6 +35,8 @@ export class TurnRun {
   readonly controller = new AbortController();
   readonly budget: CallBudget;
   abortKind: AbortKind = "none";
+  /** Discovery Engine position after this turn's decision step; settle persists it. */
+  engine: EngineSnapshot | undefined = undefined;
   deltas = 0;
   degraded = false;
   /** Set when the soft deadline cut a streaming call after some text was already spoken. */
@@ -88,7 +98,10 @@ export class TurnRun {
     return call;
   }
 
-  runContext(assembled: AssembledContext, signal: AbortSignal = this.controller.signal): RunContext {
+  runContext(
+    assembled: AssembledContext,
+    signal: AbortSignal = this.controller.signal,
+  ): RunContext {
     return {
       sessionId: this.input.sessionId,
       turnId: this.input.turnId,
@@ -99,20 +112,33 @@ export class TurnRun {
     };
   }
 
-  async call<I, O>(task: TaskDefinition<I, O>, input: I, assembled: AssembledContext): Promise<CallOutcome<O>> {
+  async call<I, O>(
+    task: TaskDefinition<I, O>,
+    input: I,
+    assembled: AssembledContext,
+  ): Promise<CallOutcome<O>> {
     if (this.controller.signal.aborted) return { ok: false, kind: "aborted" };
     if (!this.budget.take()) return { ok: false, kind: "limit" };
     return outcomeOf(await this.deps.runtime.run(task, input, this.runContext(assembled)));
   }
 
   /** Like `call`, but hands each closed field to `onField` as soon as it arrives (so `say` can start before the call ends). */
-  async callStreaming<I, O>(task: TaskDefinition<I, O>, input: I, assembled: AssembledContext, onField: FieldHandler): Promise<CallOutcome<O>> {
+  async callStreaming<I, O>(
+    task: TaskDefinition<I, O>,
+    input: I,
+    assembled: AssembledContext,
+    onField: FieldHandler,
+  ): Promise<CallOutcome<O>> {
     if (this.controller.signal.aborted) return { ok: false, kind: "aborted" };
     if (!this.budget.take()) return { ok: false, kind: "limit" };
     const call = this.scoped();
     this.streaming = call;
     let result: TaskResult<O> | undefined;
-    for await (const event of this.deps.runtime.stream(task, input, this.runContext(assembled, call.signal))) {
+    for await (const event of this.deps.runtime.stream(
+      task,
+      input,
+      this.runContext(assembled, call.signal),
+    )) {
       const signal = signalOf(event);
       if (signal?.type === "field") await onField(signal.name, signal.value, signal.index);
       if (signal?.type === "done") result = signal.result as TaskResult<O>;

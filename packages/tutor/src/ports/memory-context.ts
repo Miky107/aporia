@@ -39,6 +39,7 @@ function applyTurn(state: ThreadState, e: Extract<ContextEvent, { kind: "turn" }
     ladderRung: e.ladderRung,
     stuckCounter: e.stuckCounter,
     clarifications: e.clarified ? state.clarifications + 1 : 0,
+    engine: e.engine ?? state.engine,
     epistemicType: e.epistemicType ?? state.epistemicType,
     recentEventIds: [...state.recentEventIds, e.turnId].slice(-CONTEXT_RULES.recentTurns),
   };

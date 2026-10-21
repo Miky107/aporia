@@ -20,6 +20,8 @@ export interface Constraints {
   readonly ladderRung: number;
   readonly stuckCounter: number;
   readonly truthHidden: boolean;
+  /** The learner asked for a figure: the plan must carry a scene. Without an anchor a figure is optional (ADR-035; teach may be text-only). */
+  readonly sceneRequired?: boolean;
 }
 
 export type Decision =
@@ -38,8 +40,12 @@ export interface Facts {
 }
 
 const RESPONDING: ReadonlySet<string> = new Set(["prediction", "justification"]);
-const STUCK_STEP: Readonly<Record<string, (n: number) => number>> = { mismatch: (n) => n + 1, match: () => 0 };
-const nextStuck = (current: number, verifier: string): number => STUCK_STEP[verifier]?.(current) ?? current;
+const STUCK_STEP: Readonly<Record<string, (n: number) => number>> = {
+  mismatch: (n) => n + 1,
+  match: () => 0,
+};
+const nextStuck = (current: number, verifier: string): number =>
+  STUCK_STEP[verifier]?.(current) ?? current;
 
 function factsOf(input: DecideInput): Facts {
   const { interpretation: i, state, anchorSpec } = input;
@@ -61,8 +67,20 @@ function factsOf(input: DecideInput): Facts {
 }
 
 const isPlannerMove = (m: EngineMove): m is Move => m !== "explain" && m !== "clarify";
+const EXPLAINING: ReadonlySet<string> = new Set(["explanation", "example", "simpler"]);
+/** Readings whose doubt changes what the verifier concludes; only these are reflected back instead of acted on. */
+const ASSESSED: ReadonlySet<string> = new Set(["prediction", "justification", "correction"]);
 
-function scopeOf(input: DecideInput, facts: Facts): Record<string, unknown> {
+function requestOf(i: Interpretation): { figure: boolean; explains: boolean; any: boolean } {
+  const request = i.request ?? "none";
+  return {
+    figure: request === "figure",
+    explains: EXPLAINING.has(request),
+    any: request !== "none",
+  };
+}
+
+export function scopeOf(input: DecideInput, facts: Facts): Record<string, unknown> {
   const { interpretation: i, state } = input;
   return {
     learner: { autonomy: state.learner.autonomy },
@@ -72,7 +90,25 @@ function scopeOf(input: DecideInput, facts: Facts): Record<string, unknown> {
     question: { pending: facts.pending },
     interpretation: { isPrediction: i.intent === "prediction" },
     previous: { move: state.previousMove },
+    moment: { active: input.anchorSpec !== undefined },
+    request: requestOf(i),
   };
+}
+
+/** A missing prerequisite or an explicit request widens what the intent alone allows: teaching is always on the table. */
+function baseMoves(input: DecideInput, reading: "accept" | "reflect"): readonly EngineMove[] {
+  const i = input.interpretation;
+  if (reading === "reflect" && ASSESSED.has(i.intent)) return ["reflect_back"];
+  const wide = i.missingTerm !== undefined || requestOf(i).any;
+  const base = INTENT_MOVES[i.intent];
+  return wide && !SAFETY_INTENTS.has(i.intent)
+    ? [...new Set<EngineMove>([...base, "teach", "answer", "answer_briefly", "explain"])]
+    : base;
+}
+
+function wantsExplanation(input: DecideInput, facts: Facts, moves: readonly EngineMove[]): boolean {
+  if (!moves.includes("explain") || input.anchorSpec === undefined) return false;
+  return facts.ladderRung >= MAX_RUNG || requestOf(input.interpretation).explains;
 }
 
 /**
@@ -82,12 +118,31 @@ function scopeOf(input: DecideInput, facts: Facts): Record<string, unknown> {
 export function decide(input: DecideInput): Decision {
   const facts = factsOf(input);
   const confidence = adjustedConfidence(input.interpretation, input.utterance);
-  const reading = readingOf(confidence, input.interpretation.needsClarification, input.state.clarifications);
-  if (reading === "clarify") return { kind: "clarify", hint: input.interpretation.clarificationHint, facts: { ...facts, clarified: true } };
-  const base = reading === "reflect" ? (["reflect_back"] as const) : INTENT_MOVES[input.interpretation.intent];
-  const { moves } = filterMoves(base, scopeOf(input, facts));
-  const constraints = { ladderRung: facts.ladderRung, stuckCounter: facts.stuckCounter, truthHidden: facts.pending && input.interpretation.intent !== "prediction" };
-  if (facts.ladderRung >= MAX_RUNG && moves.includes("explain")) return { kind: "explain", facts, constraints: { ...constraints, allowedMoves: ["hint"] } };
-  const allowed = moves.filter(isPlannerMove);
-  return { kind: "plan", facts, constraints: { ...constraints, allowedMoves: allowed.length > 0 ? allowed : ["reflect_back"] } };
+  const reading = readingOf(
+    confidence,
+    input.interpretation.needsClarification,
+    input.state.clarifications,
+  );
+  if (reading === "clarify")
+    return {
+      kind: "clarify",
+      hint: input.interpretation.clarificationHint,
+      facts: { ...facts, clarified: true },
+    };
+  const { moves } = filterMoves(baseMoves(input, reading), scopeOf(input, facts));
+  const constraints = {
+    ladderRung: facts.ladderRung,
+    stuckCounter: facts.stuckCounter,
+    truthHidden: facts.pending && input.interpretation.intent !== "prediction",
+  };
+  if (wantsExplanation(input, facts, moves))
+    return { kind: "explain", facts, constraints: { ...constraints, allowedMoves: ["hint"] } };
+  const planned = moves.filter(isPlannerMove);
+  const allowed: readonly Move[] = planned.length > 0 ? planned : ["reflect_back"];
+  const sceneRequired = requestOf(input.interpretation).figure;
+  return {
+    kind: "plan",
+    facts,
+    constraints: { ...constraints, allowedMoves: allowed, sceneRequired },
+  };
 }

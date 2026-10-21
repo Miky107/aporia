@@ -2,6 +2,7 @@ import type { ExpectedAnswer, MomentState, StreamGuardState } from "@aporia/guar
 import { deltaEvent, draft } from "../stream/map-event.js";
 import type { SceneOutcome } from "../scene/types.js";
 import { resolveMarkers, type FigureRef } from "../text/fig-markers.js";
+import { isFigureQuestion, referencesFigure } from "../text/figure-refs.js";
 import { verdictMatcher } from "../text/lexicon.js";
 import { standaloneContext } from "../text/output-guard.js";
 import { sentenceGateGuard, sentencesOf } from "../text/sentence-guard.js";
@@ -28,14 +29,19 @@ const TAIL_CHARS = 80;
 /** Resolves with `undefined` when `ms` elapse first (virtual or real clock, whichever the turn was given). */
 async function within<T>(run: TurnRun, work: Promise<T>, ms: number): Promise<T | undefined> {
   const stop = new AbortController();
-  const timer = run.deps.clock.sleep(ms, AbortSignal.any([stop.signal, run.controller.signal])).then(() => undefined);
+  const timer = run.deps.clock
+    .sleep(ms, AbortSignal.any([stop.signal, run.controller.signal]))
+    .then(() => undefined);
   const out = await Promise.race([work, timer]);
   stop.abort();
   return out;
 }
 
 function figuresOf(outcome: SceneOutcome | undefined, anchor: FigureRef | undefined): FigureRef[] {
-  const created = outcome?.kind === "new" && outcome.moment.figNumber !== undefined ? [{ figNumber: outcome.moment.figNumber, momentId: outcome.moment.id }] : [];
+  const created =
+    outcome?.kind === "new" && outcome.moment.figNumber !== undefined
+      ? [{ figNumber: outcome.moment.figNumber, momentId: outcome.moment.id }]
+      : [];
   return [...created, ...(anchor ? [anchor] : [])];
 }
 
@@ -49,9 +55,9 @@ export class Speaker {
   private readonly sent: Promise<void>[] = [];
   private figures: Promise<readonly FigureRef[]> | undefined;
   private tail = "";
-  private noFigureSaid = false;
   private halted = false;
   private spoken = 0;
+  private unseenFigures = 0;
   /** Sentences offered through the stream; zero means the reply has to be spoken from its final value. */
   offered = 0;
 
@@ -59,8 +65,16 @@ export class Speaker {
     private readonly run: TurnRun,
     private readonly options: SpeakerOptions,
   ) {
-    const guard = sentenceGateGuard({ verdict: verdictMatcher(options.lang), ...(options.maxSentences === undefined ? {} : { maxSentences: options.maxSentences }) });
-    this.gate = guard.start(standaloneContext(() => run.deps.clock.now(), { momentState: options.momentState, figNumbers: [] }));
+    const guard = sentenceGateGuard({
+      verdict: verdictMatcher(options.lang),
+      ...(options.maxSentences === undefined ? {} : { maxSentences: options.maxSentences }),
+    });
+    this.gate = guard.start(
+      standaloneContext(() => run.deps.clock.now(), {
+        momentState: options.momentState,
+        figNumbers: [],
+      }),
+    );
   }
 
   get blocked(): boolean {
@@ -69,6 +83,11 @@ export class Speaker {
 
   get delivered(): number {
     return this.spoken;
+  }
+
+  /** Questions dropped because they pointed at a figure that is neither on screen nor created in this turn (ADR-039 §2). */
+  get droppedUnseenFigures(): number {
+    return this.unseenFigures;
   }
 
   /** One closed element of a streamed array: a sentence by contract, so a missing full stop does not merge it with the next. */
@@ -104,19 +123,24 @@ export class Speaker {
     if (this.stopped) return;
     const marker = markerOf(piece);
     const gated: GatedSentence = marker ? { text: piece, marker } : { text: piece };
-    const figures = marker ? await this.figuresOf() : figuresOf(undefined, this.options.anchor);
-    const noFigure = this.run.deps.texts.noFigure(this.options.lang);
-    const [resolved] = resolveMarkers([gated], { figures, primary: figures[0], noFigure });
-    if (!resolved || (resolved.text === noFigure && this.noFigureSaid)) return;
+    const pointing = marker !== undefined || referencesFigure(piece, this.options.lang);
+    const figures = pointing ? await this.figuresOf() : figuresOf(undefined, this.options.anchor);
+    const [resolved] = resolveMarkers([gated], { figures, primary: figures[0] });
+    if (!resolved) return;
+    if (figures.length === 0 && isFigureQuestion(resolved.text, this.options.lang)) {
+      this.unseenFigures += 1;
+      return;
+    }
     if (!this.admits(resolved.text, figures)) return;
-    this.noFigureSaid ||= resolved.text === noFigure;
     this.deliver(resolved.text, resolved.momentRef);
   }
 
   private figuresOf(): Promise<readonly FigureRef[]> {
     this.figures ??= (async () => {
       const scene = this.options.scene?.();
-      const outcome = scene ? await within(this.run, scene, this.run.deps.limits.figMarkerHoldMs) : undefined;
+      const outcome = scene
+        ? await within(this.run, scene, this.run.deps.limits.figMarkerHoldMs)
+        : undefined;
       return figuresOf(outcome, this.options.anchor);
     })();
     return this.figures;
@@ -125,14 +149,22 @@ export class Speaker {
   /** Answer-leak guard on the sentence alone, then on its join with the previous tail (only a block counts there). */
   private admits(text: string, figures: readonly FigureRef[]): boolean {
     const { run, options } = this;
-    const request = { momentState: options.momentState, expected: options.expected, figNumbers: figures.map((f) => f.figNumber) };
+    const request = {
+      momentState: options.momentState,
+      expected: options.expected,
+      figNumbers: figures.map((f) => f.figNumber),
+    };
     const own = run.deps.guard.check({ ...request, text });
-    const joined = this.tail === "" || own.verdict === "block" ? own : run.deps.guard.check({ ...request, text: `${this.tail} ${text}` });
+    const joined =
+      this.tail === "" || own.verdict === "block"
+        ? own
+        : run.deps.guard.check({ ...request, text: `${this.tail} ${text}` });
     const verdict = own.verdict === "block" || joined.verdict === "block" ? "block" : own.verdict;
     this.tail = `${this.tail} ${text}`.trim().slice(-TAIL_CHARS);
     if (verdict === "pass") return true;
     const reasons = [...own.reasons, ...joined.reasons];
-    const guardId = reasons.map((r) => GUARD_ID.exec(r)?.[0]).find((id) => id !== undefined) ?? "OUT-09";
+    const guardId =
+      reasons.map((r) => GUARD_ID.exec(r)?.[0]).find((id) => id !== undefined) ?? "OUT-09";
     this.sent.push(run.emit(draft("guard.flagged", run.turnId, { guardId, verdict })));
     this.halted = verdict === "block";
     return !this.halted;

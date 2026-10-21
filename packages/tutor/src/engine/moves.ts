@@ -13,10 +13,18 @@ export const INTENT_MOVES: Readonly<Record<Intent, readonly EngineMove[]>> = {
   safety_concern: ["answer_briefly", "close"],
   unsafe: ["answer_briefly", "close"],
   off_topic: ["answer_briefly", "reflect_back", "elicit_prediction"],
-  meta: ["answer_briefly", "reflect_back", "elicit_prediction"],
-  request_hint: ["hint", "shift_scene", "explain"],
+  meta: ["answer_briefly", "reflect_back", "teach", "elicit_prediction", "answer", "note_on_work"],
+  request_hint: ["hint", "teach", "shift_scene", "explain", "answer"],
   navigate_moment: ["answer_briefly", "contrast"],
-  question: ["answer_briefly", "hint", "elicit_prediction", "contrast", "explain"],
+  question: [
+    "teach",
+    "answer",
+    "answer_briefly",
+    "hint",
+    "elicit_prediction",
+    "contrast",
+    "explain",
+  ],
   prediction: ALL,
   justification: ALL,
   correction: ALL,
@@ -48,7 +56,9 @@ export interface FilterOutcome {
  */
 export function filterMoves(base: readonly EngineMove[], scope: Scope): FilterOutcome {
   const active = FILTERS.filter((f) => f.when(scope));
-  const forbidden = new Set(active.filter((f) => f.action === "forbid_moves").flatMap((f) => [...f.moves]));
+  const forbidden = new Set(
+    active.filter((f) => f.action === "forbid_moves").flatMap((f) => [...f.moves]),
+  );
   let moves = base.filter((m) => !forbidden.has(m));
   for (const only of active.filter((f) => f.action === "only_moves")) {
     const kept = moves.filter((m) => only.moves.has(m));

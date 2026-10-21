@@ -1,11 +1,24 @@
 import type { TURN_LIMITS } from "@aporia/core/generated";
 import type { Clock, ModelRuntime, RunContext } from "@aporia/model-runtime";
 import type { Assembler } from "../context/assembler.js";
-import type { AssessmentSink, ContextStore, EventLog, FallbackTexts, GraphReader, MomentStore, Scheduler } from "../domain/types.js";
+import type {
+  AssessmentSink,
+  ContextStore,
+  CurriculumReader,
+  EventLog,
+  FallbackTexts,
+  GraphReader,
+  MomentStore,
+  Scheduler,
+} from "../domain/types.js";
 import type { SafetyScreen } from "../safety/port.js";
 import type { OutputGuard } from "../text/output-guard.js";
 
-export type TurnLimits = { readonly [K in keyof typeof TURN_LIMITS]: (typeof TURN_LIMITS)[K] extends number ? number : (typeof TURN_LIMITS)[K] };
+export type TurnLimits = {
+  readonly [K in keyof typeof TURN_LIMITS]: (typeof TURN_LIMITS)[K] extends number
+    ? number
+    : (typeof TURN_LIMITS)[K];
+};
 
 /** Everything the engine touches goes through these ports: no module-level state, nothing reads a wall clock. */
 export interface TutorDeps {
@@ -28,10 +41,15 @@ export interface TutorDeps {
   readonly safety?: SafetyScreen;
   /** Deployment region selecting the crisis resources. Unset means the language's home region, else the generic line. */
   readonly region?: string;
+  /** Curriculum position of the thread for `plan.turn`. Absent means no curriculum block, and no read. */
+  readonly curriculum?: CurriculumReader;
 }
 
-export type ResolvedDeps = Required<Omit<TutorDeps, "limits" | "tenancy" | "aiMode" | "assessments" | "region">> & {
+export type ResolvedDeps = Required<
+  Omit<TutorDeps, "limits" | "tenancy" | "aiMode" | "assessments" | "region" | "curriculum">
+> & {
   readonly region?: string;
+  readonly curriculum?: CurriculumReader;
   readonly limits: TurnLimits;
   readonly tenancy: RunContext["tenancy"];
   readonly aiMode: RunContext["aiMode"];
