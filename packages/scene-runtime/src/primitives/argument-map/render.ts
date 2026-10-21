@@ -3,7 +3,7 @@ import { h, type VNode } from "../../vdom/index.js";
 import { arrowPath, connect, haloText, type Box } from "../shared/boxes.js";
 import { ellipsize } from "../shared/ellipsis.js";
 import { monoText, uiText } from "../shared/text.js";
-import { color, type Tone } from "../shared/tones.js";
+import { color, SURFACE, type Tone } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { labelsOf, type MapLabels } from "./degrade.js";
 import { labelBox, edgeLabelAt, type Rect } from "./edge-labels.js";
@@ -93,7 +93,7 @@ function nodeNode(node: MapNode, box: Box, labels: MapLabels): VNode {
       width: box.w,
       height: box.h,
       rx: 4,
-      fill: "#ffffff",
+      fill: SURFACE,
       stroke: tone,
       "stroke-width": node.role === "claim" ? 2.5 : 1.25,
       "stroke-dasharray": node.hidden ? "4 3" : undefined,
