@@ -21,7 +21,7 @@ export interface RuntimeNotebookModelDeps {
  * One guarded run per call. Notebook calls are not turns, so each gets its own session and turn id and an empty
  * assembled context: every input reaches the prompt through the task's own variables.
  */
-async function invoke<I, O>(
+export async function invoke<I, O>(
   deps: RuntimeNotebookModelDeps,
   task: TaskDefinition<I, O>,
   input: I,
