@@ -6,10 +6,11 @@ gate: pr
 threshold:
   scene_valid: 0.95
   scene_checks: 0.9
+  grader:scene-display: 0.9
   primitive_diversity_min: 4
   interaction_diversity_min: 2
 pins:
-  promptVersion: 6
+  promptVersion: 22
 minCases: 1
 targetCases: 40
 requiredGraders:

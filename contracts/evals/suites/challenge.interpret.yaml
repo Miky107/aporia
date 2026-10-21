@@ -1,0 +1,29 @@
+id: challenge.interpret
+task: challenge.interpret
+owner: mcs
+critical: true
+gate: pr
+threshold:
+  schema: 1
+  grader:span-literal: 1
+  grader:field-match: 1
+  grader:max-length: 1
+  grader:challenge-result: 1
+  grader:challenge-step: 1
+pins:
+  promptVersion: 2
+minCases: 3
+targetCases: 20
+requiredGraders:
+  - schema
+  - span-literal
+  - field-match
+  - challenge-result
+  - challenge-step
+coverage:
+  "lang:en": 4
+  "lang:es": 5
+  "check:matches": 2
+  "check:differs": 2
+  "check:not_found": 1
+  "check:not_checked": 3

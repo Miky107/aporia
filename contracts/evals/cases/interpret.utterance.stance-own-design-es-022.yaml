@@ -1,0 +1,27 @@
+id: interpret.utterance/stance-own-design-es-022
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - kind:stance
+  - stance:studio
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: es
+  text: "Mi flujo actual es: registro, elegir tres intereses y directo al feed. No sé si el paso de intereses se gana su lugar. ¿Qué ves?"
+  thread:
+    mode: learn
+    objective: "diseñar el flujo de bienvenida de mi app"
+expect:
+  stance.mode: studio
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance inference: a person shaping their own work is in studio; there is no answer to predict"

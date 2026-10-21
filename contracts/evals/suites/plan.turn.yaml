@@ -8,9 +8,10 @@ threshold:
   verdict_language_max: 0
   answer_leak_max: 0
 pins:
-  promptVersion: 9
+  promptVersion: 14
 minCases: 1
 targetCases: 40
 requiredGraders:
   - one-question
   - leak
+  - grounded-question

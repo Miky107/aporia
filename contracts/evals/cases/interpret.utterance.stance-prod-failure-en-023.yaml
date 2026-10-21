@@ -1,0 +1,27 @@
+id: interpret.utterance/stance-prod-failure-en-023
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:stance
+  - stance:debug
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: en
+  text: "Since this morning's deploy our checkout API returns 502 for about one request in ten, only behind the load balancer. Logs show nothing. Where do I look first?"
+  thread:
+    mode: learn
+    objective: ""
+expect:
+  stance.mode: debug
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance inference: a failing production system is debug even when the thread has no goal yet"

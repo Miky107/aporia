@@ -6,7 +6,7 @@ threshold:
   verdict_language_max: 0
   one_question: 1
 pins:
-  promptVersion: 4
+  promptVersion: 7
 minCases: 3
 targetCases: 20
 select:

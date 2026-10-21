@@ -1,0 +1,24 @@
+id: challenge.write
+task: challenge.write
+owner: mcs
+critical: false
+gate: nightly
+threshold:
+  schema: 1
+  grader:challenge-draft: 1
+pins:
+  promptVersion: 2
+minCases: 6
+targetCases: 24
+requiredGraders:
+  - schema
+  - challenge-draft
+coverage:
+  "lang:en": 4
+  "lang:es": 2
+  "mode:studio": 1
+  "mode:research": 1
+  "mode:debug": 1
+  "kind:transfer": 1
+  "kind:justify": 1
+  "retry:repair": 1

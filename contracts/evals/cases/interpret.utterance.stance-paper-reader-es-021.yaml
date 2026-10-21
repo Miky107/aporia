@@ -1,0 +1,27 @@
+id: interpret.utterance/stance-paper-reader-es-021
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - kind:stance
+  - stance:research
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: es
+  text: "Voy por la sección 3 del paper y no me convence que el factor de escala sea lo que evita que el softmax se sature. ¿De dónde sale esa afirmación?"
+  thread:
+    mode: learn
+    objective: "leer bien el paper de atención"
+expect:
+  stance.mode: research
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance inference: a reader weighing a paper's claim is in research, not learning a settled topic"

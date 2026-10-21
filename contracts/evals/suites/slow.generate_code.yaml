@@ -1,0 +1,18 @@
+id: slow.generate_code
+task: slow.generate_code
+owner: mcs
+critical: false
+gate: nightly
+threshold:
+  schema: 1
+  grader:slow-code-safe: 1
+pins:
+  promptVersion: 3
+minCases: 1
+targetCases: 20
+requiredGraders:
+  - schema
+  - slow-code-safe
+coverage:
+  "lang:en": 1
+  "lang:es": 1

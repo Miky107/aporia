@@ -9,7 +9,7 @@ required: [id, owner, critical, gate]
 properties:
   id:
     type: string
-    pattern: "^[a-z][a-z0-9.-]*$"
+    pattern: "^[a-z][a-z0-9._-]*$"
     description: Equals the file name and the `evalSuite` field of the prompt it gates.
   task:
     type: string
@@ -26,7 +26,7 @@ properties:
     type: object
     additionalProperties: { type: number }
     default: {}
-    description: Metric name -> bound, for example { intent: 0.92, hedges: 1.0, clarification_rate_max: 0.15 }.
+    description: "Metric name -> bound, for example { intent: 0.92, hedges: 1.0, clarification_rate_max: 0.15 }."
   pins:
     type: object
     additionalProperties: false
@@ -59,4 +59,4 @@ properties:
   coverage:
     type: object
     additionalProperties: { type: integer, minimum: 0 }
-    description: Tag prefix -> minimum number of selected cases with a tag starting with it, for example { "lang:es": 20 }. Shortfalls are reported as L0 notes.
+    description: 'Tag prefix -> minimum number of selected cases with a tag starting with it, for example { "lang:es": 20 }. Shortfalls are reported as L0 notes.'

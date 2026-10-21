@@ -1,0 +1,29 @@
+id: plan.turn/novice-opening-photosynthesis-en-001
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - policy:novice_opening
+  - domain:biology
+  - kind:teach
+input:
+  clientSeq: 1
+  modality: text
+  lang: en
+  text: How does photosynthesis work?
+  strategy: explain_briefly
+expect:
+  move: teach
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+  - grounded-question
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-21
+  reason: "Novice opening on a process: must teach the terms before asking about them"

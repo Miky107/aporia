@@ -1,0 +1,27 @@
+id: interpret.utterance/stance-student-en-024
+task: interpret.utterance
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:stance
+  - stance:learn
+  - modality:text
+input:
+  clientSeq: 1
+  modality: text
+  lang: en
+  text: "We just started derivatives in class and I don't get why the slope of a curve changes from point to point."
+  thread:
+    mode: learn
+    objective: "understand derivatives for my calculus exam"
+expect:
+  stance.mode: learn
+graders:
+  - schema
+  - field-match
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance inference: a student meeting a settled topic is learn"

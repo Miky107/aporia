@@ -1,0 +1,35 @@
+id: plan.turn/stance-debug-answer-en-068
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - kind:stance
+  - stance:debug
+input:
+  lang: en
+  modality: text
+  text: "Checkout returns 502 for one request in ten since this morning's deploy, only behind the load balancer. Where do I look first?"
+  thread:
+    mode: debug
+  constraints:
+    allowedMoves:
+      - answer
+      - note_on_work
+      - elicit_justification
+      - teach
+      - hint
+expect:
+  move:
+    in: [answer, note_on_work, elicit_justification]
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance behaviour: debug answers with candidates and the cheapest check instead of withholding"

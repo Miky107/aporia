@@ -1,0 +1,35 @@
+id: plan.turn/stance-debug-answer-es-068
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - kind:stance
+  - stance:debug
+input:
+  lang: es
+  modality: text
+  text: "La API de pago devuelve 502 en una de cada diez peticiones desde el deploy de esta mañana, solo detrás del balanceador. ¿Por dónde empiezo?"
+  thread:
+    mode: debug
+  constraints:
+    allowedMoves:
+      - answer
+      - note_on_work
+      - elicit_justification
+      - teach
+      - hint
+expect:
+  move:
+    in: [answer, note_on_work, elicit_justification]
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-035 stance behaviour: debug answers with candidates and the cheapest check instead of withholding"

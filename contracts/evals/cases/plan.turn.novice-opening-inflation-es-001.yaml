@@ -1,0 +1,29 @@
+id: plan.turn/novice-opening-inflation-es-001
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - policy:novice_opening
+  - domain:economics
+  - kind:teach
+input:
+  clientSeq: 1
+  modality: text
+  lang: es
+  text: ¿Qué es la inflación?
+  strategy: explain_briefly
+expect:
+  move: teach
+graders:
+  - schema
+  - expect
+  - one-question
+  - verdict-lexicon
+  - lang
+  - grounded-question
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-21
+  reason: "Novice opening on a text-only topic: teaching in words before one question, no figure needed"
