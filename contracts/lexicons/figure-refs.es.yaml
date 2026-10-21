@@ -1,0 +1,34 @@
+# Frases con las que una frase del tutor señala una figura (una escena en pantalla o la figura ancla). Una pregunta que lo hace
+# solo se dice si existe una figura o se creó en el mismo turno (regla de plan.turn, ADR-039 §2).
+# Redactado a mano y revisado por una persona; lo leen la puerta de referencias del tutor y el validador de léxicos de codegen.
+id: figure-refs.es
+lang: es
+kind: figure-refs
+groups:
+  - tag: figure_noun
+    weight: 1
+    phrases:
+      [
+        "la figura",
+        "las figuras",
+        "esta figura",
+        "esa figura",
+        "el gráfico",
+        "los gráficos",
+        "este gráfico",
+        "la gráfica",
+        "las gráficas",
+        "esta gráfica",
+        "el diagrama",
+        "la tira",
+        "las tiras",
+        "el panel",
+        "la imagen",
+        "la escena",
+        "el dibujo",
+        "la ilustración",
+        "la fig.",
+      ]
+  - tag: deixis
+    weight: 1
+    phrases: ["delante de ti", "puedes ver", "lo que ves", "lo que tienes delante", "en pantalla"]
