@@ -38,6 +38,7 @@ const credential = (apiKey: string): ProviderCredential => ({
   provider: "openai",
   apiKey,
   baseUrl: "https://api.example.test/v1",
+  auth: "api_key",
 });
 
 describe.skipIf(!isDockerAvailable())(
@@ -208,6 +209,38 @@ describe.skipIf(!isDockerAvailable())(
           credential("sk-test-rewrap-0001"),
         );
         expect((await rewrapCredentials(database.admin.db, ring2)).rewrapped).toBe(0);
+      },
+      TEST_TIMEOUT,
+    );
+
+    it(
+      "lists, updates and removes a credential, keeping its settings across a new key and a rewrap",
+      async () => {
+        const owner = randomUUID();
+        const vault = createDbCredentialVault(database.app.db, ring1);
+        await vault.put(owner, credential("sk-test-settings-0001"));
+        const validatedAt = new Date("2026-10-21T10:00:00.000Z");
+        const models = { economy: "gpt-5-mini" };
+        expect(await vault.update(owner, "openai", { status: "ok", validatedAt, models })).toBe(
+          true,
+        );
+        await vault.put(owner, credential("sk-test-settings-0002"));
+        await vault.update(owner, "openai", { status: "ok", validatedAt });
+        await rewrapCredentials(database.admin.db, ring2);
+        const [stored] = await createDbCredentialVault(database.app.db, ring2).list(owner);
+        expect(stored).toMatchObject({
+          provider: "openai",
+          apiKey: "sk-test-settings-0002",
+          auth: "api_key",
+          status: "ok",
+          models,
+          validatedAt,
+        });
+        const rotated = createDbCredentialVault(database.app.db, ring2);
+        expect(await rotated.remove(owner, "openai")).toBe(true);
+        expect(await rotated.remove(owner, "openai")).toBe(false);
+        expect(await rotated.update(owner, "openai", { status: "ok" })).toBe(false);
+        expect(await rotated.list(owner)).toEqual([]);
       },
       TEST_TIMEOUT,
     );

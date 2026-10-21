@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { rowsOf } from "@aporia/db";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { jobStoreContract } from "../../test-support/job-store-contract.js";
@@ -26,12 +27,12 @@ describe.skipIf(!isDockerAvailable())(
       await database.stop();
     }, TEST_TIMEOUT);
 
-    jobStoreContract(() => createDbJobStore(database.app));
+    jobStoreContract(() => createDbJobStore(database.driver));
 
     it(
       "keeps rows invisible to a read that sets no owner",
       async () => {
-        const store = createDbJobStore(database.app);
+        const store = createDbJobStore(database.driver);
         const ownerId = randomUUID();
         const now = new Date();
         const { job } = await store.insert({
@@ -45,8 +46,8 @@ describe.skipIf(!isDockerAvailable())(
           createdAt: now,
         });
         expect(await store.find(ownerId, job.id)).not.toBeNull();
-        const rows = await database.app.db.execute<{ n: number }>(
-          sql`SELECT count(*)::int AS n FROM interaction.jobs`,
+        const rows = rowsOf<{ n: number }>(
+          await database.app.db.execute(sql`SELECT count(*)::int AS n FROM interaction.jobs`),
         );
         expect(rows[0]?.n).toBe(0);
       },

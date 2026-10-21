@@ -1,4 +1,4 @@
-import type { AporiaDb } from "@aporia/db";
+import type { AporiaDriverDb } from "@aporia/db";
 import { createProgressionQuery } from "@aporia/graph";
 import { EMPTY_EXCERPT, type GraphReader } from "@aporia/tutor";
 import type { Clock } from "../../ports/runtime.js";
@@ -7,7 +7,7 @@ import { createDrizzleGraphReader } from "./drizzle-graph-reader.js";
 import { withLearnerScope } from "./learner-scope.js";
 
 interface GraphReaderDeps {
-  readonly db: AporiaDb;
+  readonly db: AporiaDriverDb;
   readonly directory: Directory;
   readonly clock: Clock;
 }
@@ -19,7 +19,12 @@ export function createGraphReader({ db, directory, clock }: GraphReaderDeps): Gr
       const { ownerId, contractId } = directory.thread(threadId);
       if (contractId === null) return EMPTY_EXCERPT;
       return withLearnerScope(db, ownerId, (tx) =>
-        createProgressionQuery(createDrizzleGraphReader(tx)).excerpt({ learnerId: ownerId, threadId, contractId, now: clock.now() }),
+        createProgressionQuery(createDrizzleGraphReader(tx)).excerpt({
+          learnerId: ownerId,
+          threadId,
+          contractId,
+          now: clock.now(),
+        }),
       );
     },
   };

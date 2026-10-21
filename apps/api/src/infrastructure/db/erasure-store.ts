@@ -1,6 +1,6 @@
 import { type SQL, and, desc, eq, gt, sql } from "drizzle-orm";
 import {
-  type AporiaDb,
+  type AporiaDriverDb,
   type ErasureRepository,
   type FieldCipher,
   createRepositories,
@@ -29,7 +29,7 @@ function afterPosition(after: KeysetPosition | null): SQL | undefined {
 }
 
 async function listErasurePage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   userId: string,
   after: KeysetPosition | null,
   limit: number,
@@ -75,7 +75,7 @@ async function purgeThreadScope(
 }
 
 async function insertPendingErasure(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   input: NewErasure,
 ): Promise<InsertPendingOutcome> {
   // The partial unique index (one pending account erasure per user) turns a second request into an empty result.
@@ -101,7 +101,7 @@ async function insertPendingErasure(
 }
 
 async function cancelPendingErasure(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   userId: string,
   erasureId: string,
   now: Date,
@@ -127,7 +127,7 @@ async function cancelPendingErasure(
  * the account purge runs in one transaction under the account's user and learner scopes, and the thread purge runs in
  * one transaction under the user scope (tombstone) and the learner scope (rows). Thread purges keep the learner's key.
  */
-export function createDbErasureStore(db: AporiaDb, cipher: FieldCipher): ErasureStore {
+export function createDbErasureStore(db: AporiaDriverDb, cipher: FieldCipher): ErasureStore {
   const { erasure } = createRepositories(db, { cipher });
   return {
     insertPending: (input: NewErasure) => insertPendingErasure(db, input),

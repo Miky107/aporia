@@ -29,12 +29,12 @@ describe.skipIf(!isDockerAvailable())(
       await database.stop();
     }, TEST_TIMEOUT);
 
-    materialsStoreContract(() => createDbMaterialsStore(database.app));
+    materialsStoreContract(() => createDbMaterialsStore(database.app.db));
 
     it(
       "keeps rows invisible to a read that sets no owner",
       async () => {
-        const store = createDbMaterialsStore(database.app);
+        const store = createDbMaterialsStore(database.app.db);
         const ownerId = randomUUID();
         const { material } = await store.createOrFind(materialFixture(ownerId));
         expect(await store.get(ownerId, material.id)).toMatchObject({ id: material.id });

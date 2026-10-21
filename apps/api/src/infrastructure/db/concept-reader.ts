@@ -1,10 +1,13 @@
-import type { ConceptReader } from "../../ports/concepts.js";
+import type { Repositories } from "@aporia/db";
+import type { ConceptNodes } from "../../ports/concepts.js";
 
 /**
- * Moments are not linked to concepts in the db yet. The coverage ledger keys marks by concept only, and no producer
- * writes concept keys onto moment events, so there is nothing to read per moment. Until the curriculum links moments,
- * every review item keeps its fallback label. Replace this adapter when that link is stored.
+ * Concept keys map to learner-owned knowledge nodes (`@aporia/db` concept-mastery), so evidence carrying the node id
+ * feeds graph.mastery, assessment_evidence and the outcome metrics in the same transaction as the event.
  */
-export function createUnlinkedConceptReader(): ConceptReader {
-  return { conceptForMoment: () => Promise.resolve(null) };
+export function createDbConceptNodes(repos: Repositories): ConceptNodes {
+  return {
+    nodeFor: (ownerId, conceptKey, label) =>
+      repos.mastery.ensureConcept(ownerId, conceptKey, label),
+  };
 }

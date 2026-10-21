@@ -1,4 +1,4 @@
-import { type AporiaDb, events, learnerConceptLinks, learnerNodes } from "@aporia/db";
+import { type AporiaDriverDb, events, learnerConceptLinks, learnerNodes } from "@aporia/db";
 import { and, asc, desc, eq, ilike, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { decodeCursor, encodeCursor, type Page, type PageRequest } from "../../domain/cursor.js";
@@ -18,7 +18,7 @@ import { withLearnerScope, type LearnerTx } from "./learner-scope.js";
 import { isUuid } from "./moment-mapping.js";
 
 interface ConceptLinkDeps {
-  readonly db: AporiaDb;
+  readonly db: AporiaDriverDb;
   readonly directory: Directory;
 }
 

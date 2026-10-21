@@ -35,7 +35,7 @@ async function insertLearner(database: TestDatabase, userId: string): Promise<st
 /** Builds the persistence adapter under test on the application role of `database`. */
 function createTestPersistence(database: TestDatabase): Persistence {
   return createDbPersistence({
-    client: database.app,
+    driver: database.driver,
     clock: { now: () => new Date() },
     logger,
     newId: randomUUID,

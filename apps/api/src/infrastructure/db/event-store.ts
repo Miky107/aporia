@@ -7,7 +7,12 @@ import type { Directory } from "./directory.js";
 import type { MomentIdMap } from "./moment-id-map.js";
 
 const SCHEMA_VERSION = "1";
-const MOMENT_EVENTS: ReadonlySet<string> = new Set(["moment.pin", "moment.focus", "moment.unpin"]);
+const MOMENT_EVENTS: ReadonlySet<string> = new Set([
+  "moment.pin",
+  "moment.focus",
+  "moment.unpin",
+  "evidence.recorded",
+]);
 
 interface EventStoreDeps {
   readonly repos: Repositories;
@@ -23,14 +28,20 @@ function seqOf(record: EventRecord): number | undefined {
 }
 
 /** Streamed events carry a numeric `seq`; internal ones (utterance, pins, focus) do not. */
-function streamed(records: readonly EventRecord[]): readonly { readonly seq: number; readonly record: EventRecord }[] {
+function streamed(
+  records: readonly EventRecord[],
+): readonly { readonly seq: number; readonly record: EventRecord }[] {
   return records.flatMap((record) => {
     const seq = seqOf(record);
     return seq === undefined ? [] : [{ seq, record }];
   });
 }
 
-function translateMomentId(payload: Readonly<Record<string, unknown>>, type: string, ids: MomentIdMap): Record<string, unknown> {
+function translateMomentId(
+  payload: Readonly<Record<string, unknown>>,
+  type: string,
+  ids: MomentIdMap,
+): Record<string, unknown> {
   const momentId = payload["momentId"];
   if (!MOMENT_EVENTS.has(type) || typeof momentId !== "string") return { ...payload };
   return { ...payload, momentId: ids.toDb(momentId) ?? momentId };
@@ -61,13 +72,27 @@ export function createEventStore(deps: EventStoreDeps): SessionEventStore {
       serial(sessionId, async () => {
         const ownerId = directory.sessionOwner(sessionId);
         const seq = await nextSeq(ownerId, sessionId);
-        const data = { ...draft.data, schemaVersion: SCHEMA_VERSION, seq, ts: clock.now().toISOString() };
-        await repos.events.append(ownerId, { id: eventIds.next(), sessionId, type: draft.event, payload: data, causationId: null });
+        const data = {
+          ...draft.data,
+          schemaVersion: SCHEMA_VERSION,
+          seq,
+          ts: clock.now().toISOString(),
+        };
+        await repos.events.append(ownerId, {
+          id: eventIds.next(),
+          sessionId,
+          type: draft.event,
+          payload: data,
+          causationId: null,
+        });
         counters.set(sessionId, seq + 1);
         return { event: draft.event, data } as SessionEvent;
       }),
     after: async (sessionId, afterSeq, limit) => {
-      const records = await repos.events.listBySession(directory.sessionOwner(sessionId), sessionId);
+      const records = await repos.events.listBySession(
+        directory.sessionOwner(sessionId),
+        sessionId,
+      );
       return streamed(records)
         .filter((entry) => entry.seq > afterSeq)
         .sort((a, b) => a.seq - b.seq)

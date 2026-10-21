@@ -1,5 +1,11 @@
 import { sql, type SQL } from "drizzle-orm";
-import type { AporiaClient, AporiaDb } from "@aporia/db";
+import {
+  rowsOf,
+  withUserScope,
+  type AporiaDriverDb,
+  type AporiaTx,
+  type DbDriver,
+} from "@aporia/db";
 import type { JobStatus } from "../../ports/jobs.js";
 import type {
   CancelOutcome,
@@ -20,7 +26,7 @@ import type {
 /** Channel used by inserts (pg_notify, same transaction) and consumed by subscribe (LISTEN). */
 export const JOBS_CHANNEL = "aporia_jobs";
 
-type JobTx = Parameters<Parameters<AporiaDb["transaction"]>[0]>[0];
+type JobTx = AporiaTx;
 
 // db.execute returns timestamptz as PostgreSQL text ("2026-10-20 12:01:00.5+00"); toDate accepts both forms.
 type Stamp = Date | string;
@@ -65,16 +71,9 @@ function toStored(row: JobRow): StoredJob {
   };
 }
 
-/** Runs `work` in one transaction with app.user_id set (transaction-local, so pooled connections never keep it). */
-function scoped<T>(db: AporiaDb, ownerId: string, work: (tx: JobTx) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT set_config('app.user_id', ${ownerId}, true)`);
-    return work(tx);
-  });
-}
-
 async function insertOnce(tx: JobTx, job: NewJob): Promise<StoredJob | undefined> {
-  const rows = await tx.execute<JobRow>(sql`
+  const rows = rowsOf<JobRow>(
+    await tx.execute(sql`
     INSERT INTO interaction.jobs (id, kind, owner_id, status, payload, run_at, max_attempts, dedupe_key, created_at)
     VALUES (${job.id}::uuid, ${job.kind}, ${job.ownerId}::uuid, 'queued', ${JSON.stringify(job.payload)}::jsonb,
             ${job.runAt.toISOString()}::timestamptz, ${job.maxAttempts}::integer, ${job.dedupeKey},
@@ -82,16 +81,19 @@ async function insertOnce(tx: JobTx, job: NewJob): Promise<StoredJob | undefined
     ON CONFLICT (owner_id, kind, dedupe_key)
       WHERE dedupe_key IS NOT NULL AND status IN ('queued', 'running')
       DO NOTHING
-    RETURNING ${jobColumns}`);
+    RETURNING ${jobColumns}`),
+  );
   const row = rows[0];
   return row === undefined ? undefined : toStored(row);
 }
 
 async function findOpenDuplicate(tx: JobTx, job: NewJob): Promise<StoredJob | undefined> {
-  const rows = await tx.execute<JobRow>(sql`
+  const rows = rowsOf<JobRow>(
+    await tx.execute(sql`
     SELECT ${jobColumns} FROM interaction.jobs
      WHERE owner_id = ${job.ownerId}::uuid AND kind = ${job.kind} AND dedupe_key = ${job.dedupeKey}
-       AND status IN ('queued', 'running')`);
+       AND status IN ('queued', 'running')`),
+  );
   const row = rows[0];
   return row === undefined ? undefined : toStored(row);
 }
@@ -113,8 +115,8 @@ function settlementSet(outcome: Settlement, now: Date): SQL {
   }
 }
 
-async function insertJob(db: AporiaDb, job: NewJob): Promise<InsertResult> {
-  return scoped(db, job.ownerId, async (tx) => {
+async function insertJob(db: AporiaDriverDb, job: NewJob): Promise<InsertResult> {
+  return withUserScope(db, job.ownerId, async (tx) => {
     // Two rounds cover the race where the conflicting job finishes between the insert and the lookup.
     for (let round = 0; round < 2; round++) {
       const inserted = await insertOnce(tx, job);
@@ -129,10 +131,12 @@ async function insertJob(db: AporiaDb, job: NewJob): Promise<InsertResult> {
   });
 }
 
-async function findJob(db: AporiaDb, ownerId: string, id: string): Promise<StoredJob | null> {
-  return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<JobRow>(sql`
-      SELECT ${jobColumns} FROM interaction.jobs WHERE id = ${id}::uuid AND owner_id = ${ownerId}::uuid`);
+async function findJob(db: AporiaDriverDb, ownerId: string, id: string): Promise<StoredJob | null> {
+  return withUserScope(db, ownerId, async (tx) => {
+    const rows = rowsOf<JobRow>(
+      await tx.execute(sql`
+      SELECT ${jobColumns} FROM interaction.jobs WHERE id = ${id}::uuid AND owner_id = ${ownerId}::uuid`),
+    );
     const row = rows[0];
     return row === undefined ? null : toStored(row);
   });
@@ -140,23 +144,27 @@ async function findJob(db: AporiaDb, ownerId: string, id: string): Promise<Store
 
 /** A queued job ends at once; a running one gets a cancel request that its heartbeat reveals. */
 async function cancelJob(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   id: string,
   now: Date,
 ): Promise<CancelOutcome> {
   const where = sql`id = ${id}::uuid AND owner_id = ${ownerId}::uuid`;
-  return scoped(db, ownerId, async (tx) => {
-    const queued = await tx.execute<{ id: string }>(sql`
+  return withUserScope(db, ownerId, async (tx) => {
+    const queued = rowsOf<{ id: string }>(
+      await tx.execute(sql`
       UPDATE interaction.jobs SET status = 'cancelled', finished_at = ${now.toISOString()}::timestamptz
-       WHERE ${where} AND status = 'queued' RETURNING id`);
+       WHERE ${where} AND status = 'queued' RETURNING id`),
+    );
     if (queued.length > 0) return "cancelled";
-    const running = await tx.execute<{ id: string }>(sql`
+    const running = rowsOf<{ id: string }>(
+      await tx.execute(sql`
       UPDATE interaction.jobs SET cancel_requested_at = COALESCE(cancel_requested_at, ${now.toISOString()}::timestamptz)
-       WHERE ${where} AND status = 'running' RETURNING id`);
+       WHERE ${where} AND status = 'running' RETURNING id`),
+    );
     if (running.length > 0) return "cancel-requested";
-    const current = await tx.execute<{ status: string }>(
-      sql`SELECT status FROM interaction.jobs WHERE ${where}`,
+    const current = rowsOf<{ status: string }>(
+      await tx.execute(sql`SELECT status FROM interaction.jobs WHERE ${where}`),
     );
     const row = current[0];
     if (row === undefined) return "missing";
@@ -164,34 +172,38 @@ async function cancelJob(
   });
 }
 
-async function claimJobs(db: AporiaDb, request: ClaimRequest): Promise<readonly StoredJob[]> {
+async function claimJobs(db: AporiaDriverDb, request: ClaimRequest): Promise<readonly StoredJob[]> {
   if (request.kinds.length === 0 || request.limit <= 0) return [];
   const kinds = sql.join(
     request.kinds.map((kind) => sql`${kind}`),
     sql`, `,
   );
-  const rows = await db.execute<JobRow>(sql`
+  const rows = rowsOf<JobRow>(
+    await db.execute(sql`
     SELECT ${jobColumns}
       FROM interaction.claim_jobs(
         ARRAY[${kinds}]::text[], ${request.workerId}, ${request.now.toISOString()}::timestamptz,
-        ${request.leaseMs}::integer, ${request.limit}::integer)`);
+        ${request.leaseMs}::integer, ${request.limit}::integer)`),
+  );
   return rows.map(toStored);
 }
 
 /** `until` is the new lease expiry; the caller computes it from its clock. */
 async function heartbeatJob(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   lease: LeaseRef,
   until: Date,
   progress: number | null,
 ): Promise<LeaseState> {
-  return scoped(db, lease.ownerId, async (tx) => {
-    const rows = await tx.execute<{ cancelRequestedAt: Stamp | null }>(sql`
+  return withUserScope(db, lease.ownerId, async (tx) => {
+    const rows = rowsOf<{ cancelRequestedAt: Stamp | null }>(
+      await tx.execute(sql`
       UPDATE interaction.jobs
          SET locked_until = ${until.toISOString()}::timestamptz, progress = COALESCE(${progress}::real, progress)
        WHERE id = ${lease.id}::uuid AND owner_id = ${lease.ownerId}::uuid
          AND status = 'running' AND locked_by = ${lease.workerId}
-      RETURNING cancel_requested_at AS "cancelRequestedAt"`);
+      RETURNING cancel_requested_at AS "cancelRequestedAt"`),
+    );
     const row = rows[0];
     if (row === undefined) return "lost";
     return row.cancelRequestedAt === null ? "held" : "cancel-requested";
@@ -199,23 +211,25 @@ async function heartbeatJob(
 }
 
 async function settleJob(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   lease: LeaseRef,
   now: Date,
   outcome: Settlement,
 ): Promise<boolean> {
-  return scoped(db, lease.ownerId, async (tx) => {
-    const rows = await tx.execute<{ id: string }>(sql`
+  return withUserScope(db, lease.ownerId, async (tx) => {
+    const rows = rowsOf<{ id: string }>(
+      await tx.execute(sql`
       UPDATE interaction.jobs SET ${settlementSet(outcome, now)}
        WHERE id = ${lease.id}::uuid AND owner_id = ${lease.ownerId}::uuid
          AND status = 'running' AND locked_by = ${lease.workerId}
-      RETURNING id`);
+      RETURNING id`),
+    );
     return rows.length > 0;
   });
 }
 
-export function createDbJobStore(client: Pick<AporiaClient, "db" | "sql">): JobStore {
-  const { db, sql: connection } = client;
+export function createDbJobStore(driver: DbDriver): JobStore {
+  const db = driver.orm;
   return {
     insert: (job) => insertJob(db, job),
     find: (ownerId, id) => findJob(db, ownerId, id),
@@ -225,11 +239,11 @@ export function createDbJobStore(client: Pick<AporiaClient, "db" | "sql">): JobS
       heartbeatJob(db, lease, new Date(now.getTime() + leaseMs), progress),
     settle: (lease, now, outcome) => settleJob(db, lease, now, outcome),
     subscribe: async (onWake) => {
-      const listener = await connection.listen(JOBS_CHANNEL, () => {
+      const unlisten = await driver.notifications.listen(JOBS_CHANNEL, () => {
         onWake();
       });
       return async () => {
-        await listener.unlisten();
+        await unlisten();
       };
     },
   };
