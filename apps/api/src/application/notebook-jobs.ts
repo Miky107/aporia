@@ -11,6 +11,7 @@ import type { MomentReader, ThreadRepository } from "../ports/repositories.js";
 import type { ReviewStore } from "../ports/review.js";
 import type { Clock } from "../ports/runtime.js";
 import { catchUpProjection } from "./notebook-catch-up.js";
+import { promptCharBudget } from "./prompt-budget.js";
 
 export const SUMMARY_JOB = "notebook.summary";
 export const REVIEW_PREPARE_JOB = "review.prepare";
@@ -22,6 +23,9 @@ const READ_BATCH = 500;
 /** Turns the summary reads per run; a longer backlog is summarized by the next session's run. */
 const SUMMARY_EVENT_MAX = 200;
 const SUMMARY_TEXT_MAX = 4000;
+
+/** The summary's input budget in characters, from its contract. */
+const SUMMARY_CHAR_BUDGET = promptCharBudget("notebook.summary");
 const RETENTION_WORD_MAX = 1000;
 /** Concept label the review service writes when a moment has no concept link. */
 const FALLBACK_CONCEPT_PREFIX = "moment:";
@@ -90,7 +94,7 @@ export function registerNotebookJobs(worker: JobWorker, deps: NotebookJobDeps): 
   worker.register(REVIEW_DUE_JOB, (job) => checkDue(deps, job.ownerId));
 }
 
-function stringField(payload: unknown, field: string): string {
+export function stringField(payload: unknown, field: string): string {
   const value = isRecord(payload) ? payload[field] : undefined;
   if (typeof value !== "string" || value.length === 0) throw invalid(`job payload needs ${field}`);
   return value;
@@ -118,24 +122,35 @@ interface NewTurns {
   readonly through: string | null;
 }
 
-/** Reads the learner's events after `afterId` until the summary has enough turns or the log ends. */
+/**
+ * Reads the learner's events after `afterId` until the summary has enough turns, the turns fill `charBudget`, or the
+ * log ends. The cursor stops at the last event consumed, so a turn that did not fit is read by the next run.
+ */
 async function newThreadTurns(
   events: LearnerEventLog,
-  ownerId: string,
-  threadId: string,
+  scope: { readonly ownerId: string; readonly threadId: string },
   afterId: string | null,
+  charBudget: number,
 ): Promise<NewTurns> {
+  const { ownerId, threadId } = scope;
   const turns: NewTurns["turns"] = [];
   let through = afterId;
+  let chars = 0;
   let batch = await events.listAfter(ownerId, afterId, READ_BATCH);
   while (batch.length > 0) {
     for (const event of batch) {
-      through = event.id;
       const turn = summaryTurnOf(event, threadId);
-      if (turn !== null) turns.push(turn);
-      if (turns.length >= SUMMARY_EVENT_MAX) break;
+      // The first turn is always taken, so one long turn can never stall the summary.
+      if (turn !== null && turns.length > 0 && chars + turn.text.length > charBudget)
+        return { turns, through };
+      if (turn !== null) {
+        turns.push(turn);
+        chars += turn.text.length;
+      }
+      through = event.id;
+      if (turns.length >= SUMMARY_EVENT_MAX) return { turns, through };
     }
-    if (turns.length >= SUMMARY_EVENT_MAX || batch.length < READ_BATCH) break;
+    if (batch.length < READ_BATCH) break;
     batch = await events.listAfter(ownerId, through, READ_BATCH);
   }
   return { turns, through };
@@ -153,11 +168,12 @@ async function summarizeThread(
   const thread = await deps.threads.findById(ownerId, threadId);
   if (thread === undefined) return null;
   const previous: ThreadSummary | null = await deps.store.loadSummary(ownerId, threadId);
+  // The previous summary is part of the same model input, so it takes its characters out of the budget.
   const { turns, through } = await newThreadTurns(
     deps.events,
-    ownerId,
-    threadId,
+    { ownerId, threadId },
     previous?.throughEventId ?? null,
+    SUMMARY_CHAR_BUDGET - (previous?.text.length ?? 0),
   );
   if (turns.length === 0) return null;
   const lang = thread.lang ?? DEFAULT_THREAD_LANG;
@@ -182,8 +198,8 @@ async function summarizeThread(
  * The text of the learner's turn that produced a moment. Folds the log forward one batch at a time until the turn is
  * read, so a backlog longer than one batch still yields the words. Stops when a batch moves the cursor no further.
  */
-async function learnerWordsOf(
-  deps: NotebookJobDeps,
+export async function learnerWordsOf(
+  deps: Pick<NotebookJobDeps, "store" | "events">,
   ownerId: string,
   turnId: string | undefined,
 ): Promise<string[]> {
@@ -232,6 +248,6 @@ async function checkDue(deps: NotebookJobDeps, ownerId: string): Promise<null> {
   return null;
 }
 
-function nextUtcMidnight(now: Date): Date {
+export function nextUtcMidnight(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
 }

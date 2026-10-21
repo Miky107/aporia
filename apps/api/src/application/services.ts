@@ -1,12 +1,14 @@
+import type { AgentDirectory } from "./agents.js";
 import type { Persistence } from "../ports/persistence.js";
-import type { CredentialVault } from "../ports/credential-vault.js";
 import type { Logger, Tracer } from "../ports/observability.js";
 import type { Clock } from "../ports/runtime.js";
-import type { UrlPolicy } from "../ports/url-policy.js";
 import type { JobQueue } from "../ports/jobs.js";
 import type { MaterialsService } from "../ports/materials.js";
 import type { NotebookModel } from "../ports/notebook-model.js";
 import type { EmbeddingModel } from "../ports/embedding.js";
+import type { ChallengeDeps } from "./challenges/deps.js";
+import { createChallengeService, type ChallengeService } from "./challenges/service.js";
+import { createSlowLayerService, type SlowLayerService } from "./slow-layer-service.js";
 import { createConceptLinkService, type ConceptLinkService } from "./concept-links.js";
 import {
   createConceptSuggestionService,
@@ -24,9 +26,11 @@ import { enqueueSummary } from "./notebook-jobs.js";
 import { createNotebookService, type NotebookService } from "./notebook-service.js";
 import { createReviewService, type ReviewService } from "./review-service.js";
 import { createSessionService, type SessionService } from "./session-service.js";
-import { createSettingsService, type SettingsService } from "./settings-service.js";
+import type { SettingsService } from "./settings-service.js";
 import { createSpeechService, type SpeechLimits, type SpeechService } from "./speech-service.js";
 import { createThreadService, type ThreadService } from "./thread-service.js";
+import { createThreadModeAnnouncer } from "./thread-mode-events.js";
+import { createContextStances } from "./thread-stances.js";
 import type { SpeechPort } from "../ports/speech.js";
 import { createTurnRunner, type TurnRunner } from "./turn-runner.js";
 import { createTurnService, type TurnService } from "./turn-service.js";
@@ -40,6 +44,10 @@ export interface AppServices {
   readonly moments: MomentService;
   readonly notebook: NotebookService;
   readonly review: ReviewService;
+  /** Challenges Aporia proposes on worked concepts: up next, attempts and the due count (SPEC-08 §4). */
+  readonly challenges: ChallengeService;
+  /** Slow layers for the sandboxed frame and their one gap report each (ADR-029). */
+  readonly slowLayers: SlowLayerService;
   readonly erasure: ErasureService;
   readonly consents: ConsentService;
   readonly settings: SettingsService;
@@ -56,14 +64,16 @@ export interface AppServices {
   readonly conceptSuggestions: ConceptSuggestionService;
   /** The app clock. Routes read "now" from here so review due checks and replies share one time source. */
   readonly clock: Clock;
+  /** Coding agents installed on the desktop host. Absent on hosted, where the agents route answers 404. */
+  readonly agents?: AgentDirectory | undefined;
 }
 
 export interface ServicesDeps {
   readonly persistence: Persistence;
   readonly tutor: Tutor;
   readonly publisher: SessionPublisher;
-  readonly vault: CredentialVault;
-  readonly urls: UrlPolicy;
+  /** BYOK connections; composed with the per-learner runtimes they invalidate. */
+  readonly settings: SettingsService;
   readonly speech: SpeechPort;
   readonly speechLimits: SpeechLimits;
   readonly clock: Clock;
@@ -74,10 +84,14 @@ export interface ServicesDeps {
   readonly erasure: ErasureService;
   /** The model behind summaries, retention questions and answer replies. Required: composition must pass it. */
   readonly notebookModel: NotebookModel;
+  /** The challenge stores, model and jobs, composed with the background worker that runs its jobs. */
+  readonly challenges: ChallengeDeps;
   /** Study materials service, composed with the ingest job and the blob store. */
   readonly materials: MaterialsService;
   /** The embedding model behind concept suggestions. Null when no embedding backend is configured: nothing is suggested. */
   readonly conceptEmbedder: EmbeddingModel | null;
+  /** Coding agents of the desktop runtime. Absent on hosted. */
+  readonly agents?: AgentDirectory | undefined;
 }
 
 /** Ends a session, then queues its thread summary. A failed enqueue is logged: the session has already ended. */
@@ -150,7 +164,19 @@ function sessionBoundServices(
 /** Wires application services. Pure composition; no I/O happens here. */
 export function createServices(deps: ServicesDeps): AppServices {
   const { persistence, clock, logger } = deps;
-  const threads = createThreadService({ threads: persistence.threads, logger, clock });
+  const stances = createContextStances(persistence.tutor.context);
+  const modes = createThreadModeAnnouncer({
+    sessions: persistence.sessions,
+    events: persistence.events,
+    publisher: deps.publisher,
+  });
+  const threads = createThreadService({
+    threads: persistence.threads,
+    logger,
+    clock,
+    stances,
+    modes,
+  });
   const sessions = sessionsWithSummaries(deps, threads);
   const review = reviewOf(deps);
   const runner = createTurnRunner({ tutor: deps.tutor, publisher: deps.publisher, logger });
@@ -158,12 +184,19 @@ export function createServices(deps: ServicesDeps): AppServices {
   return {
     ...core,
     ...sessionBoundServices(deps, core),
+    challenges: createChallengeService(deps.challenges),
+    slowLayers: createSlowLayerService({
+      layers: persistence.slowLayers,
+      events: persistence.events,
+      sessions,
+    }),
     consents: createConsentService(persistence.consents),
-    settings: createSettingsService(deps.vault, deps.urls),
+    settings: deps.settings,
     speech: createSpeechService({ speech: deps.speech, limits: deps.speechLimits, logger }),
     jobs: deps.jobs,
     exports: deps.exports,
     erasure: deps.erasure,
+    agents: deps.agents,
     curriculum: createCurriculumService({
       threads,
       store: persistence.curriculum,

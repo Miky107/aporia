@@ -80,6 +80,7 @@ async function setup(model = createFakeNotebookModel()) {
   const concepts: ConceptReader = {
     conceptForMoment: (_ownerId, momentId) =>
       Promise.resolve(momentId === "moment-1" ? "Limits" : null),
+    labelFor: () => Promise.resolve(null),
   };
   const queue = recordingQueue();
   const reviews = createMemoryReviewStore(tables);

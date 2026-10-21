@@ -135,7 +135,13 @@ function figure(): MomentRef {
   };
 }
 
-async function setup(options: { model?: NotebookModel; lang?: string | null } = {}) {
+async function setup(
+  options: {
+    model?: NotebookModel;
+    lang?: string | null;
+    events?: (threadId: string) => LearnerEvent[];
+  } = {},
+) {
   const clock = { now: () => NOW };
   let next = 0;
   const ids = { next: () => `id-${String(++next)}` };
@@ -146,7 +152,7 @@ async function setup(options: { model?: NotebookModel; lang?: string | null } = 
     goal: "Limits",
     lang: options.lang === undefined ? "en" : options.lang,
   });
-  const events: LearnerEvent[] = [
+  const events: LearnerEvent[] = options.events?.(thread.id) ?? [
     utterance("e1", thread.id, "limits are about direction"),
     utterance("e2", "thread-other", "a different thread"),
     utterance("e3", thread.id, "sequences converge"),
@@ -223,6 +229,31 @@ describe("thread summary job", () => {
     const { threadId, store, run } = await setup({ model });
     await run(SUMMARY_JOB, { threadId });
     expect((await store.loadSummary(OWNER, threadId))?.eventIds).toEqual(["e1", "e3"]);
+  });
+});
+
+describe("thread summary budget", () => {
+  it("sends turns up to the character budget and leaves the rest for the next run", async () => {
+    const base = createFakeNotebookModel();
+    const sent: number[] = [];
+    const model: NotebookModel = {
+      ...base,
+      summarize: (input) => {
+        sent.push(input.events.length);
+        return base.summarize(input);
+      },
+    };
+    // Each turn is 3000 characters and the budget is 2500 tokens x 3 chars, so two turns fit per run.
+    const long = "w".repeat(3000);
+    const { threadId, store, run } = await setup({
+      model,
+      events: (id) => Array.from({ length: 5 }, (_, i) => utterance(`L${String(i + 1)}`, id, long)),
+    });
+    await run(SUMMARY_JOB, { threadId });
+    await run(SUMMARY_JOB, { threadId });
+    await run(SUMMARY_JOB, { threadId });
+    expect(sent).toEqual([2, 2, 1]);
+    expect((await store.loadSummary(OWNER, threadId))?.throughEventId).toBe("L5");
   });
 
   it("writes the summary in English when the thread has no language", async () => {
