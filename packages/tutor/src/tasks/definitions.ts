@@ -7,6 +7,8 @@ import {
   InterpretationDraftSchema,
   JustificationAssessmentSchema,
   JustificationContextSchema,
+  MaterialOutlineInputSchema,
+  MaterialOutlineSchema,
   SceneDraftSchema,
   SceneRequestSchema,
   SummaryContextSchema,
@@ -15,21 +17,25 @@ import {
   TurnPlanSchema,
   type PromptId,
 } from "@aporia/core/generated";
-import type { AssembledContext, JsonSchema, TaskDefinition, TemplateVars } from "@aporia/model-runtime";
+import type { AssembledContext, TaskDefinition, TemplateVars } from "@aporia/model-runtime";
 import { z } from "zod";
-import { CATALOG_CARDS, catalogExcerpt } from "./catalog.js";
+import { catalogCards, catalogExcerpt } from "./catalog.js";
 import { DEFAULT_LANG } from "../domain/lang.js";
-import { contractOf } from "./contract.js";
+import { contractOf, jsonSchemaOf } from "./contract.js";
 import { SAY_ACCEPTED, SAY_SENTENCE, SAY_WIRE } from "./wire.js";
-
-const jsonSchemaOf = (schema: z.ZodType): JsonSchema => z.toJSONSchema(schema, { io: "output", unrepresentable: "any" });
 
 /** Callers that know the language (the thread, the turn) pass it as `lang`; without it the prompt uses the product default. */
 const LANG_FIELD = { lang: z.string().optional() } as const;
 
-const block = (ctx: AssembledContext, id: string): string => ctx.blocks.find((b) => b.id === id)?.text ?? "";
+const block = (ctx: AssembledContext, id: string): string =>
+  ctx.blocks.find((b) => b.id === id)?.text ?? "";
 const dump = (value: unknown): string => (value === undefined ? "" : JSON.stringify(value));
-const str = (value: unknown): string => (value === undefined || value === null ? "" : typeof value === "string" ? value : JSON.stringify(value));
+const str = (value: unknown): string =>
+  value === undefined || value === null
+    ? ""
+    : typeof value === "string"
+      ? value
+      : JSON.stringify(value);
 
 /** Provider-agnostic: the request builder adds the schema block for the prompted strategy, so the slot stays empty. */
 const OUTPUT_CONTRACT = "";
@@ -37,7 +43,11 @@ const OUTPUT_CONTRACT = "";
 type Def<I, O> = TaskDefinition<I, O>;
 type Out<S extends z.ZodType> = z.output<S>;
 
-function object(schema: z.ZodType, streamPaths: readonly string[] = [], streamSchemas?: Record<string, z.ZodType>): Def<never, never>["output"] {
+function object(
+  schema: z.ZodType,
+  streamPaths: readonly string[] = [],
+  streamSchemas?: Record<string, z.ZodType>,
+): Def<never, never>["output"] {
   return {
     kind: "object",
     schema: schema as never,
@@ -64,7 +74,9 @@ export const interpretTask: Def<InterpretIn, Out<typeof InterpretationDraftSchem
     "moment.card": block(ctx, "moment.card"),
     "previous.interpretation": block(ctx, "previous.interpretation"),
     "recent.turns": block(ctx, "recent.turns"),
-    vocabulary: Array.isArray(input.vocabulary) ? input.vocabulary.join(", ") : str(input.vocabulary),
+    vocabulary: Array.isArray(input.vocabulary)
+      ? input.vocabulary.join(", ")
+      : str(input.vocabulary),
     outputContract: OUTPUT_CONTRACT,
   }),
 };
@@ -82,7 +94,14 @@ function planOutput(allowed: readonly string[]): Def<PlanIn, PlanOut>["output"] 
   const narrowed = TurnPlanSchema.extend({ move, say: SAY_ACCEPTED });
   const shape = TurnPlanSchema.shape;
   const out = {
-    ...object(narrowed, ["/move", "/strategyId", "/scene", "/say/*"], { "/move": move, "/strategyId": shape.strategyId, "/scene": shape.scene, "/say/*": SAY_SENTENCE }),
+    ...object(narrowed, ["/move", "/strategyId", "/representation", "/fit", "/scene", "/say/*"], {
+      "/move": move,
+      "/strategyId": shape.strategyId,
+      "/representation": shape.representation,
+      "/fit": shape.fit,
+      "/scene": shape.scene,
+      "/say/*": SAY_SENTENCE,
+    }),
     jsonSchema: jsonSchemaOf(TurnPlanSchema.extend({ move, say: SAY_WIRE })),
     schema: narrowed,
   } as Def<PlanIn, PlanOut>["output"];
@@ -90,7 +109,10 @@ function planOutput(allowed: readonly string[]): Def<PlanIn, PlanOut>["output"] 
   return out;
 }
 
-export function planTask(allowedMoves: readonly string[], domain?: string | null): Def<PlanIn, PlanOut> {
+export function planTask(
+  allowedMoves: readonly string[],
+  domain?: string | null,
+): Def<PlanIn, PlanOut> {
   return {
     contract: contractOf("plan.turn", domain),
     input: TurnContextSchema,
@@ -100,6 +122,7 @@ export function planTask(allowedMoves: readonly string[], domain?: string | null
       modality: input.modality,
       constraints: block(ctx, "constraints"),
       "constraints.autonomy": input.constraints.autonomy,
+      "curriculum.context": block(ctx, "curriculum.context"),
       interpretation: block(ctx, "interpretation"),
       "learner.excerpt": block(ctx, "learner.excerpt"),
       "memory.recalled": block(ctx, "memory.recalled"),
@@ -119,7 +142,9 @@ export function planTask(allowedMoves: readonly string[], domain?: string | null
 
 /** A repair attempt carries the draft it repairs (title and spec), so the model edits it instead of starting over. */
 const PreviousDraftSchema = SceneDraftSchema.pick({ title: true, spec: true });
-const ComposeInputSchema = SceneRequestSchema.extend(LANG_FIELD).extend({ previousDraft: PreviousDraftSchema.optional() });
+const ComposeInputSchema = SceneRequestSchema.extend(LANG_FIELD).extend({
+  previousDraft: PreviousDraftSchema.optional(),
+});
 type SceneIn = z.output<typeof ComposeInputSchema>;
 export type ComposeTaskInput = SceneIn;
 export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
@@ -129,12 +154,19 @@ export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
   vars: (input, ctx) => ({
     lang: input.lang ?? DEFAULT_LANG,
     "learner.level": block(ctx, "learner.excerpt"),
-    request: dump({ ...input, anchor: undefined, lang: undefined, previousDraft: undefined, repairErrors: undefined, spans: undefined }),
+    request: dump({
+      ...input,
+      anchor: undefined,
+      lang: undefined,
+      previousDraft: undefined,
+      repairErrors: undefined,
+      spans: undefined,
+    }),
     "request.spans": dump(input.spans),
     "anchor.spec": dump(input.anchor?.spec),
     "repair.draft": dump(input.previousDraft),
     "repair.errors": dump(input.repairErrors),
-    "catalog.cards": CATALOG_CARDS,
+    "catalog.cards": catalogCards(),
     "catalog.excerpt[request.interactionKind]": catalogExcerpt(input.interactionKind),
     outputContract: OUTPUT_CONTRACT,
   }),
@@ -143,14 +175,20 @@ export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
 type ExplainIn = z.output<typeof ExplainContextSchema>;
 const explanationShape = ExplanationSchema.shape;
 const explainOutput = {
-  ...object(ExplanationSchema.extend({ say: SAY_ACCEPTED }), ["/mechanism/*", "/say/*", "/reapply"], {
-    "/mechanism/*": explanationShape.mechanism.element,
-    "/say/*": SAY_SENTENCE,
-    "/reapply": explanationShape.reapply,
-  }),
+  ...object(
+    ExplanationSchema.extend({ say: SAY_ACCEPTED }),
+    ["/mechanism/*", "/say/*", "/reapply"],
+    {
+      "/mechanism/*": explanationShape.mechanism.element,
+      "/say/*": SAY_SENTENCE,
+      "/reapply": explanationShape.reapply,
+    },
+  ),
   jsonSchema: jsonSchemaOf(ExplanationSchema.extend({ say: SAY_WIRE })),
 } as Def<ExplainIn, Out<typeof ExplanationSchema>>["output"];
-export const explainTaskFor = (domain?: string | null): Def<ExplainIn, Out<typeof ExplanationSchema>> => ({
+export const explainTaskFor = (
+  domain?: string | null,
+): Def<ExplainIn, Out<typeof ExplanationSchema>> => ({
   contract: contractOf("explain.mechanism", domain),
   input: ExplainContextSchema,
   output: explainOutput,
@@ -211,6 +249,26 @@ export const ingestTask: Def<IngestIn, Out<typeof IngestExtractSchema>> = {
     lang: input.lang ?? DEFAULT_LANG,
     "request.document": { untrusted: str(input.document) },
     "request.sourceDocumentId": input.sourceDocumentId,
+    outputContract: OUTPUT_CONTRACT,
+  }),
+};
+
+type MaterialOutlineIn = z.output<typeof MaterialOutlineInputSchema>;
+/** Title, headings and excerpt come from the learner's file, so they are untrusted; the parser's kind is state. */
+export const materialOutlineTask: Def<MaterialOutlineIn, Out<typeof MaterialOutlineSchema>> = {
+  contract: contractOf("material.outline"),
+  input: MaterialOutlineInputSchema,
+  output: object(MaterialOutlineSchema),
+  vars: (input) => ({
+    kind: input.kind,
+    title: { untrusted: input.title },
+    headings: {
+      untrusted:
+        input.headings.length > 0
+          ? input.headings.map((heading) => `- ${heading}`).join("\n")
+          : "(none)",
+    },
+    excerpt: { untrusted: input.excerpt },
     outputContract: OUTPUT_CONTRACT,
   }),
 };

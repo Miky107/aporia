@@ -1,4 +1,9 @@
-import type { Moment, SceneRequest, SceneSpec } from "@aporia/core/generated";
+import {
+  SCENE_POLICY,
+  type Moment,
+  type SceneRequest,
+  type SceneSpec,
+} from "@aporia/core/generated";
 import type { ContextSource } from "../context/render.js";
 import type { SessionEventDraft } from "../domain/types.js";
 import type { TurnRun } from "../loop/turn-run.js";
@@ -6,6 +11,8 @@ import { draft } from "../stream/map-event.js";
 import { composeTask } from "../tasks/registry.js";
 import type { ComposeTaskInput } from "../tasks/definitions.js";
 import type { SceneOutcome } from "./types.js";
+import { salvageSpec } from "./salvage.js";
+import { fastPathFor, type FastPathPolicy } from "./template.js";
 import { degradeSpec, verifyScene, type Rung, type VerifyOptions } from "./verify.js";
 
 export interface ComposeInput {
@@ -13,6 +20,8 @@ export interface ComposeInput {
   /** The moment being looked at: the previous moment kept when composition fails, and the parent of a patch. */
   readonly anchor?: Moment | undefined;
   readonly src: ContextSource;
+  /** The fast-path policy; defaults to `scene.fastPath` in contracts/policies.yaml. */
+  readonly fastPath?: FastPathPolicy | undefined;
 }
 
 interface Draft {
@@ -58,16 +67,27 @@ class Composition {
       title: found.title,
       spec: found.spec,
       userParams: {},
-      ...(input.request.action === "patch_anchor" && input.anchor ? { parentMomentId: input.anchor.id } : {}),
+      ...(input.request.action === "patch_anchor" && input.anchor
+        ? { parentMomentId: input.anchor.id }
+        : {}),
     };
-    if (degraded) this.note("scene.degraded", { fallback: "degraded_scene", momentId: moment.id, reason: "verification" });
+    if (degraded)
+      this.note("scene.degraded", {
+        fallback: "degraded_scene",
+        momentId: moment.id,
+        reason: "verification",
+      });
     return { kind: "new", moment, degraded, notes: this.notes };
   }
 
   /** Previous moment kept when there is one, a text-only turn otherwise (R-07 §5 ladder, last two rungs before the Socratic text). */
   private fallback(reason: string): SceneOutcome {
     const { anchor } = this.input;
-    this.note("scene.degraded", { fallback: anchor ? "previous_moment" : "text_turn", momentId: anchor?.id ?? this.momentId, reason });
+    this.note("scene.degraded", {
+      fallback: anchor ? "previous_moment" : "text_turn",
+      momentId: anchor?.id ?? this.momentId,
+      reason,
+    });
     return { kind: anchor ? "kept" : "none", notes: this.notes };
   }
 
@@ -85,15 +105,37 @@ class Composition {
     };
   }
 
+  /** A template the plan names skips the model call; a rejected one is noted and the compose call runs instead. */
+  private fastPath(): Draft | undefined {
+    const { run, input } = this;
+    const policy = input.fastPath ?? SCENE_POLICY.fastPath;
+    const outcome = fastPathFor(
+      input.request,
+      { maxRung: WORST_ACCEPTED_FIRST, ...this.grounding },
+      () => run.deps.clock.now(),
+      policy,
+    );
+    if (outcome.kind === "expanded") return { spec: outcome.spec, title: outcome.title };
+    if (outcome.kind === "rejected")
+      this.note("scene.invalid", {
+        errors: outcome.errors,
+        momentId: this.momentId,
+        source: "template",
+      });
+    return undefined;
+  }
+
   async execute(): Promise<SceneOutcome> {
     const { run, input } = this;
+    const templated = this.fastPath();
+    if (templated) return this.accept(templated, false);
     const assembled = run.deps.assembler.assemble("compose.scene", input.src);
     let repair: Repair | undefined;
     let last: { found: Draft; paths: readonly string[] } | undefined;
     for (let attempt = 0; attempt <= run.deps.limits.maxRepairsPerTask; attempt += 1) {
       const out = await run.call(composeTask, this.taskInput(repair), assembled);
       if (!out.ok) return this.fallback(this.reasonFor(out.kind));
-      const found = { spec: out.output.spec, title: out.output.title };
+      const found = { spec: salvageSpec(out.output.spec), title: out.output.title };
       if (out.output.gap) this.note("catalog.gap", out.output.gap);
       const checked = verifyScene(found.spec, { maxRung: WORST_ACCEPTED_FIRST, ...this.grounding });
       if (checked.ok) return this.accept(found, false);
@@ -104,9 +146,13 @@ class Composition {
     return this.degrade(last);
   }
 
-  private async degrade(last: { found: Draft; paths: readonly string[] } | undefined): Promise<SceneOutcome> {
+  private async degrade(
+    last: { found: Draft; paths: readonly string[] } | undefined,
+  ): Promise<SceneOutcome> {
     const spec = last ? degradeSpec(last.found.spec, last.paths) : undefined;
-    const checked = spec ? verifyScene(spec, { maxRung: WORST_ACCEPTED_DEGRADED, ...this.grounding }) : undefined;
+    const checked = spec
+      ? verifyScene(spec, { maxRung: WORST_ACCEPTED_DEGRADED, ...this.grounding })
+      : undefined;
     if (last && spec && checked?.ok) return this.accept({ spec, title: last.found.title }, true);
     return this.fallback("invalid_output");
   }
