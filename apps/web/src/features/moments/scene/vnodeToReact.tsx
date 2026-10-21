@@ -45,7 +45,7 @@ function reactProps(attrs: VNode["attrs"]): ReactProps {
 
 /** Sibling keys: position plus the node id when it has one, so a moved or re-typed node remounts. */
 function keyOf(child: VNode, index: number): string {
-  const id = child.attrs["data-id"] ?? child.attrs.id;
+  const id = child.attrs["data-key"] ?? child.attrs["data-id"] ?? child.attrs.id;
   return id === undefined ? String(index) : `${String(index)}:${String(id)}`;
 }
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { SceneSpec } from "../../session/contracts";
@@ -17,10 +17,10 @@ describe("SceneView", () => {
   it.each([
     ["function curve", FUNCTION_CURVE_SPEC],
     ["Riemann sum", RIEMANN_SUM_SPEC],
-  ])("paints the %s as SVG with alt text for screen readers", (_name, spec) => {
+  ])("paints the %s as SVG with alt text for screen readers", async (_name, spec) => {
     const { container } = render(<SceneView {...props(spec)} />);
 
-    const figure = screen.getByRole("img");
+    const figure = await screen.findByRole("img");
     expect(figure.tagName.toLowerCase()).toBe("svg");
     expect(figure.getAttribute("aria-label")).toMatch(/\S{3,}/);
     expect(container.querySelector("desc")?.textContent).toBe(figure.getAttribute("aria-label"));
@@ -28,9 +28,9 @@ describe("SceneView", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("updates the existing DOM when a patch changes the spec, without remounting", () => {
+  it("updates the existing DOM when a patch changes the spec, without remounting", async () => {
     const { rerender } = render(<SceneView {...props(FUNCTION_CURVE_SPEC)} />);
-    const svg = screen.getByRole("img");
+    const svg = await screen.findByRole("img");
     const axes = svg.querySelector("[data-id='ax'], [data-primitive='axes']");
     const label = svg.textContent;
 
@@ -42,16 +42,17 @@ describe("SceneView", () => {
     };
     rerender(<SceneView {...props(patched, { patchSeq: 0 })} />);
 
+    await waitFor(() => {
+      expect(svg.textContent).toContain("g(x₀)");
+    });
     expect(screen.getByRole("img")).toBe(svg);
     expect(svg.querySelector("[data-id='ax'], [data-primitive='axes']")).toBe(axes);
     expect(svg.textContent).not.toBe(label);
-    expect(svg.textContent).toContain("g(x₀)");
   });
-
 });
 
 describe("SceneView control and degradation", () => {
-  it("reports slider moves and shows the control value", () => {
+  it("reports slider moves and shows the control value", async () => {
     const onParamChange = vi.fn();
     render(<SceneView {...props(RIEMANN_SUM_SPEC, { onParamChange })} />);
 
@@ -60,24 +61,27 @@ describe("SceneView control and degradation", () => {
     fireEvent.change(slider, { target: { value: "8" } });
 
     expect(onParamChange).toHaveBeenCalledWith("n", 8);
+    await screen.findByRole("img");
   });
 
-  it("re-renders with the given params", () => {
+  it("re-renders with the given params", async () => {
     const { rerender } = render(<SceneView {...props(RIEMANN_SUM_SPEC, { params: { n: 2 } })} />);
-    const before = screen.getByRole("img").getAttribute("aria-label");
+    const before = (await screen.findByRole("img")).getAttribute("aria-label");
     rerender(<SceneView {...props(RIEMANN_SUM_SPEC, { params: { n: 32 } })} />);
-    expect(screen.getByRole("img").getAttribute("aria-label")).not.toBe(before);
+    await waitFor(() => {
+      expect(screen.getByRole("img").getAttribute("aria-label")).not.toBe(before);
+    });
   });
 
-  it("says so when the figure had to be degraded (ADR-028)", () => {
+  it("says so when the figure had to be degraded (ADR-028)", async () => {
     const broken = { ...FUNCTION_CURVE_SPEC, model: { ...FUNCTION_CURVE_SPEC.model, expr: "((" } };
     render(<SceneView {...props(broken)} />);
 
-    expect(screen.getByRole("status")).toHaveTextContent(/The figure could not be drawn/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/figure unavailable/);
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
-  it("sizes the figure from the container through ResizeObserver", () => {
+  it("sizes the figure from the container through ResizeObserver", async () => {
     let notify: ResizeObserverCallback = () => undefined;
     vi.stubGlobal(
       "ResizeObserver",
@@ -91,13 +95,13 @@ describe("SceneView control and degradation", () => {
       },
     );
     render(<SceneView {...props(FUNCTION_CURVE_SPEC)} />);
-    expect(screen.getByRole("img")).toHaveAttribute("viewBox", "0 0 640 400");
+    expect(await screen.findByRole("img")).toHaveAttribute("viewBox", "0 0 640 400");
 
     notify([{ contentRect: { width: 320 } } as ResizeObserverEntry], {} as ResizeObserver);
     vi.unstubAllGlobals();
 
-    return screen.findByRole("img").then((svg) => {
-      expect(svg).toHaveAttribute("viewBox", "0 0 320 200");
+    await waitFor(() => {
+      expect(screen.getByRole("img")).toHaveAttribute("viewBox", "0 0 320 200");
     });
   });
 });

@@ -33,18 +33,19 @@ export const SceneView = memo(function SceneView(props: SceneViewProps): ReactNo
   const reducedMotion = usePrefersReducedMotion();
   const frame = useSceneFrame({ momentId, patchSeq, spec, params, width, reducedMotion });
   const control = spec.control;
+  const live = frame?.live ?? [];
 
   return (
     <div className="scene-view">
       <div className="scene-view__canvas" ref={canvas}>
-        <SceneNode node={frame.tree} />
+        {frame ? <SceneNode node={frame.tree} /> : null}
       </div>
-      {frame.live.map((region) => (
+      {live.map((region) => (
         <VisuallyHidden key={region.id} live={region.politeness}>
           {region.text}
         </VisuallyHidden>
       ))}
-      <DegradationNotice degradation={frame.degradation} />
+      {frame ? <DegradationNotice degradation={frame.degradation} /> : null}
       {control && onParamChange ? (
         <SceneControl
           control={control}

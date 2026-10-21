@@ -43,17 +43,33 @@ function drain(spec: SceneSpec, cursor: PatchCursor): PatchOutcome {
 }
 
 /**
+ * The final patch closes the stream: no gap can close after it, so what is still buffered is applied in seq order
+ * (a stream that numbers from 1, not 0, would otherwise never leave the buffer).
+ */
+function flush(spec: SceneSpec, cursor: PatchCursor): PatchOutcome {
+  const seqs = Object.keys(cursor.buffered)
+    .map(Number)
+    .sort((a, b) => a - b);
+  const flushed = seqs.reduce((next, seq) => applyOrSkip(next, cursor.buffered[seq] ?? []), spec);
+  return { spec: flushed, cursor: { applied: Math.max(cursor.applied, ...seqs), buffered: {} } };
+}
+
+/**
  * Feeds one moment.patch into the moment's sequence. Duplicates and stale seqs are dropped,
- * gaps are buffered until the missing seq arrives (asyncapi: "the runtime buffers gaps").
+ * gaps are buffered until the missing seq arrives (asyncapi: "the runtime buffers gaps") or the final patch ends them.
  */
 export function receivePatch(
   spec: SceneSpec,
   cursor: PatchCursor,
-  patchSeq: number,
-  ops: PatchOps,
+  {
+    patchSeq,
+    ops,
+    final = false,
+  }: { readonly patchSeq: number; readonly ops: PatchOps; readonly final?: boolean | undefined },
 ): PatchOutcome {
   if (patchSeq <= cursor.applied || Object.hasOwn(cursor.buffered, patchSeq)) {
     return { spec, cursor };
   }
-  return drain(spec, { ...cursor, buffered: { ...cursor.buffered, [patchSeq]: ops } });
+  const drained = drain(spec, { ...cursor, buffered: { ...cursor.buffered, [patchSeq]: ops } });
+  return final ? flush(drained.spec, drained.cursor) : drained;
 }

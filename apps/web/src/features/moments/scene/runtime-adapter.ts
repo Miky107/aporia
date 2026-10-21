@@ -1,9 +1,22 @@
 // The only module of apps/web that imports @aporia/scene-runtime. Everything else works with
 // SceneFrame, so moving to createSceneInstance / keyed patches later is a change to this file alone.
-import { applyPatch, patch, renderSceneAsync, toSvgString } from "@aporia/scene-runtime";
-import type { Degradation, LiveRegion, VNode } from "@aporia/scene-runtime";
+import {
+  applyPatch,
+  controlsOf,
+  displayProblemsAsync,
+  patch,
+  renderSceneAsync,
+  toSvgString,
+} from "@aporia/scene-runtime";
+import type {
+  Degradation,
+  DisplayProblem,
+  LiveRegion,
+  SceneControl,
+  VNode,
+} from "@aporia/scene-runtime";
 
-export type { Degradation, LiveRegion, VNode };
+export type { Degradation, DisplayProblem, LiveRegion, SceneControl, VNode };
 export type VChild = VNode | string;
 
 export type SceneParams = Readonly<Record<string, number>>;
@@ -61,4 +74,21 @@ export function advanceFrame(previous: SceneFrame | undefined, next: SceneFrame)
 /** Static SVG markup of a frame (export, thumbnails, tests). */
 export function frameToSvg(frame: SceneFrame): string {
   return toSvgString(frame.tree);
+}
+
+/**
+ * The display gate: every reason the spec must not reach the learner (a part that could not be drawn, an unbound param
+ * or readout, a raw id as a label, text cut off or on top of other text). Empty means it may be shown. Checked at the
+ * default 640x400 canvas. Never rejects.
+ */
+export function figureProblems(spec: unknown): Promise<DisplayProblem[]> {
+  return displayProblemsAsync(spec, {
+    width: DEFAULT_SCENE_WIDTH,
+    height: sceneHeight(DEFAULT_SCENE_WIDTH),
+  });
+}
+
+/** The controls the host draws for a spec: sliders, steppers and toggles, each setting one param the figure reads. */
+export function figureControls(spec: unknown): SceneControl[] {
+  return controlsOf(spec);
 }
