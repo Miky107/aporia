@@ -37,6 +37,10 @@ export const interpretVars: VarsBuilder = (input, context, ctx) => {
     "voice.interrupted": str(at(utterance, "voice", "interrupted")),
     "question.text": str(question.text),
     "question.expects.kind": str(at(question, "expects", "kind")),
+    "thread.mode": str(at(input, "thread", "mode") ?? at(context, "thread", "mode")),
+    "thread.objective": untrusted(
+      str(at(input, "thread", "objective") ?? at(context, "thread", "objective")),
+    ),
     "moment.card": block(ctx, "moment.card"),
     "previous.interpretation": block(ctx, "previous.interpretation"),
     "recent.turns": block(ctx, "recent.turns"),

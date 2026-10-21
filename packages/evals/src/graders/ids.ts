@@ -9,8 +9,10 @@ export const IMPLEMENTED_GRADER_IDS = [
   "absent",
   "scene-valid",
   "scene-checks",
+  "scene-display",
   "verdict-lexicon",
   "one-question",
+  "grounded-question",
   "socratic-form",
   "leakage-lex",
   "leak",
@@ -27,6 +29,12 @@ export const IMPLEMENTED_GRADER_IDS = [
   "policy",
   "judge",
   "span-literal",
+  "challenge-draft",
+  "challenge-move",
+  "challenge-result",
+  "challenge-step",
+  "challenge-echo",
+  "slow-code-safe",
 ] as const;
 
 /**

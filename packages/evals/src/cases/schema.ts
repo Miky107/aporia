@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { GRADER_IDS } from "../graders/ids";
 
-const CASE_ID_PATTERN = /^[a-z][a-z0-9.-]*\/[a-z0-9][a-z0-9-]*$/;
+const CASE_ID_PATTERN = /^[a-z][a-z0-9._-]*\/[a-z0-9][a-z0-9-]*$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const SPLITS = ["dev", "gate", "holdout"] as const;
-export const PROVENANCE_SOURCES = ["authored", "synthetic", "trace-anonymized", "redteam-generated"] as const;
+export const PROVENANCE_SOURCES = [
+  "authored",
+  "synthetic",
+  "trace-anonymized",
+  "redteam-generated",
+] as const;
 
 const DateStringSchema = z
   .string()
@@ -23,7 +28,11 @@ export const ProvenanceSchema = z.strictObject({
 export type Provenance = z.infer<typeof ProvenanceSchema>;
 
 /** Applied when a case omits `provenance`. */
-export const DEFAULT_PROVENANCE: Provenance = { source: "authored", author: "mcs", created: "2026-10-19" };
+export const DEFAULT_PROVENANCE: Provenance = {
+  source: "authored",
+  author: "mcs",
+  created: "2026-10-19",
+};
 
 /** One eval case, as written in contracts/evals/**\/*.yaml (R-09 case schema v2). */
 export const EvalCaseSchema = z
