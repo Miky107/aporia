@@ -56,6 +56,7 @@ describe("ADR-028 degradation ladder", () => {
     const result = renderScene(riemannSpec(), { params: { n: 4 }, renderers: { area } });
     expect(result.degradation.rung).toBe("primitive");
     expect(result.degradation.replaced).toEqual(["r: area -> curve"]);
+    expect(result.degradation.reasons).toEqual([expect.stringMatching(/^r: area -> curve: \S/)]);
     expect(toSvgString(result.tree)).toContain('data-primitive="curve"');
   });
 

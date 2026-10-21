@@ -36,4 +36,6 @@ export const PRIMITIVE_RENDERERS: Readonly<Record<string, RendererLoader>> = {
   "state-machine": () => import("./primitives/state-machine/index.js").then((m) => m.stateMachine),
   shape: () => import("./primitives/shape/index.js").then((m) => m.shape),
   "particle-flow": () => import("./primitives/particle-flow/index.js").then((m) => m.particleFlow),
+  "parts-map": () => import("./primitives/parts-map/index.js").then((m) => m.partsMap),
+  assembly: () => import("./primitives/assembly/index.js").then((m) => m.assembly),
 };

@@ -3,6 +3,8 @@ import { LayoutError, type Box } from "./types.js";
 
 export const GUTTER = 16;
 export const MIN_SIZE = 80;
+/** Linked views a layout may arrange: a table per stage of a pipeline, a view per scale. */
+export const MAX_REGIONS = 4;
 
 type Constraint = NonNullable<LayoutSpec["constraints"]>[number];
 type Arrange = NonNullable<LayoutSpec["arrange"]>;
@@ -22,7 +24,11 @@ function clampBox(b: Mutable, width: number, height: number): Box {
 }
 
 /** Arrangement of the regions: a directional constraint between two of them wins over `arrange`; `single` shares the canvas. */
-function effectiveArrange(layout: LayoutSpec, ids: readonly string[], constraints: readonly Constraint[]): { arrange: Arrange; gutter: number } {
+function effectiveArrange(
+  layout: LayoutSpec,
+  ids: readonly string[],
+  constraints: readonly Constraint[],
+): { arrange: Arrange; gutter: number } {
   const pair = constraints.filter((c) => ids.includes(c.a) && ids.includes(c.b) && c.a !== c.b);
   const v = pair.find((c) => VERTICAL.has(c.rel));
   const h = pair.find((c) => HORIZONTAL.has(c.rel));
@@ -31,33 +37,74 @@ function effectiveArrange(layout: LayoutSpec, ids: readonly string[], constraint
   return { arrange: layout.arrange ?? "row", gutter: GUTTER };
 }
 
-function baseBoxes(count: number, plan: { arrange: Arrange; gutter: number }, w: number, h: number): Mutable[] {
+/** Equal slices of the canvas along the arrangement's axis, one per region, `gutter` apart; `single` shares the canvas. */
+function baseBoxes(
+  count: number,
+  plan: { arrange: Arrange; gutter: number },
+  w: number,
+  h: number,
+): Mutable[] {
   const { arrange, gutter } = plan;
-  if (count === 1 || arrange === "single") return Array.from({ length: count }, () => ({ x: 0, y: 0, width: w, height: h }));
-  if (arrange === "row") {
-    const bw = (w - gutter) / 2;
-    return [0, 1].map((i) => ({ x: i * (bw + gutter), y: 0, width: bw, height: h }));
-  }
-  const bh = (h - gutter) / 2;
-  return [0, 1].map((i) => ({ x: 0, y: i * (bh + gutter), width: w, height: bh }));
+  if (count === 1 || arrange === "single")
+    return Array.from({ length: count }, () => ({ x: 0, y: 0, width: w, height: h }));
+  const row = arrange === "row";
+  const slice = ((row ? w : h) - gutter * (count - 1)) / count;
+  return Array.from({ length: count }, (_, i) => {
+    const at = i * (slice + gutter);
+    return row
+      ? { x: at, y: 0, width: slice, height: h }
+      : { x: 0, y: at, width: w, height: slice };
+  });
 }
 
-/** Puts the dependent region of a directional constraint after its anchor so the base split already satisfies it. */
-function sortByDirection(ids: string[], cs: readonly Constraint[]): string[] {
-  const [first, second] = ids;
-  const swap = cs.some((c) => (c.a === first && (c.rel === "below" || c.rel === "rightOf")) || (c.a === second && (c.rel === "above" || c.rel === "leftOf")));
-  return swap && first !== undefined && second !== undefined ? [second, first] : ids;
+/** The pair a directional constraint orders: [region that comes first, region that comes after], undefined for an alignment. */
+function order(c: Constraint): readonly [string, string] | undefined {
+  if (c.rel === "below" || c.rel === "rightOf") return [c.b, c.a];
+  if (c.rel === "above" || c.rel === "leftOf") return [c.a, c.b];
+  return undefined;
+}
+
+/**
+ * Puts every dependent region after its anchor so the base split already satisfies the directional constraints; ties keep
+ * the declared order. O(V^2 * E); a cycle keeps the declared order and `applyConstraints` reports it.
+ */
+function sortByDirection(ids: readonly string[], cs: readonly Constraint[]): string[] {
+  const edges = cs.flatMap((c) => {
+    const pair = order(c);
+    return pair !== undefined &&
+      pair[0] !== pair[1] &&
+      ids.includes(pair[0]) &&
+      ids.includes(pair[1])
+      ? [pair]
+      : [];
+  });
+  const placed: string[] = [];
+  const waiting = [...ids];
+  while (waiting.length > 0) {
+    const ready = waiting.findIndex((id) =>
+      edges.every(([first, after]) => after !== id || placed.includes(first)),
+    );
+    if (ready < 0) return [...ids];
+    placed.push(...waiting.splice(ready, 1));
+  }
+  return placed;
 }
 
 function target(c: Constraint, a: Mutable, b: Mutable): { axis: "x" | "y"; value: number } {
   const gap = c.gap ?? GUTTER;
   switch (c.rel) {
-    case "below": return { axis: "y", value: b.y + b.height + gap };
-    case "above": return { axis: "y", value: b.y - a.height - gap };
-    case "rightOf": return { axis: "x", value: b.x + b.width + gap };
-    case "leftOf": return { axis: "x", value: b.x - a.width - gap };
-    case "alignX": return { axis: "x", value: b.x };
-    case "alignY": return { axis: "y", value: b.y };
+    case "below":
+      return { axis: "y", value: b.y + b.height + gap };
+    case "above":
+      return { axis: "y", value: b.y - a.height - gap };
+    case "rightOf":
+      return { axis: "x", value: b.x + b.width + gap };
+    case "leftOf":
+      return { axis: "x", value: b.x - a.width - gap };
+    case "alignX":
+      return { axis: "x", value: b.x };
+    case "alignY":
+      return { axis: "y", value: b.y };
   }
 }
 
@@ -81,7 +128,11 @@ function topoOrder(ids: readonly string[], cs: readonly Constraint[]): string[] 
   return queue;
 }
 
-function applyConstraints(ids: readonly string[], boxes: Map<string, Mutable>, cs: readonly Constraint[]): void {
+function applyConstraints(
+  ids: readonly string[],
+  boxes: Map<string, Mutable>,
+  cs: readonly Constraint[],
+): void {
   const byA = new Map<string, Constraint[]>();
   for (const c of cs) byA.set(c.a, [...(byA.get(c.a) ?? []), c]);
   for (const id of topoOrder(ids, cs)) {
@@ -90,7 +141,8 @@ function applyConstraints(ids: readonly string[], boxes: Map<string, Mutable>, c
       const a = boxes.get(c.a) as Mutable;
       const t = target(c, a, boxes.get(c.b) as Mutable);
       const value = Math.round(t.value);
-      if (set[t.axis] !== undefined && set[t.axis] !== value) throw new LayoutError(`Restricciones incompatibles sobre ${id}`);
+      if (set[t.axis] !== undefined && set[t.axis] !== value)
+        throw new LayoutError(`Restricciones incompatibles sobre ${id}`);
       set[t.axis] = value;
       a[t.axis] = value;
     }
@@ -100,21 +152,27 @@ function applyConstraints(ids: readonly string[], boxes: Map<string, Mutable>, c
 function usable(constraints: readonly Constraint[], ids: readonly string[]): Constraint[] {
   const known = new Set(ids);
   const cs = constraints.filter((c) => known.has(c.a) && known.has(c.b));
-  if (cs.some((c) => c.a === c.b)) throw new LayoutError("a layout constraint cannot refer to itself");
+  if (cs.some((c) => c.a === c.b))
+    throw new LayoutError("a layout constraint cannot refer to itself");
   return cs;
 }
 
 /**
  * Boxes per region id inside [0,width]x[0,height], integer, at least 80x80 (or the bounds if smaller).
- * Regions and constraints are the contract's (`regions[].id`, `constraints[].a|b` name regions). O(V + E) with V <= 2
- * regions and E <= 12 constraints; throws LayoutError on cycles or conflicts. Empty without a layout.
+ * Regions and constraints are the contract's (`regions[].id`, `constraints[].a|b` name regions). A row or column splits
+ * the canvas into one equal slice per region. O(V^2 * E + E) with V <= MAX_REGIONS regions and E <= 12 constraints;
+ * throws LayoutError on cycles or conflicts. Empty without a layout.
  */
-export function computeRegions(layout: LayoutSpec | undefined, width: number, height: number): ReadonlyMap<string, Box> {
+export function computeRegions(
+  layout: LayoutSpec | undefined,
+  width: number,
+  height: number,
+): ReadonlyMap<string, Box> {
   const result = new Map<string, Box>();
   const regions = layout?.regions ?? [];
   if (!layout || regions.length === 0) return result;
   const constraints = layout.constraints ?? [];
-  const ids = sortByDirection(regions.map((r) => r.id).slice(0, 2), constraints);
+  const ids = sortByDirection(regions.map((r) => r.id).slice(0, MAX_REGIONS), constraints);
   const plan = effectiveArrange(layout, ids, constraints);
   const base = baseBoxes(ids.length, plan, width, height);
   const raw = new Map(ids.map((id, i) => [id, base[i] as Mutable]));

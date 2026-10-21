@@ -4,7 +4,8 @@ import { renderScene } from "./render.js";
 import { riemannSpec, sineSpec } from "./test-fixtures.js";
 import { toSvgString } from "./vdom/index.js";
 
-const svgOf = (spec: unknown, params: Record<string, number>): string => toSvgString(renderScene(spec, { params }).tree);
+const svgOf = (spec: unknown, params: Record<string, number>): string =>
+  toSvgString(renderScene(spec, { params }).tree);
 
 describe("renderScene snapshots", () => {
   it("riemann-area, n = 4", () => {
@@ -44,12 +45,16 @@ describe("renderScene accessibility", () => {
 
   it("reports the readout as a live region", () => {
     const { live } = renderScene(riemannSpec(), { params: { n: 4 } });
-    expect(live).toEqual([{ id: "sum", politeness: "polite", text: expect.stringContaining("0.219") as string }]);
+    expect(live).toEqual([
+      { id: "sum", politeness: "polite", text: expect.stringContaining("0.22") as string },
+    ]);
   });
 
   it("drops transition styles under reducedMotion", () => {
     const motion = toSvgString(renderScene(riemannSpec(), { params: { n: 4 } }).tree);
-    const still = toSvgString(renderScene(riemannSpec(), { params: { n: 4 }, reducedMotion: true }).tree);
+    const still = toSvgString(
+      renderScene(riemannSpec(), { params: { n: 4 }, reducedMotion: true }).tree,
+    );
     expect(motion).toContain("transition");
     expect(still).not.toContain("transition");
   });
@@ -60,26 +65,43 @@ describe("renderScene bindings", () => {
     const a = svgOf(riemannSpec(), { n: 4 });
     const b = svgOf(riemannSpec(), { n: 5 });
     expect(a).not.toBe(b);
-    expect(a.match(/data-primitive="axes"[^]*?<\/g>/)?.[0]).toBe(b.match(/data-primitive="axes"[^]*?<\/g>/)?.[0]);
+    expect(a.match(/data-primitive="axes"[^]*?<\/g>/)?.[0]).toBe(
+      b.match(/data-primitive="axes"[^]*?<\/g>/)?.[0],
+    );
   });
 });
 
 describe("renderScene never throws", () => {
   it("for random valid specs built from the two fixtures", () => {
     const spec = fc.oneof(
-      fc.record({ expr: fc.constantFrom("x^2", "sin(x)", "x^3 - x", "1 / x", "exp(x)", "sqrt(x)"), hi: fc.integer({ min: 1, max: 6 }), yMax: fc.integer({ min: 1, max: 50 }) }).map((r) => riemannSpec(r.expr, [0, r.hi], r.yMax)),
+      fc
+        .record({
+          expr: fc.constantFrom("x^2", "sin(x)", "x^3 - x", "1 / x", "exp(x)", "sqrt(x)"),
+          hi: fc.integer({ min: 1, max: 6 }),
+          yMax: fc.integer({ min: 1, max: 50 }),
+        })
+        .map((r) => riemannSpec(r.expr, [0, r.hi], r.yMax)),
       fc.constant(sineSpec()),
     );
     fc.assert(
-      fc.property(spec, fc.integer({ min: -5, max: 200 }), fc.integer({ min: 0, max: 800 }), fc.integer({ min: 0, max: 600 }), (s, n, width, height) => {
-        const result = renderScene(s, { params: { n, x0: n / 10 }, width, height });
-        expect(toSvgString(result.tree).startsWith("<svg")).toBe(true);
-      }),
+      fc.property(
+        spec,
+        fc.integer({ min: -5, max: 200 }),
+        fc.integer({ min: 0, max: 800 }),
+        fc.integer({ min: 0, max: 600 }),
+        (s, n, width, height) => {
+          const result = renderScene(s, { params: { n, x0: n / 10 }, width, height });
+          expect(toSvgString(result.tree).startsWith("<svg")).toBe(true);
+        },
+      ),
       { numRuns: 60 },
     );
   });
 
   it("for arbitrary junk input", () => {
-    fc.assert(fc.property(fc.anything(), (input) => renderScene(input).tree.tag === "svg"), { numRuns: 60 });
+    fc.assert(
+      fc.property(fc.anything(), (input) => renderScene(input).tree.tag === "svg"),
+      { numRuns: 60 },
+    );
   });
 });

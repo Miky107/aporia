@@ -1,5 +1,22 @@
-export { renderScene, renderSceneAsync, type RenderOptions, type RenderResult } from "./render.js";
-export { createSceneInstance, type SceneInstance } from "./scene/index.js";
+export {
+  displayProblemsAsync,
+  renderScene,
+  renderSceneAsync,
+  type RenderOptions,
+  type RenderResult,
+} from "./render.js";
+export { controlsOf } from "./scene/visible.js";
+export {
+  createSceneInstance,
+  displayProblems,
+  displayReport,
+  type SceneInstance,
+  type DisplayCheckOptions,
+  type DisplayProblem,
+  type DisplayProblemCode,
+  type DisplayReport,
+  type Sweep,
+} from "./scene/index.js";
 export { PRIMITIVE_RENDERERS, type RendererLoader } from "./registry.js";
 export { loadAllRenderers, preloadRenderers } from "./renderers.js";
 export {
@@ -23,6 +40,7 @@ export type {
 } from "./primitives/index.js";
 export { RenderError } from "./props/read.js";
 export {
+  type SceneControl,
   createInteractionRuntime,
   interactionsFromSpec,
   InteractionError,

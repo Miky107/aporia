@@ -29,6 +29,8 @@ export interface Piece {
   readonly sentence: string;
   readonly live: LiveRegion | undefined;
   readonly replaced: string | undefined;
+  /** Why the primitive fell back (its render error), when it did. */
+  readonly failure?: string;
   /** Derived values the primitive published (kept internally even when withheld). */
   readonly derived: Derived | undefined;
   /** Not yet allowed to appear (`revealAfter`): no nodes, no sentence, no public derived values. */
@@ -88,7 +90,8 @@ export function paintNode(props: Props, ctx: RenderCtx, renderers: RendererMap):
     // Values the original already derived stay available to dependents (e.g. a readout of `r.value`).
     const merged = { ...ctx.derived.get(id), ...kept };
     ctx.derived.set(id, merged);
-    return { ...piece, derived: merged, replaced: `${id}: ${type} -> ${fallback.to}` };
+    const failure = error instanceof Error ? error.message : String(error);
+    return { ...piece, derived: merged, replaced: `${id}: ${type} -> ${fallback.to}`, failure };
   }
 }
 

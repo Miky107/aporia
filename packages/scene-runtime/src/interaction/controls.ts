@@ -1,0 +1,192 @@
+import type { SceneSpec } from "@aporia/core";
+import { CATALOG_RULES } from "../catalog/index.js";
+import { resolveParamsV2 } from "../bindings/index.js";
+import type { InteractionSpec, SpecExtensions } from "../spec-extensions.js";
+import { interactionsFromSpec } from "./alias.js";
+
+/**
+ * A control the host draws: every one sets exactly one numeric param that something in the figure reads. `label` is the
+ * composer's words for it in the learner's language, or empty when the composer gave none (the host names it generically).
+ */
+export interface SceneControl {
+  readonly id: string;
+  readonly kind: "slider" | "stepper" | "toggle";
+  readonly param: string;
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  /** Discrete values for a stepper, in order; empty for sliders and toggles. */
+  readonly values: readonly number[];
+  readonly init: number;
+  /** True when a play button may run the control through its range (processes, time, discrete stages). */
+  readonly playable: boolean;
+}
+
+/** A stepper with more stops than this reads as a slider; the play button stays. */
+const MAX_STOPS = 24;
+const SLIDER_STOPS = 100;
+const PARAM_REF = /\$([A-Za-z_]\w*)/g;
+const TIME_PARAMS: ReadonlySet<string> = new Set(["t", "time", "step", "stage", "phase", "frame"]);
+
+/** O(size of spec) Params something paints from: `$name` in primitives, model, derived or simulation, and bindings. */
+export function paramsRead(spec: SceneSpec, ext: SpecExtensions): ReadonlySet<string> {
+  const text = JSON.stringify([
+    spec.primitives,
+    spec.model.expr ?? "",
+    ext.derived,
+    ext.simulation ?? {},
+  ]);
+  const named = [...text.matchAll(PARAM_REF)].map((m) => m[1] ?? "");
+  const ids = new Set(spec.primitives.map((p) => p.id));
+  const bound = (spec.bindings ?? [])
+    .filter((b) => b.to.some((t) => ids.has(t.split(".")[0] ?? "")))
+    .map((b) => b.param);
+  const time = ext.simulation === undefined ? [] : ["t"];
+  return new Set([...named, ...bound, ...time]);
+}
+
+const ordered = (a: number, b: number): readonly [number, number] => (a <= b ? [a, b] : [b, a]);
+
+/** O(1) Range of a control: the interaction's, else the param declaration's, else the legacy control's, else [0, 1]. */
+function rangeOf(
+  spec: SceneSpec,
+  ext: SpecExtensions,
+  i: InteractionSpec,
+  param: string,
+): readonly [number, number] {
+  const [a, b] = i.range ?? ext.params[param]?.range ?? spec.control?.range ?? [0, 1];
+  return ordered(a ?? 0, b ?? 1);
+}
+
+/** O(stops) The stops of a discrete control: declared numeric values, else the step grid when it is short. */
+function stopsOf(
+  i: InteractionSpec,
+  [min, max]: readonly [number, number],
+  step: number,
+): number[] {
+  const declared = (i.values ?? []).filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v),
+  );
+  if (declared.length > 0) return declared;
+  const count = Math.floor((max - min) / step + 1e-9) + 1;
+  if (count > MAX_STOPS || count < 2) return [];
+  return Array.from({ length: count }, (_, k) => Number((min + k * step).toFixed(6)));
+}
+
+interface Source {
+  readonly spec: SceneSpec;
+  readonly ext: SpecExtensions;
+  readonly init: Readonly<Record<string, number>>;
+}
+
+const SETTERS: ReadonlySet<string> = new Set(["slider", "stepper", "toggle", "select"]);
+
+/** O(1) The step a control moves by: the interaction's, the param's, the legacy control's, else a hundredth of the range. */
+const stepOf = (
+  src: Source,
+  i: InteractionSpec,
+  param: string,
+  [min, max]: readonly [number, number],
+): number =>
+  i.step ?? src.ext.params[param]?.step ?? src.spec.control?.step ?? (max - min) / SLIDER_STOPS;
+
+/** O(1) How the host draws it: a switch, a stepper when it has stops to step through, else a slider. */
+function kindOf(i: InteractionSpec, values: readonly number[]): SceneControl["kind"] {
+  if (i.kind === "toggle") return "toggle";
+  return i.kind !== "slider" && values.length > 1 ? "stepper" : "slider";
+}
+
+interface Span {
+  readonly range: readonly [number, number];
+  readonly step: number;
+  readonly values: readonly number[];
+}
+
+/** O(stops) Range, step and stops of a numeric setter; a toggle is the two-stop span [0, 1]. */
+function spanOf(src: Source, i: InteractionSpec, param: string): Span {
+  if (i.kind === "toggle") return { range: [0, 1], step: 1, values: [] };
+  const range = rangeOf(src.spec, src.ext, i, param);
+  const step = stepOf(src, i, param, range);
+  return { range, step, values: stopsOf(i, range, step > 0 ? step : 1) };
+}
+
+/** O(1) First and last stop, else the range. */
+const endsOf = (
+  values: readonly number[],
+  range: readonly [number, number],
+): readonly [number, number] => [values[0] ?? range[0], values[values.length - 1] ?? range[1]];
+
+/** O(1) A play button runs steppers, time-like params and simulations through their range. */
+const playableOf = (src: Source, kind: SceneControl["kind"], param: string): boolean =>
+  kind === "stepper" || TIME_PARAMS.has(param) || src.ext.simulation !== undefined;
+
+/** O(stops) One drawable control from an interaction, or none when its kind is not a numeric setter. */
+function controlOf(src: Source, i: InteractionSpec, index: number): SceneControl[] {
+  const param = i.sets;
+  if (param === undefined || !SETTERS.has(i.kind)) return [];
+  const { range, step, values } = spanOf(src, i, param);
+  if (i.kind === "select" && values.length === 0) return [];
+  const kind = kindOf(i, values);
+  const [lo, hi] = endsOf(values, range);
+  const stops = kind === "stepper" ? values : [];
+  return [
+    {
+      id: i.id ?? `control-${String(index)}`,
+      kind,
+      param,
+      label: i.label,
+      min: lo,
+      max: hi,
+      step,
+      values: stops,
+      init: src.init[param] ?? lo,
+      playable: playableOf(src, kind, param),
+    },
+  ];
+}
+
+/**
+ * O(params) Sliders for declared params with a range that something reads but no setter sets. A slider takes the label
+ * of another interaction on the same param (a drag names what it moves), else none.
+ */
+function implied(
+  src: Source,
+  read: ReadonlySet<string>,
+  taken: ReadonlySet<string>,
+  labels: ReadonlyMap<string, string>,
+): InteractionSpec[] {
+  return Object.entries(src.ext.params)
+    .filter(([name, decl]) => decl.range !== undefined && read.has(name) && !taken.has(name))
+    .map(([name, decl]) => {
+      const [a = 0, b = 1] = decl.range ?? [];
+      const step = decl.step ?? (Math.abs(b - a) / SLIDER_STOPS || 1);
+      const short = Number.isInteger(step) && Math.abs(b - a) / step < MAX_STOPS;
+      return {
+        kind: short ? "stepper" : "slider",
+        sets: name,
+        label: labels.get(name) ?? "",
+        range: [a, b],
+        step,
+      };
+    });
+}
+
+/** O(spec) The controls of a parsed spec: declared numeric setters that drive something, then implied sliders, capped by the catalog. */
+export function controlsOfSpec(spec: SceneSpec, ext: SpecExtensions): SceneControl[] {
+  const read = paramsRead(spec, ext);
+  const src: Source = { spec, ext, init: resolveParamsV2(spec, ext) };
+  const all = interactionsFromSpec(ext, spec.control ?? undefined);
+  const declared = all.flatMap((i, k) => controlOf(src, i, k));
+  const labels = new Map(
+    all.flatMap((i) =>
+      i.sets !== undefined && i.label !== "" ? [[i.sets, i.label] as const] : [],
+    ),
+  );
+  const live = declared.filter((c) => read.has(c.param));
+  const taken = new Set(declared.map((c) => c.param));
+  const extra = implied(src, read, taken, labels).flatMap((i, k) =>
+    controlOf(src, i, live.length + k),
+  );
+  return [...live, ...extra].slice(0, CATALOG_RULES.rules.maxControls);
+}

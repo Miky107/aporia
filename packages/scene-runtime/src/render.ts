@@ -1,7 +1,12 @@
 import { isRecord } from "./props/read.js";
 import { preloadRenderers } from "./renderers.js";
-import { createSceneInstance } from "./scene/index.js";
-import type { RenderOptions, RenderResult } from "./scene/index.js";
+import { createSceneInstance, displayProblems } from "./scene/index.js";
+import type {
+  DisplayCheckOptions,
+  DisplayProblem,
+  RenderOptions,
+  RenderResult,
+} from "./scene/index.js";
 
 export type { RenderOptions, RenderResult } from "./scene/index.js";
 
@@ -35,4 +40,13 @@ export async function renderSceneAsync(
 ): Promise<RenderResult> {
   await preloadRenderers(typesOf(input));
   return renderScene(input, options);
+}
+
+/** `displayProblems` after loading the renderers the spec needs: the display gate for the browser. Never rejects. */
+export async function displayProblemsAsync(
+  input: unknown,
+  options: DisplayCheckOptions = {},
+): Promise<DisplayProblem[]> {
+  await preloadRenderers(typesOf(input));
+  return displayProblems(input, options);
 }

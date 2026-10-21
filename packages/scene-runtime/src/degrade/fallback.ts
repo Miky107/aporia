@@ -7,6 +7,8 @@ import { tableFallback as causalLinkTable } from "../primitives/causal-link/degr
 import { tableFallback as citationStripTable } from "../primitives/citation-strip/degrade.js";
 import { tableFallback as scatterTable } from "../primitives/scatter/degrade.js";
 import { tableFallback as graphNodesTable } from "../primitives/graph-nodes/degrade.js";
+import { tableFallback as partsMapTable } from "../primitives/parts-map/degrade.js";
+import { tableFallback as assemblyTable } from "../primitives/assembly/degrade.js";
 import { toGraphNodes as stateMachineToGraph } from "../primitives/state-machine/degrade.js";
 import { tableFallback as timelineTable } from "../primitives/timeline/degrade.js";
 import { toGraphNodes } from "../primitives/tree/degrade.js";
@@ -36,6 +38,8 @@ const FALLBACK_PROPS: Readonly<Record<string, PropsMap>> = {
   "tree>graph-nodes": toGraphNodes,
   "vector>segment": toSegment,
   "graph-nodes>table": graphNodesTable,
+  "parts-map>table": partsMapTable,
+  "assembly>table": assemblyTable,
   "state-machine>graph-nodes": stateMachineToGraph,
 };
 
