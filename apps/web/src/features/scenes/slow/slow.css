@@ -1,0 +1,32 @@
+/* The slow figure is drawn off-screen until it has answered; the fast scene keeps its place meanwhile, and keeps it
+   when the slow figure is only offered as an alternate view. */
+.slow-layer {
+  position: relative;
+}
+
+.slow-layer__frame {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  /* Same scheme as the frame's own document (it declares none), so a dark app does not get an opaque white canvas. */
+  color-scheme: normal;
+}
+
+.slow-layer:not([data-view="slow"]) .slow-layer__frame {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The switch to the alternate view: quiet, at the figure's bottom edge, pressed while the alternate is shown. */
+.slow-layer__toggle {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.slow-layer__toggle[aria-pressed="true"] {
+  color: var(--color-accent-text);
+  background: var(--color-surface-2);
+}
