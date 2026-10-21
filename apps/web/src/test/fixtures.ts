@@ -25,3 +25,14 @@ export function makeMoment(id: string, figNumber: number, title: string): Moment
     createdAt: NOW,
   };
 }
+
+export const TURN_ID = "turn-1";
+export const MOMENT_TWO_ID = "3c6e0b8a-1d2f-4a3b-9c4d-5e6f7a8b9c0d";
+
+/** The envelope fields every session event carries; spread it next to `name` and `payload`. */
+export function envelope(
+  seq: number,
+  turnId: string = TURN_ID,
+): { seq: number; turnId: string; ts: string } {
+  return { seq, turnId, ts: NOW };
+}

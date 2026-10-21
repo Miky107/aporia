@@ -6,3 +6,12 @@ import "@testing-library/jest-dom/vitest";
 afterEach(() => {
   cleanup();
 });
+
+// jsdom does not implement layout-driven scrolling; components call it to follow new content.
+if (!("scrollIntoView" in Element.prototype)) {
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    value: () => undefined,
+    writable: true,
+    configurable: true,
+  });
+}
