@@ -5,18 +5,19 @@ import type { RenderCtx } from "../primitives/types.js";
 import { asString, type Props } from "../props/read.js";
 import type { LayoutSpec } from "../spec-extensions.js";
 
-/** One plot area of a multi-frame scene (R-11 §5: up to two linked views), named by its layout region. */
+/** One area of a multi-view scene (R-11 §5: linked views), named by its layout region. */
 export interface Region {
   /** The layout region id. */
   readonly id: string;
   readonly box: Box;
-  readonly frame: Frame;
+  /** The plot frame of the first axes the region lists; a region of tables, structures or an assembly has none (each is its own frame). */
+  readonly frame: Frame | undefined;
   readonly clipId: string;
   readonly transform: string;
 }
 
 export interface FrameSet {
-  /** Empty when the scene has no layout or no region with an axes: one frame at the full canvas, no wrappers. */
+  /** Empty when the scene has no layout region: one frame at the full canvas, no wrappers. */
   readonly regions: readonly Region[];
   /** Context a primitive paints with: the base one, or one placed in its region. O(1). */
   ctxFor(base: RenderCtx, primitive: number): RenderCtx;
@@ -28,9 +29,10 @@ const FIRST_CLIP = "aporia-plot";
 
 const NONE: FrameSet = { regions: [], ctxFor: (base) => base, ownerOf: () => undefined };
 
-function regionOf(id: string, axes: Props, box: Box, first: boolean): Region {
+function regionOf(id: string, axes: Props | undefined, box: Box, first: boolean): Region {
   const clipId = first ? FIRST_CLIP : `${FIRST_CLIP}-${id}`;
-  return { id, box, frame: buildFrame(axes, box.width, box.height), clipId, transform: regionTransform(box) };
+  const frame = axes === undefined ? undefined : buildFrame(axes, box.width, box.height);
+  return { id, box, frame, clipId, transform: regionTransform(box) };
 }
 
 const inRegion = (region: Region, base: RenderCtx): RenderCtx => ({
@@ -39,30 +41,38 @@ const inRegion = (region: Region, base: RenderCtx): RenderCtx => ({
   width: region.box.width,
   height: region.box.height,
   clipId: region.clipId,
-  clip: clipOf(region.clipId),
+  clip: region.frame ? clipOf(region.clipId) : {},
 });
 
 /**
- * Frames of every region that lists an axes, at the size of its box. Each region's frame is the first axes it lists.
- * O(primitives + regions) plus the layout solve (O(constraints * regions), at most 2 regions); `NONE` without a layout.
+ * One area per layout region at the size of its box; a region's frame is the first axes it lists, if any. O(primitives +
+ * regions) plus the layout solve (at most MAX_REGIONS regions); `NONE` without a layout.
  */
-export function buildFrames(layout: LayoutSpec | undefined, props: readonly Props[], width: number, height: number): FrameSet {
+export function buildFrames(
+  layout: LayoutSpec | undefined,
+  props: readonly Props[],
+  width: number,
+  height: number,
+): FrameSet {
   if (!layout) return NONE;
   const byId = new Map(props.map((p) => [asString(p["id"], ""), p] as const));
   const boxes = computeRegions(layout, width, height);
   const laid = layout.regions ?? [];
   const owner = new Map<string, string>();
   for (const region of laid) for (const id of region.primitives) owner.set(id, region.id);
-  const framed = laid.flatMap((region) => {
+  const areas = laid.flatMap((region) => {
     const axes = region.primitives.map((id) => byId.get(id)).find((p) => p?.["type"] === "axes");
     const box = boxes.get(region.id);
-    return axes && box ? [{ id: region.id, axes, box }] : [];
+    return box ? [{ id: region.id, axes, box }] : [];
   });
-  if (framed.length === 0) return NONE;
-  const regions = framed.map((r, i) => regionOf(r.id, r.axes, r.box, i === 0));
+  if (areas.length === 0) return NONE;
+  const regions = areas.map((r, i) => regionOf(r.id, r.axes, r.box, i === 0));
   const firstId = regions[0]?.id ?? "";
-  const ownerOfIndex = (primitive: number): string => owner.get(asString(props[primitive]?.["id"], "")) ?? firstId;
   const byRegion = new Map(regions.map((r) => [r.id, r] as const));
+  const ownerOfIndex = (primitive: number): string => {
+    const named = owner.get(asString(props[primitive]?.["id"], ""));
+    return named !== undefined && byRegion.has(named) ? named : firstId;
+  };
   return {
     regions,
     ctxFor: (base, primitive) => {

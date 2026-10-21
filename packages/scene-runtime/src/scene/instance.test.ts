@@ -7,10 +7,15 @@ import { applyPatch, toSvgString, type VNode } from "../vdom/index.js";
 import { createSceneInstance, type SceneInstance } from "./index.js";
 
 const svg = (tree: VNode): string => toSvgString(tree);
-const keyed = (tree: VNode, key: string): unknown => tree.children.find((c) => typeof c !== "string" && (c.attrs["data-key"] === key || c.attrs["data-id"] === key));
+const keyed = (tree: VNode, key: string): unknown =>
+  tree.children.find(
+    (c) => typeof c !== "string" && (c.attrs["data-key"] === key || c.attrs["data-id"] === key),
+  );
 
 /** What a render exposes, for comparing an updated instance with a fresh render. */
-const observable = (r: Pick<SceneInstance, "tree" | "derived" | "a11yText" | "live" | "degradation">): unknown => ({
+const observable = (
+  r: Pick<SceneInstance, "tree" | "derived" | "a11yText" | "live" | "degradation">,
+): unknown => ({
   svg: svg(r.tree),
   derived: r.derived,
   a11y: r.a11yText,
@@ -18,13 +23,31 @@ const observable = (r: Pick<SceneInstance, "tree" | "derived" | "a11yText" | "li
   degradation: r.degradation,
 });
 
-const FIXTURES: readonly { name: string; spec: () => unknown; params: fc.Arbitrary<Record<string, number>> }[] = [
-  { name: "riemann", spec: riemannSpec, params: fc.record({ n: fc.integer({ min: 1, max: 64 }) }, { requiredKeys: [] }) },
-  { name: "sine", spec: sineSpec, params: fc.record({ x0: fc.double({ min: 0, max: 6.28, noNaN: true }) }, { requiredKeys: [] }) },
+const FIXTURES: readonly {
+  name: string;
+  spec: () => unknown;
+  params: fc.Arbitrary<Record<string, number>>;
+}[] = [
+  {
+    name: "riemann",
+    spec: riemannSpec,
+    params: fc.record({ n: fc.integer({ min: 1, max: 64 }) }, { requiredKeys: [] }),
+  },
+  {
+    name: "sine",
+    spec: sineSpec,
+    params: fc.record({ x0: fc.double({ min: 0, max: 6.28, noNaN: true }) }, { requiredKeys: [] }),
+  },
   {
     name: "spring (simulation, derived, two frames)",
     spec: springScene,
-    params: fc.record({ k: fc.double({ min: 0.5, max: 4, noNaN: true }), t: fc.double({ min: 0, max: 6, noNaN: true }) }, { requiredKeys: [] }),
+    params: fc.record(
+      {
+        k: fc.double({ min: 0.5, max: 4, noNaN: true }),
+        t: fc.double({ min: 0, max: 6, noNaN: true }),
+      },
+      { requiredKeys: [] },
+    ),
   },
 ];
 
@@ -32,18 +55,25 @@ describe("incremental update equals a full render", () => {
   for (const { name, spec, params } of FIXTURES) {
     it(`${name}: random parameter sequences`, () => {
       fc.assert(
-        fc.property(fc.array(params, { minLength: 1, maxLength: 8 }), fc.boolean(), (sequence, revealed) => {
-          const instance = createSceneInstance(spec());
-          if (revealed) instance.reveal(["prediction"]);
-          let shown = instance.tree;
-          for (const partial of sequence) {
-            const patches = instance.setParams(partial);
-            shown = applyPatch(shown, patches);
-            const full = renderScene(spec(), { params: instance.params, revealed: revealed ? ["prediction"] : [] });
-            expect(observable(instance)).toEqual(observable(full));
-            expect(svg(shown)).toBe(svg(full.tree));
-          }
-        }),
+        fc.property(
+          fc.array(params, { minLength: 1, maxLength: 8 }),
+          fc.boolean(),
+          (sequence, revealed) => {
+            const instance = createSceneInstance(spec());
+            if (revealed) instance.reveal(["prediction"]);
+            let shown = instance.tree;
+            for (const partial of sequence) {
+              const patches = instance.setParams(partial);
+              shown = applyPatch(shown, patches);
+              const full = renderScene(spec(), {
+                params: instance.params,
+                revealed: revealed ? ["prediction"] : [],
+              });
+              expect(observable(instance)).toEqual(observable(full));
+              expect(svg(shown)).toBe(svg(full.tree));
+            }
+          },
+        ),
         { numRuns: 40 },
       );
     });
@@ -128,16 +158,28 @@ describe("reveal gating", () => {
   });
 
   it("an answer implies the prediction", () => {
-    expect(svg(createSceneInstance(springScene(), { revealed: ["answer"] }).tree)).toContain("periodo");
+    expect(svg(createSceneInstance(springScene(), { revealed: ["answer"] }).tree)).toContain(
+      "periodo",
+    );
   });
 });
 
 describe("interactions", () => {
   it("emits an evidence event and patches the tree", () => {
     const events: unknown[] = [];
-    const instance = createSceneInstance(springScene(), { momentId: "m1", now: () => 42, onEvidence: (e) => events.push(e) });
+    const instance = createSceneInstance(springScene(), {
+      momentId: "m1",
+      now: () => 42,
+      onEvidence: (e) => events.push(e),
+    });
     const { event, patches } = instance.interact("t-slider", 2.5);
-    expect(event).toMatchObject({ momentId: "m1", interactionId: "t-slider", kind: "slider", value: 2.5, atMs: 42 });
+    expect(event).toMatchObject({
+      momentId: "m1",
+      interactionId: "t-slider",
+      kind: "slider",
+      value: 2.5,
+      atMs: 42,
+    });
     expect(events).toEqual([event]);
     expect(patches.length).toBeGreaterThan(0);
     expect(instance.params["t"]).toBe(2.5);
@@ -168,6 +210,38 @@ describe("non-STEM scenes work without axes", () => {
 });
 
 describe("degradation and lifecycle", () => {
+  it("checks a declared $param and a derived value, which the split keeps outside the core model", () => {
+    const withChecks = (checks: unknown[]): unknown => {
+      const spec = springScene() as { model: Record<string, unknown> };
+      return { ...spec, model: { ...spec.model, checks } };
+    };
+    expect(
+      createSceneInstance(withChecks([{ invariant: "$omega > 0" }, { invariant: "$k <= 4" }]))
+        .degradation.rung,
+    ).toBe("none");
+    expect(createSceneInstance(withChecks([{ invariant: "$k > 1" }])).degradation.rung).not.toBe(
+      "none",
+    );
+  });
+
+  it("reads a derived value that names another derived value as a $param", () => {
+    const spec = springScene() as { model: Record<string, unknown>; primitives: unknown[] };
+    const chained = {
+      ...spec,
+      model: {
+        ...spec.model,
+        derived: { omega: "sqrt($k)", period: "2 * 3.14159265 / omega", double: "2 * $omega" },
+      },
+      primitives: [
+        ...spec.primitives,
+        { type: "label-readout", id: "dbl", value: "$double", label: "2w", corner: "bottom-left" },
+      ],
+    };
+    const instance = createSceneInstance(chained, { params: { k: 4 } });
+    expect(instance.degradation.rung).toBe("none");
+    expect(svg(instance.tree)).toContain("4");
+  });
+
   it("an invalid spec keeps answering updates through the ladder", () => {
     const instance = createSceneInstance({ nonsense: true });
     expect(instance.degradation.rung).toBe("text");
@@ -176,7 +250,16 @@ describe("degradation and lifecycle", () => {
 
   it("a failing primitive degrades, and dispose turns updates into no-ops", () => {
     const instance = createSceneInstance(sineSpec(), {
-      renderers: { curve: { phase: 1, render: () => { throw new Error("boom"); }, derive: () => ({}), describe: () => "" } },
+      renderers: {
+        curve: {
+          phase: 1,
+          render: () => {
+            throw new Error("boom");
+          },
+          derive: () => ({}),
+          describe: () => "",
+        },
+      },
     });
     expect(instance.degradation.rung).not.toBe("none");
     instance.dispose();

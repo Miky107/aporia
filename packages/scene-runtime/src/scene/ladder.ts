@@ -8,6 +8,7 @@ import { SceneSpecSchema } from "../catalog/index.js";
 import { messagesOf } from "../i18n/messages.js";
 import { rootSvg } from "../svg.js";
 import { h } from "../vdom/index.js";
+import { TEXT_INK } from "../primitives/shared/tones.js";
 import type { RenderResult, Settings } from "./settings.js";
 
 type ModelSpec = SceneSpec["model"];
@@ -57,7 +58,7 @@ export function textRung(
 ): RenderResult {
   const a11yText = text(raw, settings.lang);
   const lines = wrap(messagesOf(settings.lang).unavailable).map((line, i) =>
-    h("text", { x: 16, y: 32 + i * 20, "font-size": 14, fill: "#141a21" }, [line]),
+    h("text", { x: 16, y: 32 + i * 20, "font-size": 14, fill: TEXT_INK }, [line]),
   );
   return {
     tree: rootSvg({
