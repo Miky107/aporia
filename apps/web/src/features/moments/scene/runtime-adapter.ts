@@ -1,6 +1,6 @@
 // The only module of apps/web that imports @aporia/scene-runtime. Everything else works with
 // SceneFrame, so moving to createSceneInstance / keyed patches later is a change to this file alone.
-import { applyPatch, patch, renderScene, toSvgString } from "@aporia/scene-runtime";
+import { applyPatch, patch, renderSceneAsync, toSvgString } from "@aporia/scene-runtime";
 import type { Degradation, LiveRegion, VNode } from "@aporia/scene-runtime";
 
 export type { Degradation, LiveRegion, VNode };
@@ -30,10 +30,13 @@ export const DEFAULT_SCENE_WIDTH = 640;
 
 export const sceneHeight = (width: number): number => Math.round(width * ASPECT_RATIO);
 
-/** Renders a spec (any value: the runtime validates and degrades, it never throws). */
-export function renderFrame(spec: unknown, settings: SceneSettings): SceneFrame {
+/**
+ * Renders a spec (any value: the runtime validates and degrades, it never throws). Resolves once the renderers the
+ * spec needs are loaded; the runtime loads them on demand, so the first render of a primitive waits for its chunk.
+ */
+export async function renderFrame(spec: unknown, settings: SceneSettings): Promise<SceneFrame> {
   const width = Math.max(MIN_SCENE_WIDTH, Math.round(settings.width));
-  const { tree, a11yText, degradation, live } = renderScene(spec, {
+  const { tree, a11yText, degradation, live } = await renderSceneAsync(spec, {
     params: settings.params,
     width,
     height: sceneHeight(width),

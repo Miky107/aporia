@@ -7,21 +7,21 @@ import { advanceFrame, frameToSvg, renderFrame } from "./runtime-adapter";
 const SETTINGS = { params: {}, width: 640, reducedMotion: false };
 
 describe("runtime adapter", () => {
-  it("renders a frame with tree, alt text and no degradation", () => {
-    const frame = renderFrame(FUNCTION_CURVE_SPEC, SETTINGS);
+  it("renders a frame with tree, alt text and no degradation", async () => {
+    const frame = await renderFrame(FUNCTION_CURVE_SPEC, SETTINGS);
     expect(frame.a11yText.length).toBeGreaterThan(0);
     expect(frame.degradation.rung).toBe("none");
     expect(frameToSvg(frame)).toMatch(/^<svg /);
   });
 
-  it("walks the ladder instead of throwing on a garbage spec", () => {
-    expect(renderFrame({ nope: true }, SETTINGS).degradation.rung).not.toBe("none");
+  it("walks the ladder instead of throwing on a garbage spec", async () => {
+    expect((await renderFrame({ nope: true }, SETTINGS)).degradation.rung).not.toBe("none");
   });
 
-  it("shares unchanged subtrees between consecutive frames", () => {
-    const before = renderFrame(RIEMANN_SUM_SPEC, SETTINGS);
-    const after = advanceFrame(before, renderFrame(RIEMANN_SUM_SPEC, { ...SETTINGS, params: { n: 16 } }));
-    const next = renderFrame(RIEMANN_SUM_SPEC, { ...SETTINGS, params: { n: 16 } });
+  it("shares unchanged subtrees between consecutive frames", async () => {
+    const before = await renderFrame(RIEMANN_SUM_SPEC, SETTINGS);
+    const next = await renderFrame(RIEMANN_SUM_SPEC, { ...SETTINGS, params: { n: 16 } });
+    const after = advanceFrame(before, next);
 
     expect(after.tree).toEqual(next.tree);
     const [titleBefore, , axes] = before.tree.children;
@@ -29,8 +29,10 @@ describe("runtime adapter", () => {
     expect(after.tree.children[2]).toBe(axes);
   });
 
-  it("returns the previous tree when nothing changed", () => {
-    const before = renderFrame(RIEMANN_SUM_SPEC, SETTINGS);
-    expect(advanceFrame(before, renderFrame(RIEMANN_SUM_SPEC, SETTINGS)).tree).toBe(before.tree);
+  it("returns the previous tree when nothing changed", async () => {
+    const before = await renderFrame(RIEMANN_SUM_SPEC, SETTINGS);
+    expect(advanceFrame(before, await renderFrame(RIEMANN_SUM_SPEC, SETTINGS)).tree).toBe(
+      before.tree,
+    );
   });
 });
