@@ -3,7 +3,7 @@ type: shape
 version: 1
 status: experimental
 family: mark
-description: Circle or polygon in model coordinates, outlined or filled, with its area derived.
+description: Circle or polygon in model coordinates, outlined or faintly filled, optionally labeled, with its area derived.
 renderer: svg
 frame: axes
 tags: [spatial, continuous]
@@ -33,7 +33,18 @@ props:
       description: "polygon vertices as [x, y] pairs",
     }
   tone: { type: string, enum: [accent, tension, muted], default: accent }
-  fill: { type: boolean, default: false }
+  fill:
+    {
+      type: boolean,
+      default: false,
+      description: "a faint wash marking a region; a shape covering most of the plot is drawn outlined",
+    }
+  label:
+    {
+      type: string,
+      maxLength: 24,
+      description: "name of the region, drawn at its centre (e.g. a section of a device)",
+    }
 bindable: [center, radius, points]
 derived: { area: "pi r^2 for a circle, shoelace area for a polygon (0 below 3 points)" }
 a11y:

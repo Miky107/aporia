@@ -3,17 +3,59 @@ type: graph-nodes
 version: 1
 status: experimental
 family: structure
-description: Nodes and edges with automatic layout; selection highlights a node and its neighbors.
+description: Nodes and edges with automatic layout; selection highlights a node and its neighbors; a bound step walks a process stage by stage.
 renderer: svg
 frame: self
 tags: [relational, discrete]
 factual: [nodes]
 props:
-  nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, tone: { type: string } } }, maxItems: 40 }
-  edges: { type: array, items: { type: object, required: [from, to], properties: { from: { type: string }, to: { type: string }, label: { type: string }, directed: { type: boolean } } } }
+  nodes:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [id],
+          properties:
+            {
+              id: { type: string },
+              label: { type: string },
+              tone: { type: string },
+              stage:
+                {
+                  type: integer,
+                  minimum: 0,
+                  description: "step at which this node becomes current; later stages are dimmed",
+                },
+            },
+        },
+      maxItems: 40,
+    }
+  edges:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [from, to],
+          properties:
+            {
+              from: { type: string },
+              to: { type: string },
+              label: { type: string },
+              directed: { type: boolean },
+              stage: { type: integer, minimum: 0 },
+            },
+        },
+    }
   layout: { type: string, enum: [force, layered, circular], default: layered }
   selected: { type: string }
-bindable: [selected]
+  step:
+    {
+      type: [number, string],
+      description: "current stage of a step-through, number or $param; the node and edges with this stage are accented, later ones dimmed",
+    }
+bindable: [selected, step]
 derived: { degree: "degree of selected" }
 a11y:
   describe: "Graph of {nodes.length} nodes and {edges.length} edges; selected {selected} with {derived.degree} neighbors"
@@ -21,4 +63,16 @@ a11y:
 degradesTo: table
 examples:
   - { type: graph-nodes, id: gr, nodes: [{ id: a }, { id: b }], edges: [{ from: a, to: b }] }
+  - {
+      type: graph-nodes,
+      id: steps,
+      nodes:
+        [
+          { id: q, label: query, stage: 0 },
+          { id: k, label: keys, stage: 1 },
+          { id: s, label: scores, stage: 2 },
+        ],
+      edges: [{ from: q, to: s, stage: 2 }, { from: k, to: s, stage: 2 }],
+      step: "$step",
+    }
 structuralChecks: [acyclic, connected, spans_all_tokens]

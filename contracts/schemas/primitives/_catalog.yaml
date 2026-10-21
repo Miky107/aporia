@@ -1,9 +1,20 @@
 # Catalog index (R-05 §2, §6). `pnpm contracts:check` fails if a primitive file is missing here or vice versa.
 version: 1
 families:
-  frame:      [axes, number-line, grid, iso-frame, document, text-frame]
-  mark:       [curve, area, point, segment, vector, bar, scatter, matrix-heat, particle-flow, shape]
-  structure:  [graph-nodes, state-machine, timeline, tree, argument-map, annotated-text, table]
+  frame: [axes, number-line, grid, iso-frame, document, text-frame]
+  mark: [curve, area, point, segment, vector, bar, scatter, matrix-heat, particle-flow, shape]
+  structure:
+    [
+      graph-nodes,
+      state-machine,
+      timeline,
+      tree,
+      argument-map,
+      annotated-text,
+      table,
+      parts-map,
+      assembly,
+    ]
   annotation: [label-readout, highlight, prediction-overlay, sketch-layer]
 # Capability tags: compose.scene receives only the primitives whose tags intersect the tags of the chosen interaction kind.
 tags:
@@ -24,6 +35,16 @@ interactionTags:
   order: [temporal, relational, textual, discrete, annotation]
   type: [textual, annotation]
   draw: [spatial, annotation]
+# Planner representation -> tags (any of) a primitive needs to stay in the compose.scene excerpt.
+# A device or diagram is drawn as its structure, so value charts drop out; unlisted representations keep everything.
+representationTags:
+  device: [spatial, relational, annotation]
+  diagram: [spatial, relational, annotation]
+  timeline: [temporal, annotation]
+  table: [tabular, annotation]
+  evidence_map: [relational, textual, annotation]
+  hypothesis_board: [relational, textual, annotation]
+  annotated_source: [textual, annotation]
 rules:
   maxPrimitives: 12
   maxControls: 2
@@ -32,5 +53,6 @@ rules:
   maxPredictionOverlays: 1
   oneFrameUnlessSelfFramed: true
   everyMarkNeedsFrame: true
-tones: { ink: "#141a21", accent: "#0f8b7a", accentSoft: "#d8f0ec", tension: "#d85a3a", muted: "#9aa5b1" }
+tones:
+  { ink: "#141a21", accent: "#0f8b7a", accentSoft: "#d8f0ec", tension: "#d85a3a", muted: "#9aa5b1" }
 fonts: { ui: Manrope, mono: JetBrains Mono }

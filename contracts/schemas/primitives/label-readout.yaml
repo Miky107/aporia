@@ -3,7 +3,7 @@ type: label-readout
 version: 1
 status: experimental
 family: annotation
-description: Monospace live value in a frame corner; ≤ 3 per scene; formatted by locale with unit.
+description: Monospace live value in a frame corner, bound to a param the learner moves (a readout that cannot change is dropped); ≤ 3 per scene; formatted by locale with unit.
 renderer: svg
 frame: any
 tags: [annotation]
@@ -18,7 +18,12 @@ props:
   unit: { type: string }
   corner:
     { type: string, enum: [top-left, top-right, bottom-left, bottom-right], default: bottom-right }
-  precision: { type: integer, default: 3 }
+  precision:
+    {
+      type: integer,
+      default: 2,
+      description: "decimals of a non-integer value, kept fixed while the value moves",
+    }
 bindable: [value]
 derived: []
 a11y:

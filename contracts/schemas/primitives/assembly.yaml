@@ -1,0 +1,436 @@
+# Primitive `assembly` (R-05 §2, family structure; ADR-018 §9 fast layer). Enters the catalog per R-05 §6.
+type: assembly
+version: 1
+status: experimental
+family: structure
+description: A physical thing drawn as shaded pieces in their real arrangement (organ, limb, machine, apparatus), with joints that rotate, slide or scale pieces from a param, numbered callouts, flows along channels, force arrows sized by params and stages a step walks; prefer it to a chart when the question is how something is built or moves.
+renderer: svg
+frame: self
+tags: [spatial, continuous, discrete]
+factual: [pieces, callouts]
+props:
+  pieces:
+    type: array
+    minItems: 1
+    maxItems: 16
+    description: "the parts, drawn in order (later on top), placed where they really sit; coordinates are [x, y] in 0..100 with the same unit on both axes (x right, y down) and the drawing is fitted to them"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label:
+          { type: string, maxLength: 28, description: "name of the part in the learner's language" }
+        material:
+          {
+            type: string,
+            enum: [tissue, muscle, bone, cartilage, fluid, metal, glass, fiber, ghost],
+            default: tissue,
+            description: "shading; fiber is a tendon, cord or belt; ghost is a dashed outline for a hidden or previous position",
+          }
+        shape:
+          {
+            type: string,
+            enum: [outline, ellipse, capsule, band, tube],
+            default: outline,
+            description: "outline: smooth closed shape through points; capsule: rounded rod from `from` to `to`, `width` thick, shaped by taper, bulbs and lobes (long bones, rods, limbs, pistons); ellipse: centre and radii, squared off by roundness; tube: smooth open channel through points; band: strap from `from` to `to` that sags when shorter than rest",
+          }
+        points:
+          {
+            type: array,
+            items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+            minItems: 2,
+            maxItems: 20,
+            description: "[x, y] pairs in 0..100 traced around (outline) or along (tube) the part",
+          }
+        center:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "ellipse centre",
+          }
+        radii:
+          {
+            type: array,
+            items: { type: number, exclusiveMinimum: 0, maximum: 60 },
+            minItems: 2,
+            maxItems: 2,
+            description: "ellipse [rx, ry]",
+          }
+        from:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "band or capsule start",
+          }
+        to:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "band or capsule end",
+          }
+        taper:
+          {
+            type: number,
+            minimum: 0,
+            maximum: 0.9,
+            default: 0,
+            description: "capsule: how much the shaft narrows from `from` to `to` (0 = straight)",
+          }
+        bulbs:
+          {
+            oneOf:
+              [
+                { type: number, minimum: 0.5, maximum: 3 },
+                {
+                  type: array,
+                  items: { type: number, minimum: 0.5, maximum: 3 },
+                  minItems: 2,
+                  maxItems: 2,
+                },
+              ],
+            default: 1,
+            description: "capsule: how much each end swells over the shaft, [start, end] or one for both (1 = flush, 1.5 = a knob or head)",
+          }
+        lobes:
+          {
+            oneOf:
+              [
+                { type: integer, minimum: 1, maximum: 2 },
+                {
+                  type: array,
+                  items: { type: integer, minimum: 1, maximum: 2 },
+                  minItems: 2,
+                  maxItems: 2,
+                },
+              ],
+            default: 1,
+            description: "capsule: 2 splits an end into two rounded lobes (condyles, a forked end), [start, end] or one for both",
+          }
+        roundness:
+          {
+            type: number,
+            minimum: 1,
+            maximum: 8,
+            default: 2,
+            description: "ellipse: 2 is a true ellipse, 3..5 a rounded box (chambers, housings, cells)",
+          }
+        round:
+          {
+            type: number,
+            minimum: 0,
+            maximum: 20,
+            default: 1.2,
+            description: "outline or tube with smooth false: corner radius in box units, so even machined parts have softened corners",
+          }
+        taut:
+          {
+            type: [boolean, number, string],
+            description: "band: expression over $params that decides taut (tension tone) or slack, instead of the distance between its ends",
+          }
+        fromJoint: { type: string, description: "joint the band start rides on" }
+        toJoint: { type: string, description: "joint the band end rides on" }
+        rest:
+          {
+            type: number,
+            exclusiveMinimum: 0,
+            maximum: 200,
+            description: "band length; taut and in tension tone when its ends are this far apart, slack arc otherwise",
+          }
+        width:
+          {
+            type: number,
+            exclusiveMinimum: 0,
+            maximum: 40,
+            default: 3,
+            description: "capsule, tube or band thickness in box units",
+          }
+        smooth:
+          {
+            type: boolean,
+            default: true,
+            description: "curve through the points; false gives straight edges with corners rounded by `round` (machined flat faces only; organic parts stay smooth)",
+          }
+        joint: { type: string, description: "joint whose motion this piece follows" }
+        stage:
+          {
+            type: integer,
+            minimum: 0,
+            description: "step at which this piece is current (lit); later stages are dimmed",
+          }
+        active:
+          {
+            type: [boolean, number, string],
+            description: "expression over $params; when true the piece takes activeTone (contracting, loaded, open)",
+          }
+        activeTone: { type: string, enum: [accent, tension], default: tension }
+  joints:
+    type: array
+    maxItems: 8
+    description: "how pieces move; a joint with a parent moves with it (kinematic chain)"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, value]
+      properties:
+        id: { type: string }
+        kind:
+          {
+            type: string,
+            enum: [rotate, slide, scale],
+            default: rotate,
+            description: 'rotate degrees about pivot; slide a fraction 0..1 along path (write value as a fraction, such as "$stroke / 60"); scale factor about pivot',
+          }
+        value: { type: [number, string], description: "number, $param or expression over $params" }
+        pivot:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "rotation or scale centre in 0..100",
+          }
+        pivotAt:
+          {
+            type: string,
+            description: 'pin the pivot to a spot on a piece instead of a point: "piece.from" or "piece.to" (a capsule''s cap centre, a band or tube end) or "piece" (its centre); the joint where two parts meet sits at their shared contact',
+          }
+        path:
+          {
+            type: array,
+            items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+            minItems: 2,
+            maxItems: 12,
+            description: "slide track as [x, y] offsets from where its pieces are drawn: start at [0, 0], draw the pieces at value 0, and end at the offset they reach at value 1",
+          }
+        min: { type: number, description: "lower limit the value is clamped to" }
+        max: { type: number, description: "upper limit the value is clamped to" }
+        parent: { type: string, description: "joint this one rides on" }
+  callouts:
+    type: array
+    maxItems: 8
+    description: "numbered badges in side columns with a leader to a piece; never overlap"
+    items:
+      type: object
+      additionalProperties: false
+      required: [target]
+      properties:
+        target: { type: string, description: "piece id" }
+        text: { type: string, maxLength: 48, description: "label; defaults to the piece label" }
+        variants:
+          type: array
+          maxItems: 3
+          description: "alternative text shown while `when` holds; the first true one wins"
+          items:
+            type: object
+            additionalProperties: false
+            required: [when, text]
+            properties:
+              when: { type: string, description: "expression over $params" }
+              text: { type: string, maxLength: 48 }
+  flows:
+    type: array
+    maxItems: 6
+    description: "particles or arrows moving along a tube, band or outline (blood, fuel, current, signal)"
+    items:
+      type: object
+      additionalProperties: false
+      required: [along]
+      properties:
+        along: { type: string, description: "piece id whose path is followed" }
+        reverse: { type: boolean, default: false }
+        count: { type: integer, minimum: 1, maximum: 6, default: 3 }
+        tone: { type: string, enum: [accent, tension, ink], default: accent }
+        active:
+          {
+            type: [boolean, number, string],
+            description: "expression over $params; the flow is drawn only while it holds",
+          }
+        stage: { type: integer, minimum: 0, description: "step from which the flow runs" }
+  forces:
+    type: array
+    maxItems: 6
+    description: "arrows acting on a piece (force, velocity, flux) whose length and direction follow the params, so a change in magnitude or a regime switch is seen"
+    items:
+      type: object
+      additionalProperties: false
+      required: [at, magnitude]
+      properties:
+        at: { type: string, description: "piece id the arrow starts from" }
+        offset:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "[dx, dy] in box units from the piece centre to the arrow base; turns with the piece",
+          }
+        angle:
+          {
+            type: [number, string],
+            default: 0,
+            description: "direction in degrees, number or expression over $params: 0 right, 90 down, -90 up, 180 left",
+          }
+        relative:
+          {
+            type: boolean,
+            default: false,
+            description: "measure the angle in the piece's frame, so the arrow turns with its joint",
+          }
+        magnitude:
+          {
+            type: [number, string],
+            description: 'length in box units, number or expression over $params (such as "$force * 0.4"); 0 hides it, negative flips it; drawn at most 60',
+          }
+        max:
+          {
+            type: number,
+            exclusiveMinimum: 0,
+            maximum: 60,
+            description: "the longest the arrow gets over the params' range, so the drawing keeps room for it",
+          }
+        label:
+          {
+            type: string,
+            maxLength: 28,
+            description: "short name beside the tip in the learner's language",
+          }
+        variants:
+          type: array
+          maxItems: 3
+          description: "alternative label shown while `when` holds (a regime or threshold state); the first true one wins"
+          items:
+            type: object
+            additionalProperties: false
+            required: [when, text]
+            properties:
+              when: { type: string, description: "expression over $params" }
+              text: { type: string, maxLength: 28 }
+        tone: { type: string, enum: [accent, tension, ink], default: ink }
+        active:
+          {
+            type: [boolean, number, string],
+            description: "expression over $params; the arrow is drawn only while it holds",
+          }
+        stage: { type: integer, minimum: 0, description: "step from which the arrow shows" }
+  notes:
+    type: array
+    maxItems: 4
+    description: "small orientation words placed in the box (top, front, inflow)"
+    items:
+      type: object
+      additionalProperties: false
+      required: [text, at]
+      properties:
+        text: { type: string, maxLength: 20 }
+        at: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  step:
+    {
+      type: [number, string],
+      description: "current stage, number or $param; the pieces with this stage are lit and later ones dimmed",
+    }
+bindable: [step]
+derived:
+  {
+    pieces: "number of pieces",
+    taut: "number of bands pulled to their rest length",
+    active: "number of pieces in their active tone",
+  }
+a11y:
+  describe: "Assembly of {pieces.length} parts with {joints.length} joints"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - {
+      type: assembly,
+      id: lever,
+      pieces:
+        [
+          {
+            id: base,
+            label: Base,
+            material: metal,
+            shape: outline,
+            points: [[24, 80], [76, 80], [84, 94], [16, 94]],
+            smooth: false,
+            round: 2,
+          },
+          {
+            id: arm,
+            label: Arm,
+            material: metal,
+            shape: capsule,
+            from: [50, 48],
+            to: [92, 48],
+            width: 8,
+            taper: 0.3,
+            bulbs: [1.4, 1],
+            joint: hinge,
+            active: "$angle > 40",
+          },
+          {
+            id: cord,
+            label: Cord,
+            shape: band,
+            material: fiber,
+            from: [50, 86],
+            to: [88, 48],
+            toJoint: hinge,
+            rest: 52,
+            width: 2.4,
+            taut: "$angle > 20",
+          },
+        ],
+      joints: [{ id: hinge, value: "$angle", pivot: [50, 48], min: 0, max: 60 }],
+      callouts:
+        [
+          { target: arm, variants: [{ when: "$angle > 40", text: Arm raised }] },
+          { target: base },
+          { target: cord, variants: [{ when: "$angle > 20", text: Cord taut }] },
+        ],
+    }
+  - {
+      type: assembly,
+      id: loop,
+      pieces:
+        [
+          {
+            id: a,
+            label: First chamber,
+            shape: ellipse,
+            center: [27, 50],
+            radii: [17, 30],
+            roundness: 3,
+            stage: 0,
+          },
+          {
+            id: b,
+            label: Second chamber,
+            shape: ellipse,
+            center: [73, 50],
+            radii: [17, 30],
+            roundness: 3,
+            stage: 1,
+            joint: squeeze,
+          },
+          {
+            id: c,
+            label: Channel,
+            shape: tube,
+            material: fluid,
+            points: [[27, 15], [50, 6], [73, 15]],
+            stage: 1,
+          },
+        ],
+      joints: [{ id: squeeze, kind: scale, value: "1 - 0.1 * $step", pivot: [73, 50] }],
+      flows: [{ along: c, stage: 1 }],
+      callouts: [{ target: a }, { target: b }, { target: c }],
+      step: "$step",
+    }

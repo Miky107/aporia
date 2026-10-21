@@ -1,0 +1,132 @@
+# Primitive `parts-map` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+type: parts-map
+version: 1
+status: experimental
+family: structure
+description: A physical object as its labelled parts in their real spatial arrangement (chambers of an organ, sections of a device, regions of a map), with directed flows between parts; a bound step walks the flow part by part.
+renderer: svg
+frame: self
+tags: [spatial, relational, discrete]
+factual: [regions, flows]
+props:
+  regions:
+    type: array
+    minItems: 1
+    maxItems: 12
+    description: "the parts, drawn in a 100 x 100 box (x right, y down) where they really sit relative to each other"
+    items:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label:
+          { type: string, maxLength: 24, description: "name of the part in the learner's language" }
+        kind: { type: string, enum: [polygon, ellipse], default: polygon }
+        points:
+          {
+            type: array,
+            items:
+              {
+                type: array,
+                items: { type: number, minimum: 0, maximum: 100 },
+                minItems: 2,
+                maxItems: 2,
+              },
+            minItems: 3,
+            maxItems: 24,
+            description: "polygon outline as [x, y] pairs in 0..100",
+          }
+        smooth:
+          {
+            type: boolean,
+            default: false,
+            description: "round the polygon into an organic outline",
+          }
+        center:
+          {
+            type: array,
+            items: { type: number, minimum: 0, maximum: 100 },
+            minItems: 2,
+            maxItems: 2,
+            description: "ellipse centre in 0..100",
+          }
+        radii:
+          {
+            type: array,
+            items: { type: number, exclusiveMinimum: 0, maximum: 50 },
+            minItems: 2,
+            maxItems: 2,
+            description: "ellipse [rx, ry] in 0..50",
+          }
+        tone: { type: string, enum: [muted, accent, tension], default: muted }
+        stage:
+          {
+            type: integer,
+            minimum: 0,
+            description: "step at which this part becomes current; later stages are dimmed",
+          }
+  flows:
+    type: array
+    maxItems: 16
+    description: "directed movement from one part to another (blood, fuel, heat, people)"
+    items:
+      type: object
+      required: [from, to]
+      properties:
+        from: { type: string }
+        to: { type: string }
+        label: { type: string, maxLength: 24 }
+        stage: { type: integer, minimum: 0 }
+  aspect:
+    {
+      type: number,
+      minimum: 0.5,
+      maximum: 2.5,
+      default: 1.4,
+      description: "width / height of the 100 x 100 box as drawn",
+    }
+  step:
+    {
+      type: [number, string],
+      description: "current stage of a step-through, number or $param; the part and flows with this stage are accented, later ones dimmed",
+    }
+bindable: [step]
+derived: { parts: "number of parts" }
+a11y:
+  describe: "Map of {regions.length} parts and {flows.length} flows"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - {
+      type: parts-map,
+      id: pm,
+      regions:
+        [
+          { id: a, label: Inlet, points: [[5, 30], [40, 30], [40, 70], [5, 70]] },
+          { id: b, label: Outlet, kind: ellipse, center: [72, 50], radii: [22, 18] },
+        ],
+      flows: [{ from: a, to: b }],
+    }
+  - {
+      type: parts-map,
+      id: loop,
+      regions:
+        [
+          {
+            id: l,
+            label: Left chamber,
+            points: [[10, 20], [45, 20], [45, 80], [10, 80]],
+            smooth: true,
+            stage: 0,
+          },
+          {
+            id: r,
+            label: Right chamber,
+            points: [[55, 20], [90, 20], [90, 80], [55, 80]],
+            smooth: true,
+            stage: 1,
+          },
+        ],
+      flows: [{ from: l, to: r, stage: 1 }],
+      step: "$step",
+    }
