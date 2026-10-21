@@ -184,3 +184,46 @@ describe("shape golden", () => {
     await expect(svg).toMatchFileSnapshot("__golden__/shape.svg");
   });
 });
+
+describe("shape regions", () => {
+  const region = (points: number[][], label?: string): Props => ({
+    type: "shape",
+    id: "reg",
+    on: "ax",
+    kind: "polygon",
+    points,
+    fill: true,
+    tone: "tension",
+    ...(label ? { label } : {}),
+  });
+  const paint = (p: Props): string =>
+    toSvgString(h("svg", {}, shape.render(p, contextFor([axes, p], W, H))));
+
+  it("draws a faint labeled fill for a region", () => {
+    const svg = paint(
+      region(
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+        ],
+        "throat",
+      ),
+    );
+    expect(svg).toContain('fill-opacity="0.12"');
+    expect(svg).toContain(">throat</text>");
+  });
+
+  it("outlines a filled shape that would cover most of the plot", () => {
+    const svg = paint(
+      region([
+        [0, 0],
+        [4, 0],
+        [4, 4],
+        [0, 4],
+      ]),
+    );
+    expect(svg).toContain('fill="none"');
+  });
+});

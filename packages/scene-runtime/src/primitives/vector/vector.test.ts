@@ -6,7 +6,7 @@ import type { Props } from "../../props/read.js";
 import { h, toSvgString } from "../../vdom/index.js";
 import type { RenderCtx } from "../types.js";
 import { toSegment } from "./degrade.js";
-import { placeLabel } from "./label.js";
+import { placeLabel, placeLabelAlong } from "./label.js";
 import { vector } from "./index.js";
 import { CHAR_W } from "../text-frame/layout.js";
 
@@ -131,5 +131,47 @@ describe("vector errors", () => {
       "vector.origin must be {x, y}",
     );
     expect(() => paint([arrow], 0)).toThrow("vector needs an axes frame");
+  });
+});
+
+describe("vector label along the shaft", () => {
+  it("labels a rising arrow above its midpoint, away from the tip", () => {
+    const placed = placeLabelAlong(
+      "r",
+      { from: { x: 100, y: 200 }, to: { x: 200, y: 100 } },
+      SIZE.width,
+      SIZE.height,
+    );
+    expect(placed?.anchor).toBe("end");
+    expect(placed?.x).toBeLessThan(150);
+    expect(placed?.y).toBeLessThan(150);
+  });
+
+  it("falls back to the tip for a very short arrow", () => {
+    const tip = { x: 104, y: 98 };
+    expect(
+      placeLabelAlong("r", { from: { x: 100, y: 100 }, to: tip }, SIZE.width, SIZE.height),
+    ).toEqual(placeLabel("r", tip, SIZE.width, SIZE.height));
+  });
+
+  it("keeps the label inside the canvas for any shaft", () => {
+    const coord = fc.double({ min: -50, max: 550, noNaN: true });
+    fc.assert(
+      fc.property(coord, coord, coord, coord, (x1, y1, x2, y2) => {
+        const placed = placeLabelAlong(
+          "force",
+          { from: { x: x1, y: y1 }, to: { x: x2, y: y2 } },
+          SIZE.width,
+          SIZE.height,
+        );
+        if (placed === undefined) throw new Error("a non-empty label is always placed");
+        const width = placed.text.length * CHAR_W;
+        const left = placed.anchor === "start" ? placed.x : placed.x - width;
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + width).toBeLessThanOrEqual(SIZE.width);
+        expect(placed.y - 12).toBeGreaterThanOrEqual(0);
+        expect(placed.y).toBeLessThanOrEqual(SIZE.height);
+      }),
+    );
   });
 });

@@ -1,5 +1,6 @@
 import { round, type VNode } from "../../vdom/index.js";
 import { uiText } from "./text.js";
+import { SURFACE } from "./tones.js";
 import type { Layering } from "./layered.js";
 
 export interface Box {
@@ -15,10 +16,16 @@ export interface BoxSizes {
   readonly gap: number;
 }
 
-const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), Math.max(lo, hi));
+const clamp = (v: number, lo: number, hi: number): number =>
+  Math.min(Math.max(v, lo), Math.max(lo, hi));
 
 /** O(V) Boxes of a layered graph: one row per layer, the nodes of a row sharing the width evenly; always inside the region. */
-export function placeLayers(layering: Layering, width: number, height: number, sizes: BoxSizes): Map<string, Box> {
+export function placeLayers(
+  layering: Layering,
+  width: number,
+  height: number,
+  sizes: BoxSizes,
+): Map<string, Box> {
   const boxes = new Map<string, Box>();
   const rowH = height / Math.max(layering.layers.length, 1);
   const boxH = Math.max(Math.min(sizes.maxH, rowH - sizes.gap), 6);
@@ -66,8 +73,23 @@ export function arrowPath(s: Segment): string {
 }
 
 /** O(1) Midpoint of a connector, where its text label sits. */
-export const midpoint = (s: Segment): { x: number; y: number } => ({ x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 });
+export const midpoint = (s: Segment): { x: number; y: number } => ({
+  x: (s.x1 + s.x2) / 2,
+  y: (s.y1 + s.y2) / 2,
+});
 
 /** O(1) A label with a white halo so it stays legible over lines. */
 export const haloText = (x: number, y: number, content: string, fill: string): VNode =>
-  uiText({ x, y, "text-anchor": "middle", "font-size": 10, fill, stroke: "#ffffff", "stroke-width": 3, "paint-order": "stroke" }, content);
+  uiText(
+    {
+      x,
+      y,
+      "text-anchor": "middle",
+      "font-size": 10,
+      fill,
+      stroke: SURFACE,
+      "stroke-width": 3,
+      "paint-order": "stroke",
+    },
+    content,
+  );

@@ -1,7 +1,7 @@
 import { asString, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { monoText } from "../shared/text.js";
-import { color } from "../shared/tones.js";
+import { color, SURFACE } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { PAD } from "../text-frame/layout.js";
 import { eventsOf, formatAt, scaleOf, type Scale, type TimelineEvent } from "./events.js";
@@ -99,7 +99,7 @@ function eventNode(p: Placed, anchor: Anchor, selected: boolean, isDate: boolean
           cx: p.x,
           cy: axisY,
           r: 4,
-          fill: "#ffffff",
+          fill: SURFACE,
           stroke: ink,
           "stroke-width": 1.5,
         }),

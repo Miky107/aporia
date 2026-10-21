@@ -3,7 +3,7 @@ import { h, round, type VNode } from "../../vdom/index.js";
 import { CHAR_W, FONT_SIZE } from "../text-frame/layout.js";
 import { charsFitting, ellipsize } from "../shared/ellipsis.js";
 import { monoText } from "../shared/text.js";
-import { color } from "../shared/tones.js";
+import { color, SURFACE } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { BOX_H, BOX_PAD, layoutTree, shownOf, type Placed } from "./layout.js";
 import { buildTree, type Tree, type TreeNode } from "./structure.js";
@@ -66,7 +66,7 @@ function nodeNode(node: TreeNode, placed: Placed, boxW: number): VNode {
         width: boxW,
         height: BOX_H,
         rx: 4,
-        fill: "#ffffff",
+        fill: SURFACE,
         stroke: color(folded ? "muted" : "ink"),
         "stroke-width": 1,
         "stroke-dasharray": folded ? "3 2" : undefined,

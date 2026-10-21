@@ -6,7 +6,7 @@ import { arrowPath } from "../shared/boxes.js";
 import { uiText } from "../shared/text.js";
 import { toneColor } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
-import { placeLabel } from "./label.js";
+import { placeLabelAlong } from "./label.js";
 import { arrowOf } from "./points.js";
 
 const SHAFT_WIDTH = 1.8;
@@ -35,7 +35,12 @@ export function renderVector(props: Props, ctx: RenderCtx): VNode[] {
     "stroke-linecap": "round",
     "stroke-linejoin": "round",
   });
-  const placed = placeLabel(asString(props["label"], ""), end, ctx.width, ctx.height);
+  const placed = placeLabelAlong(
+    asString(props["label"], ""),
+    { from: start, to: end },
+    ctx.width,
+    ctx.height,
+  );
   const label = placed
     ? [uiText({ x: placed.x, y: placed.y, "text-anchor": placed.anchor }, placed.text)]
     : [];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { substituteParams } from "../../bindings/substitute.js";
-import { TONES } from "../../catalog/index.js";
+import { color } from "../shared/tones.js";
 import { fallbackFor } from "../../degrade/fallback.js";
 import { requireFrame } from "../../frame/index.js";
 import type { Props } from "../../props/read.js";
@@ -170,13 +170,17 @@ describe("scatter radius and tone", () => {
   it("fills with the tone, accent by default and for a tone outside the allowed set", () => {
     const fills = (target: Props): unknown[] =>
       circles(paint(scene, target).nodes).map((c) => c.attrs["fill"]);
-    expect(fills(cloud)).toEqual([TONES.accent, TONES.accent, TONES.accent]);
+    expect(fills(cloud)).toEqual([color("accent"), color("accent"), color("accent")]);
     expect(fills({ ...cloud, tone: "tension" })).toEqual([
-      TONES.tension,
-      TONES.tension,
-      TONES.tension,
+      color("tension"),
+      color("tension"),
+      color("tension"),
     ]);
-    expect(fills({ ...cloud, tone: "ink" })).toEqual([TONES.accent, TONES.accent, TONES.accent]);
+    expect(fills({ ...cloud, tone: "ink" })).toEqual([
+      color("accent"),
+      color("accent"),
+      color("accent"),
+    ]);
   });
 });
 
