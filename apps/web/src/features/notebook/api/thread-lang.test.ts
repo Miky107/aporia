@@ -4,7 +4,7 @@ import { jsonResponse } from "../../../test/fakes";
 import { fetchSpy } from "../../../test/fetchSpy";
 import { NOW, THREAD_ID } from "../../../test/fixtures";
 import { ApiError } from "../../session/api/http";
-import { patchThread } from "./thread-lang";
+import { patchThread, ThreadPatchSchema } from "./thread-lang";
 import type { ThreadPatch } from "./thread-lang";
 
 const THREAD = {
@@ -72,5 +72,20 @@ describe("patchThread", () => {
   it("rejects a response that does not match the thread schema", async () => {
     const { fetchImpl } = fetchSpy(jsonResponse(200, { id: "no-es-uuid" }));
     await expect(patchThread(THREAD_ID, { lang: "es" }, fetchImpl)).rejects.toThrow();
+  });
+});
+
+describe("patchThread: stance", () => {
+  it("pins a stance or hands it back with auto", async () => {
+    const { fetchImpl, sent } = fetchSpy(
+      jsonResponse(200, { ...THREAD, mode: "debug", modeSource: "person" }),
+    );
+    const thread = await patchThread(THREAD_ID, { mode: "debug" }, fetchImpl);
+    expect(thread.modeSource).toBe("person");
+    expect(sent[0]?.body).toEqual({ mode: "debug" });
+    expect(ThreadPatchSchema.parse({ mode: "auto" })).toEqual({ mode: "auto" });
+    expect(() =>
+      patchThread(THREAD_ID, { mode: "chat" } as unknown as ThreadPatch, fetchImpl),
+    ).toThrow();
   });
 });
