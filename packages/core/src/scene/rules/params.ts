@@ -15,9 +15,11 @@ export function drivableParams(spec: SceneSpec): ReadonlySet<string> {
   const names = new Set<string>();
   if (spec.control?.param) names.add(spec.control.param);
   (spec.interaction ?? []).forEach((i) => i.sets && names.add(i.sets));
-  for (const [name, decl] of Object.entries(spec.model.params ?? {})) if (typeof decl === "object") names.add(name);
+  for (const [name, decl] of Object.entries(spec.model.params ?? {}))
+    if (typeof decl === "object") names.add(name);
   return names;
 }
 
 /** Number of interactions, counting the deprecated `control` once when it is not mirrored in `interaction`. */
-export const interactionCount = (spec: SceneSpec): number => Math.max(spec.interaction?.length ?? 0, spec.control ? 1 : 0);
+export const interactionCount = (spec: SceneSpec): number =>
+  Math.max(spec.interaction?.length ?? 0, spec.control ? 1 : 0);

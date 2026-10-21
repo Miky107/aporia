@@ -31,7 +31,9 @@ export const propExprParses: Rule = {
       Object.entries(p).flatMap(([name, value]): Violation[] => {
         if (!isExpressionProp(name, value)) return [];
         const parsed = parse(value);
-        return parsed.ok ? [] : [violation("prop-expr-parses", `${path}.${name}`, parsed.error.message)];
+        return parsed.ok
+          ? []
+          : [violation("prop-expr-parses", `${path}.${name}`, parsed.error.message)];
       }),
     ),
 };
@@ -47,7 +49,10 @@ export const paramsDeclared: Rule = {
     const declared = declaredParams(spec);
     const sources: { path: string; source: string }[] = [
       ...(spec.model.expr === undefined ? [] : [{ path: "model.expr", source: spec.model.expr }]),
-      ...Object.entries(spec.model.derived ?? {}).map(([name, source]) => ({ path: `model.derived.${name}`, source })),
+      ...Object.entries(spec.model.derived ?? {}).map(([name, source]) => ({
+        path: `model.derived.${name}`,
+        source,
+      })),
       ...indexed(spec).flatMap(({ p, path }) =>
         Object.entries(p).flatMap(([name, value]) =>
           isExpressionProp(name, value) ? [{ path: `${path}.${name}`, source: value }] : [],

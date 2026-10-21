@@ -11,7 +11,13 @@ export const oneFrame: Rule = {
     if (!catalog.rules.oneFrameUnlessSelfFramed) return [];
     const frames = indexed(spec).filter(({ p }) => familyOf(catalog, p.type) === "frame");
     return frames.length > 1
-      ? [violation("one-frame", "primitives", `${String(frames.length)} frames (${frames.map(({ p }) => p.id).join(", ")}), at most 1`)]
+      ? [
+          violation(
+            "one-frame",
+            "primitives",
+            `${String(frames.length)} frames (${frames.map(({ p }) => p.id).join(", ")}), at most 1`,
+          ),
+        ]
       : [];
   },
 };
@@ -21,8 +27,16 @@ export const markNeedsFrame: Rule = {
   check(spec, { catalog }) {
     if (!catalog.rules.everyMarkNeedsFrame) return [];
     return indexed(spec).flatMap(({ p, path }) =>
-      familyOf(catalog, p.type) === "mark" && !selfFramed(catalog, p.type) && typeof p["on"] !== "string"
-        ? [violation("mark-needs-frame", `${path}.on`, `mark '${p.id}' must declare \`on: <frameId>\``)]
+      familyOf(catalog, p.type) === "mark" &&
+      !selfFramed(catalog, p.type) &&
+      typeof p["on"] !== "string"
+        ? [
+            violation(
+              "mark-needs-frame",
+              `${path}.on`,
+              `mark '${p.id}' must declare \`on: <frameId>\``,
+            ),
+          ]
         : [],
     );
   },
@@ -31,7 +45,9 @@ export const markNeedsFrame: Rule = {
 export const onReferencesFrame: Rule = {
   id: "on-references-frame",
   check(spec, { catalog }) {
-    const frameIds = new Set(spec.primitives.filter((p) => familyOf(catalog, p.type) === "frame").map((p) => p.id));
+    const frameIds = new Set(
+      spec.primitives.filter((p) => familyOf(catalog, p.type) === "frame").map((p) => p.id),
+    );
     return indexed(spec).flatMap(({ p, path }) => {
       const on = p["on"];
       return typeof on === "string" && !frameIds.has(on)
@@ -53,7 +69,13 @@ export const frameCompatible: Rule = {
       const free = accepted.includes("any") || accepted.includes("self");
       return frameType === undefined || free || accepted.includes(frameType)
         ? []
-        : [violation("frame-compatible", `${path}.on`, `'${p.type}' cannot sit in a '${frameType}' (accepts ${accepted.join(", ")})`)];
+        : [
+            violation(
+              "frame-compatible",
+              `${path}.on`,
+              `'${p.type}' cannot sit in a '${frameType}' (accepts ${accepted.join(", ")})`,
+            ),
+          ];
     });
   },
 };

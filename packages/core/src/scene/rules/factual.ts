@@ -19,7 +19,8 @@ export const hasMarker = (text: string): boolean =>
 const strings = (value: unknown, path: string): { path: string; text: string }[] => {
   if (typeof value === "string") return [{ path, text: value }];
   if (Array.isArray(value)) return value.flatMap((v, i) => strings(v, `${path}[${String(i)}]`));
-  if (value !== null && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => strings(v, `${path}.${k}`));
+  if (value !== null && typeof value === "object")
+    return Object.entries(value).flatMap(([k, v]) => strings(v, `${path}.${k}`));
   return [];
 };
 
@@ -27,7 +28,9 @@ const fromPrimitives = (spec: SceneSpec, catalog: Catalog): FactualItem[] =>
   spec.primitives.flatMap((p, i) =>
     (primitiveInfo(catalog, p.type)?.factual ?? []).flatMap((prop) =>
       strings(p[prop], `primitives[${String(i)}].${prop}`).map(({ path, text }) => ({
-        path, text, targets: [p.id, `${p.id}.${prop}`],
+        path,
+        text,
+        targets: [p.id, `${p.id}.${prop}`],
       })),
     ),
   );

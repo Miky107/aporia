@@ -1,7 +1,9 @@
 import type { CatalogRules, PrimitiveFamily, PrimitiveMeta } from "../contracts.js";
 
 /** The part of a primitive contract the composition rules need; `PrimitiveMeta` satisfies it. */
-export type PrimitiveInfo = Pick<PrimitiveMeta, "family" | "frames" | "bindable"> & { readonly factual?: readonly string[] } & {
+export type PrimitiveInfo = Pick<PrimitiveMeta, "family" | "frames" | "bindable"> & {
+  readonly factual?: readonly string[];
+} & {
   readonly props: Readonly<Record<string, unknown>>;
 };
 

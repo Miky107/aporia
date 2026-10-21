@@ -23,7 +23,13 @@ export const ungroundedClaim: Rule = {
     const covered = claimTargets(spec);
     return factualItems(spec, catalog)
       .filter((item) => !item.targets.some((t) => covered.has(t)))
-      .map((item) => violation("ungrounded-claim", item.path, `'${item.text.slice(0, 60)}' needs a claim with grounding targeting ${item.targets.join(" or ") || "an event with an id"}`));
+      .map((item) =>
+        violation(
+          "ungrounded-claim",
+          item.path,
+          `'${item.text.slice(0, 60)}' needs a claim with grounding targeting ${item.targets.join(" or ") || "an event with an id"}`,
+        ),
+      );
   },
 };
 
@@ -39,9 +45,15 @@ const citationProblems = (claim: Claim, spec: SceneSpec): string[] => {
 const modeProblems = (claim: Claim, facts: ReadonlySet<string>): string[] => {
   const { mode, factRef, expr } = claim.grounding;
   return [
-    ...(mode === "curated" && (factRef === undefined || !facts.has(factRef)) ? [`curated factRef '${factRef ?? ""}' is not in the fact pack`] : []),
-    ...(mode === "computed" && (expr === undefined || !parse(expr).ok) ? ["computed needs an expr that parses"] : []),
-    ...(STRICT_KINDS.includes(claim.kind) && WEAK_MODES.includes(mode) ? [`a ${claim.kind} claim cannot be ${mode}`] : []),
+    ...(mode === "curated" && (factRef === undefined || !facts.has(factRef))
+      ? [`curated factRef '${factRef ?? ""}' is not in the fact pack`]
+      : []),
+    ...(mode === "computed" && (expr === undefined || !parse(expr).ok)
+      ? ["computed needs an expr that parses"]
+      : []),
+    ...(STRICT_KINDS.includes(claim.kind) && WEAK_MODES.includes(mode)
+      ? [`a ${claim.kind} claim cannot be ${mode}`]
+      : []),
   ];
 };
 
@@ -57,15 +69,20 @@ export const claimGroundingComplete: Rule = {
     if (!isV2(spec)) return [];
     const facts = new Set((env.facts ?? []).map((f) => f.id));
     return claimsOf(spec).flatMap(({ claim, path }) =>
-      problemsOf(claim, spec, facts).map((m) => violation("claim-grounding-complete", `${path}.grounding`, m)),
+      problemsOf(claim, spec, facts).map((m) =>
+        violation("claim-grounding-complete", `${path}.grounding`, m),
+      ),
     );
   },
 };
 
 const targetResolves = (spec: SceneSpec): ((target: string) => boolean) => {
   const ids = new Set(spec.primitives.map((p) => p.id));
-  const events = new Set((spec.model.data?.events ?? []).flatMap((e) => (e.id === undefined ? [] : [e.id])));
-  return (target) => (target.startsWith("event:") ? events.has(target.slice(6)) : ids.has(target.split(".")[0] ?? ""));
+  const events = new Set(
+    (spec.model.data?.events ?? []).flatMap((e) => (e.id === undefined ? [] : [e.id])),
+  );
+  return (target) =>
+    target.startsWith("event:") ? events.has(target.slice(6)) : ids.has(target.split(".")[0] ?? "");
 };
 
 /** Claim targets point at primitives or events that exist. */
@@ -74,7 +91,11 @@ export const claimTargetsExist: Rule = {
   check(spec) {
     const resolves = targetResolves(spec);
     return claimsOf(spec).flatMap(({ claim, path }): Violation[] =>
-      (claim.targets ?? []).filter((t) => !resolves(t)).map((t) => violation("claim-targets-exist", `${path}.targets`, `'${t}' names nothing in the figure`)),
+      (claim.targets ?? [])
+        .filter((t) => !resolves(t))
+        .map((t) =>
+          violation("claim-targets-exist", `${path}.targets`, `'${t}' names nothing in the figure`),
+        ),
     );
   },
 };
@@ -88,9 +109,26 @@ export const citationQuoteInSpan: Rule = {
     if (!sources) return [];
     return (spec.citations ?? []).flatMap((c, i): Violation[] => {
       const path = `citations[${String(i)}]`;
-      const span = sources.find((s) => s.sourceDocumentId === c.sourceDocumentId && s.spanId === c.spanId);
-      if (!span) return [violation("citation-quote-in-span", path, `no span '${c.spanId}' in document '${c.sourceDocumentId}'`)];
-      return norm(span.text).includes(norm(c.quote)) ? [] : [violation("citation-quote-in-span", `${path}.quote`, "quote is not a literal substring of the span")];
+      const span = sources.find(
+        (s) => s.sourceDocumentId === c.sourceDocumentId && s.spanId === c.spanId,
+      );
+      if (!span)
+        return [
+          violation(
+            "citation-quote-in-span",
+            path,
+            `no span '${c.spanId}' in document '${c.sourceDocumentId}'`,
+          ),
+        ];
+      return norm(span.text).includes(norm(c.quote))
+        ? []
+        : [
+            violation(
+              "citation-quote-in-span",
+              `${path}.quote`,
+              "quote is not a literal substring of the span",
+            ),
+          ];
     });
   },
 };
@@ -101,7 +139,13 @@ export const generalBudget: Rule = {
   check(spec) {
     const general = claimsOf(spec).filter(({ claim }) => claim.grounding.mode === "general");
     return general.length > MAX_GENERAL
-      ? [violation("general-budget", "claims", `${String(general.length)} general claims, at most ${String(MAX_GENERAL)} allowed`)]
+      ? [
+          violation(
+            "general-budget",
+            "claims",
+            `${String(general.length)} general claims, at most ${String(MAX_GENERAL)} allowed`,
+          ),
+        ]
       : [];
   },
 };
@@ -112,10 +156,27 @@ export const probeNotInterpretive: Rule = {
   check(spec) {
     const probe = spec.question?.probe;
     if (!probe) return [];
-    const targets = [...(probe.readout === undefined ? [] : [probe.readout]), ...(probe.order === undefined ? [] : (spec.model.data?.events ?? []).flatMap((e) => (e.id === undefined ? [] : [`event:${e.id}`])))];
+    const targets = [
+      ...(probe.readout === undefined ? [] : [probe.readout]),
+      ...(probe.order === undefined
+        ? []
+        : (spec.model.data?.events ?? []).flatMap((e) =>
+            e.id === undefined ? [] : [`event:${e.id}`],
+          )),
+    ];
     return claimsOf(spec)
-      .filter(({ claim }) => (claim.targets ?? []).some((t) => targets.some((x) => t === x || t.startsWith(`${x}.`))))
-      .filter(({ claim }) => claim.kind === "interpretation" || WEAK_MODES.includes(claim.grounding.mode))
-      .map(({ claim, path }) => violation("probe-not-interpretive", path, `the probe truth cannot rest on ${claim.kind === "interpretation" ? "an interpretation" : claim.grounding.mode} claim`));
+      .filter(({ claim }) =>
+        (claim.targets ?? []).some((t) => targets.some((x) => t === x || t.startsWith(`${x}.`))),
+      )
+      .filter(
+        ({ claim }) => claim.kind === "interpretation" || WEAK_MODES.includes(claim.grounding.mode),
+      )
+      .map(({ claim, path }) =>
+        violation(
+          "probe-not-interpretive",
+          path,
+          `the probe truth cannot rest on ${claim.kind === "interpretation" ? "an interpretation" : claim.grounding.mode} claim`,
+        ),
+      );
   },
 };

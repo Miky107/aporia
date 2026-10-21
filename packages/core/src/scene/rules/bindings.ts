@@ -9,7 +9,13 @@ export const bindingParamIsControl: Rule = {
     return (spec.bindings ?? []).flatMap((b, i) =>
       drivable.has(b.param)
         ? []
-        : [violation("binding-param-is-control", `bindings[${String(i)}].param`, `'${b.param}' is not a control, interaction or declared param`)],
+        : [
+            violation(
+              "binding-param-is-control",
+              `bindings[${String(i)}].param`,
+              `'${b.param}' is not a control, interaction or declared param`,
+            ),
+          ],
     );
   },
 };
@@ -17,7 +23,9 @@ export const bindingParamIsControl: Rule = {
 /** Splits `<primitiveId>.<prop path>` at the first dot. */
 export function splitTarget(target: string): { id: string; prop: string } | undefined {
   const dot = target.indexOf(".");
-  return dot > 0 && dot < target.length - 1 ? { id: target.slice(0, dot), prop: target.slice(dot + 1) } : undefined;
+  return dot > 0 && dot < target.length - 1
+    ? { id: target.slice(0, dot), prop: target.slice(dot + 1) }
+    : undefined;
 }
 
 const rootOf = (prop: string): string => prop.split(/[.[]/)[0] ?? prop;
@@ -34,12 +42,22 @@ export const bindingTargetExists: Rule = {
         const path = `bindings[${String(i)}].to[${String(j)}]`;
         const parts = splitTarget(target);
         const type = parts ? types.get(parts.id) : undefined;
-        if (!parts) return [violation("binding-target-exists", path, `'${target}' must be <primitiveId>.<prop>`)];
-        if (type === undefined) return [violation("binding-target-exists", path, `no primitive with id '${parts.id}'`)];
+        if (!parts)
+          return [
+            violation("binding-target-exists", path, `'${target}' must be <primitiveId>.<prop>`),
+          ];
+        if (type === undefined)
+          return [violation("binding-target-exists", path, `no primitive with id '${parts.id}'`)];
         const props = primitiveInfo(catalog, type)?.props;
         return !props || Object.hasOwn(props, rootOf(parts.prop))
           ? []
-          : [violation("binding-target-exists", path, `'${type}' has no prop '${rootOf(parts.prop)}'`)];
+          : [
+              violation(
+                "binding-target-exists",
+                path,
+                `'${type}' has no prop '${rootOf(parts.prop)}'`,
+              ),
+            ];
       }),
     );
   },
@@ -54,7 +72,13 @@ export const bindingPropBindable: Rule = {
         const parts = splitTarget(target);
         const info = parts ? primitiveInfo(catalog, types.get(parts.id) ?? "") : undefined;
         if (!parts || !info || info.bindable.some((name) => coveredBy(parts.prop, name))) return [];
-        return [violation("binding-prop-bindable", `bindings[${String(i)}].to[${String(j)}]`, `'${parts.prop}' is not bindable on ${parts.id} (bindable: ${info.bindable.join(", ")})`)];
+        return [
+          violation(
+            "binding-prop-bindable",
+            `bindings[${String(i)}].to[${String(j)}]`,
+            `'${parts.prop}' is not bindable on ${parts.id} (bindable: ${info.bindable.join(", ")})`,
+          ),
+        ];
       }),
     );
   },
