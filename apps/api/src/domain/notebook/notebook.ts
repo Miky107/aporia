@@ -1,33 +1,63 @@
-import type { MomentRef } from "../moment/moment.js";
+import type { NotebookEntry } from "./entry.js";
+
+/**
+ * The sections of one thread's notebook, built from the projection. Predictions and justifications are kept by the
+ * projection for review and summary, but the notebook contract shows only pins, explanations and open questions.
+ */
+export interface NotebookSections {
+  /** Open pins: the figures the person marked, in pin order. */
+  readonly discovered: readonly NotebookEntry[];
+  /** The person's own explanations, oldest first. Never closed. */
+  readonly explanations: readonly NotebookEntry[];
+  /** Questions the person asked, open or already worked through (see entry.closedBy). */
+  readonly pending: readonly NotebookEntry[];
+}
 
 export interface NotebookLine {
   readonly text: string;
   readonly momentId: string | null;
-  readonly figNumber: number | null;
   readonly nodeId: string;
 }
 
-export interface Notebook {
-  readonly discovered: readonly NotebookLine[];
-  readonly toReview: readonly NotebookLine[];
-  readonly pending: readonly NotebookLine[];
+/** Node id of an entry on the notebook canvas: "m_<momentId>" for figures, "q_<eventId>" for questions. */
+export function nodeIdFor(entry: NotebookEntry): string {
+  if (entry.kind === "pin" && entry.momentId !== null) {
+    return `m_${entry.momentId}`;
+  }
+  return `q_${entry.sourceEventId}`;
 }
 
-export function nodeIdForMoment(momentId: string): string {
-  return `m_${momentId}`;
-}
-
-function pinnedLine(moment: MomentRef, text: string): NotebookLine {
-  return { text, momentId: moment.id, figNumber: moment.figNumber, nodeId: nodeIdForMoment(moment.id) };
+export function lineOf(entry: NotebookEntry, text: string): NotebookLine {
+  return { text, momentId: entry.momentId, nodeId: nodeIdFor(entry) };
 }
 
 /**
- * Phase 0 projection: pinned moments form "discovered". The other two readings
- * depend on hypotheses and reviews that do not exist yet, so they stay empty.
+ * Splits projected entries into notebook sections. Closed pins are left out; questions stay in pending so the reader
+ * can see which ones were worked through.
  */
-export function projectNotebook(moments: readonly MomentRef[]): Notebook {
-  const discovered = moments.flatMap((moment) =>
-    moment.pinnedName === null ? [] : [pinnedLine(moment, moment.pinnedName)],
-  );
-  return { discovered, toReview: [], pending: [] };
+export function sectionsOf(entries: readonly NotebookEntry[]): NotebookSections {
+  const open = entries.filter((entry) => entry.closedBy === null);
+  return {
+    discovered: open.filter((entry) => entry.kind === "pin"),
+    explanations: sortOldestFirst(entries.filter((entry) => entry.kind === "explanation")),
+    pending: entries.filter((entry) => entry.kind === "question"),
+  };
+}
+
+/** Oldest first by (createdAt, sourceEventId): the order the explanations are paged in. */
+export function sortOldestFirst(entries: readonly NotebookEntry[]): NotebookEntry[] {
+  return [...entries].sort((a, b) => {
+    const byTime = a.createdAt.getTime() - b.createdAt.getTime();
+    if (byTime !== 0) {
+      return byTime;
+    }
+    return compareIds(a.sourceEventId, b.sourceEventId);
+  });
+}
+
+function compareIds(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
 }
