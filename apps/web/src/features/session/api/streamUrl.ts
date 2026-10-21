@@ -1,5 +1,3 @@
-import { withAccessToken } from "./authToken";
-
 // Vite dev proxy (vite.config.ts): /api/* goes to the local API with the /api prefix stripped.
 const PROXY_PREFIX = "/api";
 const PLACEHOLDER_ORIGIN = "http://placeholder.invalid";
@@ -13,7 +11,7 @@ export function toProxiedStreamPath(streamUrl: string): string {
   return `${PROXY_PREFIX}${pathname}${search}`;
 }
 
-/** The URL to open for a session stream: the proxied path, plus access_token when a dev token is configured. */
-export function resolveStreamUrl(streamUrl: string, token: string | undefined): string {
-  return withAccessToken(toProxiedStreamPath(streamUrl), token);
+/** The URL to open for a session stream. Authentication rides on the session cookie, never on the URL. */
+export function resolveStreamUrl(streamUrl: string): string {
+  return toProxiedStreamPath(streamUrl);
 }

@@ -1,24 +1,38 @@
 import type { z } from "zod";
 
-import { apiToken, authHeaders } from "./authToken";
-
 // The OpenAPI server base is /v1; the browser reaches it through the dev proxy at /api (vite.config.ts).
 export const API_BASE_PATH = "/api/v1";
 
+/** Problem type prefix the API emits (RFC 9457); the code is the suffix. */
+const PROBLEM_TYPE_PREFIX = "https://aporia.dev/problems/";
+
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+export interface ProblemDetails {
+  /** Machine code from the problem `type`, such as "rate-limited"; null when the body is not a problem. */
+  readonly code: string | null;
+  /** Seconds from a digits-only Retry-After header; null when absent or not numeric. */
+  readonly retryAfterSeconds: number | null;
+}
+
+const NO_PROBLEM: ProblemDetails = { code: null, retryAfterSeconds: null };
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly code: string | null;
+  readonly retryAfterSeconds: number | null;
 
-  constructor(status: number, path: string) {
+  constructor(status: number, path: string, problem: ProblemDetails = NO_PROBLEM) {
     super(`API request to ${path} failed with status ${String(status)}`);
     this.name = "ApiError";
     this.status = status;
+    this.code = problem.code;
+    this.retryAfterSeconds = problem.retryAfterSeconds;
   }
 }
 
 export interface ApiRequest {
-  readonly method: "GET" | "POST";
+  readonly method: "GET" | "POST" | "PATCH" | "DELETE";
   /** Path relative to API_BASE_PATH, starting with "/". */
   readonly path: string;
   readonly body?: unknown;
@@ -29,24 +43,52 @@ export interface ApiRequest {
 const ACCEPT_HEADERS = { accept: "application/json" };
 const JSON_HEADERS = { "content-type": "application/json", accept: "application/json" };
 
-function buildInit(request: ApiRequest, token: string | undefined): RequestInit {
-  const contentHeaders = request.body === undefined ? ACCEPT_HEADERS : JSON_HEADERS;
-  const headers = { ...contentHeaders, ...authHeaders(token) };
+/**
+ * Every request carries the session cookie and nothing else: the browser never reads or sends a token.
+ */
+function buildInit(request: ApiRequest): RequestInit {
+  const headers = request.body === undefined ? ACCEPT_HEADERS : JSON_HEADERS;
+  const init: RequestInit = { method: request.method, headers, credentials: "include" };
   if (request.body === undefined) {
-    return { method: request.method, headers };
+    return init;
   }
-  return { method: request.method, headers, body: JSON.stringify(request.body) };
+  return { ...init, body: JSON.stringify(request.body) };
 }
 
-/** `token` defaults to the configured dev token; pass one explicitly to override it (tests). */
+function codeFromProblem(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || !("type" in body)) {
+    return null;
+  }
+  const type = body.type;
+  if (typeof type !== "string" || !type.startsWith(PROBLEM_TYPE_PREFIX)) {
+    return null;
+  }
+  return type.slice(PROBLEM_TYPE_PREFIX.length) || null;
+}
+
+function retryAfterFrom(response: Response): number | null {
+  const raw = response.headers.get("retry-after");
+  return raw !== null && /^\d+$/.test(raw) ? Number(raw) : null;
+}
+
+/** Reads the problem fields from a failed response. A body that is not JSON yields a null code. */
+export async function readProblem(response: Response): Promise<ProblemDetails> {
+  let code: string | null = null;
+  try {
+    code = codeFromProblem(await response.json());
+  } catch {
+    code = null;
+  }
+  return { code, retryAfterSeconds: retryAfterFrom(response) };
+}
+
 export async function sendRequest(
   request: ApiRequest,
   fetchImpl: FetchLike = fetch,
-  token: string | undefined = apiToken,
 ): Promise<Response> {
-  const response = await fetchImpl(API_BASE_PATH + request.path, buildInit(request, token));
+  const response = await fetchImpl(API_BASE_PATH + request.path, buildInit(request));
   if (!request.okStatuses.includes(response.status)) {
-    throw new ApiError(response.status, request.path);
+    throw new ApiError(response.status, request.path, await readProblem(response));
   }
   return response;
 }
