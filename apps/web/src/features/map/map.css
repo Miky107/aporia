@@ -303,6 +303,17 @@
   .rail[data-open="false"] {
     display: none;
   }
+
+  .rail[data-open="true"] {
+    animation: rail-in var(--motion-base) var(--ease-out) both;
+  }
+}
+
+@keyframes rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
 }
 
 @media (max-width: 640px) {
@@ -320,7 +331,7 @@
     transform: translateY(105%);
     visibility: hidden;
     transition:
-      transform var(--motion-base) ease,
+      transform var(--motion-base) var(--ease-out),
       visibility var(--motion-base);
   }
 
@@ -395,6 +406,18 @@
 
 .mpath__item[data-state="none"] .mpath__t {
   color: var(--color-muted);
+}
+
+/* How the idea was reached: quiet words after the title, never a badge */
+.mpath__support {
+  margin-left: auto;
+  flex: none;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.lg .lg__support {
+  font-style: italic;
 }
 
 .mpath__open {
