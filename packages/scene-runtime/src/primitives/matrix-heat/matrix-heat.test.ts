@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TONES } from "../../catalog/index.js";
+import { color } from "../shared/tones.js";
 import type { Props } from "../../props/read.js";
 import type { VNode } from "../../vdom/index.js";
 import { grid } from "../grid/index.js";
@@ -84,16 +84,20 @@ describe("matrix-heat: drawing", () => {
     );
   });
 
-  it("shades the smallest value white and the largest in the accent tone", () => {
+  it("shades the smallest value as the figure surface and the largest in the accent tone", () => {
     const cells = cellsOf(draw(matrixHeat, scene, 1, size).nodes);
-    expect(fillOf(cells.get("0,0"))).toBe("#ffffff");
-    expect(fillOf(cells.get("0,2"))).toBe(TONES.accent);
+    expect(fillOf(cells.get("0,0"))).toBe(
+      `color-mix(in srgb, ${color("accent")} 0%, var(--scene-surface, #ffffff))`,
+    );
+    expect(fillOf(cells.get("0,2"))).toBe(
+      `color-mix(in srgb, ${color("accent")} 100%, var(--scene-surface, #ffffff))`,
+    );
   });
 
   it("takes the tone prop as the colour of the largest value", () => {
     const tense = { ...heat, tone: "tension" };
     const cells = cellsOf(matrixHeat.render(tense, contextFor([board, tense], W, H)));
-    expect(fillOf(cells.get("0,2"))).toBe(TONES.tension);
+    expect(fillOf(cells.get("0,2"))).toContain(`${color("tension")} 100%`);
   });
 });
 

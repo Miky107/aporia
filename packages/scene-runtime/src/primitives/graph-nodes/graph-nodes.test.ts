@@ -135,6 +135,31 @@ describe("graph-nodes", () => {
     expect(findKeyed(moved, "node:a")?.attrs["data-state"]).toBe("neighbor");
   });
 
+  it("walks the nodes in order when a step-through gives no stages", () => {
+    const chain = {
+      id: "c",
+      nodes: [
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+        { id: "c2", label: "C" },
+      ],
+      edges: [
+        { from: "a", to: "b" },
+        { from: "b", to: "c2" },
+      ],
+    };
+    const at = (step: number, key: string): unknown =>
+      findKeyed(renderOf({ ...chain, step }), key)?.attrs["data-state"];
+    expect([at(0, "node:a"), at(0, "node:b")]).toEqual(["selected", "pending"]);
+    expect([at(1, "node:a"), at(1, "node:b"), at(1, "node:c2")]).toEqual([
+      "plain",
+      "selected",
+      "pending",
+    ]);
+  });
+});
+
+describe("graph-nodes — derivation, malformed input and arrowheads", () => {
   it("derives the degree of the selected node and reacts to the selection", () => {
     expect(deriveGraphNodes(hub)).toEqual({ degree: 2 });
     expect(deriveGraphNodes({ ...hub, selected: "b" })).toEqual({ degree: 1 });
@@ -250,5 +275,41 @@ describe("graph-nodes golden and canvas", () => {
   it("matches the golden", async () => {
     const drawn = draw(graphNodes, [golden], 0, { width: 480, height: 300 });
     await expect(drawn.svg).toMatchFileSnapshot("__golden__/graph-nodes.svg");
+  });
+});
+
+describe("graph-nodes step-through", () => {
+  const process: Props = {
+    type: "graph-nodes",
+    id: "p",
+    nodes: [
+      { id: "q", label: "query", stage: 0 },
+      { id: "k", label: "keys", stage: 1 },
+      { id: "s", label: "scores", stage: 2 },
+    ],
+    edges: [
+      { from: "q", to: "s", stage: 2 },
+      { from: "k", to: "s", stage: 2 },
+    ],
+  };
+  const stateOf = (step: number): Record<string, unknown> => {
+    const svg = draw(graphNodes, [{ ...process, step }], 0).svg;
+    return Object.fromEntries(
+      ["q", "k", "s"].map((id) => [
+        id,
+        new RegExp(`data-key="node:${id}" data-state="(\\w+)"`).exec(svg)?.[1],
+      ]),
+    );
+  };
+
+  it("accents the current stage, dims later ones and leaves earlier ones plain", () => {
+    expect(stateOf(1)).toEqual({ q: "plain", k: "selected", s: "pending" });
+    expect(stateOf(2)).toEqual({ q: "plain", k: "plain", s: "selected" });
+  });
+
+  it("dims edges whose stage has not come", () => {
+    expect(draw(graphNodes, [{ ...process, step: 0 }], 0).svg).toContain(
+      'data-key="edge:q&gt;s" data-state="pending" opacity="0.3"',
+    );
   });
 });

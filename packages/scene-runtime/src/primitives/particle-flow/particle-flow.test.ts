@@ -139,7 +139,9 @@ describe("particle-flow rendering", () => {
   });
 
   it("fills the dots with the tone prop", () => {
-    expect(dots(paint({ ...flow, tone: "tension" }).nodes)[0]?.attrs["fill"]).toBe("#d85a3a");
+    expect(dots(paint({ ...flow, tone: "tension" }).nodes)[0]?.attrs["fill"]).toBe(
+      "var(--scene-tension, #d85a3a)",
+    );
   });
 });
 
