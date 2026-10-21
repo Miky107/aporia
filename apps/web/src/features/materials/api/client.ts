@@ -1,4 +1,5 @@
-import { API_BASE_PATH, ApiError, readProblem, sendRequest } from "../../session/api/http";
+import { apiFetch } from "../../session/api/apiRuntime";
+import { ApiError, readProblem, sendRequest } from "../../session/api/http";
 import type { FetchLike } from "../../session/api/http";
 import type { MaterialAccepted, MaterialGitInput, MaterialHit, MaterialView } from "./types";
 
@@ -59,7 +60,6 @@ export async function uploadMaterial(
   const fetchImpl: FetchLike = options.fetchImpl ?? fetch;
   const init: RequestInit = {
     method: "POST",
-    credentials: "include",
     headers: {
       accept: "application/json",
       "content-type": file.type === "" ? OCTET_STREAM : file.type,
@@ -68,7 +68,7 @@ export async function uploadMaterial(
     body: file,
     signal: options.signal ?? null,
   };
-  const response = await fetchImpl(API_BASE_PATH + MATERIALS_PATH, init);
+  const response = await apiFetch(fetchImpl, MATERIALS_PATH, init);
   if (!ACCEPTED_STATUSES.includes(response.status)) {
     throw new ApiError(response.status, MATERIALS_PATH, await readProblem(response));
   }

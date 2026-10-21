@@ -1,4 +1,5 @@
-import { API_BASE_PATH, ApiError } from "../../session/api/http";
+import { apiUrl, authorizeXhr } from "../../session/api/apiRuntime";
+import { ApiError } from "../../session/api/http";
 import type { MaterialAccepted, MaterialView } from "./types";
 
 // Upload with progress. fetch cannot report upload progress, so this mirrors uploadMaterial (client.ts) over
@@ -64,8 +65,8 @@ export function uploadWithProgress(
 ): Promise<MaterialAccepted> {
   const xhr = options.createXhr?.() ?? new XMLHttpRequest();
   return new Promise<MaterialAccepted>((resolve, reject) => {
-    xhr.open("POST", API_BASE_PATH + UPLOAD_PATH);
-    xhr.withCredentials = true;
+    xhr.open("POST", apiUrl(UPLOAD_PATH));
+    authorizeXhr(xhr);
     xhr.setRequestHeader("accept", "application/json");
     xhr.setRequestHeader("content-type", file.type === "" ? "application/octet-stream" : file.type);
     xhr.setRequestHeader("x-filename", encodeURIComponent(file.name));
