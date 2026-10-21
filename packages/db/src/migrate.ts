@@ -1,28 +1,37 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
 import { readDatabaseUrl } from "./config";
+import { createPostgresDriver } from "./driver/postgres-driver";
+import { DEFAULT_MIGRATIONS_FOLDER } from "./migrations/folder";
+import { applyMigrations, firstFailure, type MigrationReport } from "./migrations/runner";
 
-export const DEFAULT_MIGRATIONS_FOLDER = fileURLToPath(new URL("../migrations", import.meta.url));
+export { DEFAULT_MIGRATIONS_FOLDER };
 
-// Applies pending migrations using a single connection (migrations run in their own transactions).
+// Applies pending migrations using a single connection. Each migration runs in its own transaction.
 export async function runMigrations(
   url: string,
   migrationsFolder: string = DEFAULT_MIGRATIONS_FOLDER,
 ): Promise<void> {
-  const sql = postgres(url, { max: 1 });
+  const driver = createPostgresDriver({ url, maxConnections: 1 });
   try {
-    await migrate(drizzle(sql), { migrationsFolder });
+    assertMigrated(await applyMigrations(driver, { migrationsFolder }));
   } finally {
-    await sql.end({ timeout: 5 });
+    await driver.close();
   }
+}
+
+function assertMigrated(report: MigrationReport): void {
+  const failed = firstFailure(report);
+  if (failed === undefined) return;
+  const detail = failed.failure?.message ?? "unknown error";
+  throw new Error(`migration ${failed.tag} failed: ${detail}`);
 }
 
 function isEntrypoint(): boolean {
   const script = process.argv[1];
-  return script !== undefined && fileURLToPath(import.meta.url) === resolve(script);
+  // Bundlers inline this module into another entrypoint, so the file name must match too.
+  const self = fileURLToPath(import.meta.url);
+  return script !== undefined && self === resolve(script) && /migrate\.[cm]?[jt]s$/.test(self);
 }
 
 if (isEntrypoint()) {
