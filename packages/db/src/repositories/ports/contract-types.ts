@@ -22,7 +22,10 @@ export interface Thread {
   readonly rootGoalNodeId: string | null;
   readonly lastMomentId: string | null;
   readonly experimentArm: ExperimentArm | null;
+  // BCP-47 tag chosen for the thread; null until set.
+  readonly lang: string | null;
   readonly createdAt: Date;
+  readonly updatedAt: Date;
 }
 
 // The contract's activityId is not stored on moments (activities.moment_id points the other way).

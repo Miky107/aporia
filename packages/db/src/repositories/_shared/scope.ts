@@ -15,3 +15,15 @@ export function withLearnerScope<T>(
     return work(tx);
   });
 }
+
+// Sibling of withLearnerScope for the auth.* tables, which are scoped by account (app.user_id, ADR-037 section 8).
+export function withUserScope<T>(
+  db: AporiaDb,
+  userId: string,
+  work: (tx: AporiaTx) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT set_config('app.user_id', ${userId}, true)`);
+    return work(tx);
+  });
+}
