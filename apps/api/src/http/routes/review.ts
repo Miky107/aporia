@@ -14,7 +14,7 @@ import {
   reviewItemParamsSchema,
 } from "../schemas/requests.js";
 
-type ReviewRouteServices = Pick<AppServices, "notebook" | "review" | "clock">;
+type ReviewRouteServices = Pick<AppServices, "notebook" | "review" | "challenges" | "clock">;
 
 function lineView(line: ReviewLine) {
   return {
@@ -46,8 +46,12 @@ function replyView(reply: ReviewReply) {
   };
 }
 
-function summaryView(summary: ReviewSummary) {
-  return { dueCount: summary.dueCount, nextDueAt: summary.nextDueAt?.toISOString() ?? null };
+function summaryView(summary: ReviewSummary, challengeDueCount: number) {
+  return {
+    dueCount: summary.dueCount,
+    challengeDueCount,
+    nextDueAt: summary.nextDueAt?.toISOString() ?? null,
+  };
 }
 
 /** Retrieval routes (SPEC-08, SPEC-15 Phase II). Replies and summaries carry dates and counts, never a grade or verdict. */
@@ -100,8 +104,10 @@ export function reviewRoutes(services: ReviewRouteServices): readonly RouteEntry
       path: "/review/summary",
       responses: { 200: ReviewSummarySchema },
       handler: async ({ userId }) => {
-        const summary = await services.review.summary(userId, services.clock.now());
-        return { status: 200, body: summaryView(summary) };
+        const now = services.clock.now();
+        const summary = await services.review.summary(userId, now);
+        const challengeDueCount = await services.challenges.dueCount(userId, now);
+        return { status: 200, body: summaryView(summary, challengeDueCount) };
       },
     }),
   ];

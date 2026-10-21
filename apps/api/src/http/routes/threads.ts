@@ -94,6 +94,7 @@ function threadItemRoutes(services: ThreadRouteServices): readonly RouteEntry[] 
           await services.threads.updateThread(userId, params.threadId, {
             title: body.title,
             lang: body.lang,
+            mode: body.mode,
           }),
         ),
       }),
