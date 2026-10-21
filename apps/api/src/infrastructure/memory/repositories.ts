@@ -72,6 +72,7 @@ function createThreadRow(
     goal: thread.goal,
     lang: lang ?? DEFAULT_LANG,
     mode: thread.mode,
+    modeSource: thread.modeSource,
   });
   return Promise.resolve(thread);
 }
@@ -91,15 +92,47 @@ function updateThreadRow(
     updatedAt: thread.updatedAt,
   };
   replaceThread(tables, next);
+  const profile = profiles.find(next.id);
   profiles.remember(next.id, {
     goal: next.goal,
     lang: next.lang ?? DEFAULT_LANG,
-    mode: next.mode,
+    mode: profile?.mode ?? next.mode,
+    modeSource: profile?.modeSource ?? next.modeSource,
   });
   return next;
 }
 
+/** The stance lives in the tutor's profile (it moves on turns, not on thread writes); every read shows the live one. */
+function withLiveStance(repo: ThreadRepository, profiles: ThreadProfiles): ThreadRepository {
+  const live = (thread: Thread): Thread => {
+    const profile = profiles.find(thread.id);
+    return profile === undefined
+      ? thread
+      : { ...thread, mode: profile.mode, modeSource: profile.modeSource };
+  };
+  const one = async (found: Promise<Thread>): Promise<Thread> => live(await found);
+  const many = async (found: Promise<readonly Thread[]>): Promise<readonly Thread[]> =>
+    (await found).map(live);
+  return {
+    create: (input) => one(repo.create(input)),
+    findById: async (ownerId, threadId) => {
+      const thread = await repo.findById(ownerId, threadId);
+      return thread === undefined ? undefined : live(thread);
+    },
+    listByOwner: (ownerId, options) => many(repo.listByOwner(ownerId, options)),
+    search: (ownerId, input) => many(repo.search(ownerId, input)),
+    update: (ownerId, thread) => one(repo.update(ownerId, thread)),
+    rename: (ownerId, threadId, title) => one(repo.rename(ownerId, threadId, title)),
+    archive: (ownerId, threadId) => one(repo.archive(ownerId, threadId)),
+    unarchive: (ownerId, threadId) => one(repo.unarchive(ownerId, threadId)),
+  };
+}
+
 export function createThreadRepository(deps: RepoDeps, profiles: ThreadProfiles): ThreadRepository {
+  return withLiveStance(createTableThreads(deps, profiles), profiles);
+}
+
+function createTableThreads(deps: RepoDeps, profiles: ThreadProfiles): ThreadRepository {
   const { tables } = deps;
   return {
     create: (input) => createThreadRow(deps, profiles, input),

@@ -7,7 +7,7 @@ import { createMemoryEngineStore } from "../shared/engine-store.js";
 import { createProfiledContextStore, createThreadProfiles } from "../shared/thread-profiles.js";
 import { createMemoryConsentPolicy } from "./consent-policy.js";
 import { createMemoryCoverageReader, createMemoryCurriculumStore } from "./curriculum-store.js";
-import { createMemoryConceptReader } from "./concept-reader.js";
+import { createMemoryConceptNodes, createMemoryConceptReader } from "./concept-reader.js";
 import { createMemoryConceptLinkStore } from "./concept-links.js";
 import { createCoverageProjection } from "./coverage-projection.js";
 import { eraseMemoryThread } from "./erase-thread.js";
@@ -18,6 +18,8 @@ import { createMemoryMomentPageReader } from "./moment-pages.js";
 import { createMemoryNotebookExporter } from "./notebook-exporter.js";
 import { createMemoryNotebookStore } from "./notebook-store.js";
 import { createMemoryReviewStore } from "./review-store.js";
+import { createMemoryChallengeStore } from "./challenge-store.js";
+import { createMemorySlowLayerStore } from "./slow-layer-store.js";
 import { createPinProjection } from "./pin-projection.js";
 import { createMemoryTables } from "./tables.js";
 import {
@@ -42,6 +44,7 @@ export function createMemoryPersistence(options: MemoryPersistenceOptions): Pers
   const profiles = createThreadProfiles();
   const deps = { tables, clock, ids };
   const curriculum = createMemoryCurriculumStore({ clock, ids });
+  const challenges = createMemoryChallengeStore(tables);
   return {
     threads: createThreadRepository(deps, profiles),
     curriculum,
@@ -53,9 +56,12 @@ export function createMemoryPersistence(options: MemoryPersistenceOptions): Pers
     consents: createMemoryConsentPolicy(clock),
     notebook: createMemoryNotebookStore(tables),
     reviews: createMemoryReviewStore(tables),
+    challenges,
+    slowLayers: createMemorySlowLayerStore(tables),
     momentPages: createMemoryMomentPageReader(tables),
     learnerEvents: createMemoryLearnerEventLog(tables),
-    concepts: createMemoryConceptReader(tables),
+    concepts: createMemoryConceptReader(tables, { curriculum, challenges }),
+    conceptNodes: createMemoryConceptNodes(),
     conceptLinks: createMemoryConceptLinkStore(tables),
     notebookExporter: createMemoryNotebookExporter(tables),
     events: createMemoryEventStore({
@@ -118,5 +124,11 @@ function eraseNotebook(tables: ReturnType<typeof createMemoryTables>, ownerId: s
     if (item.ownerId !== ownerId) continue;
     tables.reviewItems.delete(item.id);
     tables.reviewAnswers.delete(item.id);
+  }
+  for (const track of [...tables.challenges.values()]) {
+    if (track.ownerId === ownerId) tables.challenges.delete(track.id);
+  }
+  for (const [ref, row] of [...tables.slowLayers]) {
+    if (row.layer.ownerId === ownerId) tables.slowLayers.delete(ref);
   }
 }

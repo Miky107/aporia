@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { createRepositories } from "@aporia/db";
+import { createRepositories, rowsOf } from "@aporia/db";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestFieldCipher } from "./testing/cipher.js";
@@ -29,7 +29,7 @@ const silentLogger = { debug() {}, info() {}, warn() {}, error() {} };
 
 async function queuesOnePurgePerDay(database: TestDatabase): Promise<void> {
   const queue = createJobQueue({
-    store: createDbJobStore(database.app),
+    store: createDbJobStore(database.driver),
     clock: { now: () => new Date() },
     ids: { next: () => randomUUID() },
   });
@@ -39,8 +39,10 @@ async function queuesOnePurgePerDay(database: TestDatabase): Promise<void> {
   await scheduleRetentionPurge(queue, runAt);
   await scheduleRetentionPurge(queue, runAt);
 
-  const rows = await database.admin.db.execute<{ n: number }>(
-    sql`SELECT count(*)::int AS n FROM interaction.jobs WHERE kind = ${RETENTION_PURGE_JOB} AND dedupe_key = ${"retention.purge:2031-03-04"} AND owner_id = ${RETENTION_JOB_OWNER_ID}::uuid`,
+  const rows = rowsOf<{ n: number }>(
+    await database.admin.db.execute(
+      sql`SELECT count(*)::int AS n FROM interaction.jobs WHERE kind = ${RETENTION_PURGE_JOB} AND dedupe_key = ${"retention.purge:2031-03-04"} AND owner_id = ${RETENTION_JOB_OWNER_ID}::uuid`,
+    ),
   );
   expect(rows[0]?.n).toBe(1);
 }
@@ -50,7 +52,7 @@ async function expiresDueExportsAcrossOwners(database: TestDatabase): Promise<vo
   const blobs = createMemoryBlobStore();
   const now = new Date("2026-10-20T15:30:00.000Z");
   const queue = createJobQueue({
-    store: createDbJobStore(database.app),
+    store: createDbJobStore(database.driver),
     clock: { now: () => now },
     ids: { next: () => randomUUID() },
   });
@@ -80,7 +82,7 @@ async function expiresDueExportsAcrossOwners(database: TestDatabase): Promise<vo
   await blobs.put(liveKey, Readable.from([new Uint8Array([1, 2, 3])]));
 
   const report = await runRetentionPurge({
-    store: createDbRetentionStore(database.app),
+    store: createDbRetentionStore(database.driver.orm),
     exports: repos.exports,
     blobs,
     jobs: queue,

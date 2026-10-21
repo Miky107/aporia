@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import type { AporiaClient, AporiaDb } from "@aporia/db";
+import { rowCountOf, rowsOf, withUserScope, type AporiaDriverDb, type AporiaTx } from "@aporia/db";
 import type {
   ChunkInput,
   ChunkRef,
@@ -21,12 +21,13 @@ import type {
 // sets app.user_id, so row-level security confines it to the owner, and every statement also filters on owner_id so
 // isolation does not rest on RLS alone. A completion (status, summary, outline and chunks) is one transaction.
 
-type MaterialsTx = Parameters<Parameters<AporiaDb["transaction"]>[0]>[0];
+type MaterialsTx = AporiaTx;
 
 /** Chunks per multi-row INSERT. Ten bound parameters per row keeps each statement far below the protocol limit. */
 const CHUNK_BATCH = 500;
 
-// db.execute returns timestamptz as PostgreSQL text ("2026-10-20 12:01:00.5+00") and bigint as a string.
+// Raw SQL returns timestamptz as PostgreSQL text ("2026-10-20 12:01:00.5+00") or a Date, and bigint as a string or a
+// bigint, depending on the driver.
 type Stamp = Date | string;
 
 type DocumentRow = {
@@ -37,7 +38,7 @@ type DocumentRow = {
   readonly origin: string;
   readonly originUrl: string | null;
   readonly mime: string;
-  readonly sizeBytes: number | string;
+  readonly sizeBytes: number | string | bigint;
   readonly sha256: string;
   readonly blobKey: string;
   readonly status: string;
@@ -111,28 +112,27 @@ function toChunkRef(row: ChunkRow): ChunkRef {
 
 /** Runs `work` in one transaction with app.user_id set (transaction-local, so pooled connections never keep it). */
 function scoped<T>(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   work: (tx: MaterialsTx) => Promise<T>,
 ): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT set_config('app.user_id', ${ownerId}, true)`);
-    return work(tx);
-  });
+  return withUserScope(db, ownerId, work);
 }
 
 async function insertOnce(
   tx: MaterialsTx,
   record: NewMaterial,
 ): Promise<MaterialRecord | undefined> {
-  const rows = await tx.execute<DocumentRow>(sql`
+  const rows = rowsOf<DocumentRow>(
+    await tx.execute(sql`
     INSERT INTO materials.documents (id, owner_id, title, kind, origin, origin_url, mime, size_bytes, sha256, blob_key,
                                      status, created_at, updated_at)
     VALUES (${record.id}::uuid, ${record.ownerId}::uuid, ${record.title}, ${record.kind}, ${record.origin},
             ${record.originUrl}, ${record.mime}, ${record.sizeBytes}::bigint, ${record.sha256}, ${record.blobKey},
             'queued', ${record.createdAt}::timestamptz, ${record.createdAt}::timestamptz)
     ON CONFLICT (owner_id, sha256) DO NOTHING
-    RETURNING ${documentColumns}`);
+    RETURNING ${documentColumns}`),
+  );
   const row = rows[0];
   return row === undefined ? undefined : toRecord(row);
 }
@@ -142,13 +142,18 @@ async function findByHash(
   ownerId: string,
   sha256: string,
 ): Promise<MaterialRecord | undefined> {
-  const rows = await tx.execute<DocumentRow>(sql`
-    SELECT ${documentColumns} FROM materials.documents WHERE owner_id = ${ownerId}::uuid AND sha256 = ${sha256}`);
+  const rows = rowsOf<DocumentRow>(
+    await tx.execute(sql`
+    SELECT ${documentColumns} FROM materials.documents WHERE owner_id = ${ownerId}::uuid AND sha256 = ${sha256}`),
+  );
   const row = rows[0];
   return row === undefined ? undefined : toRecord(row);
 }
 
-async function createOrFind(db: AporiaDb, record: NewMaterial): Promise<CreateMaterialResult> {
+async function createOrFind(
+  db: AporiaDriverDb,
+  record: NewMaterial,
+): Promise<CreateMaterialResult> {
   return scoped(db, record.ownerId, async (tx) => {
     // Two rounds cover the race where the conflicting row is removed between the insert and the lookup.
     for (let round = 0; round < 2; round++) {
@@ -162,40 +167,46 @@ async function createOrFind(db: AporiaDb, record: NewMaterial): Promise<CreateMa
 }
 
 function getOne(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   materialId: string,
 ): Promise<MaterialRecord | undefined> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<DocumentRow>(sql`
+    const rows = rowsOf<DocumentRow>(
+      await tx.execute(sql`
       SELECT ${documentColumns} FROM materials.documents
-       WHERE id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid`);
+       WHERE id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid`),
+    );
     const row = rows[0];
     return row === undefined ? undefined : toRecord(row);
   });
 }
 
 function listOwned(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   limit: number,
 ): Promise<readonly MaterialRecord[]> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<DocumentRow>(sql`
+    const rows = rowsOf<DocumentRow>(
+      await tx.execute(sql`
       SELECT ${documentColumns} FROM materials.documents
        WHERE owner_id = ${ownerId}::uuid
        ORDER BY created_at DESC, id DESC
-       LIMIT ${limit}::integer`);
+       LIMIT ${limit}::integer`),
+    );
     return rows.map(toRecord);
   });
 }
 
-function markProcessing(db: AporiaDb, ownerId: string, materialId: string): Promise<boolean> {
+function markProcessing(db: AporiaDriverDb, ownerId: string, materialId: string): Promise<boolean> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<{ id: string }>(sql`
+    const rows = rowsOf<{ id: string }>(
+      await tx.execute(sql`
       UPDATE materials.documents SET status = 'processing', updated_at = now()
        WHERE id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid AND status = 'queued'
-      RETURNING id`);
+      RETURNING id`),
+    );
     return rows.length > 0;
   });
 }
@@ -223,19 +234,21 @@ function insertChunks(materialId: string, ownerId: string, batch: readonly Chunk
 
 /** The document is updated first: when it is missing or foreign, nothing else runs and the call is a no-op. */
 async function completeOne(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   materialId: string,
   input: CompleteMaterialInput,
 ): Promise<void> {
   await scoped(db, ownerId, async (tx) => {
-    const updated = await tx.execute<{ id: string }>(sql`
+    const updated = rowCountOf(
+      await tx.execute(sql`
       UPDATE materials.documents
          SET status = 'ready', summary = ${input.summary}, outline = ${JSON.stringify(input.outline)}::jsonb,
              chunk_count = ${input.chunks.length}::integer, updated_at = now()
        WHERE id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid
-      RETURNING id`);
-    if (updated.length === 0) return;
+      RETURNING id`),
+    );
+    if (updated === 0) return;
     await tx.execute(sql`
       DELETE FROM materials.chunks WHERE document_id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid`);
     for (let start = 0; start < input.chunks.length; start += CHUNK_BATCH) {
@@ -247,7 +260,7 @@ async function completeOne(
 }
 
 async function failOne(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   materialId: string,
   failureCode: string,
@@ -260,27 +273,30 @@ async function failOne(
 }
 
 function removeOne(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   materialId: string,
 ): Promise<MaterialRecord | undefined> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<DocumentRow>(sql`
+    const rows = rowsOf<DocumentRow>(
+      await tx.execute(sql`
       DELETE FROM materials.documents WHERE id = ${materialId}::uuid AND owner_id = ${ownerId}::uuid
-      RETURNING ${documentColumns}`);
+      RETURNING ${documentColumns}`),
+    );
     const row = rows[0];
     return row === undefined ? undefined : toRecord(row);
   });
 }
 
 function ftsSearch(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   query: string,
   limit: number,
 ): Promise<readonly (ChunkRef & { readonly rank: number })[]> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<HitRow>(sql`
+    const rows = rowsOf<HitRow>(
+      await tx.execute(sql`
       SELECT c.id AS "chunkId", c.document_id AS "materialId", d.title, to_jsonb(c.section_path) AS "sectionPath",
              c.page, c.content, ts_rank_cd(c.tsv, plainto_tsquery('simple', ${query})) AS rank
         FROM materials.chunks c
@@ -288,18 +304,20 @@ function ftsSearch(
        WHERE c.owner_id = ${ownerId}::uuid AND d.status = 'ready'
          AND c.tsv @@ plainto_tsquery('simple', ${query})
        ORDER BY rank DESC, c.id
-       LIMIT ${limit}::integer`);
+       LIMIT ${limit}::integer`),
+    );
     return rows.map((row) => ({ ...toChunkRef(row), rank: row.rank }));
   });
 }
 
 function embeddedChunks(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   limit: number,
 ): Promise<readonly EmbeddedChunkRef[]> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<EmbeddedRow>(sql`
+    const rows = rowsOf<EmbeddedRow>(
+      await tx.execute(sql`
       SELECT c.id AS "chunkId", c.document_id AS "materialId", d.title, to_jsonb(c.section_path) AS "sectionPath",
              c.page, c.content, c.embedding_key_version AS "keyVersion", c.embedding_ciphertext AS ciphertext,
              c.embedding_model AS model
@@ -307,7 +325,8 @@ function embeddedChunks(
         JOIN materials.documents d ON d.id = c.document_id AND d.owner_id = c.owner_id
        WHERE c.owner_id = ${ownerId}::uuid AND d.status = 'ready'
        ORDER BY d.created_at DESC, d.id DESC, c.ordinal
-       LIMIT ${limit}::integer`);
+       LIMIT ${limit}::integer`),
+    );
     return rows.map((row) => ({
       ...toChunkRef(row),
       embedding: { keyVersion: row.keyVersion, ciphertext: row.ciphertext, model: row.model },
@@ -315,10 +334,12 @@ function embeddedChunks(
   });
 }
 
-function eraseOwned(db: AporiaDb, ownerId: string): Promise<readonly string[]> {
+function eraseOwned(db: AporiaDriverDb, ownerId: string): Promise<readonly string[]> {
   return scoped(db, ownerId, async (tx) => {
-    const rows = await tx.execute<{ blobKey: string }>(sql`
-      DELETE FROM materials.documents WHERE owner_id = ${ownerId}::uuid RETURNING blob_key AS "blobKey"`);
+    const rows = rowsOf<{ blobKey: string }>(
+      await tx.execute(sql`
+      DELETE FROM materials.documents WHERE owner_id = ${ownerId}::uuid RETURNING blob_key AS "blobKey"`),
+    );
     return rows.map((row) => row.blobKey);
   });
 }
@@ -328,7 +349,7 @@ function eraseOwned(db: AporiaDb, ownerId: string): Promise<readonly string[]> {
  * 0017, SECURITY DEFINER), which returns keys only, so this path never reads row content across owners.
  */
 async function keysWithRowsOf(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   blobKeys: readonly string[],
 ): Promise<ReadonlySet<string>> {
   if (blobKeys.length === 0) return new Set();
@@ -336,13 +357,14 @@ async function keysWithRowsOf(
     blobKeys.map((key) => sql`${key}`),
     sql`, `,
   )}]::text[]`;
-  const rows = await db.execute<{ blobKey: string }>(sql`
-    SELECT blob_key AS "blobKey" FROM materials.existing_blob_keys(${keys})`);
+  const rows = rowsOf<{ blobKey: string }>(
+    await db.execute(sql`
+    SELECT blob_key AS "blobKey" FROM materials.existing_blob_keys(${keys})`),
+  );
   return new Set(rows.map((row) => row.blobKey));
 }
 
-export function createDbMaterialsStore(client: Pick<AporiaClient, "db">): MaterialsStore {
-  const { db } = client;
+export function createDbMaterialsStore(db: AporiaDriverDb): MaterialsStore {
   return {
     createOrFind: (record) => createOrFind(db, record),
     get: (ownerId, materialId) => getOne(db, ownerId, materialId),

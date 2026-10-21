@@ -1,7 +1,7 @@
 import type { Thread as DbThread, Repositories } from "@aporia/db";
 import type { Thread } from "../../domain/thread/thread.js";
 import { DomainError, notFound } from "../../domain/errors.js";
-import { DEFAULT_LANG, THREAD_TITLE_MAX } from "../../domain/thread/thread.js";
+import { DEFAULT_LANG, DEFAULT_THREAD_MODE, THREAD_TITLE_MAX } from "../../domain/thread/thread.js";
 import { truncate } from "../../domain/text.js";
 import type { ThreadRepository } from "../../ports/repositories.js";
 import type { ThreadProfiles } from "../shared/thread-profiles.js";
@@ -21,7 +21,8 @@ function toDomain(row: DbThread, ownerId: string, profiles: ThreadProfiles): Thr
     title: row.title,
     goal: profile?.goal ?? row.title,
     lang: row.lang,
-    mode: row.mode,
+    mode: profile?.mode ?? row.mode,
+    modeSource: profile?.modeSource ?? row.modeSource,
     state: row.state,
     lastMomentId: row.lastMomentId,
     createdAt: row.createdAt,
@@ -30,7 +31,8 @@ function toDomain(row: DbThread, ownerId: string, profiles: ThreadProfiles): Thr
 }
 
 /**
- * Keeps the tutor's profile in step with the stored language. The profile is what the tutor seeds from, so a language
+ * Keeps the tutor's profile in step with the stored language. The profile's stance is live (the tutor writes it), so
+ * a stored row seeds it only for a thread the profile does not know yet. The profile is what the tutor seeds from, so a language
  * set through the db must reach it too. A thread the profile does not know yet gets an entry.
  */
 function rememberProfile(deps: ThreadDeps, row: DbThread): void {
@@ -40,6 +42,7 @@ function rememberProfile(deps: ThreadDeps, row: DbThread): void {
       goal: row.title,
       lang: row.lang ?? DEFAULT_LANG,
       mode: row.mode,
+      modeSource: row.modeSource,
     });
   } else if (row.lang !== null && row.lang !== profile.lang) {
     deps.profiles.remember(row.id, { ...profile, lang: row.lang });
@@ -85,13 +88,18 @@ export function createThreadRepository(deps: ThreadDeps): ThreadRepository {
     create: async ({ ownerId, goal, lang }) => {
       const created = await deps.repos.threads.create(ownerId, {
         title: truncate(goal, THREAD_TITLE_MAX),
-        mode: "learn",
+        mode: DEFAULT_THREAD_MODE,
         contractId: null,
         experimentArm: null,
       });
       const row =
         lang === null ? created : await deps.repos.threads.setLang(ownerId, created.id, lang);
-      deps.profiles.remember(row.id, { goal, lang: row.lang ?? DEFAULT_LANG, mode: row.mode });
+      deps.profiles.remember(row.id, {
+        goal,
+        lang: row.lang ?? DEFAULT_LANG,
+        mode: row.mode,
+        modeSource: row.modeSource,
+      });
       return seen(deps, row, ownerId);
     },
     findById: async (ownerId, threadId) => {

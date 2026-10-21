@@ -55,7 +55,7 @@ describe.skipIf(!isDockerAvailable())(
     beforeAll(async () => {
       database = await startTestDatabase();
       persistence = createDbPersistence({
-        client: database.app,
+        driver: database.driver,
         clock: { now: () => new Date() },
         logger,
         newId: randomUUID,
@@ -191,7 +191,7 @@ describe.skipIf(!isDockerAvailable())(
       const { owner, session } = await openSession();
       await persistence.events.append(session.id, draft("turn.completed", {}));
       const restarted = createDbPersistence({
-        client: database.app,
+        driver: database.driver,
         clock: { now: () => new Date() },
         logger,
         newId: randomUUID,
@@ -228,7 +228,7 @@ describe.skipIf(!isDockerAvailable())(
         await persistence.tutor.context.record(thread.id, turn);
 
         const restarted = createDbPersistence({
-          client: database.app,
+          driver: database.driver,
           clock: { now: () => new Date() },
           logger,
           newId: randomUUID,

@@ -74,7 +74,16 @@ export function createMemoryReviewStore(tables: MemoryTables): ReviewStore {
         appendTo(tables.reviewAnswers, answer.itemId, answer);
       return Promise.resolve();
     },
+    lastAnsweredAt: (ownerId) => Promise.resolve(lastAnswerOf(tables, itemsOf(ownerId))),
   };
+}
+
+/** When any of the items was last answered, or null. */
+function lastAnswerOf(tables: MemoryTables, items: readonly ReviewItem[]): Date | null {
+  const times = items.flatMap((item) =>
+    (tables.reviewAnswers.get(item.id) ?? []).map((answer) => answer.answeredAt.getTime()),
+  );
+  return times.length === 0 ? null : new Date(Math.max(...times));
 }
 
 /** The item with the earliest due time, or null when there are none. */

@@ -18,7 +18,10 @@ import { createDbNotebookExporter } from "./notebook-exporter.js";
 import { createDbLearnerEventLog } from "./learner-events.js";
 import { createDbMomentPageReader } from "./moment-pages.js";
 import { createDbReviewStore } from "./review-store.js";
-import { createUnlinkedConceptReader } from "./concept-reader.js";
+import { createDbChallengeStore } from "./challenge-store.js";
+import { createDbSlowLayerStore } from "./slow-layer-store.js";
+import { createDbConceptNodes } from "./concept-reader.js";
+import { createConceptLabelReader } from "../shared/concept-labels.js";
 import { createDbConceptLinkStore } from "./concept-links.js";
 import { uuidGenerator } from "../../adapters/system/ids.js";
 import type { DbPersistenceOptions } from "./options.js";
@@ -28,15 +31,17 @@ import { createUlidGenerator } from "./ulid.js";
 
 /** Persistence on PostgreSQL through `@aporia/db` repositories (every call runs in its own RLS-scoped transaction). */
 export function createDbPersistence(options: DbPersistenceOptions): Persistence {
-  const { client, clock, logger } = options;
-  const repos = createRepositories(client.db, { cipher: options.cipher });
+  const { driver, clock, logger } = options;
+  const repos = createRepositories(driver.orm, { cipher: options.cipher });
   const directory = createDirectory();
   const profiles = createThreadProfiles();
   const momentIds = createMomentIdMap();
   const ulid = createUlidGenerator(clock);
+  const curriculum = createDbCurriculumStore(repos);
+  const challenges = createDbChallengeStore({ repos, ids: momentIds });
   return {
     threads: createThreadRepository({ repos, directory, profiles }),
-    curriculum: createDbCurriculumStore(repos),
+    curriculum,
     coverage: createDbCoverageReader(repos),
     sessions: createSessionRepository(repos, directory),
     turns: createTurnRepository(),
@@ -44,17 +49,20 @@ export function createDbPersistence(options: DbPersistenceOptions): Persistence 
     pins: createMomentPinReader(repos, momentIds),
     notebook: createDbNotebookStore({ repos, ids: ulid }),
     reviews: createDbReviewStore({ repos, ids: momentIds, clock }),
+    challenges,
+    slowLayers: createDbSlowLayerStore({ repos, directory }),
     momentPages: createDbMomentPageReader({ repos, ids: momentIds }),
     learnerEvents: createDbLearnerEventLog(repos),
-    concepts: createUnlinkedConceptReader(),
-    conceptLinks: createDbConceptLinkStore({ db: client.db, directory }),
+    concepts: createConceptLabelReader({ curriculum, challenges }),
+    conceptNodes: createDbConceptNodes(repos),
+    conceptLinks: createDbConceptLinkStore({ db: driver.orm, directory }),
     notebookExporter: createDbNotebookExporter(repos),
-    consents: createDbConsentPolicy(client.db),
+    consents: createDbConsentPolicy(driver.orm),
     events: createEventStore({ repos, directory, clock, eventIds: ulid, momentIds }),
     exports: repos.exports,
     tutor: {
       moments: createMomentStore({ repos, directory, ids: momentIds }),
-      graph: createGraphReader({ db: client.db, directory, clock }),
+      graph: createGraphReader({ db: driver.orm, directory, clock }),
       context: createProfiledContextStore(
         profiles,
         createDbEngineStore(repos, directory),
@@ -72,6 +80,6 @@ export function createDbPersistence(options: DbPersistenceOptions): Persistence 
       await repos.erasure.eraseLearnerOfAccount(ownerId);
     },
     eraseThread: (ownerId, threadId) => repos.erasure.eraseThreadRows(ownerId, threadId),
-    close: () => client.close(),
+    close: () => driver.close(),
   };
 }

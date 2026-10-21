@@ -5,10 +5,12 @@ import type { MomentPin } from "../../domain/moment/pin.js";
 import type { Session } from "../../domain/session/session.js";
 import type { Thread } from "../../domain/thread/thread.js";
 import type { ProjectionState } from "../../domain/notebook/entry.js";
+import type { ChallengeTrack } from "../../domain/challenge/challenge-track.js";
 import type { ReviewAnswer, ReviewItem } from "../../domain/review/review-item.js";
 import type { ConceptLink } from "../../ports/concept-links.js";
 import type { LearnerEvent } from "../../ports/learner-events.js";
 import type { ThreadSummary } from "../../ports/notebook.js";
+import type { SlowLayer } from "../../ports/slow-layers.js";
 
 /** A concept node: its title, the threads that mention it, and its embedding (null until it is embedded). */
 export interface ConceptNodeRow {
@@ -35,6 +37,10 @@ export interface MemoryTables {
   readonly reviewItems: Map<string, ReviewItem>;
   /** Answers per review item id, oldest first. */
   readonly reviewAnswers: Map<string, ReviewAnswer[]>;
+  /** Challenge tracks by id; one per (owner, concept key). */
+  readonly challenges: Map<string, ChallengeTrack>;
+  /** Slow layers by sandbox ref, with whether their one gap was reported. */
+  readonly slowLayers: Map<string, { readonly layer: SlowLayer; readonly gapReported: boolean }>;
   /** Learner-wide event log per owner, in insertion order. */
   readonly learnerEvents: Map<string, LearnerEvent[]>;
   /** Concept label per owner, by moment id. Written by the coverage ledger in the db; by tests here. */
@@ -62,6 +68,8 @@ export function createMemoryTables(): MemoryTables {
     summaries: new Map(),
     reviewItems: new Map(),
     reviewAnswers: new Map(),
+    challenges: new Map(),
+    slowLayers: new Map(),
     learnerEvents: new Map(),
     concepts: new Map(),
     coverage: new Map(),

@@ -11,6 +11,8 @@ const EMPTY_COUNTS = {
   "interaction.thread_summaries": 0,
   "interaction.review_items": 0,
   "interaction.review_answers": 0,
+  "interaction.challenges": 0,
+  "interaction.slow_layers": 0,
   "learner.coverage_marks": 0,
   "graph.concept_links": 0,
 };
@@ -85,6 +87,22 @@ function eraseReview(
   return { items: items.length, answers };
 }
 
+function eraseChallenges(tables: MemoryTables, ownerId: string, threadId: string): number {
+  const tracks = [...tables.challenges.values()].filter(
+    (track) => track.ownerId === ownerId && track.threadId === threadId,
+  );
+  for (const track of tracks) tables.challenges.delete(track.id);
+  return tracks.length;
+}
+
+function eraseSlowLayers(tables: MemoryTables, ownerId: string, threadId: string): number {
+  const layers = [...tables.slowLayers].filter(
+    ([, row]) => row.layer.ownerId === ownerId && row.layer.threadId === threadId,
+  );
+  for (const [ref] of layers) tables.slowLayers.delete(ref);
+  return layers.length;
+}
+
 function eraseCoverage(tables: MemoryTables, ownerId: string, threadId: string): number {
   const marks = tables.coverage.get(ownerId);
   const coverage = [...(marks ?? [])].filter(([, mark]) => mark.threadId === threadId);
@@ -141,6 +159,8 @@ export function eraseMemoryThread(
     "interaction.thread_summaries": eraseSummary(tables, ownerId, threadId),
     "interaction.review_items": review.items,
     "interaction.review_answers": review.answers,
+    "interaction.challenges": eraseChallenges(tables, ownerId, threadId),
+    "interaction.slow_layers": eraseSlowLayers(tables, ownerId, threadId),
     "learner.coverage_marks": eraseCoverage(tables, ownerId, threadId),
     "graph.concept_links": eraseLinks(tables, ownerId, eventIds),
   };

@@ -22,12 +22,12 @@ function numberOr(value: unknown, fallback: number): number {
 }
 
 /** Scheduling state as stored: the card with its last review time as an ISO string. */
-function stateOf(card: FsrsCard): Record<string, unknown> {
+export function stateOf(card: FsrsCard): Record<string, unknown> {
   return { ...card, lastReviewAt: card.lastReviewAt?.toISOString() ?? null };
 }
 
 /** Card from its stored state. A missing or unreadable field reads as the first-review value. */
-function cardOf(state: Record<string, unknown>): FsrsCard {
+export function cardOf(state: Record<string, unknown>): FsrsCard {
   const fresh = initialCard();
   const last =
     typeof state.lastReviewAt === "string" && !Number.isNaN(Date.parse(state.lastReviewAt))
@@ -165,6 +165,7 @@ function readMethods(
       mapOne(deps, ownerId, await repos.review.nextDue(ownerId, now)),
     countDue: (ownerId, now) => repos.review.countDue(ownerId, now),
     nextDueAt: (ownerId, now) => repos.review.nextDueAt(ownerId, now),
+    lastAnsweredAt: (ownerId) => repos.review.lastAnsweredAt(ownerId),
     listByThread: async (ownerId, threadId) =>
       mapRows(deps, ownerId, await repos.review.listByThread(ownerId, threadId)),
     listPage: async (ownerId, request: PageRequest): Promise<Page<ReviewItem>> => {
