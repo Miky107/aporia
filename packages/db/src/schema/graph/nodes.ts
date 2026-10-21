@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, real, text, unique, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, real, text, uniqueIndex, unique, uuid } from "drizzle-orm/pg-core";
 import { invocations } from "../ai/invocations";
 import { bitemporalColumns, timestampTz } from "../_shared/columns";
 import { graph } from "../_shared/pg-schemas";
@@ -25,6 +25,10 @@ export const learnerNodes = graph.table(
     state: text("state"),
     importance: real("importance"),
     embedding: embedding1024("embedding"),
+    // ADR-036 decision 1: a concept is identified per learner by its canonical key (kind = 'concept').
+    canonicalKey: text("canonical_key"),
+    embeddingModel: text("embedding_model"),
+    embeddingAt: timestampTz("embedding_at"),
     origin: text("origin").notNull(),
     confidence: real("confidence"),
     sourceEventId: text("source_event_id")
@@ -45,6 +49,9 @@ export const learnerNodes = graph.table(
       table.threadId,
       table.recordedAt.desc(),
     ),
+    uniqueIndex("graph_nodes_learner_concept_key_unique")
+      .on(table.learnerId, table.canonicalKey)
+      .where(sql`kind = 'concept'`),
     index("graph_nodes_source_event_id_idx").on(table.sourceEventId),
     index("graph_nodes_ai_invocation_id_idx").on(table.aiInvocationId),
   ],
