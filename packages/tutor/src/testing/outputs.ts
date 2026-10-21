@@ -11,15 +11,19 @@ export const interpretationOf = (over: Partial<Draft> = {}): Draft => ({
 });
 
 export const planOf = (over: Partial<TurnPlan> = {}): TurnPlan => ({
-  move: "elicit_prediction",
-  rationale: "The learner asks; I invite a prediction before they look.",
-  say: "Look at the figure calmly. What do you think will happen as the rectangles increase?",
+  move: "teach",
+  representation: "none",
+  fit: "the figure on screen already shows the sum",
+  rationale: "The learner asks; I orient with the idea and a figure.",
+  say: "An integral adds up thin slices under a curve. Look at the figure calmly. What do you think will happen as the rectangles increase?",
   scene: null,
-  strategyId: "predict_then_experiment",
+  strategyId: "explain_briefly",
   ...over,
 });
 
-export const newScene = (over: Partial<NonNullable<TurnPlan["scene"]>> = {}): NonNullable<TurnPlan["scene"]> => ({
+export const newScene = (
+  over: Partial<NonNullable<TurnPlan["scene"]>> = {},
+): NonNullable<TurnPlan["scene"]> => ({
   action: "new",
   intent: "see the Riemann sum grow",
   kind: "function",
@@ -27,7 +31,10 @@ export const newScene = (over: Partial<NonNullable<TurnPlan["scene"]>> = {}): No
   ...over,
 });
 
-export const draftOf = (spec: SceneSpec = functionSpec(), title = "Rectangle sum"): { spec: SceneSpec; title: string } => ({ spec, title });
+export const draftOf = (
+  spec: SceneSpec = functionSpec(),
+  title = "Rectangle sum",
+): { spec: SceneSpec; title: string } => ({ spec, title });
 
 export const summaryOf = (text = "The learner explores the Riemann sum."): object => ({
   established: [{ text, eventIds: ["t1:learner"] }],
@@ -39,14 +46,19 @@ export const summaryOf = (text = "The learner explores the Riemann sum."): objec
 
 export const assessmentOf = (): object => ({ coverage: [] });
 
-export const explanationOf = (say = "The sum grows because each rectangle fits the curve better."): object => ({
+export const explanationOf = (
+  say = "The sum grows because each rectangle fits the curve better.",
+): object => ({
   mechanism: [],
   reapply: { question: "And with the function x cubed?", set: { n: 8 } },
   say,
 });
 
 /** A stored moment the learner is looking at (focus mode). */
-export const momentOf = (spec: SceneSpec = functionSpec(), id = "33333333-3333-4333-8333-333333333333"): Moment => ({
+export const momentOf = (
+  spec: SceneSpec = functionSpec(),
+  id = "33333333-3333-4333-8333-333333333333",
+): Moment => ({
   id,
   sessionId: "11111111-1111-4111-8111-111111111111",
   threadId: "22222222-2222-4222-8222-222222222222",

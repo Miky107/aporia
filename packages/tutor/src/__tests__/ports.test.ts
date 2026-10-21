@@ -14,7 +14,13 @@ import { createdEvent, patchEvents } from "../scene/patches.js";
 import { degradeSpec, verifyScene } from "../scene/verify.js";
 import { GUIDANCE_BY_TYPE, GUIDANCE_DEFAULT } from "@aporia/core/generated";
 import { contractOf } from "../tasks/registry.js";
-import { brokenFunctionSpec, functionSpec, grammarSpec, momentOf, timelineSpec } from "../testing/index.js";
+import {
+  brokenFunctionSpec,
+  functionSpec,
+  grammarSpec,
+  momentOf,
+  timelineSpec,
+} from "../testing/index.js";
 
 describe("event log", () => {
   it("assigns a monotonic seq per session and stamps ts and schemaVersion", async () => {
@@ -60,7 +66,9 @@ describe("scheduler", () => {
       },
     });
     await scheduler.idle();
-    ["a", "b", "c"].forEach((n) => { scheduler.submit(job(n)); });
+    ["a", "b", "c"].forEach((n) => {
+      scheduler.submit(job(n));
+    });
     scheduler.submit(job("bad", true));
     await scheduler.idle();
     expect(peak).toBe(2);
@@ -74,8 +82,16 @@ describe("context store", () => {
     const store = createMemoryContextStore();
     for (let i = 0; i < 7; i += 1) {
       await store.record("t", {
-        kind: "turn", turnId: `t${String(i)}`, learnerText: `question ${String(i)}`, tutorText: `answer ${String(i)}`, move: "hint",
-        hasResponse: true, pendingQuestion: false, ladderRung: 1, stuckCounter: 0, clarified: false,
+        kind: "turn",
+        turnId: `t${String(i)}`,
+        learnerText: `question ${String(i)}`,
+        tutorText: `answer ${String(i)}`,
+        move: "hint",
+        hasResponse: true,
+        pendingQuestion: false,
+        ladderRung: 1,
+        stuckCounter: 0,
+        clarified: false,
       });
     }
     const state = await store.load("t");
@@ -83,7 +99,16 @@ describe("context store", () => {
     expect(state.recent.length).toBeLessThanOrEqual(8);
     expect(state.recent.at(-1)?.text).toBe("answer 6");
     expect(state.turnsSinceSummary).toBe(7);
-    const summarized = reduceContext(state, { kind: "summary", summary: { established: [], figRefs: [], misconceptions: [], openHypotheses: [], pendingQuestions: [] } });
+    const summarized = reduceContext(state, {
+      kind: "summary",
+      summary: {
+        established: [],
+        figRefs: [],
+        misconceptions: [],
+        openHypotheses: [],
+        pendingQuestions: [],
+      },
+    });
     expect(summarized.turnsSinceSummary).toBe(0);
     const learner = reduceContext(summarized, { kind: "learner", learner: { level: "advanced" } });
     expect(learner.learner.level).toBe("advanced");
@@ -93,12 +118,11 @@ describe("context store", () => {
 });
 
 describe("fallback texts", () => {
-  it("are Socratic questions in the learner's language, never figure templates", () => {
+  it("are the safety texts only: the engine writes no tutor line of its own", () => {
     const texts = createDefaultFallbackTexts();
-    expect(texts.socratic("es", "la suma sube")).toContain("la suma sube");
-    expect(texts.socratic("en")).toContain("?");
-    expect(texts.socratic("zz")).toContain("?");
-    expect(texts.noFigure("en")).toBeTruthy();
+    expect(Object.keys(texts).sort()).toEqual(["crisis", "redirect"]);
+    expect(texts.crisis("en")).toBeTruthy();
+    expect(texts.redirect("es")).toBeTruthy();
   });
 });
 
@@ -108,7 +132,10 @@ describe("context assembly", () => {
     const state = {
       ...EMPTY_THREAD("t"),
       objective: "Understand the Riemann sum",
-      recent: Array.from({ length: 40 }, (_, i) => ({ role: i % 2 === 0 ? "learner" : "tutor", text: "x".repeat(400) }) as const),
+      recent: Array.from(
+        { length: 40 },
+        (_, i) => ({ role: i % 2 === 0 ? "learner" : "tutor", text: "x".repeat(400) }) as const,
+      ),
     };
     const moment = { momentId: "m", patchSeq: 1, figNumber: 1, title: "Fig", spec: functionSpec() };
     const a = assembler.assemble("plan.turn", { state, moment });
@@ -118,20 +145,49 @@ describe("context assembly", () => {
     for (const block of a.blocks) expect(block.chars).toBe(block.text.length);
     expect(a.blocks.reduce((n, x) => n + x.chars, 0)).toBeLessThan(40 * 400);
   });
+
+  it("renders the curriculum block for plan.turn when the thread has a curriculum", () => {
+    const curriculum = {
+      nextConcept: { key: "riemann_left", title: "Left sums" },
+      unseenPrerequisites: [{ key: "area_under_curve", title: "Area under a curve" }],
+      suggestedTemplate: "riemann-area",
+    };
+    const blocks = createAssembler().assemble("plan.turn", {
+      state: EMPTY_THREAD("t"),
+      curriculum,
+    }).blocks;
+    expect(blocks.find((b) => b.id === "curriculum.context")?.text).toBe(
+      JSON.stringify(curriculum),
+    );
+  });
+
+  it("omits the curriculum block for plan.turn when the thread has no curriculum", () => {
+    const blocks = createAssembler().assemble("plan.turn", { state: EMPTY_THREAD("t") }).blocks;
+    expect(blocks.some((b) => b.id === "curriculum.context")).toBe(false);
+  });
 });
 
 describe("stream mapping", () => {
   it("maps runtime events to signals and failures to fallback reasons", () => {
-    expect(signalOf({ type: "partial", pointer: "/say", value: "hola" } as never)).toEqual({ type: "field", name: "say", value: "hola" });
+    expect(signalOf({ type: "partial", pointer: "/say", value: "hola" } as never)).toEqual({
+      type: "field",
+      name: "say",
+      value: "hola",
+    });
     expect(signalOf({ type: "partial", pointer: "/other", value: 1 } as never)).toBeUndefined();
     expect(signalOf({ type: "usage" } as never)).toBeUndefined();
     expect(signalOf({ type: "done", result: { ok: true } } as never)?.type).toBe("done");
     expect(reasonOf("invalid_output")).toBe("invalid_output");
     expect(reasonOf("no_route")).toBe("provider_down");
     expect(reasonOf("timeout")).toBe("budget");
-    expect(draft("tutor.delta", "t", { text: "x" })).toEqual({ event: "tutor.delta", data: { turnId: "t", text: "x" } });
+    expect(draft("tutor.delta", "t", { text: "x" })).toEqual({
+      event: "tutor.delta",
+      data: { turnId: "t", text: "x" },
+    });
     expect(deltaEvent("t", "x", "m").data).toMatchObject({ momentRef: "m" });
-    expect(completedEvent("t", { awaiting: "learner", degraded: false, reason: "done" }).event).toBe("turn.completed");
+    expect(
+      completedEvent("t", { awaiting: "learner", degraded: false, reason: "done" }).event,
+    ).toBe("turn.completed");
   });
 });
 
@@ -139,11 +195,18 @@ describe("moment events", () => {
   it("announces the verified core and streams the remaining sections as patches, the last one final", () => {
     const moment = momentOf();
     const created = createdEvent(moment);
-    expect(Object.keys(created.data.spec as object).sort()).toEqual(["model", "primitives", "version"]);
+    expect(Object.keys(created.data.spec as object).sort()).toEqual([
+      "model",
+      "primitives",
+      "version",
+    ]);
     const patches = patchEvents(moment);
     expect(patches.map((p) => p.data.patchSeq)).toEqual(patches.map((_, i) => i + 1));
     expect(patches.at(-1)?.data).toMatchObject({ final: true });
-    const bare = patchEvents({ ...moment, spec: { version: "1", model: moment.spec.model, primitives: moment.spec.primitives } });
+    const bare = patchEvents({
+      ...moment,
+      spec: { version: "1", model: moment.spec.model, primitives: moment.spec.primitives },
+    });
     expect(bare).toHaveLength(1);
     expect(bare[0]?.data.ops).toEqual([]);
   });
@@ -151,7 +214,8 @@ describe("moment events", () => {
 
 describe("scene verification", () => {
   it("accepts the fixtures of STEM, history and grammar", () => {
-    for (const spec of [functionSpec(), timelineSpec(), grammarSpec()]) expect(verifyScene(spec, { maxRung: "primitive" }).ok).toBe(true);
+    for (const spec of [functionSpec(), timelineSpec(), grammarSpec()])
+      expect(verifyScene(spec, { maxRung: "primitive" }).ok).toBe(true);
   });
   it("rejects an unknown primitive and degrades by dropping it, keeping the verified model", () => {
     const broken = brokenFunctionSpec();
@@ -161,11 +225,14 @@ describe("scene verification", () => {
     const degraded = degradeSpec(broken, checked.paths);
     expect(degraded?.primitives).toHaveLength(functionSpec().primitives.length);
     expect(degraded && verifyScene(degraded, { maxRung: "table" }).ok).toBe(true);
-    expect(degradeSpec(functionSpec(), [])).not.toHaveProperty("claims");
+    expect(degradeSpec(functionSpec(), [])).toBeUndefined();
   });
   it("rejects a failing model check", () => {
     const spec = functionSpec();
-    const wrong = { ...spec, model: { ...spec.model, checks: [{ at: { x: 1 }, expect: { y: 5 }, tol: 1e-9 }] } };
+    const wrong = {
+      ...spec,
+      model: { ...spec.model, checks: [{ at: { x: 1 }, expect: { y: 5 }, tol: 1e-9 }] },
+    };
     const checked = verifyScene(wrong, { maxRung: "primitive" });
     expect(checked.ok).toBe(false);
   });
@@ -173,7 +240,14 @@ describe("scene verification", () => {
 
 describe("task contracts", () => {
   it("derive a runtime prompt contract from every generated prompt", () => {
-    for (const id of ["interpret.utterance", "plan.turn", "compose.scene", "explain.mechanism", "summarize.thread", "assess.justification"] as const) {
+    for (const id of [
+      "interpret.utterance",
+      "plan.turn",
+      "compose.scene",
+      "explain.mechanism",
+      "summarize.thread",
+      "assess.justification",
+    ] as const) {
       const contract = contractOf(id);
       expect(contract.taskId).toBe(id);
     }
@@ -194,10 +268,14 @@ describe("domain guidance include", () => {
     expect(contractOf("plan.turn", "historical")).toBe(contractOf("plan.turn", "historical"));
     expect(contractOf("plan.turn", "unknown-a")).toBe(contractOf("plan.turn", "unknown-b"));
     expect(contractOf("plan.turn", "historical")).not.toBe(contractOf("plan.turn", "linguistic"));
-    expect(contractOf("plan.turn", "historical").templateHash).not.toBe(contractOf("plan.turn").templateHash);
+    expect(contractOf("plan.turn", "historical").templateHash).not.toBe(
+      contractOf("plan.turn").templateHash,
+    );
   });
 
   it("resolves the thread.domain include of explain.mechanism the same way", () => {
-    expect(contractOf("explain.mechanism", "historical").sections.system).toContain(GUIDANCE_BY_TYPE.historical.text);
+    expect(contractOf("explain.mechanism", "historical").sections.system).toContain(
+      GUIDANCE_BY_TYPE.historical.text,
+    );
   });
 });
