@@ -8,6 +8,7 @@ export interface AttemptSpanInput {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
   readonly finish: string;
   readonly strategy: string;
   readonly costMicroUsd: number;
@@ -28,6 +29,7 @@ export function attemptAttributes(a: AttemptSpanInput): Attributes {
     "aporia.strategy": a.strategy,
     "aporia.cost_micro_usd": a.costMicroUsd,
     "aporia.cache_read_tokens": a.cacheReadTokens,
+    "aporia.cache_write_tokens": a.cacheWriteTokens,
     "aporia.committed": a.committed,
     ...(a.errorKind === undefined ? {} : { "aporia.error_kind": a.errorKind }),
   };

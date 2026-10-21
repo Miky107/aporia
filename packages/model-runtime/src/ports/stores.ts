@@ -26,20 +26,35 @@ export interface CachedResponse {
   readonly modelVersion?: string;
 }
 
+/** What makes a cached response reusable: the task and prompt revision, the rendered request and the answering model. */
+export interface ResponseKey {
+  readonly taskId: string;
+  readonly promptVersion: number;
+  readonly templateHash: Sha256Hex;
+  readonly requestHash: Sha256Hex;
+  readonly model: string;
+  /** False for sampled requests. Persistent stores keep only deterministic keys; memory stores ignore the flag. */
+  readonly deterministic: boolean;
+}
+
 export interface ResponseCache {
-  get(requestHash: Sha256Hex): Promise<CachedResponse | undefined>;
-  set(requestHash: Sha256Hex, response: CachedResponse): Promise<void>;
+  get(key: ResponseKey): Promise<CachedResponse | undefined>;
+  set(key: ResponseKey, response: CachedResponse): Promise<void>;
 }
 
 export interface LedgerEntry {
   readonly invocationId: string;
+  readonly sessionId: string;
   readonly attemptN: number;
   readonly modelId: string;
   readonly usage: Usage;
+  /** Zero when the model has no known price: its tokens are still counted. */
   readonly costMicroUsd: number;
 }
 
 export interface CostLedger {
   /** Idempotent on `(invocationId, attemptN)`. */
   record(entry: LedgerEntry): Promise<void>;
+  /** Cost already recorded for a learner session, in integer micro-USD. */
+  spentMicroUsd(sessionId: string): Promise<number>;
 }

@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./aisdk": "./src/adapters/aisdk/index.ts",
+    "./agent": "./src/adapters/agent/index.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {

@@ -15,6 +15,16 @@ export interface PromptContract {
   readonly reasoning: "off" | "low" | "default";
   readonly cache: "none" | "by-hash";
   readonly strategy: "auto" | StructuredStrategy;
-  /** Template sections with `{{placeholder}}` slots. `system` is the stable cacheable prefix. */
-  readonly sections: { readonly system: string; readonly state?: string; readonly user?: string };
+  /**
+   * Template sections with `{{placeholder}}` slots, ordered stable to volatile (RFC §3):
+   * `prefix` shared fragments (A), `system` task instructions (B), `stable` thread-stable context (C),
+   * `state` per-turn volatile context (D, never cached), `user` the turn message.
+   */
+  readonly sections: {
+    readonly prefix?: string;
+    readonly system: string;
+    readonly stable?: string;
+    readonly state?: string;
+    readonly user?: string;
+  };
 }

@@ -1,14 +1,29 @@
 import type { ModelCatalog, ModelEntry } from "./catalog-schema.js";
 
-const PRICE_FIELDS = ["inputPerMTok", "outputPerMTok", "cacheReadPerMTok", "cacheWritePerMTok"] as const;
+const PRICE_FIELDS = [
+  "inputPerMTok",
+  "outputPerMTok",
+  "cacheReadPerMTok",
+  "cacheWritePerMTok",
+] as const;
+
+/** Agent backends run under the learner's own plan, so Aporia has no per-token price for them (ADR-046). */
+const isPlanBacked = (model: ModelEntry, catalog: ModelCatalog): boolean =>
+  catalog.providers[model.provider]?.adapter === "agent";
 
 function modelProblems(model: ModelEntry, catalog: ModelCatalog): string[] {
   const problems: string[] = [];
-  if (!(model.provider in catalog.providers)) problems.push(`model ${model.id}: unknown provider ${model.provider}`);
-  if (model.privacy === "cloud" && PRICE_FIELDS.some((f) => model.pricing[f] === null)) {
+  if (!(model.provider in catalog.providers))
+    problems.push(`model ${model.id}: unknown provider ${model.provider}`);
+  if (
+    model.privacy === "cloud" &&
+    !isPlanBacked(model, catalog) &&
+    PRICE_FIELDS.some((f) => model.pricing[f] === null)
+  ) {
     problems.push(`model ${model.id}: cloud model with null pricing`);
   }
-  if (model.features.maxOutputTokens > model.contextWindow) problems.push(`model ${model.id}: maxOutputTokens exceeds contextWindow`);
+  if (model.features.maxOutputTokens > model.contextWindow)
+    problems.push(`model ${model.id}: maxOutputTokens exceeds contextWindow`);
   return problems;
 }
 
@@ -22,7 +37,9 @@ export function validateCatalog(catalog: ModelCatalog): readonly string[] {
   });
   const tierProblems = Object.entries(catalog.tiers).flatMap(([tier, profiles]) =>
     Object.entries(profiles ?? {}).flatMap(([profile, list]) =>
-      list.filter((id) => !ids.has(id)).map((id) => `tiers.${tier}.${profile}: unknown model ${id}`),
+      list
+        .filter((id) => !ids.has(id))
+        .map((id) => `tiers.${tier}.${profile}: unknown model ${id}`),
     ),
   );
   return [...problems, ...tierProblems];
