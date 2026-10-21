@@ -16,7 +16,7 @@ const DEFAULT_TENANCY: ResolvedDeps["tenancy"] = {
 export function resolveDeps(deps: TutorDeps): ResolvedDeps {
   return {
     ...deps,
-    limits: { ...TURN_LIMITS, ...deps.limits },
+    limits: { ...TURN_LIMITS, maxTurnMicroUsd: Number.POSITIVE_INFINITY, ...deps.limits },
     tenancy: deps.tenancy ?? DEFAULT_TENANCY,
     aiMode: deps.aiMode ?? "live",
     texts: deps.texts ?? createDefaultFallbackTexts(),

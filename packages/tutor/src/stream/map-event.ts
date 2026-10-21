@@ -2,13 +2,22 @@ import type { Interpretation, SessionEvent, TurnCompletedPayload } from "@aporia
 import type { RuntimeEvent, TaskResult } from "@aporia/model-runtime";
 import type { SessionEventDraft } from "../domain/types.js";
 import type { SafetyCategory } from "../safety/port.js";
+import type { StanceMemory } from "../stance/stance.js";
 
 /**
  * The single pure translation from the runtime's event stream (and results) to the session stream. Live turns and
  * replays both go through it, so the same recorded invocations always yield the same events.
  */
 export type FieldName =
-  "move" | "strategyId" | "representation" | "fit" | "scene" | "say" | "mechanism" | "reapply";
+  | "move"
+  | "strategyId"
+  | "representation"
+  | "fit"
+  | "scene"
+  | "asks"
+  | "say"
+  | "mechanism"
+  | "reapply";
 
 export type Signal =
   | {
@@ -25,6 +34,7 @@ const FIELDS: ReadonlySet<string> = new Set<FieldName>([
   "representation",
   "fit",
   "scene",
+  "asks",
   "say",
   "mechanism",
   "reapply",
@@ -73,6 +83,19 @@ export const completedEvent = (
   turnId: string,
   data: Omit<TurnCompletedPayload, "schemaVersion" | "seq" | "ts" | "turnId">,
 ): SessionEventDraft => draft("turn.completed", turnId, data);
+
+/** The stance the turn reads in moved (ADR-035): `previous` is absent for the first reading of a new thread. */
+export const modeChangedEvent = (
+  turnId: string,
+  stance: StanceMemory,
+  previous?: StanceMemory["mode"],
+): SessionEventDraft =>
+  draft("thread.mode_changed", turnId, {
+    mode: stance.mode,
+    source: stance.source === "person" ? "person" : "inferred",
+    ...(previous === undefined ? {} : { previous }),
+    ...(stance.confidence === undefined ? {} : { confidence: stance.confidence }),
+  });
 
 export const safetyEscalatedEvent = (turnId: string, category: SafetyCategory): SessionEventDraft =>
   draft("safety.escalated", turnId, { category });

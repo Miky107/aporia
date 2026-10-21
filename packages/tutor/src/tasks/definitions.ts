@@ -58,6 +58,11 @@ function object(
 }
 
 type InterpretIn = z.output<typeof InterpretInputSchema>;
+/** The stance the thread holds and its goal, so the reading can weigh the message against both. */
+const threadVars = ({ thread }: InterpretIn): TemplateVars => ({
+  "thread.mode": thread?.mode ?? "",
+  "thread.objective": { untrusted: thread?.objective ?? "" },
+});
 export const interpretTask: Def<InterpretIn, Out<typeof InterpretationDraftSchema>> = {
   contract: contractOf("interpret.utterance" satisfies PromptId),
   input: InterpretInputSchema,
@@ -71,12 +76,10 @@ export const interpretTask: Def<InterpretIn, Out<typeof InterpretationDraftSchem
     "voice.interrupted": str(input.utterance.voice?.interrupted),
     "question.text": input.question?.text ?? "",
     "question.expects.kind": input.question?.expects.kind ?? "",
+    ...threadVars(input),
     "moment.card": block(ctx, "moment.card"),
     "previous.interpretation": block(ctx, "previous.interpretation"),
     "recent.turns": block(ctx, "recent.turns"),
-    vocabulary: Array.isArray(input.vocabulary)
-      ? input.vocabulary.join(", ")
-      : str(input.vocabulary),
     outputContract: OUTPUT_CONTRACT,
   }),
 };
@@ -94,14 +97,19 @@ function planOutput(allowed: readonly string[]): Def<PlanIn, PlanOut>["output"] 
   const narrowed = TurnPlanSchema.extend({ move, say: SAY_ACCEPTED });
   const shape = TurnPlanSchema.shape;
   const out = {
-    ...object(narrowed, ["/move", "/strategyId", "/representation", "/fit", "/scene", "/say/*"], {
-      "/move": move,
-      "/strategyId": shape.strategyId,
-      "/representation": shape.representation,
-      "/fit": shape.fit,
-      "/scene": shape.scene,
-      "/say/*": SAY_SENTENCE,
-    }),
+    ...object(
+      narrowed,
+      ["/move", "/strategyId", "/representation", "/fit", "/scene", "/asks", "/say/*"],
+      {
+        "/move": move,
+        "/strategyId": shape.strategyId,
+        "/representation": shape.representation,
+        "/fit": shape.fit,
+        "/scene": shape.scene,
+        "/asks": shape.asks,
+        "/say/*": SAY_SENTENCE,
+      },
+    ),
     jsonSchema: jsonSchemaOf(TurnPlanSchema.extend({ move, say: SAY_WIRE })),
     schema: narrowed,
   } as Def<PlanIn, PlanOut>["output"];
@@ -167,7 +175,10 @@ export const composeTask: Def<SceneIn, Out<typeof SceneDraftSchema>> = {
     "repair.draft": dump(input.previousDraft),
     "repair.errors": dump(input.repairErrors),
     "catalog.cards": catalogCards(),
-    "catalog.excerpt[request.interactionKind]": catalogExcerpt(input.interactionKind),
+    "catalog.excerpt[request.interactionKind]": catalogExcerpt(
+      input.interactionKind,
+      input.representation,
+    ),
     outputContract: OUTPUT_CONTRACT,
   }),
 };
@@ -195,7 +206,6 @@ export const explainTaskFor = (
   vars: (input, ctx) => ({
     lang: input.lang,
     modality: input.modality,
-    "interpretation.history": block(ctx, "interpretation.history"),
     "learner.excerpt": block(ctx, "learner.excerpt"),
     misconceptions: dump(input.misconceptions),
     "moment.spec": block(ctx, "moment.spec"),

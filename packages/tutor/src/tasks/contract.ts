@@ -24,6 +24,9 @@ const RunSchema = z.object({
 
 const TemplateSchema = z.object({
   system: z.string(),
+  /** Thread-stable context (layer C): identical across the turns of a thread, so it is cached. */
+  stable: z.string().optional(),
+  /** Per-turn volatile context (layer D): never cached. */
   state: z.string().optional(),
   untrusted: z.string().optional(),
   catalog: z.string().optional(),
@@ -58,8 +61,8 @@ const join = (parts: readonly (string | undefined)[]): string =>
 
 /**
  * `domain` picks the `domains/{{...}}` include (R-07 §2): a known epistemic type gets its guidance, anything else `_default`.
- * Generated prompt (contracts/prompts) to the runtime's `PromptContract`: `run.*` settings come from the file, the
- * constitution fragment and examples sit in the cacheable system prefix, the catalog in the state, the untrusted slot in the user turn.
+ * Generated prompt (contracts/prompts) to the runtime's `PromptContract`: `run.*` settings come from the file, the shared
+ * fragments form the cacheable prefix, thread-stable context is cached separately, per-turn state and the untrusted slot stay volatile.
  */
 export function contractOf(id: PromptId, domain?: string | null): PromptContract {
   const domainKey = guidanceKey(domain);
@@ -93,14 +96,32 @@ function buildContract(id: PromptId, domainKey: string): PromptContract {
     reasoning: run.reasoning,
     cache: run.cache,
     strategy: "auto",
-    sections: {
-      system: join([
-        ...run.includes.flatMap((name) => fragmentOf(name, domainKey)),
-        template.system,
-        template.examples,
-      ]),
-      state: join([template.state, template.catalog]),
-      ...(template.untrusted === undefined ? {} : { user: template.untrusted }),
-    },
+    sections: sectionsOf(run, template, domainKey),
+  };
+}
+
+type RunOf = z.infer<typeof RunSchema>;
+type TemplateOf = z.infer<typeof TemplateSchema>;
+
+/**
+ * Layer A is every shared include (tutor.system). The per-thread domain guidance joins the task instructions (layer B),
+ * so the shared prefix stays identical across domains and tasks.
+ */
+function sectionsOf(
+  run: RunOf,
+  template: TemplateOf,
+  domainKey: string,
+): PromptContract["sections"] {
+  const includes = (domain: boolean): string[] =>
+    run.includes
+      .filter((name) => DOMAIN_INCLUDE.test(name) === domain)
+      .flatMap((name) => fragmentOf(name, domainKey));
+  const stable = join([template.stable, template.catalog]);
+  return {
+    prefix: join(includes(false)),
+    system: join([...includes(true), template.system, template.examples]),
+    ...(stable === "" ? {} : { stable }),
+    ...(template.state === undefined ? {} : { state: template.state }),
+    ...(template.untrusted === undefined ? {} : { user: template.untrusted }),
   };
 }

@@ -1,6 +1,7 @@
 import {
   PRIMITIVES,
   primitivesForInteraction,
+  primitivesForRepresentation,
   type PrimitiveMeta,
   type PrimitiveType,
 } from "@aporia/core/generated";
@@ -58,6 +59,22 @@ function flatExample(m: PrimitiveMeta): string {
   return JSON.stringify(Object.fromEntries(fields));
 }
 
+/** An array-of-objects prop whose items have optional fields: the required-only placeholder would hide them. */
+function hidesNested(m: PrimitiveMeta): boolean {
+  return Object.values(m.props).some((s) => {
+    const items = (s as Schema).items as Schema | undefined;
+    const keys = Object.keys(items?.properties ?? {});
+    const required = Array.isArray(items?.required) ? items.required.length : 0;
+    return items?.type === "object" && keys.length > required;
+  });
+}
+
+/** The contract's own example where nested fields matter (pieces, joints, stages), else the flat placeholder. */
+const exampleOf = (m: PrimitiveMeta): string =>
+  m.example !== null && hidesNested(m)
+    ? JSON.stringify({ id: "…", type: m.type, ...m.example })
+    : flatExample(m);
+
 /** Bindable props (written as <id>.<prop> in bindings) and derived refs (<id>.<derived>). */
 function noteOf(m: PrimitiveMeta): string {
   const bind = m.bindable.length > 0 ? `bindable: ${m.bindable.join(", ")}` : "bindable: none";
@@ -65,19 +82,45 @@ function noteOf(m: PrimitiveMeta): string {
   return refs.length > 0 ? `${bind} · derived refs: ${refs.join(", ")}` : bind;
 }
 
-/** One line per renderer-backed primitive: the catalog stays visible to the composer at a few hundred tokens. */
+let cardsMemo: string | undefined;
+
+/**
+ * One line per renderer-backed primitive: the catalog stays visible to the composer at a few hundred tokens. Built once:
+ * the contract and the renderer registry are fixed for the process, and the same bytes keep the prefix cache warm.
+ */
 export function catalogCards(): string {
-  return (Object.values(PRIMITIVES) as readonly PrimitiveMeta[])
+  cardsMemo ??= (Object.values(PRIMITIVES) as readonly PrimitiveMeta[])
     .filter((m) => drawable(m.type))
     .map(card)
     .join("\n");
+  return cardsMemo;
 }
 
-/** Flat example plus bindable/derived note for each renderer-backed primitive that serves the interaction (R-11 excerpt). */
-export function catalogExcerpt(kind: string | undefined): string {
+const excerptMemo = new Map<string, string>();
+
+/** The interaction's primitives that also suit the representation; the interaction's alone when none would remain. */
+function excerptTypes(kind: string, representation: string | undefined): readonly PrimitiveType[] {
+  const forKind = primitivesForInteraction(kind as InteractionKind).filter(drawable);
+  if (representation === undefined) return forKind;
+  const suits = new Set(primitivesForRepresentation(representation));
+  const both = forKind.filter((t) => suits.has(t));
+  return both.length > 0 ? both : forKind;
+}
+
+/**
+ * Example plus bindable/derived note for each renderer-backed primitive that serves the interaction and suits the
+ * representation (R-11 excerpt).
+ */
+export function catalogExcerpt(kind: string | undefined, representation?: string): string {
   if (kind === undefined) return "";
-  return primitivesForInteraction(kind as InteractionKind)
-    .filter(drawable)
-    .map((t) => `${flatExample(PRIMITIVES[t])}\n  ${noteOf(PRIMITIVES[t])}`)
+  const types = excerptTypes(kind, representation);
+  // Keyed by the resolved primitives, not the raw inputs: the map stays as small as the set of distinct subsets.
+  const key = types.join(",");
+  const hit = excerptMemo.get(key);
+  if (hit !== undefined) return hit;
+  const text = types
+    .map((t) => `${exampleOf(PRIMITIVES[t])}\n  ${noteOf(PRIMITIVES[t])}`)
     .join("\n");
+  excerptMemo.set(key, text);
+  return text;
 }

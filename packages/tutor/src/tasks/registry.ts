@@ -20,3 +20,10 @@ export {
   retentionQuestionTask,
   retentionReplyTask,
 } from "./notebook-definitions.js";
+export {
+  challengeInterpretTask,
+  challengeNameTask,
+  challengeReplyTask,
+  challengeWriteTask,
+} from "./challenge-definitions.js";
+export { slowGenerateTask } from "./slow-definitions.js";
