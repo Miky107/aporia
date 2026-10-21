@@ -1,0 +1,66 @@
+# Primitive `sandbox` (docs/SCENES.md §5, layer 3). A JavaScript module run by the widget in a nested sandboxed iframe.
+type: sandbox
+version: 1
+status: experimental
+family: structure
+description: "Code for what layers 1 and 2 cannot draw (fluids, automata, rule games, custom simulations). The module default-exports setup(ctx) and reads ctx.params, writes ctx.setReadout(key, value); controls stay scene interactions. Runs with no network, storage, host or shell access; its readouts are hidden until revealed and marked as computed by the figure's code (not verified). scene-runtime draws nothing: it reserves the region; if the code fails or is slow the figure falls back to `fallback`."
+renderer: external
+frame: self
+tags: [spatial, continuous]
+factual: []
+props:
+  aspect:
+    {
+      type: number,
+      minimum: 0.4,
+      maximum: 3,
+      default: 1.5,
+      description: "width / height of the drawing area",
+    }
+  libs:
+    {
+      type: array,
+      maxItems: 2,
+      items: { type: string, enum: [three, d3] },
+      description: "libraries served by the shell and passed as ctx.lib",
+    }
+  code:
+    { type: string, minLength: 20, maxLength: 30000, description: "ES module text, at most 30 kB" }
+  readouts:
+    type: array
+    maxItems: 3
+    items:
+      type: object
+      additionalProperties: false
+      required: [key, label]
+      properties:
+        key: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_]{0,30}$" }
+        label: { type: string, maxLength: 40 }
+        unit: { type: string, maxLength: 20 }
+  fallback:
+    {
+      type: [string, object],
+      description: "what the figure shows when the code cannot run: a sentence, or a whole layer-1 scene spec",
+    }
+  caption: { type: string, maxLength: 140 }
+bindable: []
+derived: {}
+a11y:
+  describe: "Programmed figure with {readouts.length} readouts"
+  verifiedWith: []
+degradesTo: text-frame
+examples:
+  - type: sandbox
+    id: sim
+    aspect: 1.5
+    libs: []
+    code: "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('periodo', 2 * Math.PI * Math.sqrt(p.largo / 9.81))); }"
+    readouts: [{ key: periodo, label: Periodo, unit: s }]
+    fallback: "Un péndulo oscila; su periodo crece con la raíz de la longitud."
+  - type: sandbox
+    id: life
+    aspect: 1
+    libs: [d3]
+    code: "export default function setup(ctx) { const g = ctx.lib.d3.select(ctx.root).append('svg'); ctx.setReadout('vivas', 0); }"
+    readouts: [{ key: vivas, label: Células vivas }]
+    fallback: "Un autómata celular: cada célula vive o muere según sus vecinas."

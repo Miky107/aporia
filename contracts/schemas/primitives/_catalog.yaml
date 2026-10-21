@@ -1,7 +1,7 @@
 # Catalog index (R-05 §2, §6). `pnpm contracts:check` fails if a primitive file is missing here or vice versa.
 version: 1
 families:
-  frame: [axes, number-line, grid, iso-frame, document, text-frame]
+  frame: [axes, number-line, grid, text-frame]
   mark: [curve, area, point, segment, vector, bar, scatter, matrix-heat, particle-flow, shape]
   structure:
     [
@@ -15,6 +15,9 @@ families:
       parts-map,
       assembly,
       illustration,
+      code,
+      space3d,
+      sandbox,
     ]
   annotation: [label-readout, highlight, prediction-overlay, sketch-layer, callouts]
 # Capability tags: compose.scene receives only the primitives whose tags intersect the tags of the chosen interaction kind.
@@ -41,6 +44,8 @@ interactionTags:
 # A device or diagram is drawn as its structure, so value charts drop out; unlisted representations keep everything.
 representationTags:
   device: [spatial, relational, annotation]
+  program: [textual, annotation]
+  space: [spatial, annotation]
   diagram: [spatial, relational, annotation]
   timeline: [temporal, annotation]
   table: [tabular, annotation]

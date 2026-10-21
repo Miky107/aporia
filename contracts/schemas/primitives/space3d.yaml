@@ -1,0 +1,273 @@
+# Primitive `space3d` (docs/SCENES.md §3.4). A 3D frame with objects, drawn by packages/scene-3d (three.js) in the widget.
+type: space3d
+version: 1
+status: experimental
+family: structure
+description: "A 3D space with an orbit camera and objects (box, sphere, cylinder, cone, torus, plane, arrow, line, points, tube, extrude, lathe, surface z=f(x,y), parametric r(t), molecule, label, group). Every number may be an expression of the params. scene-runtime draws nothing for it: it reserves the region and hands the widget resolved props; without WebGL it degrades to an isometric sketch, then to a table of objects. Clicking an object is a select with its id."
+renderer: external
+frame: self
+tags: [spatial, continuous]
+factual: []
+props:
+  camera:
+    type: object
+    additionalProperties: false
+    properties:
+      position: &vec3 { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 }
+      target: *vec3
+      fov: { type: [number, string], description: "vertical field of view in degrees" }
+      orbit: { type: boolean, default: true }
+  axes: { type: boolean, default: false }
+  grid: { type: boolean, default: false }
+  pick: { type: boolean, default: false, description: "clicking an object selects its id" }
+  caption: { type: string, maxLength: 140 }
+  objects:
+    type: array
+    minItems: 1
+    maxItems: 400
+    description: "at most 400 objects in total (group children included) and about 50000 generated vertices"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, shape]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        shape:
+          {
+            type: string,
+            enum:
+              [
+                box,
+                sphere,
+                cylinder,
+                cone,
+                torus,
+                plane,
+                arrow,
+                line,
+                points,
+                tube,
+                extrude,
+                lathe,
+                surface,
+                parametric,
+                molecule,
+                label,
+                group,
+              ],
+          }
+        label:
+          {
+            type: string,
+            maxLength: 40,
+            description: "name of the object (selection, callouts, table)",
+          }
+        material:
+          {
+            type: string,
+            enum:
+              [
+                bone,
+                cartilage,
+                muscle,
+                ligament,
+                tissue,
+                fluid,
+                membrane,
+                metal,
+                steel,
+                plastic,
+                glass,
+                wood,
+                concrete,
+                rubber,
+                paper,
+                screen,
+                wire,
+                light,
+                accent,
+                tension,
+                muted,
+                ink,
+                ghost,
+              ],
+          }
+        position: *vec3
+        rotation:
+          {
+            type: array,
+            items: { type: [number, string] },
+            minItems: 3,
+            maxItems: 3,
+            description: "Euler XYZ in radians",
+          }
+        scale:
+          {
+            type: [number, string, array],
+            items: { type: [number, string] },
+            description: "uniform number or [x, y, z]",
+          }
+        pivot:
+          {
+            type: array,
+            items: { type: [number, string] },
+            minItems: 3,
+            maxItems: 3,
+            description: "rotation and scale centre",
+          }
+        visible: { type: [boolean, string] }
+        opacity: { type: [number, string] }
+        size:
+          {
+            type: array,
+            items: { type: [number, string] },
+            minItems: 2,
+            maxItems: 3,
+            description: "box [x, y, z] or plane [w, h]",
+          }
+        radius: { type: [number, string] }
+        radiusTop: { type: [number, string] }
+        height: { type: [number, string] }
+        tube: { type: [number, string], description: "torus tube radius" }
+        segments: { type: integer, minimum: 3, maximum: 128 }
+        from: { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 }
+        to: { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 }
+        path:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 200,
+            items: { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 },
+            description: "points of a line, points cloud or tube",
+          }
+        outline:
+          {
+            type: array,
+            minItems: 3,
+            maxItems: 200,
+            items: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 },
+            description: "2D contour of an extrude",
+          }
+        depth: { type: [number, string], description: "extrude depth" }
+        profile:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 200,
+            items: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 },
+            description: "[radius, y] profile of a lathe",
+          }
+        z:
+          {
+            type: string,
+            maxLength: 200,
+            description: "surface height z = f(x, y), an expression in x, y and $params",
+          }
+        xRange: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        yRange: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        resolution:
+          { type: integer, minimum: 2, maximum: 120, description: "surface grid cells per side" }
+        r:
+          {
+            type: array,
+            items: { type: string, maxLength: 200 },
+            minItems: 3,
+            maxItems: 3,
+            description: "parametric curve [x(t), y(t), z(t)]",
+          }
+        tRange: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 }
+        samples: { type: integer, minimum: 2, maximum: 2000 }
+        atoms:
+          type: array
+          maxItems: 120
+          items:
+            type: object
+            additionalProperties: false
+            required: [el, pos]
+            properties:
+              el: { type: string, pattern: "^[A-Z][a-z]?$", description: "chemical element symbol" }
+              pos: *vec3
+        bonds:
+          {
+            type: array,
+            maxItems: 200,
+            items: { type: array, items: { type: integer, minimum: 0 }, minItems: 2, maxItems: 3 },
+            description: "[i, j, order] between atoms",
+          }
+        text: { type: string, maxLength: 60, description: "content of a label" }
+        children:
+          { type: array, maxItems: 400, items: { type: object }, description: "objects of a group" }
+bindable: []
+derived: { objects: "objects in the space (group children included)" }
+a11y:
+  describe: "3D space with {derived.objects} objects"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - type: space3d
+    id: s3
+    camera: { position: [4, 3, 5], target: [0, 0, 0], fov: 40, orbit: true }
+    axes: false
+    grid: true
+    objects:
+      - {
+          id: femur,
+          shape: cylinder,
+          radius: 0.3,
+          height: 3,
+          position: [0, 1.5, 0],
+          material: bone,
+          label: Fémur,
+        }
+      - {
+          id: tibia,
+          shape: cylinder,
+          radius: 0.3,
+          height: 3,
+          position: [0, -1.5, 0],
+          rotation: [0, 0, "$flexion * pi / 180"],
+          pivot: [0, 0, 0],
+          material: bone,
+          label: Tibia,
+        }
+      - {
+          id: lca,
+          shape: tube,
+          path: [[-0.2, 0, 0], ["0.2 * cos($flexion*pi/180)", -0.4, 0]],
+          radius: 0.05,
+          material: accent,
+          label: LCA,
+        }
+      - {
+          id: f,
+          shape: arrow,
+          from: [0, 0, 0],
+          to: [0, "$fuerza", 0],
+          material: tension,
+          label: Fuerza,
+        }
+    pick: true
+  - type: space3d
+    id: water
+    camera: { position: [0, 0, 6], target: [0, 0, 0], fov: 35 }
+    objects:
+      - id: h2o
+        shape: molecule
+        label: Agua
+        atoms:
+          [
+            { el: O, pos: [0, 0, 0] },
+            { el: H, pos: [0.76, 0.59, 0] },
+            { el: H, pos: [-0.76, 0.59, 0] },
+          ]
+        bonds: [[0, 1, 1], [0, 2, 1]]
+      - {
+          id: wave,
+          shape: surface,
+          z: "0.2 * sin(x * $k) * cos(y)",
+          xRange: [-3, 3],
+          yRange: [-3, 3],
+          resolution: 24,
+          material: fluid,
+          label: Onda,
+        }

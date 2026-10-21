@@ -5,7 +5,7 @@ status: experimental
 family: mark
 description: Straight segment between two model points; tangent, secant, chord.
 renderer: svg
-frame: axes|number-line|iso-frame
+frame: axes|number-line
 tags: [continuous, spatial]
 props:
   on: { type: string }

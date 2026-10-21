@@ -57,7 +57,7 @@ export const onReferencesFrame: Rule = {
   },
 };
 
-/** A mark may only sit in the frame types its contract lists (`frame: axes|iso-frame`). */
+/** A mark may only sit in the frame types its contract lists (`frame: axes|number-line`). */
 export const frameCompatible: Rule = {
   id: "frame-compatible",
   check(spec, { catalog }) {

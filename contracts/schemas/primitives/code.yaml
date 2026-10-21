@@ -1,0 +1,91 @@
+# Primitive `code` (docs/SCENES.md §3.2). Source code with numbered lines, light syntax colouring and addressable spans.
+type: code
+version: 1
+status: experimental
+family: structure
+description: "A program shown as numbered lines with lightweight syntax colouring; spans (a line, or a column range of it) can be selected, predicted on and targeted by callouts; focus lights lines, dim fades them. Prefer it to annotated-text when the thing to understand is a program."
+renderer: svg
+frame: self
+tags: [textual, discrete]
+factual: []
+props:
+  lang:
+    {
+      type: string,
+      enum:
+        [
+          plain,
+          javascript,
+          typescript,
+          python,
+          java,
+          c,
+          cpp,
+          csharp,
+          go,
+          rust,
+          sql,
+          bash,
+          json,
+          yaml,
+          html,
+          css,
+        ],
+      default: plain,
+    }
+  text:
+    { type: string, minLength: 1, maxLength: 6000, description: "the source, lines split on \\n" }
+  title: { type: string, maxLength: 60, description: "file name or caption above the code" }
+  startLine: { type: integer, minimum: 1, default: 1, description: "number of the first line" }
+  spans:
+    type: array
+    maxItems: 40
+    description: "addressable fragments: a whole line, or columns [from, to) of it (0-based, `to` exclusive)"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, line]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        line: { type: integer, minimum: 1, description: "1-based line of the text" }
+        from: { type: integer, minimum: 0 }
+        to: { type: integer, minimum: 1 }
+        label: { type: string, maxLength: 40 }
+  focus:
+    {
+      type: array,
+      maxItems: 40,
+      items: { type: [integer, string] },
+      description: "lines to light (1-based); a string is an expression such as $paso",
+    }
+  dim:
+    {
+      type: array,
+      maxItems: 200,
+      items: { type: [integer, string] },
+      description: "lines to fade (1-based)",
+    }
+  selected:
+    { type: [string, array], items: { type: string }, description: "span id(s) shown as selected" }
+bindable: [focus, selected]
+derived: { lines: "number of lines", focused: "first focused line (0 when none)" }
+a11y:
+  describe: "{lang} code of {derived.lines} lines"
+  verifiedWith: []
+degradesTo: text-frame
+examples:
+  - type: code
+    id: bs
+    lang: python
+    title: busqueda.py
+    text: "def buscar(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo"
+    spans:
+      - { id: mitad, line: 4, from: 8, to: 28, label: Punto medio }
+      - { id: bucle, line: 3 }
+    focus: ["$paso"]
+  - type: code
+    id: q
+    lang: sql
+    text: "SELECT pais, COUNT(*)\nFROM pedidos\nGROUP BY pais;"
+    spans: [{ id: grupo, line: 3 }]
+    dim: [1]
