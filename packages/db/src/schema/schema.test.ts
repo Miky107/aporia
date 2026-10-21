@@ -30,8 +30,8 @@ function describeTable(table: PgTable): string {
 }
 
 describe("schema definitions", () => {
-  it("declares the 67 tables (SPEC-14, ADR-018/ADR-024, R-10 graph and ai layers, ADR-036 concept links and curriculum, ADR-037 auth, ADR-025 privacy, notebook and review tables, materials)", () => {
-    expect(allTables()).toHaveLength(67);
+  it("declares the 69 tables (SPEC-14, ADR-018/ADR-024, R-10 graph and ai layers, ADR-036 concept links and curriculum, ADR-037 auth, ADR-025 privacy, notebook and review tables, materials, challenges, slow layers)", () => {
+    expect(allTables()).toHaveLength(69);
   });
 
   it("places every table in one of the nine pg schemas", () => {

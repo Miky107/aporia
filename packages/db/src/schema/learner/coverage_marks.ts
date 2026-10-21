@@ -31,7 +31,7 @@ export const coverageMarks = learner.table(
     }),
     check(
       "learner_coverage_marks_mark_check",
-      sql`mark in ('seen', 'practiced', 'explained', 'review')`,
+      sql`mark in ('seen', 'practiced', 'explained', 'review', 'independent')`,
     ),
     check(
       "learner_coverage_marks_key_check",

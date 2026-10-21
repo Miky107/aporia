@@ -14,3 +14,5 @@ export * from "./notebook_entries";
 export * from "./notebook_cursors";
 export * from "./review_items";
 export * from "./review_answers";
+export * from "./challenges";
+export * from "./slow_layers";
