@@ -1,40 +1,36 @@
 import { CONTEXT_RULES } from "@aporia/core/generated";
-import type { AssembledContext, RunContext } from "@aporia/model-runtime";
 import type { Finish } from "../loop/finish.js";
 import type { TurnRun } from "../loop/turn-run.js";
 import type { ThreadState } from "../domain/types.js";
 import { assessTask, summarizeTask } from "../tasks/registry.js";
+import { detached } from "./detached.js";
+import { slowLayerJob } from "./slow-layer.js";
 
 const MAX_JUSTIFICATION = 1200;
 const MAX_CLAIM = 400;
+const SUMMARY_LINE_MAX = 1200;
+const SUMMARY_TOTAL_MAX = 6000;
 
-/** Job calls get their own run id and the scheduler's signal: they never share the turn's abort nor its budget. */
-function detached(
-  run: TurnRun,
-  suffix: string,
-  assembled: AssembledContext,
-  signal: AbortSignal,
-): RunContext {
-  return {
-    sessionId: run.input.sessionId,
-    turnId: `${run.turnId}:${suffix}`,
-    assembled,
-    signal,
-    tenancy: run.deps.tenancy,
-    aiMode: run.deps.aiMode,
-  };
-}
+type SummaryTurn = { eventId: string; role: "learner" | "tutor"; text: string };
 
-function summaryTurns(
-  run: TurnRun,
-  state: ThreadState,
-): { eventId: string; role: "learner" | "tutor"; text: string }[] {
-  const ids = state.recentEventIds;
-  return state.recent.map((line, i) => ({
-    eventId: `${ids[Math.floor(i / 2)] ?? run.turnId}:${line.role}`,
-    role: line.role,
-    text: line.text.slice(0, 4000),
+/**
+ * Every line since the last summary (not just `recent`, which keeps two turns). Each line is cut, and when the total
+ * is over budget the oldest go first, so the summary input stays bounded however long the run was deferred.
+ */
+function summaryTurns(state: ThreadState): SummaryTurn[] {
+  const lines = (state.unsummarized ?? []).map((l) => ({
+    eventId: `${l.turnId}:${l.role}`,
+    role: l.role,
+    text: l.text.slice(0, SUMMARY_LINE_MAX),
   }));
+  const kept: SummaryTurn[] = [];
+  let total = 0;
+  for (const line of [...lines].reverse()) {
+    total += line.text.length;
+    if (total > SUMMARY_TOTAL_MAX) break;
+    kept.unshift(line);
+  }
+  return kept;
 }
 
 function summarizeJob(run: TurnRun, state: ThreadState): void {
@@ -46,7 +42,7 @@ function summarizeJob(run: TurnRun, state: ThreadState): void {
       const assembled = deps.assembler.assemble("summarize.thread", { state });
       const input = {
         ...(state.summary ? { previous: state.summary } : {}),
-        turns: summaryTurns(run, state),
+        turns: summaryTurns(state),
         lang: state.lang,
       };
       const result = await deps.runtime.run(
@@ -97,8 +93,9 @@ function assessJob(run: TurnRun, state: ThreadState, finish: Finish): void {
   });
 }
 
-/** summarize.thread and assess.justification run after the turn closed, bounded by the scheduler; failures never reach the learner. */
+/** summarize.thread, assess.justification and slow.generate_code run after the turn closed, bounded by the scheduler; failures never reach the learner. */
 export function schedulePostTurn(run: TurnRun, state: ThreadState, finish: Finish): void {
   summarizeJob(run, state);
   assessJob(run, state, finish);
+  slowLayerJob(run, state, finish);
 }

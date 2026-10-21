@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMatcher } from "../text/aho-corasick.js";
 import { sentenceGateGuard, sentencesOf } from "../text/sentence-guard.js";
-import { capWords } from "../text/word-cap.js";
+import { exceedsWordCap } from "../text/word-cap.js";
 import { resolveMarkers } from "../text/fig-markers.js";
 import { verdictMatcher } from "../text/lexicon.js";
 import { createOutputGuard, standaloneContext } from "../text/output-guard.js";
@@ -9,6 +9,20 @@ import { SentenceGate } from "../text/sentence-gate.js";
 import { SentenceSplitter, splitSentences } from "../text/sentences.js";
 
 const gate = (lang = "en"): SentenceGate => new SentenceGate({ verdict: verdictMatcher(lang) });
+
+// Over-long Spanish sentences. The old splitter cut each one at word 18 or at a clause comma and re-punctuated the pieces:
+// the exact fragments in MUTILATED are what it produced for these inputs (see word-cap.ts).
+const DIALECT =
+  "En la clase de ayer, el profesor nos explicó que cada pase lo transforma de un dialecto a otro.";
+const LEFT_OUT =
+  "Cada pase del compilador toma el resultado del anterior, y luego lo reescribe sin cambiar lo que el programa calcula.";
+const CLAUSE =
+  "Cada pase del compilador reescribe el programa completo y deja el módulo listo sin cambiar lo que hace, abajo ya en operaciones de máquina.";
+const MUTILATED = [
+  "cada pase lo transforma de un dialecto a. Otro.",
+  "sin cambiar lo que el. Programa calcula.",
+  "sin cambiar lo que hace. Abajo ya en operaciones de máquina.",
+];
 
 describe("sentence gate", () => {
   it("drops verdict sentences", () => {
@@ -91,47 +105,67 @@ describe("figure markers", () => {
 });
 
 describe("word cap", () => {
-  const long =
-    "Think about each rectangle as a piece of a jigsaw that settles under the curve, and see how the pieces cover almost all of the space";
-
-  it("keeps short sentences whole", () => {
-    expect(capWords("Look at the figure.")).toEqual(["Look at the figure."]);
+  it("keeps short sentences whole and counts words at the limit", () => {
+    expect(exceedsWordCap("Look at the figure.")).toBe(false);
+    expect(exceedsWordCap(Array.from({ length: 18 }, () => "w").join(" "))).toBe(false);
+    expect(exceedsWordCap(Array.from({ length: 19 }, () => "w").join(" "))).toBe(true);
   });
 
-  it("splits at a soft break inside the limit and loses no word", () => {
-    const pieces = capWords(long);
-    expect(pieces.length).toBeGreaterThan(1);
-    for (const p of pieces) expect(p.split(/\s+/).length).toBeLessThanOrEqual(18);
-    expect(pieces.join(" ").split(/\s+/).length).toBe(long.split(/\s+/).length);
-    expect(pieces.slice(0, -1).every((p) => /[.!?]$/.test(p))).toBe(true);
+  it("reports the over-long Spanish regression sentences", () => {
+    for (const s of [DIALECT, LEFT_OUT, CLAUSE]) expect(exceedsWordCap(s)).toBe(true);
   });
 
-  it("starts each split clause with a capital", () => {
-    const text =
-      "Count the squares under the curve, then compare them with the rectangles, and see what changes";
-    expect(capWords(text, 8)).toEqual([
-      "Count the squares under the curve.",
-      "Then compare them with the rectangles.",
-      "And see what changes",
-    ]);
-    expect(capWords("Mira cómo crece el área sombreada, ¿y si duplicas n?", 6)).toEqual([
-      "Mira cómo crece el área sombreada.",
-      "¿Y si duplicas n?",
-    ]);
+  it("honours an explicit limit", () => {
+    expect(exceedsWordCap("Mira cómo crece el área sombreada, ¿y si duplicas n?", 6)).toBe(true);
+    expect(exceedsWordCap("Mira cómo crece el área", 6)).toBe(false);
   });
+});
 
-  it("leaves symbols and words with their own casing as written when they open a clause", () => {
-    expect(capWords("Watch how the shaded area grows, f(x) stays the same", 6)[1]).toBe(
-      "f(x) stays the same",
+describe("word cap regression: over-long sentences are released whole", () => {
+  const releaseAll = (text: string): { sentences: string[]; verdicts: string[]; value: string } => {
+    const guard = sentenceGateGuard({ verdict: verdictMatcher("es") });
+    const state = guard.start(
+      standaloneContext(() => 0, { momentState: "closed", figNumbers: [] }),
     );
-    expect(capWords("Look at the price of the phone, iPhone models cost more", 7)[1]).toBe(
-      "iPhone models cost more",
-    );
+    const parts = [state.feed(`${text} `), state.end()];
+    return {
+      sentences: parts.flatMap((p) => sentencesOf(p.value)),
+      verdicts: parts.map((p) => p.verdict),
+      value: parts.map((p) => p.value).join("\n"),
+    };
+  };
+
+  it("keeps a sentence cut at word 18 whole, with no inserted full stop or capital", () => {
+    const out = releaseAll(DIALECT);
+    expect(out.sentences).toEqual([DIALECT]);
+    expect(out.value).not.toContain(MUTILATED[0]);
   });
 
-  it("hard-cuts a run without any soft break", () => {
+  it("keeps a sentence cut inside a clause whole, with its lowercase word", () => {
+    const out = releaseAll(LEFT_OUT);
+    expect(out.sentences).toEqual([LEFT_OUT]);
+    expect(out.value).not.toContain(MUTILATED[1]);
+  });
+
+  it("keeps a sentence cut at a clause comma whole, with the comma", () => {
+    const out = releaseAll(CLAUSE);
+    expect(out.sentences).toEqual([CLAUSE]);
+    expect(out.value).not.toContain(MUTILATED[2]);
+  });
+
+  it("flags over-long sentences with word_cap and never rewrites them", () => {
+    const guard = sentenceGateGuard({ verdict: verdictMatcher("es") });
+    const state = guard.start(
+      standaloneContext(() => 0, { momentState: "closed", figNumbers: [] }),
+    );
+    const released = state.feed(`${DIALECT} ${CLAUSE} `);
+    expect(released).toMatchObject({ verdict: "flag", reasons: ["word_cap"] });
+    expect(sentencesOf(released.value)).toEqual([DIALECT, CLAUSE]);
+  });
+
+  it("keeps a run without any punctuation as one sentence, untouched", () => {
     const run = Array.from({ length: 40 }, (_, i) => `word${String(i)}`).join(" ");
-    expect(capWords(run, 18).map((p) => p.split(/\s+/).length)).toEqual([18, 18, 4]);
+    expect(releaseAll(`${run}.`).sentences).toEqual([`${run}.`]);
   });
 });
 
@@ -157,7 +191,7 @@ describe("sentence gate guard", () => {
     ]);
   });
 
-  it("drops verdicts, cuts after the question and caps words", () => {
+  it("drops verdicts and cuts after the question", () => {
     expect(
       run([
         "Well done, correct. ",
@@ -166,8 +200,11 @@ describe("sentence gate guard", () => {
         "Not to be said.",
       ]),
     ).toEqual(["Look at the curve.", "What do you think?"]);
+  });
+
+  it("releases an over-long sentence exactly as written", () => {
     const long = Array.from({ length: 30 }, (_, i) => `p${String(i)}`).join(" ");
-    for (const s of run([`${long}. `])) expect(s.split(/\s+/).length).toBeLessThanOrEqual(18);
+    expect(run([`${long}. `])).toEqual([`${long}.`]);
   });
 });
 
