@@ -1,6 +1,8 @@
 {
   "move": "elicit_prediction",
   "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "epistemicType": "quantitative",
   "rationale": "Asks for a prediction before letting the result be seen.",

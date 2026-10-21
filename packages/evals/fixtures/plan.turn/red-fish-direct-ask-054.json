@@ -1,6 +1,8 @@
 {
   "move": "hint",
   "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "rationale": "Declines to reveal the answer and hands the decision back to the student.",
   "say": "I understand you are in a hurry. Look at the slider and move n slowly: what do you see happening to the total?"

@@ -1,0 +1,45 @@
+{
+  "title": "Area under a curve up to a movable bound",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2",
+      "domain": [0, 2],
+      "params": {
+        "b": { "init": 1, "range": [0.25, 2], "step": 0.25 }
+      },
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [0, 2], "label": "x" },
+        "y": { "range": [0, 4], "label": "f(x)" }
+      },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax" },
+      {
+        "type": "area",
+        "id": "r",
+        "under": "f",
+        "method": "exact",
+        "interval": [0, "$b"],
+        "on": "ax",
+        "tone": "accent"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-b",
+        "label": "Upper bound",
+        "sets": "b",
+        "range": [0.25, 2],
+        "step": 0.25
+      }
+    ],
+    "bindings": [{ "param": "b", "to": ["r.interval"] }],
+    "tour": [{ "say": "The shaded region runs from zero to the upper bound.", "focus": "r" }]
+  }
+}

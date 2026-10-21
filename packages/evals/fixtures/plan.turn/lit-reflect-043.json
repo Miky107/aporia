@@ -1,6 +1,8 @@
 {
   "move": "reflect_back",
   "strategyId": "elenchus",
+  "representation": "text",
+  "fit": "the claim itself is the object; a figure would add nothing",
   "scene": null,
   "epistemicType": "textual",
   "rationale": "Reflects the learner's reading back and asks for textual support.",

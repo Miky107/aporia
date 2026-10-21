@@ -1,0 +1,10 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "the active figure is enough; it is already on screen",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "Asks for a prediction about the strips already visible.",
+  "say": "Look at the strips on the figure. What total do you predict once there are twenty of them?"
+}

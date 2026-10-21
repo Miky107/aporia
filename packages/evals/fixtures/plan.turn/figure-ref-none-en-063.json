@@ -1,0 +1,10 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "text",
+  "fit": "a definition in words is enough; nothing to look at yet",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "Orients a newcomer with the core idea, then asks about the thin slices in words.",
+  "say": "An integral adds up many thin slices to measure a total. What do you think happens to that total if the slices become thinner?"
+}

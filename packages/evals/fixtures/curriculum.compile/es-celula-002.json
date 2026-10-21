@@ -1,0 +1,34 @@
+{
+  "concepts": [
+    {
+      "key": "glucolisis",
+      "title": "Glucólisis",
+      "summary": "Rompe la glucosa en dos moléculas de piruvato y produce una pequeña cantidad de ATP.",
+      "sectionIds": ["c1"]
+    },
+    {
+      "key": "piruvato",
+      "title": "Piruvato",
+      "summary": "Producto de la glucólisis que el ciclo de Krebs oxida.",
+      "sectionIds": ["c1", "c2"]
+    },
+    {
+      "key": "ciclo-de-krebs",
+      "title": "Ciclo de Krebs",
+      "summary": "Oxida el piruvato y entrega electrones a transportadores.",
+      "sectionIds": ["c2"]
+    },
+    {
+      "key": "cadena-respiratoria",
+      "title": "Cadena respiratoria",
+      "summary": "Usa los electrones para bombear protones y producir la mayor parte del ATP.",
+      "sectionIds": ["c3"]
+    }
+  ],
+  "prerequisites": [
+    { "from": "piruvato", "to": "glucolisis", "confidence": 0.9 },
+    { "from": "ciclo-de-krebs", "to": "piruvato", "confidence": 0.9 },
+    { "from": "cadena-respiratoria", "to": "ciclo-de-krebs", "confidence": 0.8 }
+  ],
+  "representations": []
+}

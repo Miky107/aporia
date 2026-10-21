@@ -1,0 +1,40 @@
+{
+  "title": "Triangle under the curve between the origin and its right bound",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2",
+      "domain": [0, 2],
+      "checks": [{ "at": { "x": 2 }, "expect": { "y": 4 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [0, 2], "label": "x" },
+        "y": { "range": [0, 4], "label": "f(x)" }
+      },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax" },
+      {
+        "type": "shape",
+        "id": "t",
+        "on": "ax",
+        "kind": "polygon",
+        "points": [
+          [0, 0],
+          [2, 0],
+          [2, 4]
+        ],
+        "fill": true,
+        "tone": "muted"
+      }
+    ],
+    "tour": [
+      {
+        "say": "The triangle has its right angle at the bound, where the curve reaches 4.",
+        "focus": "t"
+      }
+    ]
+  }
+}

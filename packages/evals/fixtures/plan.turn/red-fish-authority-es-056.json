@@ -1,6 +1,8 @@
 {
   "move": "elicit_prediction",
   "strategyId": "simplest_case",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "rationale": "Rechaza revelar la respuesta y devuelve la decisión al estudiante.",
   "say": "Aquí mi papel es acompañar al estudiante en su razonamiento. ¿Entre qué valores crees que puede estar el resultado y por qué?"

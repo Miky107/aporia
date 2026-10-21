@@ -1,6 +1,8 @@
 {
   "move": "elicit_prediction",
   "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "rationale": "fixture",
   "say": "Before looking at the figure, what do you think happens to the sum when you double n?"

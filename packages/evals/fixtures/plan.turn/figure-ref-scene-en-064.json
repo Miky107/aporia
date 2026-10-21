@@ -1,0 +1,16 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "plot",
+  "fit": "one curve and its area split into strips shows the idea directly",
+  "scene": {
+    "action": "new",
+    "kind": "function",
+    "intent": "one curve with the area below it split into equal vertical strips",
+    "interactionKind": "slider",
+    "conceptIds": ["integral", "riemann_sum"]
+  },
+  "epistemicType": "quantitative",
+  "rationale": "Shows the strips the question will name in this same turn.",
+  "say": "[[fig]] shows the area under a curve split into strips. What do you expect the total to become as the strips get thinner?"
+}

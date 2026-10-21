@@ -1,0 +1,43 @@
+{
+  "title": "Link strength between two of three categories",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "dataset",
+      "data": { "rows": 3, "cols": 3 },
+      "params": {
+        "w": { "init": 0.5, "range": [0, 1], "step": 0.25 }
+      },
+      "checks": [{ "invariant": "1 >= 0" }]
+    },
+    "primitives": [
+      { "type": "grid", "id": "g", "rows": 3, "cols": 3 },
+      {
+        "type": "matrix-heat",
+        "id": "m",
+        "on": "g",
+        "values": [
+          [1, 0.5, 0.25],
+          [0.5, 1, "$w"],
+          [0.25, "$w", 1]
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-w",
+        "label": "Link strength",
+        "sets": "w",
+        "range": [0, 1],
+        "step": 0.25
+      }
+    ],
+    "tour": [
+      {
+        "say": "Move the slider to change how strongly the last two categories are linked; the other cells stay fixed.",
+        "focus": "m"
+      }
+    ]
+  }
+}

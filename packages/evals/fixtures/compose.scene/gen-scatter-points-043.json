@@ -1,0 +1,52 @@
+{
+  "title": "Marker size set by the reader",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "dataset",
+      "expr": "x",
+      "domain": [0, 4],
+      "params": {
+        "r": { "init": 3, "range": [1, 12], "step": 1 }
+      },
+      "checks": [{ "at": { "x": 2 }, "expect": { "y": 2 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [0, 4], "label": "x" },
+        "y": { "range": [0, 4.5], "label": "y" }
+      },
+      {
+        "type": "scatter",
+        "id": "pts",
+        "on": "ax",
+        "points": [
+          [1, 1],
+          [2, 2.1],
+          [3, 2.9],
+          [4, 4.2]
+        ],
+        "radius": "$r"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-r",
+        "label": "Marker size",
+        "sets": "r",
+        "range": [1, 12],
+        "step": 1
+      }
+    ],
+    "bindings": [{ "param": "r", "to": ["pts.radius"] }],
+    "tour": [
+      {
+        "say": "Larger markers make the cloud easier to see, but they hide the gaps between points.",
+        "focus": "pts"
+      }
+    ]
+  }
+}

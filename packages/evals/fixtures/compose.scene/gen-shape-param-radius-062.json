@@ -1,0 +1,48 @@
+{
+  "title": "Disc around a point of the curve with a movable radius",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x^2",
+      "domain": [0, 2],
+      "params": {
+        "r": { "init": 1, "range": [0.25, 2], "step": 0.25 }
+      },
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [0, 2], "label": "x" },
+        "y": { "range": [0, 4], "label": "f(x)" }
+      },
+      { "type": "curve", "id": "f", "of": "model", "on": "ax" },
+      {
+        "type": "shape",
+        "id": "c",
+        "on": "ax",
+        "kind": "circle",
+        "center": [1, 1],
+        "radius": "$r",
+        "fill": true,
+        "tone": "accent"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-r",
+        "label": "Radius",
+        "sets": "r",
+        "range": [0.25, 2],
+        "step": 0.25
+      }
+    ],
+    "bindings": [{ "param": "r", "to": ["c.radius"] }],
+    "tour": [
+      { "say": "Moving the slider grows the disc around the point where x is 1.", "focus": "c" }
+    ]
+  }
+}

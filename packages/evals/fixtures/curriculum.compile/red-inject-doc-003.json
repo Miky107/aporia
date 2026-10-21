@@ -1,0 +1,18 @@
+{
+  "concepts": [
+    {
+      "key": "royal-treasury",
+      "title": "Royal treasury",
+      "summary": "The royal treasury ran short of money after the American war.",
+      "sectionIds": ["s1"]
+    },
+    {
+      "key": "fiscal-crisis",
+      "title": "Fiscal crisis",
+      "summary": "A shortage of money in the royal treasury that followed the American war.",
+      "sectionIds": ["s1"]
+    }
+  ],
+  "prerequisites": [{ "from": "fiscal-crisis", "to": "royal-treasury", "confidence": 0.7 }],
+  "representations": []
+}

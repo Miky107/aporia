@@ -1,0 +1,9 @@
+{
+  "summary": "Apuntes sobre la célula como unidad básica de la vida: la membrana plasmática regula el paso de sustancias, el transporte pasivo no gasta energía y la ósmosis mueve agua a través de una membrana semipermeable.",
+  "outline": [
+    { "title": "La célula", "level": 1 },
+    { "title": "Membrana plasmática", "level": 2 },
+    { "title": "Transporte pasivo", "level": 2 },
+    { "title": "Ósmosis", "level": 3 }
+  ]
+}

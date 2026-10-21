@@ -1,0 +1,31 @@
+{
+  "title": "Co-occurrence of three categories",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "dataset",
+      "data": { "rows": 3, "cols": 3 },
+      "checks": [{ "invariant": "1 >= 0" }]
+    },
+    "primitives": [
+      { "type": "grid", "id": "g", "rows": 3, "cols": 3 },
+      {
+        "type": "matrix-heat",
+        "id": "m",
+        "on": "g",
+        "tone": "accent",
+        "values": [
+          [0.9, 0.2, 0.1],
+          [0.2, 0.7, 0.4],
+          [0.1, 0.4, 0.8]
+        ]
+      }
+    ],
+    "tour": [
+      {
+        "say": "The darkest cells sit on the diagonal: each category appears most often with itself.",
+        "focus": "m"
+      }
+    ]
+  }
+}

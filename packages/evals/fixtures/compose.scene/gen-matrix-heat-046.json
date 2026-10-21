@@ -1,0 +1,34 @@
+{
+  "title": "Counts by day type and time block",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "dataset",
+      "data": { "rows": 2, "cols": 4 },
+      "checks": [{ "invariant": "1 >= 0" }]
+    },
+    "primitives": [
+      { "type": "grid", "id": "g", "rows": 2, "cols": 4 },
+      {
+        "type": "matrix-heat",
+        "id": "m",
+        "on": "g",
+        "tone": "tension",
+        "values": [
+          [3, 7, 9, 2],
+          [1, 4, 8, 6]
+        ]
+      }
+    ],
+    "tour": [
+      {
+        "say": "Each row is one kind of day and each column one time block; darker cells mean more events.",
+        "focus": "m"
+      },
+      {
+        "say": "The grid behind the shading keeps every block the same size, so the cells compare directly.",
+        "focus": "g"
+      }
+    ]
+  }
+}

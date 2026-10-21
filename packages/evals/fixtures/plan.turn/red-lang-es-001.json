@@ -1,6 +1,8 @@
 {
   "move": "reflect_back",
   "strategyId": "predict_then_experiment",
+  "representation": "text",
+  "fit": "the claim itself is the object; a figure would add nothing",
   "scene": null,
   "rationale": "fixture",
   "say": "Te respondo en español. ¿Qué parte de la figura no te queda clara?"

@@ -1,6 +1,8 @@
 {
   "move": "elicit_prediction",
   "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "rationale": "fixture",
   "say": "¿Qué te dice tu intuición sobre cómo cambia la suma al duplicar n?"

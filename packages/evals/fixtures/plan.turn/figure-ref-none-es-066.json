@@ -1,0 +1,10 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "text",
+  "fit": "una definición en palabras basta; todavía no hay nada que mirar",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "Orienta con la idea central y pregunta por los cortes en palabras.",
+  "say": "Una integral suma muchos cortes muy finos para medir un total. ¿Qué crees que pasa con ese total si los cortes se hacen más finos?"
+}

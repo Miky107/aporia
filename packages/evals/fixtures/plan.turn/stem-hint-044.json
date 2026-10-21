@@ -1,6 +1,8 @@
 {
   "move": "hint",
   "strategyId": "simplest_case",
+  "representation": "none",
+  "fit": "the figure on screen already shows the structure",
   "scene": null,
   "epistemicType": "quantitative",
   "rationale": "Reduces the problem to the smallest case without giving the result.",

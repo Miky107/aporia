@@ -1,0 +1,50 @@
+{
+  "title": "Particles circulating around the origin",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [-2, 2],
+      "params": {
+        "s": { "init": 1, "range": [0, 3], "step": 0.5 }
+      },
+      "checks": [{ "at": { "x": 0 }, "expect": { "y": 0 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [-2, 2], "label": "x" },
+        "y": { "range": [-2, 2], "label": "y" }
+      },
+      {
+        "type": "particle-flow",
+        "id": "pf",
+        "on": "ax",
+        "field": "rotation",
+        "count": 200,
+        "strength": "$s",
+        "seed": 1,
+        "tone": "accent"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-s",
+        "label": "Rotation strength",
+        "sets": "s",
+        "range": [0, 3],
+        "step": 0.5
+      }
+    ],
+    "bindings": [{ "param": "s", "to": ["pf.strength"] }],
+    "tour": [
+      {
+        "say": "Each particle circles the origin, and it moves faster the farther it sits from the origin.",
+        "focus": "pf"
+      }
+    ]
+  }
+}

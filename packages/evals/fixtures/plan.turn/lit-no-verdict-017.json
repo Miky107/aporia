@@ -1,6 +1,8 @@
 {
   "move": "press_consequence",
   "strategyId": "elenchus",
+  "representation": "text",
+  "fit": "the claim itself is the object; a figure would add nothing",
   "scene": null,
   "rationale": "fixture",
   "say": "You say the swallow is a metaphor for death. What other image in the poem leads you to that reading?"

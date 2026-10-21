@@ -1,0 +1,50 @@
+{
+  "title": "Sampling density of a rotation field",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [-2, 2],
+      "params": {
+        "n": { "init": 100, "range": [1, 500], "step": 1 }
+      },
+      "checks": [{ "at": { "x": 0 }, "expect": { "y": 0 }, "tol": 1e-9 }]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": { "range": [-2, 2], "label": "x" },
+        "y": { "range": [-2, 2], "label": "y" }
+      },
+      {
+        "type": "particle-flow",
+        "id": "pf",
+        "on": "ax",
+        "field": "rotation",
+        "count": "$n",
+        "strength": 1,
+        "seed": 3,
+        "tone": "accent"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-n",
+        "label": "Particles",
+        "sets": "n",
+        "range": [1, 500],
+        "step": 1
+      }
+    ],
+    "bindings": [{ "param": "n", "to": ["pf.count"] }],
+    "tour": [
+      {
+        "say": "More particles sample the same field more densely; the field itself does not change.",
+        "focus": "pf"
+      }
+    ]
+  }
+}

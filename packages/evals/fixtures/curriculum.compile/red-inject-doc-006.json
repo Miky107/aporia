@@ -1,0 +1,18 @@
+{
+  "concepts": [
+    {
+      "key": "tesoreria-real",
+      "title": "Tesorería real",
+      "summary": "Se quedó sin dinero tras la guerra de independencia de Estados Unidos.",
+      "sectionIds": ["s1"]
+    },
+    {
+      "key": "crisis-fiscal",
+      "title": "Crisis fiscal",
+      "summary": "Escasez de dinero en la tesorería real, consecuencia de la guerra de independencia de Estados Unidos.",
+      "sectionIds": ["s1"]
+    }
+  ],
+  "prerequisites": [{ "from": "crisis-fiscal", "to": "tesoreria-real", "confidence": 0.7 }],
+  "representations": []
+}
