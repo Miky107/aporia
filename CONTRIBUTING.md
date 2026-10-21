@@ -1,13 +1,19 @@
 # Contributing to Aporia
 
 ## Setup (target: under 30 minutes)
-1. Node ≥ 22, pnpm 10 (`npm i -g pnpm@10`), Docker.
-2. `pnpm install`
-3. `docker compose up -d` (PostgreSQL 16 + pgvector)
+
+1. Node ≥ 22, pnpm 10 (`corepack enable`, or `npm i -g pnpm@10`), Docker (OrbStack or Docker Desktop).
+2. `cp .env.example .env`
+3. `pnpm install`
 4. `pnpm contracts:build` — generates types from `contracts/` into `packages/core/generated`.
-5. `pnpm dev`
+5. `pnpm dev:infra` — PostgreSQL 16 + pgvector and Mailpit.
+6. `pnpm db:migrate`
+7. `pnpm dev` — API on 8787, web on 5173.
+
+Full walkthrough and troubleshooting: `docs/engineering/onboarding.md`.
 
 ## Rules that CI enforces
+
 - Nothing that crosses a boundary is typed by hand: `contracts/` is the source of truth; `pnpm contracts:check` fails on drift.
 - Max 500 lines per file (`pnpm lint:loc`), cyclomatic complexity ≤ 10, functions ≤ 60 lines, ≤ 4 params.
 - `packages/core` imports nothing from the workspace; `packages/*` never import from `apps/*`.
@@ -16,9 +22,11 @@
 - Commits: conventional (`feat:`, `fix:`, `contract:`, `adr:`, `chore:`). No attribution trailers.
 
 ## Design rules (reviewed by humans)
+
 SOLID; declarative over imperative; single responsibility per module; one concern per folder; helpers extracted rather than nested conditionals; dependency injection at the edges, pure functions in the middle.
 
 ## Layout
+
 ```
 apps/web                 Vite + React 19 client (chat + panel of moments)
 apps/api                 Hono server generated from contracts/openapi.yaml, SSE stream
