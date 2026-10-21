@@ -1,0 +1,1 @@
+ALTER TABLE "interaction"."threads" ADD COLUMN "engine" jsonb;
