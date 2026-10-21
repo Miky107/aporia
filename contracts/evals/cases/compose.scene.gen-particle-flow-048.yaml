@@ -1,0 +1,30 @@
+id: compose.scene/gen-particle-flow-048
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: show a uniform drift field pushing a small set of particles along one axis, with the drift strength set by a slider
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - axes
+    - particle-flow
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

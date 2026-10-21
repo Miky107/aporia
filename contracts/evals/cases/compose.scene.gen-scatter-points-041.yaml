@@ -1,0 +1,32 @@
+# Quantitative case (scatter with a candidate line). Points come from observation; the reader adjusts the slope of the line.
+id: compose.scene/gen-scatter-points-041
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: dataset
+  intent: compare a candidate line through the origin with observed points, adjusting its slope
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - axes
+    - scatter
+    - curve
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

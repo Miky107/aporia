@@ -1,0 +1,29 @@
+# Family-mark case (matrix-heat, parameterised). A slider moves the two symmetric cells through the "$w" param.
+id: compose.scene/gen-matrix-heat-045
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: dataset
+  intent: shade a three by three table whose two linked cells move with a slider, so the reader sees the effect of one link strength
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  primitivesInclude:
+    - grid
+    - matrix-heat
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

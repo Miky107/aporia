@@ -1,0 +1,30 @@
+id: compose.scene/gen-particle-flow-047
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: show particles circulating around the origin, with the rotation strength set by a reader-controlled slider
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - axes
+    - particle-flow
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

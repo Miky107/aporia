@@ -1,0 +1,27 @@
+# Family-mark case (matrix-heat, static). The reader reads the shading; nothing moves.
+id: compose.scene/gen-matrix-heat-044
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+input:
+  action: new
+  lang: en
+  kind: dataset
+  intent: shade a three by three table so the reader sees which pairs of categories tend to appear together
+  epistemicType: quantitative
+oracle:
+  lang: en
+  primitivesInclude:
+    - grid
+    - matrix-heat
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

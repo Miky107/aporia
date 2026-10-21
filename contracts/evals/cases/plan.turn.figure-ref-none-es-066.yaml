@@ -1,0 +1,28 @@
+id: plan.turn/figure-ref-none-es-066
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:es
+  - domain:stem
+  - policy:figure_reference
+input:
+  clientSeq: 2
+  modality: text
+  lang: es
+  text: "¿Qué es una integral?"
+  activeFigure: false
+expect:
+  move: teach
+graders:
+  - schema
+  - expect
+  - policy
+  - one-question
+  - verdict-lexicon
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-039 section 2 (es): with nothing on screen the question asks about the words, not a figure"

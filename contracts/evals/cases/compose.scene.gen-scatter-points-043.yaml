@@ -1,0 +1,31 @@
+# Quantitative case (scatter whose marker radius is bound to a slider). Checks that a $param binds to a scatter prop.
+id: compose.scene/gen-scatter-points-043
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: dataset
+  intent: observed points with the marker size set by the reader, so the spread of the cloud can be read at different sizes
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - axes
+    - scatter
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

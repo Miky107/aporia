@@ -1,0 +1,28 @@
+id: plan.turn/figure-ref-scene-en-064
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - policy:figure_reference
+input:
+  clientSeq: 2
+  modality: text
+  lang: en
+  text: "Show me how the area under a curve gets split"
+  activeFigure: false
+expect:
+  move: teach
+graders:
+  - schema
+  - expect
+  - policy
+  - one-question
+  - verdict-lexicon
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-039 section 2: a question may name the strips when this reply creates the figure with a scene"

@@ -1,0 +1,31 @@
+id: compose.scene/gen-shape-param-radius-062
+task: compose.scene
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - stem:true
+  - gen:free
+  - family:quantitative
+  - interaction:slider
+input:
+  action: new
+  lang: en
+  kind: function
+  intent: mark a disc around a point on the curve whose radius the reader can move to see the neighbourhood grow
+  interactionKind: slider
+  epistemicType: quantitative
+oracle:
+  lang: en
+  checksInclude:
+    - point
+  primitivesInclude:
+    - axes
+    - curve
+    - shape
+expect: {}
+graders:
+  - schema
+  - scene-valid
+  - scene-checks

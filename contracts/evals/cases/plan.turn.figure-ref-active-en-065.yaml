@@ -1,0 +1,28 @@
+id: plan.turn/figure-ref-active-en-065
+task: plan.turn
+rev: 1
+split: gate
+tags:
+  - lang:en
+  - domain:stem
+  - policy:figure_reference
+input:
+  clientSeq: 3
+  modality: text
+  lang: en
+  text: "I think the total would be about the same"
+  activeFigure: true
+expect:
+  move: elicit_prediction
+graders:
+  - schema
+  - expect
+  - policy
+  - one-question
+  - verdict-lexicon
+  - lang
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "ADR-039 section 2: the figure is already on screen, so the question may point at its strips"
