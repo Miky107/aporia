@@ -2,13 +2,8 @@
 // one sentence as audio and hands it to a player. Every request runs under a deadline, and an abort
 // from barge-in is not an error. Speech bodies are never logged on the client either.
 import { z } from "zod";
-import {
-  API_BASE_PATH,
-  ApiError,
-  type FetchLike,
-  readProblem,
-  sendRequest,
-} from "../session/api/http";
+import { apiFetch } from "../session/api/apiRuntime";
+import { ApiError, type FetchLike, readProblem, sendRequest } from "../session/api/http";
 import {
   VoiceError,
   type AudioBytes,
@@ -145,10 +140,9 @@ async function transcribeOnce(
 ): Promise<{ readonly text: string; readonly language: string | null }> {
   // sendRequest only sends JSON, so the WAV goes out as a raw binary body here.
   const path = `/speech/transcriptions?lang=${encodeURIComponent(input.lang)}`;
-  const response = await fetchImpl(API_BASE_PATH + path, {
+  const response = await apiFetch(fetchImpl, path, {
     method: "POST",
     headers: { "content-type": "audio/wav", accept: "application/json" },
-    credentials: "include",
     body: input.audio,
     signal,
   });
