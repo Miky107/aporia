@@ -1,5 +1,5 @@
 import { and, eq, or, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { learnerConceptLinks } from "../../../schema/graph/concept-links";
 import { coverageMarks } from "../../../schema/learner/coverage_marks";
 import { threadCurriculumVersions } from "../../../schema/learner/thread_curriculum_versions";
@@ -54,7 +54,7 @@ export async function eraseThreadDerivedRows(
 }
 
 export function eraseThread(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
 ): Promise<ThreadErasureCounts> {

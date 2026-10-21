@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { sessions } from "../../../schema/interaction/sessions";
 import { firstOrNull, requireRow } from "../../_shared/rows";
 import { withLearnerScope } from "../../_shared/scope";
@@ -23,7 +23,7 @@ export function toSession(row: SessionRow): Session {
   };
 }
 
-export function createDrizzleSessionRepository(db: AporiaDb): SessionRepository {
+export function createDrizzleSessionRepository(db: AporiaDriverDb): SessionRepository {
   return {
     start: (learnerId, input) =>
       withLearnerScope(db, learnerId, async (tx) => {

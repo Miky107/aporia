@@ -1,5 +1,5 @@
 import { and, desc, eq, ne, or, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { threadSummaries } from "../../../schema/interaction/thread_summaries";
 import { threads } from "../../../schema/interaction/threads";
 import {
@@ -13,17 +13,27 @@ import { assertLangTag } from "../../_shared/lang";
 import { firstOrNull, requireRow } from "../../_shared/rows";
 import { withLearnerScope } from "../../_shared/scope";
 import { LIMITS, assertMaxLength } from "../../_shared/validation";
-import type { Thread, ThreadState } from "../../ports/contract-types";
+import type { Thread, ThreadMode, ThreadModeSource, ThreadState } from "../../ports/contract-types";
 import type { NewThread, ThreadRepository, ThreadSearch } from "../../ports/thread-repository";
 
 type ThreadRow = typeof threads.$inferSelect;
 type ActiveThreadState = Exclude<ThreadState, "archived">;
+
+const MODE_SOURCES: readonly ThreadModeSource[] = ["pending", "inferred", "person"];
+
+// The tutor keeps who set the mode in its opaque engine JSON (`stance.source`); anything else reads as pending.
+function modeSourceOf(engine: unknown): ThreadModeSource {
+  const stance = (engine as { stance?: { source?: unknown } } | null)?.stance;
+  const source = MODE_SOURCES.find((s) => s === stance?.source);
+  return source ?? "pending";
+}
 
 export function toThread(row: ThreadRow): Thread {
   return {
     id: row.id,
     title: row.title,
     mode: row.mode,
+    modeSource: modeSourceOf(row.engine),
     state: row.state,
     contractId: row.contractId,
     rootGoalNodeId: row.rootGoalNodeId,
@@ -35,7 +45,11 @@ export function toThread(row: ThreadRow): Thread {
   };
 }
 
-async function createThread(db: AporiaDb, learnerId: string, input: NewThread): Promise<Thread> {
+async function createThread(
+  db: AporiaDriverDb,
+  learnerId: string,
+  input: NewThread,
+): Promise<Thread> {
   return withLearnerScope(db, learnerId, async (tx) => {
     assertMaxLength(input.title, LIMITS.threadTitle, "thread.title");
     const rows = await tx
@@ -53,7 +67,7 @@ async function createThread(db: AporiaDb, learnerId: string, input: NewThread): 
 }
 
 async function findThread(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
 ): Promise<Thread | null> {
@@ -70,7 +84,7 @@ async function findThread(
 
 // Without a state, archived threads are left out. With one, only threads in that state are listed.
 async function listThreads(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   state: ThreadState | undefined,
 ): Promise<Thread[]> {
@@ -87,7 +101,7 @@ async function listThreads(
 }
 
 async function updateThreadState(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
   state: ActiveThreadState,
@@ -109,7 +123,7 @@ async function updateThreadState(
 }
 
 async function renameThread(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
   title: string,
@@ -132,7 +146,11 @@ async function renameThread(
 }
 
 // Restores an archived thread. An active thread is read back unchanged, so repeated calls are safe.
-async function unarchiveThread(db: AporiaDb, learnerId: string, threadId: string): Promise<Thread> {
+async function unarchiveThread(
+  db: AporiaDriverDb,
+  learnerId: string,
+  threadId: string,
+): Promise<Thread> {
   return withLearnerScope(db, learnerId, async (tx) => {
     const rows = await tx
       .update(threads)
@@ -155,7 +173,11 @@ async function unarchiveThread(db: AporiaDb, learnerId: string, threadId: string
 }
 
 // Idempotent: keeps the first archived_at value on repeated calls.
-async function archiveThread(db: AporiaDb, learnerId: string, threadId: string): Promise<Thread> {
+async function archiveThread(
+  db: AporiaDriverDb,
+  learnerId: string,
+  threadId: string,
+): Promise<Thread> {
   return withLearnerScope(db, learnerId, async (tx) => {
     const rows = await tx
       .update(threads)
@@ -171,7 +193,7 @@ async function archiveThread(db: AporiaDb, learnerId: string, threadId: string):
 }
 
 async function readThreadEngine(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
 ): Promise<unknown> {
@@ -186,21 +208,21 @@ async function readThreadEngine(
 }
 
 async function saveThreadEngine(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
-  engine: Record<string, unknown>,
+  { engine, mode }: { engine: Record<string, unknown>; mode?: ThreadMode | undefined },
 ): Promise<void> {
   await withLearnerScope(db, learnerId, async (tx) => {
     await tx
       .update(threads)
-      .set({ engine })
+      .set(mode === undefined ? { engine } : { engine, mode })
       .where(and(eq(threads.id, threadId), eq(threads.learnerId, learnerId)));
   });
 }
 
 async function updateThreadLang(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
   lang: string,
@@ -225,7 +247,7 @@ async function updateThreadLang(
 // The FTS expressions match the GIN indexes in migration 0014 (see _shared/fts.ts). Summaries join on the learner too,
 // so a left join never reads another learner's summary.
 async function searchThreads(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   input: ThreadSearch,
 ): Promise<Thread[]> {
@@ -250,7 +272,7 @@ async function searchThreads(
   });
 }
 
-export function createDrizzleThreadRepository(db: AporiaDb): ThreadRepository {
+export function createDrizzleThreadRepository(db: AporiaDriverDb): ThreadRepository {
   return {
     create: (learnerId, input) => createThread(db, learnerId, input),
     findById: (learnerId, threadId) => findThread(db, learnerId, threadId),
@@ -260,7 +282,8 @@ export function createDrizzleThreadRepository(db: AporiaDb): ThreadRepository {
     archive: (learnerId, threadId) => archiveThread(db, learnerId, threadId),
     unarchive: (learnerId, threadId) => unarchiveThread(db, learnerId, threadId),
     readEngine: (learnerId, threadId) => readThreadEngine(db, learnerId, threadId),
-    saveEngine: (learnerId, threadId, engine) => saveThreadEngine(db, learnerId, threadId, engine),
+    saveEngine: (learnerId, threadId, engine, mode) =>
+      saveThreadEngine(db, learnerId, threadId, { engine, mode }),
     setLang: (learnerId, threadId, lang) => updateThreadLang(db, learnerId, threadId, lang),
     search: (learnerId, input) => searchThreads(db, learnerId, input),
   };

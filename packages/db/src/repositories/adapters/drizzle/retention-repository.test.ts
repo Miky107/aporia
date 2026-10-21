@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { describeWithDatabase } from "../../../testing/describe-with-database";
 import { recordEvent, seedLearner, startSession, startThread } from "../../../testing/fixtures";
 import { learnerEdges } from "../../../schema/graph/edges";
@@ -38,7 +38,7 @@ function invocationInput(): NewInvocation {
 
 /** Cites one invocation from a graph node and another from a graph edge, so the purge must keep both. */
 async function citeFromGraph(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   eventId: string,
   cited: { readonly node: string; readonly edge: string },

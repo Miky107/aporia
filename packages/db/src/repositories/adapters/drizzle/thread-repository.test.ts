@@ -124,6 +124,19 @@ describeWithDatabase("thread repository listings (PostgreSQL)", (database) => {
     expect((await repos.threads.findById(owner, created.id))?.updatedAt).toEqual(created.updatedAt);
   });
 
+  it("saves the mode with the engine and reads who set it", async () => {
+    const { admin, repos } = database();
+    const owner = await seedLearner(admin);
+    const created = await startThread(repos, owner);
+    expect(created.modeSource).toBe("pending");
+    const stance = { mode: "debug", source: "person", streak: 0 };
+    await repos.threads.saveEngine(owner, created.id, { state: "orient", stance }, "debug");
+    expect(await repos.threads.findById(owner, created.id)).toMatchObject({
+      mode: "debug",
+      modeSource: "person",
+    });
+  });
+
   it("returns null for an unknown thread id", async () => {
     const { admin, repos } = database();
     const learnerId = await seedLearner(admin);

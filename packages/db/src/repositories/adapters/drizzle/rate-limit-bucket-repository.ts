@@ -1,5 +1,5 @@
 import { eq, lt } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { rateLimitBuckets } from "../../../schema/security/privacy";
 import type {
   RateLimitBucketRepository,
@@ -8,7 +8,9 @@ import type {
 
 // Insert-if-absent, then lock the row (SELECT ... FOR UPDATE), apply the step and write back. Concurrent callers on the
 // same key serialise on the row lock, so a step that checks the stored state cannot race another instance.
-export function createDrizzleRateLimitBucketRepository(db: AporiaDb): RateLimitBucketRepository {
+export function createDrizzleRateLimitBucketRepository(
+  db: AporiaDriverDb,
+): RateLimitBucketRepository {
   return {
     update: (key, initial, step) =>
       db.transaction(async (tx) => {

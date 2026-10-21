@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { openText, sealText } from "../../../crypto/sealed-text";
 import { events } from "../../../schema/interaction/events";
@@ -67,7 +67,7 @@ function assertDistinctIdentities(entries: readonly NotebookEntryRecord[]): void
 }
 
 async function listEntries(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
 ): Promise<readonly NotebookEntryRecord[]> {
@@ -109,7 +109,7 @@ async function fetchEntryPage(
 }
 
 async function listEntriesPage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   request: PageRequest,
@@ -127,7 +127,7 @@ async function listEntriesPage(
 }
 
 async function upsertEntries(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   entries: readonly NotebookEntryRecord[],
@@ -172,7 +172,7 @@ async function upsertEntries(
   });
 }
 
-async function getCursor(db: AporiaDb, learnerId: string): Promise<string | null> {
+async function getCursor(db: AporiaDriverDb, learnerId: string): Promise<string | null> {
   return withLearnerScope(db, learnerId, async (tx) => {
     const rows = await tx
       .select({ lastEventId: notebookCursors.lastEventId })
@@ -185,7 +185,7 @@ async function getCursor(db: AporiaDb, learnerId: string): Promise<string | null
 }
 
 async function setCursor(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   lastEventId: string | null,
 ): Promise<void> {
@@ -204,7 +204,7 @@ async function setCursor(
 }
 
 async function utterancesById(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   ids: readonly string[],
@@ -237,7 +237,7 @@ async function utterancesById(
 }
 
 export function createDrizzleNotebookRepository(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
 ): NotebookRepository {
   return {

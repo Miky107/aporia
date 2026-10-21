@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import {
   MAX_SUMMARY_SOURCE_EVENTS,
   threadSummaries,
@@ -43,7 +43,7 @@ function assertSummaryInput(summary: NewThreadSummary): void {
 }
 
 async function readSummary(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   threadId: string,
 ): Promise<ThreadSummary | null> {
@@ -61,7 +61,7 @@ async function readSummary(
 
 // FK checks bypass RLS, so the thread visibility check runs first: a summary can only attach to a visible thread.
 async function upsertSummary(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   summary: NewThreadSummary,
 ): Promise<ThreadSummary> {
@@ -94,7 +94,7 @@ async function upsertSummary(
   });
 }
 
-export function createDrizzleThreadSummaryRepository(db: AporiaDb): ThreadSummaryRepository {
+export function createDrizzleThreadSummaryRepository(db: AporiaDriverDb): ThreadSummaryRepository {
   return {
     getThreadSummary: (learnerId, threadId) => readSummary(db, learnerId, threadId),
     upsertThreadSummary: (learnerId, summary) => upsertSummary(db, learnerId, summary),

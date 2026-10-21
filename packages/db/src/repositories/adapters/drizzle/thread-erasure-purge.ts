@@ -1,5 +1,5 @@
 import { type SQL, and, eq, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { reviewItems } from "../../../schema/interaction/review_items";
 import { erasures } from "../../../schema/security/privacy";
 import { requireRow } from "../../_shared/rows";
@@ -8,6 +8,7 @@ import type { ThreadErasureInput, ThreadErasureOutcome } from "../../ports/erasu
 import { type Step, deleteWhere, runSteps } from "./account-erasure-steps";
 import { eraseThreadDerivedRows } from "./thread-erasure";
 import { findLearnerId } from "./learner-lookup";
+import { executeRows } from "../../../driver/result";
 
 // Thread-scoped purge (ADR-025, privacy thread erasure). Removes one thread's events, moments and dependent rows and the
 // thread row. Other threads, other learners and the account are untouched. The learner's key is not shredded: the events
@@ -38,6 +39,8 @@ function threadChildSteps(learnerId: string, threadId: string): readonly Step[] 
   return [
     deleteWhere("interaction.notebook_entries", sql`thread_id = ${threadId}`),
     deleteWhere("interaction.review_items", sql`thread_id = ${threadId}`),
+    deleteWhere("interaction.challenges", sql`thread_id = ${threadId}`),
+    deleteWhere("interaction.slow_layers", sql`thread_id = ${threadId}`),
     deleteWhere("interaction.thread_summaries", sql`thread_id = ${threadId}`),
     deleteWhere("graph.edges", sql`learner_id = ${learnerId} AND source_event_id IN (${events})`),
     deleteWhere(
@@ -142,7 +145,8 @@ async function eraseThreadReviewAnswers(
       items.map((item) => sql`${item.id}::uuid`),
       sql`, `,
     );
-    const rows = await tx.execute<{ removed: number }>(
+    const rows = await executeRows<{ removed: number }>(
+      tx,
       sql`SELECT security.erase_thread_review_answers(${learnerId}::uuid, ARRAY[${ids}]::uuid[])::int AS removed`,
     );
     removed = requireRow(rows, "thread review answer erasure").removed;
@@ -158,7 +162,8 @@ async function eraseThreadAppendOnly(
   threadId: string,
   deleted: Record<string, number>,
 ): Promise<void> {
-  const rows = await tx.execute<{ moments: number; events: number }>(
+  const rows = await executeRows<{ moments: number; events: number }>(
+    tx,
     sql`SELECT moments_erased::int AS moments, events_erased::int AS events FROM security.erase_thread_append_only(${learnerId}::uuid, ${threadId}::uuid)`,
   );
   const counts = requireRow(rows, "thread append-only erasure");
@@ -223,7 +228,7 @@ async function runThreadPurge(
 
 // Purges one thread under its pending tombstone. Returns skipped when the tombstone is not pending for this account.
 export async function purgeThread(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   input: ThreadErasureInput,
 ): Promise<ThreadErasureOutcome> {
   const deleted = await db.transaction((tx) => runThreadPurge(tx, input));
@@ -236,7 +241,7 @@ export async function purgeThread(
 // Rows-only variant for the persistence port: no tombstone, the learner is resolved from the account. Used by the memory
 // parity path and by callers that already hold the account's authority.
 export async function eraseThreadRows(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   userId: string,
   threadId: string,
 ): Promise<Record<string, number>> {

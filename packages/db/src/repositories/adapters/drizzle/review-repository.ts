@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { openText, sealText } from "../../../crypto/sealed-text";
 import { moments } from "../../../schema/interaction/moments";
@@ -131,7 +131,7 @@ async function findByMoment(
 // Idempotent on (learner, moment): the unique index is the race guard. A repeated or racing call returns the stored
 // item, which may carry a different id than item.id; the caller must use the returned id.
 async function createItemRow(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   item: NewReviewItem,
@@ -169,7 +169,7 @@ interface PromptUpdate {
 
 // Sets the prompt once. An item that already has a prompt is returned unchanged; an item the learner cannot see fails.
 async function setItemPrompt(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   update: PromptUpdate,
@@ -206,7 +206,7 @@ async function findOwnItem(tx: AporiaTx, learnerId: string, itemId: string): Pro
 }
 
 async function readItem(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   itemId: string,
@@ -228,7 +228,7 @@ function dueWhere(learnerId: string, now: Date) {
 }
 
 async function readNextDue(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   now: Date,
@@ -245,7 +245,7 @@ async function readNextDue(
   });
 }
 
-async function countDueItems(db: AporiaDb, learnerId: string, now: Date): Promise<number> {
+async function countDueItems(db: AporiaDriverDb, learnerId: string, now: Date): Promise<number> {
   return withLearnerScope(db, learnerId, async (tx) => {
     const rows = await tx
       .select({ count: sql<number>`count(*)::int` })
@@ -255,7 +255,11 @@ async function countDueItems(db: AporiaDb, learnerId: string, now: Date): Promis
   });
 }
 
-async function readNextDueAt(db: AporiaDb, learnerId: string, now: Date): Promise<Date | null> {
+async function readNextDueAt(
+  db: AporiaDriverDb,
+  learnerId: string,
+  now: Date,
+): Promise<Date | null> {
   return withLearnerScope(db, learnerId, async (tx) => {
     const rows = await tx
       .select({ dueAt: reviewItems.dueAt })
@@ -274,7 +278,7 @@ async function readNextDueAt(db: AporiaDb, learnerId: string, now: Date): Promis
 }
 
 async function readByThread(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   threadId: string,
@@ -319,7 +323,7 @@ async function fetchItemPage(
 }
 
 async function readItemPage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   request: PageRequest,
@@ -370,7 +374,7 @@ async function fetchDuePage(
 }
 
 async function readDuePage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   scope: DueScope,
   request: PageRequest,
@@ -385,7 +389,7 @@ async function readDuePage(
 }
 
 async function updateItemSchedule(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   update: { readonly itemId: string; readonly schedule: ReviewSchedule },
@@ -408,7 +412,7 @@ async function updateItemSchedule(
 
 // Returns true when the answer was stored, false when an answer with the same id already exists (a retry).
 async function appendReviewAnswer(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   answer: NewReviewAnswer,
@@ -435,7 +439,22 @@ async function appendReviewAnswer(
   });
 }
 
-export function createDrizzleReviewRepository(db: AporiaDb, cipher: FieldCipher): ReviewRepository {
+async function readLastAnsweredAt(db: AporiaDriverDb, learnerId: string): Promise<Date | null> {
+  return withLearnerScope(db, learnerId, async (tx) => {
+    const rows = await tx
+      .select({ at: reviewAnswers.answeredAt })
+      .from(reviewAnswers)
+      .where(eq(reviewAnswers.learnerId, learnerId))
+      .orderBy(desc(reviewAnswers.answeredAt))
+      .limit(1);
+    return firstOrNull(rows)?.at ?? null;
+  });
+}
+
+export function createDrizzleReviewRepository(
+  db: AporiaDriverDb,
+  cipher: FieldCipher,
+): ReviewRepository {
   return {
     createItem: (learnerId, item) => createItemRow(db, cipher, learnerId, item),
     setPrompt: (learnerId, itemId, prompt, lang) =>
@@ -450,5 +469,6 @@ export function createDrizzleReviewRepository(db: AporiaDb, cipher: FieldCipher)
     updateSchedule: (learnerId, itemId, schedule) =>
       updateItemSchedule(db, cipher, learnerId, { itemId, schedule }),
     appendAnswer: (learnerId, answer) => appendReviewAnswer(db, cipher, learnerId, answer),
+    lastAnsweredAt: (learnerId) => readLastAnsweredAt(db, learnerId),
   };
 }
