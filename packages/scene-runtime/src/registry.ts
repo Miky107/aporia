@@ -1,33 +1,39 @@
-import { annotatedText } from "./primitives/annotated-text/index.js";
-import { argumentMap } from "./primitives/argument-map/index.js";
-import { causalLink } from "./primitives/causal-link/index.js";
-import { citationStrip } from "./primitives/citation-strip/index.js";
-import { textFrame } from "./primitives/text-frame/index.js";
-import { timeline } from "./primitives/timeline/index.js";
-import { area } from "./primitives/area/index.js";
-import { axes } from "./primitives/axes/index.js";
-import { curve } from "./primitives/curve/index.js";
-import { labelReadout } from "./primitives/label-readout/index.js";
-import { point } from "./primitives/point/index.js";
-import { predictionOverlay } from "./primitives/prediction-overlay/index.js";
-import { segment } from "./primitives/segment/index.js";
-import { table } from "./primitives/table/index.js";
-import type { RendererMap } from "./primitives/types.js";
+import type { PrimitiveDef } from "./primitives/types.js";
 
-/** Catalog: primitive type -> renderer. Add a primitive by adding one line. */
-export const PRIMITIVE_RENDERERS: RendererMap = {
-  axes,
-  curve,
-  area,
-  point,
-  segment,
-  "label-readout": labelReadout,
-  "prediction-overlay": predictionOverlay,
-  table,
-  timeline,
-  "text-frame": textFrame,
-  "annotated-text": annotatedText,
-  "argument-map": argumentMap,
-  "citation-strip": citationStrip,
-  "causal-link": causalLink,
+/** Loads one primitive's renderer. Each loader is a dynamic import, so every renderer is a chunk of its own. */
+export type RendererLoader = () => Promise<PrimitiveDef>;
+
+/**
+ * Catalog: primitive type -> loader of its renderer. Add a primitive by adding one line.
+ * The name predates lazy loading and is kept: tutor's catalog checks membership with `in`.
+ */
+export const PRIMITIVE_RENDERERS: Readonly<Record<string, RendererLoader>> = {
+  axes: () => import("./primitives/axes/index.js").then((m) => m.axes),
+  curve: () => import("./primitives/curve/index.js").then((m) => m.curve),
+  area: () => import("./primitives/area/index.js").then((m) => m.area),
+  point: () => import("./primitives/point/index.js").then((m) => m.point),
+  segment: () => import("./primitives/segment/index.js").then((m) => m.segment),
+  "label-readout": () => import("./primitives/label-readout/index.js").then((m) => m.labelReadout),
+  "prediction-overlay": () =>
+    import("./primitives/prediction-overlay/index.js").then((m) => m.predictionOverlay),
+  table: () => import("./primitives/table/index.js").then((m) => m.table),
+  timeline: () => import("./primitives/timeline/index.js").then((m) => m.timeline),
+  "text-frame": () => import("./primitives/text-frame/index.js").then((m) => m.textFrame),
+  "annotated-text": () =>
+    import("./primitives/annotated-text/index.js").then((m) => m.annotatedText),
+  "argument-map": () => import("./primitives/argument-map/index.js").then((m) => m.argumentMap),
+  "citation-strip": () =>
+    import("./primitives/citation-strip/index.js").then((m) => m.citationStrip),
+  "causal-link": () => import("./primitives/causal-link/index.js").then((m) => m.causalLink),
+  bar: () => import("./primitives/bar/index.js").then((m) => m.bar),
+  scatter: () => import("./primitives/scatter/index.js").then((m) => m.scatter),
+  grid: () => import("./primitives/grid/index.js").then((m) => m.grid),
+  "matrix-heat": () => import("./primitives/matrix-heat/index.js").then((m) => m.matrixHeat),
+  highlight: () => import("./primitives/highlight/index.js").then((m) => m.highlight),
+  tree: () => import("./primitives/tree/index.js").then((m) => m.tree),
+  vector: () => import("./primitives/vector/index.js").then((m) => m.vector),
+  "graph-nodes": () => import("./primitives/graph-nodes/index.js").then((m) => m.graphNodes),
+  "state-machine": () => import("./primitives/state-machine/index.js").then((m) => m.stateMachine),
+  shape: () => import("./primitives/shape/index.js").then((m) => m.shape),
+  "particle-flow": () => import("./primitives/particle-flow/index.js").then((m) => m.particleFlow),
 };

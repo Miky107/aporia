@@ -12,7 +12,8 @@ export interface Messages {
   readonly unknownKind: string;
   readonly modelSentence: (kind: string, expression: string | undefined) => string;
   readonly drawFailed: string;
-  readonly reasonSentence: (reasons: string) => string;
+  /** What a learner sees instead of a figure that cannot be drawn; the internal reasons never reach them. */
+  readonly unavailable: string;
   readonly ofModel: string;
   readonly trend: Readonly<Record<"constant" | "rising" | "falling" | "mixed", string>>;
   readonly none: string;
@@ -37,17 +38,25 @@ const EN: Messages = {
   infinity: "infinity",
   negativeInfinity: "negative infinity",
   unknownKind: "unknown",
-  modelSentence: (kind, expression) => `Model of type ${kind}${expression === undefined ? "" : ` with expression ${expression}`}.`,
+  modelSentence: (kind, expression) =>
+    `Model of type ${kind}${expression === undefined ? "" : ` with expression ${expression}`}.`,
   drawFailed: "The figure could not be drawn.",
-  reasonSentence: (reasons) => `Reason: ${reasons}.`,
+  unavailable: "This figure is not available right now.",
   ofModel: "of the model",
-  trend: { constant: "constant", rising: "rising", falling: "falling", mixed: "with ups and downs" },
+  trend: {
+    constant: "constant",
+    rising: "rising",
+    falling: "falling",
+    mixed: "with ups and downs",
+  },
   none: "none",
   value: "value",
   drawn: "drawn",
   theFigure: "the figure",
-  prediction: (value, differs, delta) => `your prediction ${value} ${differs ? "differs" : "matches"} (Δ ${delta})`,
-  causal: (nodes, links, negative) => `Causal chain with ${String(nodes)} nodes and ${String(links)} links; ${String(negative)} with a negative sign`,
+  prediction: (value, differs, delta) =>
+    `your prediction ${value} ${differs ? "differs" : "matches"} (Δ ${delta})`,
+  causal: (nodes, links, negative) =>
+    `Causal chain with ${String(nodes)} nodes and ${String(links)} links; ${String(negative)} with a negative sign`,
   extraSources: (count) => `+${String(count)} more sources`,
   claimsLabel: "claims",
   delayLabel: "delay",
@@ -64,17 +73,25 @@ const ES: Messages = {
   infinity: "infinito",
   negativeInfinity: "menos infinito",
   unknownKind: "desconocido",
-  modelSentence: (kind, expression) => `Modelo de tipo ${kind}${expression === undefined ? "" : ` con expresión ${expression}`}.`,
+  modelSentence: (kind, expression) =>
+    `Modelo de tipo ${kind}${expression === undefined ? "" : ` con expresión ${expression}`}.`,
   drawFailed: "No se pudo dibujar la figura.",
-  reasonSentence: (reasons) => `Motivo: ${reasons}.`,
+  unavailable: "Esta figura no está disponible por ahora.",
   ofModel: "del modelo",
-  trend: { constant: "constante", rising: "creciente", falling: "decreciente", mixed: "con subidas y bajadas" },
+  trend: {
+    constant: "constante",
+    rising: "creciente",
+    falling: "decreciente",
+    mixed: "con subidas y bajadas",
+  },
   none: "ninguno",
   value: "valor",
   drawn: "dibujada",
   theFigure: "la figura",
-  prediction: (value, differs, delta) => `tu predicción ${value} ${differs ? "difiere" : "coincide"} (Δ ${delta})`,
-  causal: (nodes, links, negative) => `Cadena causal con ${String(nodes)} nodos y ${String(links)} vínculos; ${String(negative)} de signo negativo`,
+  prediction: (value, differs, delta) =>
+    `tu predicción ${value} ${differs ? "difiere" : "coincide"} (Δ ${delta})`,
+  causal: (nodes, links, negative) =>
+    `Cadena causal con ${String(nodes)} nodos y ${String(links)} vínculos; ${String(negative)} de signo negativo`,
   extraSources: (count) => `+${String(count)} fuentes más`,
   claimsLabel: "afirma",
   delayLabel: "retardo",

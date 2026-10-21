@@ -1,9 +1,16 @@
 import { PRIMITIVES } from "../catalog/index.js";
 import { tableFallback as annotatedTextTable } from "../primitives/annotated-text/degrade.js";
 import { tableFallback as argumentMapTable } from "../primitives/argument-map/degrade.js";
+import { tableFallback as barTable } from "../primitives/bar/degrade.js";
+import { tableFallback as matrixHeatTable } from "../primitives/matrix-heat/degrade.js";
 import { tableFallback as causalLinkTable } from "../primitives/causal-link/degrade.js";
 import { tableFallback as citationStripTable } from "../primitives/citation-strip/degrade.js";
+import { tableFallback as scatterTable } from "../primitives/scatter/degrade.js";
+import { tableFallback as graphNodesTable } from "../primitives/graph-nodes/degrade.js";
+import { toGraphNodes as stateMachineToGraph } from "../primitives/state-machine/degrade.js";
 import { tableFallback as timelineTable } from "../primitives/timeline/degrade.js";
+import { toGraphNodes } from "../primitives/tree/degrade.js";
+import { toSegment } from "../primitives/vector/degrade.js";
 import type { PrimitiveDef, RenderCtx, RendererMap } from "../primitives/types.js";
 import { asString, isRecord, type Props } from "../props/read.js";
 
@@ -23,6 +30,13 @@ const FALLBACK_PROPS: Readonly<Record<string, PropsMap>> = {
   "argument-map>table": argumentMapTable,
   "citation-strip>table": citationStripTable,
   "causal-link>table": causalLinkTable,
+  "bar>table": barTable,
+  "matrix-heat>table": matrixHeatTable,
+  "scatter>table": scatterTable,
+  "tree>graph-nodes": toGraphNodes,
+  "vector>segment": toSegment,
+  "graph-nodes>table": graphNodesTable,
+  "state-machine>graph-nodes": stateMachineToGraph,
 };
 
 /**
@@ -42,17 +56,37 @@ export interface Fallback {
   readonly props: Props;
 }
 
-function targetOf(from: string): unknown {
+/** The type a failed primitive degrades to, from the local table or the catalog. O(1). */
+function targetOf(from: string): string | undefined {
   if (Object.hasOwn(LOCAL_DEGRADES_TO, from)) return LOCAL_DEGRADES_TO[from];
-  const meta: unknown = Object.hasOwn(PRIMITIVES, from) ? PRIMITIVES[from as keyof typeof PRIMITIVES] : undefined;
-  return isRecord(meta) ? meta["degradesTo"] : undefined;
+  const meta: unknown = Object.hasOwn(PRIMITIVES, from)
+    ? PRIMITIVES[from as keyof typeof PRIMITIVES]
+    : undefined;
+  const to = isRecord(meta) ? meta["degradesTo"] : undefined;
+  return typeof to === "string" ? to : undefined;
+}
+
+/** A primitive type followed by every type its failure could land on, in ladder order. Stops at a repeat. O(chain). */
+export function degradationChain(type: string): string[] {
+  const chain: string[] = [];
+  for (
+    let to: string | undefined = type;
+    to !== undefined && !chain.includes(to);
+    to = targetOf(to)
+  )
+    chain.push(to);
+  return chain;
 }
 
 /** The `degradesTo` primitive (rung 2 of the ladder), when the renderer map has it. O(1) lookups plus the props mapping. */
-export function fallbackFor(props: Props, ctx: RenderCtx, renderers: RendererMap): Fallback | undefined {
+export function fallbackFor(
+  props: Props,
+  ctx: RenderCtx,
+  renderers: RendererMap,
+): Fallback | undefined {
   const from = asString(props["type"], "");
   const to = targetOf(from);
-  if (typeof to !== "string" || !Object.hasOwn(renderers, to)) return undefined;
+  if (to === undefined || !Object.hasOwn(renderers, to)) return undefined;
   const def = renderers[to];
   if (!def) return undefined;
   const map = FALLBACK_PROPS[`${from}>${to}`];

@@ -4,7 +4,7 @@ import type { EvidenceEvent } from "../interaction/index.js";
 import type { Params } from "../model/index.js";
 import type { LiveRegion } from "../paint.js";
 import type { Derived, RendererMap } from "../primitives/types.js";
-import { PRIMITIVE_RENDERERS } from "../registry.js";
+import { loadedRenderers } from "../renderers.js";
 import type { SimulationCache } from "../simulation/index.js";
 import type { VNode } from "../vdom/index.js";
 
@@ -53,13 +53,13 @@ export interface Settings {
 const DEFAULT_WIDTH = 640;
 const DEFAULT_HEIGHT = 400;
 
-/** O(renderers). */
+/** O(renderers). Types whose renderer is not loaded yet degrade like a failed renderer (see `preloadRenderers`). */
 export const settingsOf = (options: RenderOptions): Settings => ({
   lang: resolveLang(options.lang),
   params: options.params ?? {},
   width: options.width ?? DEFAULT_WIDTH,
   height: options.height ?? DEFAULT_HEIGHT,
   reducedMotion: options.reducedMotion ?? false,
-  renderers: { ...PRIMITIVE_RENDERERS, ...options.renderers },
+  renderers: { ...loadedRenderers(), ...options.renderers },
   revealed: new Set(options.revealed ?? []),
 });

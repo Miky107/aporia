@@ -38,7 +38,12 @@ export interface Piece {
 /** Gives the primitive's output one stable key so the diff can match it across updates. O(nodes). */
 function keyed(id: string, nodes: VNode[]): VNode[] {
   const [only] = nodes;
-  if (nodes.length === 1 && only && (only.attrs["data-key"] !== undefined || only.attrs["data-id"] !== undefined)) return nodes;
+  if (
+    nodes.length === 1 &&
+    only &&
+    (only.attrs["data-key"] !== undefined || only.attrs["data-id"] !== undefined)
+  )
+    return nodes;
   return nodes.length === 0 ? [] : [h("g", { "data-key": id }, nodes)];
 }
 
@@ -55,16 +60,25 @@ function paintWith(def: PrimitiveDef, { id, props, ctx }: Painter): Omit<Piece, 
   if (withheld) return { nodes: [], sentence: "", live: undefined, derived, withheld };
   const nodes = keyed(id, def.render(props, ctx));
   const sentence = def.describe(props, derived, ctx);
-  return { nodes, sentence, live: def.live ? { id, politeness: "polite", text: sentence } : undefined, derived, withheld };
+  return {
+    nodes,
+    sentence,
+    live: def.live ? { id, politeness: "polite", text: sentence } : undefined,
+    derived,
+    withheld,
+  };
 }
 
-/** Paints one primitive, falling back to its `degradesTo` target when it throws. Cost: that of the primitive. */
+/**
+ * Paints one primitive, falling back to its `degradesTo` target when it throws or its renderer is not loaded (its chunk
+ * failed or was never requested). Cost: that of the primitive.
+ */
 export function paintNode(props: Props, ctx: RenderCtx, renderers: RendererMap): Piece {
   const type = asString(props["type"], "");
   const id = asString(props["id"], "");
-  const def = Object.hasOwn(renderers, type) ? renderers[type] : undefined;
-  if (!def) throw new RenderError(`no renderer for primitive type ${type}`);
   try {
+    const def = Object.hasOwn(renderers, type) ? renderers[type] : undefined;
+    if (!def) throw new RenderError(`renderer for primitive type ${type} is not loaded`);
     return { ...paintWith(def, { id, props, ctx }), replaced: undefined };
   } catch (error) {
     const fallback = fallbackFor(props, ctx, renderers);
@@ -78,10 +92,14 @@ export function paintNode(props: Props, ctx: RenderCtx, renderers: RendererMap):
   }
 }
 
-const phaseOf = (props: Props, renderers: RendererMap): number => renderers[asString(props["type"], "")]?.phase ?? 0;
+const phaseOf = (props: Props, renderers: RendererMap): number =>
+  renderers[asString(props["type"], "")]?.phase ?? 0;
 
 /** Public derived values: those of every primitive that is not withheld, plus the model's. */
-export function publicDerived(ctx: RenderCtx, withheld: ReadonlySet<string>): Record<string, Derived> {
+export function publicDerived(
+  ctx: RenderCtx,
+  withheld: ReadonlySet<string>,
+): Record<string, Derived> {
   return Object.fromEntries([...ctx.derived].filter(([id]) => !withheld.has(id)));
 }
 
@@ -93,10 +111,17 @@ export function paintPrimitives(
 ): Painted {
   const order = ctx.primitives
     .map((props, index) => ({ props, index }))
-    .toSorted((a, b) => phaseOf(a.props, renderers) - phaseOf(b.props, renderers) || a.index - b.index);
-  const pieces = order.map(({ props, index }) => ({ index, piece: paintNode(props, ctx, renderers) }));
+    .toSorted(
+      (a, b) => phaseOf(a.props, renderers) - phaseOf(b.props, renderers) || a.index - b.index,
+    );
+  const pieces = order.map(({ props, index }) => ({
+    index,
+    piece: paintNode(props, ctx, renderers),
+  }));
   const bySceneOrder = pieces.toSorted((a, b) => a.index - b.index).map((p) => p.piece);
-  const withheld = new Set(ctx.primitives.filter((p) => isWithheld(p, ctx.revealed)).map((p) => asString(p["id"], "")));
+  const withheld = new Set(
+    ctx.primitives.filter((p) => isWithheld(p, ctx.revealed)).map((p) => asString(p["id"], "")),
+  );
   return {
     nodes: [...pieces.flatMap((p) => p.piece.nodes), ...renderAnnotations(annotations, ctx)],
     sentences: bySceneOrder.map((p) => p.sentence).filter((s) => s !== ""),

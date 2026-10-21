@@ -14,12 +14,26 @@ type ModelSpec = SceneSpec["model"];
 
 const LINE_CHARS = 64;
 
-const size = (s: Settings): { width: number; height: number } => ({ width: s.width, height: s.height });
+const size = (s: Settings): { width: number; height: number } => ({
+  width: s.width,
+  height: s.height,
+});
 
 /** Root svg, alt text and result for painted nodes. O(nodes). */
-export function finish(painted: Painted, settings: Settings, degradation: Degradation, intro = ""): RenderResult {
+export function finish(
+  painted: Painted,
+  settings: Settings,
+  degradation: Degradation,
+  intro = "",
+): RenderResult {
   const a11yText = `${intro}${painted.sentences.join(". ")}.`.replace(/\.+$/, ".");
-  const tree = rootSvg({ ...size(settings), a11yText, title: messagesOf(settings.lang).figure, lang: settings.lang, children: painted.nodes });
+  const tree = rootSvg({
+    ...size(settings),
+    a11yText,
+    title: messagesOf(settings.lang).figure,
+    lang: settings.lang,
+    children: painted.nodes,
+  });
   return { tree, derived: painted.derived, a11yText, degradation, live: painted.live };
 }
 
@@ -32,12 +46,27 @@ function wrap(sentence: string): string[] {
   }, []);
 }
 
-/** Last rung: plain text lines; it cannot fail. O(text). */
-export function textRung(raw: unknown, reasons: readonly string[], settings: Settings): RenderResult {
-  const a11yText = text(reasons, raw, settings.lang);
-  const lines = wrap(a11yText).map((line, i) => h("text", { x: 16, y: 32 + i * 20, "font-size": 14, fill: "#141a21" }, [line]));
+/**
+ * Last rung: a neutral line for the learner in place of the figure; it cannot fail. The reasons go to
+ * `degradation.reasons` only, never to the drawing or the alt text. O(text).
+ */
+export function textRung(
+  raw: unknown,
+  reasons: readonly string[],
+  settings: Settings,
+): RenderResult {
+  const a11yText = text(raw, settings.lang);
+  const lines = wrap(messagesOf(settings.lang).unavailable).map((line, i) =>
+    h("text", { x: 16, y: 32 + i * 20, "font-size": 14, fill: "#141a21" }, [line]),
+  );
   return {
-    tree: rootSvg({ ...size(settings), a11yText, title: messagesOf(settings.lang).figure, lang: settings.lang, children: lines }),
+    tree: rootSvg({
+      ...size(settings),
+      a11yText,
+      title: messagesOf(settings.lang).figure,
+      lang: settings.lang,
+      children: lines,
+    }),
     derived: {},
     a11yText,
     degradation: { rung: "text", reasons, replaced: [] },
@@ -46,14 +75,32 @@ export function textRung(raw: unknown, reasons: readonly string[], settings: Set
 }
 
 /** Rung 3: the sampled model as a table, or text when even that fails. O(samples). */
-export function tableRung(model: ModelSpec | undefined, raw: unknown, reasons: readonly string[], settings: Settings): RenderResult {
+export function tableRung(
+  model: ModelSpec | undefined,
+  raw: unknown,
+  reasons: readonly string[],
+  settings: Settings,
+): RenderResult {
   try {
     if (!model) throw new RenderError("the spec has no valid model");
     const params = numericParams(settings.params);
     const props: readonly Props[] = [tableProps(model, params)];
-    const ctx = createContext({ model, props, params, width: settings.width, height: settings.height, reducedMotion: settings.reducedMotion, lang: settings.lang });
+    const ctx = createContext({
+      model,
+      props,
+      params,
+      width: settings.width,
+      height: settings.height,
+      reducedMotion: settings.reducedMotion,
+      lang: settings.lang,
+    });
     const painted = paintPrimitives(ctx, settings.renderers, undefined);
-    return finish(painted, settings, { rung: "table", reasons, replaced: [] }, messagesOf(settings.lang).tableIntro);
+    return finish(
+      painted,
+      settings,
+      { rung: "table", reasons, replaced: [] },
+      messagesOf(settings.lang).tableIntro,
+    );
   } catch (error) {
     return textRung(raw, [...reasons, messageOf(error)], settings);
   }
