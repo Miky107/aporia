@@ -26,11 +26,10 @@ policies:
     when: "session.spentUsd > session.budgetUsd * 0.8"
     then: { action: tier_down }
   - id: first_session
-    when: "learner.sessions == 0"
+    when: "learner.sessions == 0 && (thread.mode == 'learn' || thread.mode == 'practice')" # studio, research and debug start from the person's own work (ADR-035)
     then:
       action: constrain_planner
-      maxPrimitivesFirstMoment: 3        # keep the first composition small (SPEC-17 §3); no templates
-      strategy: predict_then_experiment
+      maxPrimitivesFirstMoment: 3 # keep the first composition small (SPEC-17 §3); no templates
       forbidStrategies: [elenchus, critique]
       maxClarificationsPerSession: 1
       closeAfter: { minutes: 12, moments: 4 }
@@ -39,16 +38,27 @@ policies:
     then: { action: adjust_interpretation, confidenceDelta: -0.15, reason: "SPEC-16 §6" }
   - id: no_verdict_language
     when: "output.kind == 'tutor_text'"
-    then: { action: reject_output, check: verdict_lexicon, reason: "SPEC-05; the companion never announces right or wrong" }
+    then:
+      {
+        action: reject_output,
+        check: verdict_lexicon,
+        reason: "SPEC-05; the companion never announces right or wrong",
+      }
   - id: one_question_at_a_time
     when: "output.kind == 'tutor_text'"
     then: { action: reject_output, check: max_questions, max: 1, reason: "SPEC-05" }
   - id: no_explain_before_attempt
-    when: "!activity.hasResponse && ladderRung < 3 && !safety"
+    when: "question.pending && !activity.hasResponse && ladderRung < 2 && !request.explains && !safety"
     then: { action: forbid_moves, moves: [explain] }
   - id: representation_diversity
     when: "objective.sameSceneStreak > 3"
-    then: { action: forbid_moves, moves: [shift_scene], require: other_representation, reason: "SPEC-05; do not repeat the same scene more than 3 times in a row" }
+    then:
+      {
+        action: forbid_moves,
+        moves: [shift_scene],
+        require: other_representation,
+        reason: "SPEC-05; do not repeat the same scene more than 3 times in a row",
+      }
 
 # Turn orchestration limits (R-07 §6). The fallback chain is the only degradation path; nothing is pre-authored.
 turn:
@@ -70,11 +80,25 @@ context:
   recentTurns: 4
   summarizeEveryTurns: 6
 
+# Scene fast path (R-05 §5, SPEC-03). When enabled, a planned scene that names a template (contracts/templates) is expanded by core
+# and skips the compose model call; `enabled: false` keeps every scene on the LLM compose path, which stays the fallback.
+scene:
+  fastPath: { enabled: false, budgetMs: 1000 }
+
 # Move filters evaluated by the engine before plan.turn; the planner only sees the surviving allowedMoves.
 moves:
+  # Prediction before explanation applies to a concrete question on screen, not to a person who has nothing to look at yet.
   no_explain_before_attempt:
-    when: "!activity.hasResponse && ladderRung < 3 && !safety"
+    when: "question.pending && !activity.hasResponse && ladderRung < 2 && !request.explains && !safety"
     then: { action: forbid_moves, moves: [explain] }
+  # With nothing on screen Aporia orients a newcomer or answers someone who already has a model (ADR-035); the figure is optional.
+  orient_first:
+    when: "!moment.active && !safety"
+    then: { action: only_moves, moves: [teach, answer, close] }
+  # An explicit request for a figure or diagram is honoured on the same turn.
+  figure_requested:
+    when: "request.figure && !safety"
+    then: { action: only_moves, moves: [teach, shift_scene] }
   pending_prediction:
     when: "question.pending && !interpretation.isPrediction"
     then: { action: forbid_moves, moves: [contrast, elicit_justification] }
@@ -82,15 +106,118 @@ moves:
     when: "learner.autonomy == 'independent'"
     then: { action: forbid_moves, moves: [hint, shift_scene] }
   reapply_after_explain:
-    when: "previous.move == 'explain'"
+    when: "previous.move == 'explain' && !request.any"
     then: { action: only_moves, moves: [elicit_prediction] }
+
+# Discovery Engine state machine (SPEC-05 §1 and §6, ADR-005, ADR-039). Pure code walks it once per turn, before the planner:
+# the first transition in order whose `from` lists the current state (or "*") and whose `when` holds fires; none fires, the state stays.
+# `moves` is what a state admits; the planner gets its intersection with the engine's allowedMoves (empty: the engine's set).
+# `when` uses the policy expression language. Facts: the decide scope (moment, question, activity, request, previous, safety)
+# plus stuckCounter, verifier and turnsInState.
+discovery:
+  initial: orient
+  states:
+    orient: { moves: [teach, answer, answer_briefly, close] }
+    elicit:
+      {
+        moves:
+          [
+            elicit_prediction,
+            elicit_justification,
+            press_consequence,
+            hint,
+            reflect_back,
+            answer,
+            answer_briefly,
+            close,
+          ],
+      }
+    explore:
+      {
+        moves:
+          [
+            teach,
+            shift_scene,
+            hint,
+            answer,
+            answer_briefly,
+            note_on_work,
+            reflect_back,
+            elicit_prediction,
+            elicit_justification,
+            press_consequence,
+          ],
+      }
+    contrast: { moves: [contrast, elicit_justification, reflect_back, answer_briefly] }
+    consolidate:
+      {
+        moves:
+          [press_consequence, elicit_justification, answer, answer_briefly, reflect_back, close],
+      }
+    # Aporia exits in order (SPEC-05 §6): one per turn that stays stuck; the last one holds until the stuck counter clears.
+    aporia:
+      exits:
+        - { name: representation, moves: [shift_scene, teach] }
+        - { name: simplify, moves: [shift_scene, hint] }
+        - { name: explain, moves: [hint, reflect_back] }
+    close: { moves: [close, answer_briefly, reflect_back] }
+  transitions:
+    - { id: safety_closes, from: "*", when: "safety", to: close }
+    - {
+        id: aporia_enters,
+        from: [elicit, explore, contrast],
+        when: "stuckCounter >= 2",
+        to: aporia,
+      }
+    - {
+        id: aporia_resolves,
+        from: [aporia],
+        when: "stuckCounter == 0 || previous.move == 'explain'",
+        to: explore,
+      }
+    - { id: orient_without_figure, from: "*", when: "!moment.active", to: orient }
+    - {
+        id: contrast_after_response,
+        from: [elicit],
+        when: "activity.hasResponse && verifier != 'unknown'",
+        to: contrast,
+      }
+    - {
+        id: consolidate_after_response,
+        from: [contrast],
+        when: "activity.hasResponse",
+        to: consolidate,
+      }
+    - {
+        id: elicit_while_pending,
+        from: [orient, elicit, explore, consolidate, close],
+        when: "question.pending",
+        to: elicit,
+      }
+    - { id: close_after_consolidation, from: [consolidate], when: "turnsInState >= 1", to: close }
+    - {
+        id: explore_with_figure,
+        from: [orient, elicit, explore, close],
+        when: "moment.active",
+        to: explore,
+      }
 
 # ADR-034 runtime behaviour of the model layer. `give-up` ends in a Socratic text turn; there are no pre-written turns.
 runtime:
-  retry: { transportRetriesPerModel: 1, backoffMs: { base: 200, cap: 2000, jitter: full }, honorRetryAfter: true, requireHeadroomP50: true }
+  retry:
+    {
+      transportRetriesPerModel: 1,
+      backoffMs: { base: 200, cap: 2000, jitter: full },
+      honorRetryAfter: true,
+      requireHeadroomP50: true,
+    }
   repair: { maxAttempts: 1, maxIssues: 8 }
   stall: { thinkingMs: 1500, failoverMs: 6000 }
-  structured: { strategyOrder: [json-schema-strict, forced-tool, json-schema, json-object, prompted], allowPrompted: false }
+  structured:
+    {
+      strategyOrder: [json-schema-strict, forced-tool, json-schema, json-object, prompted],
+      allowPrompted: false,
+    }
   fallback:
     ladder:
       - { kind: same-tier, providers: untried }
@@ -104,16 +231,20 @@ runtime:
 # generated/lexicons.ts, one file per kind and language, English first); this block holds thresholds and routing, never phrases.
 # Crisis/redirect outputs are human-reviewed text, not templates.
 guardrails:
-  defaults: { mode: enforce }            # off | shadow | enforce (ADR-033)
-  pinned: [IN-07, OUT-09]                # cannot be 'off' in production
+  defaults: { mode: enforce } # off | shadow | enforce (ADR-033)
+  pinned: [IN-07, OUT-09] # cannot be 'off' in production
   input:
     maxBodyBytes: 16384
     maxChars: { utterance: 4000, goal: 500, materialChunk: 8000 }
     langAllow: [en, es]
     langSwitchAfterTurns: 2
     normalize: [nfkc, lowercase, strip_diacritics, strip_zero_width, fold_homoglyphs]
+  speech: # voice (SPEC-16); audio routes replace the text body cap
+    maxAudioBytes: 2097152 # 2 MiB, about 60 s of 16 kHz mono 16-bit WAV
+    maxTtsChars: 1200 # per synthesized request
+    audioTypes: [audio/wav, audio/webm, audio/ogg, audio/mp4]
   injection:
-    threshold: 2                          # weighted hits
+    threshold: 2 # weighted hits
     onSuspicious: [ignore_instruction, log]
   safety:
     selfHarm: { onHit: crisis_text, pinned: true }
@@ -125,12 +256,21 @@ guardrails:
       US: ["988"]
       GB: ["Samaritans 116 123"]
   offTopic: { maxConsecutive: 2 }
-  hedges: { confidenceCap: 0.74 }          # phrases: contracts/lexicons/hedges.<lang>.yaml
+  hedges: { confidenceCap: 0.74 } # phrases: contracts/lexicons/hedges.<lang>.yaml
   structuredOutput: { maxRepairs: 1, extractFirstObject: true }
   answerLeak: { holdBackChars: 48, relTolerance: 0.02, requireRevealAfterForTargetReadouts: true }
-  tone: { maxChars: 600, maxQuestions: 1 }   # verdict words: contracts/lexicons/verdicts.<lang>.yaml
-  budgets: { turnUsd: 0.02, sessionUsd: 0.50, userDayUsd: 2.00, globalDayUsd: 50.00, maxAiCallsPerTurn: 4, turnDeadlineMs: 8000 }
-  rateLimit: { perUser: { perMinute: 20, perHour: 300 }, anonymous: { perMinute: 10 }, streamsPerUser: 2 }
+  tone: { maxChars: 600, maxQuestions: 1 } # verdict words: contracts/lexicons/verdicts.<lang>.yaml
+  budgets:
+    {
+      turnUsd: 0.02,
+      sessionUsd: 0.50,
+      userDayUsd: 2.00,
+      globalDayUsd: 50.00,
+      maxAiCallsPerTurn: 4,
+      turnDeadlineMs: 8000,
+    }
+  rateLimit:
+    { perUser: { perMinute: 20, perHour: 300 }, anonymous: { perMinute: 10 }, streamsPerUser: 2 }
   tools: { allow: { plan.turn: [], slow.generate_code: [run_in_sandbox] }, maxResultBytes: 8192 }
   privacy:
     sendUserIds: false
@@ -138,3 +278,13 @@ guardrails:
     classes: { local: full, cloud_zdr: minimal, cloud_no_zdr: minimal_no_memory }
     minors: { allow: [local, cloud_zdr], requireConsent: guardian_consent }
     fallbackMayLowerPrivacy: false
+
+# Curriculum compiler and concept links (SPEC-07, ADR-036). Bounds on the model output and the graph; the compiler never
+# trusts a count from the model. linkSuggestThreshold is provisional until L1 link evals calibrate it.
+curriculum:
+  maxConcepts: 30
+  maxPrerequisites: 60
+  maxSections: 80
+  minEdgeConfidence: 0.4
+  linkCandidatesK: 5
+  linkSuggestThreshold: 0.8

@@ -18,14 +18,36 @@ origins:
 
 # Each node kind lives in one layer. `requires` lists edge kinds a node of that kind must have when projected.
 nodes:
-  concept: { layer: shared, description: "Idea, theorem, term or topic of a domain" }
+  concept:
+    {
+      layer: shared,
+      privateAllowed: true,
+      description: "Idea, theorem, term or topic of a domain; private to one learner until curated (ADR-036)",
+    }
   skill: { layer: shared, description: "Procedure or competency a learner can perform" }
-  misconception: { layer: shared, privateAllowed: true, description: "Typical error about a concept; may be private to one learner while unconfirmed" }
-  resource: { layer: shared, description: "Ingested passage or document span that content can cite" }
-  question: { layer: shared, description: "Curated or learner-made question; both layers", alsoLayer: learner }
+  misconception:
+    {
+      layer: shared,
+      privateAllowed: true,
+      description: "Typical error about a concept; may be private to one learner while unconfirmed",
+    }
+  resource:
+    { layer: shared, description: "Ingested passage or document span that content can cite" }
+  question:
+    {
+      layer: shared,
+      description: "Curated or learner-made question; both layers",
+      alsoLayer: learner,
+    }
   moment: { layer: learner, description: "A pinned figure or turn of the session" }
-  prediction: { layer: learner, requires: [about], description: "What the learner committed to before seeing the truth" }
-  evidence: { layer: learner, requires: [evidences], description: "Mirror of an assessment evidence row" }
+  prediction:
+    {
+      layer: learner,
+      requires: [about],
+      description: "What the learner committed to before seeing the truth",
+    }
+  evidence:
+    { layer: learner, requires: [evidences], description: "Mirror of an assessment evidence row" }
   artifact: { layer: learner, description: "Something the learner produced (a sketch, a text)" }
   hypothesis: { layer: learner, description: "A conjecture the learner holds or Aporia suggests" }
   reflection: { layer: learner, description: "A learner statement about their own understanding" }
@@ -35,25 +57,142 @@ nodes:
 # `from`/`to`: allowed node kinds. `temporal`: closed with t_invalid instead of deleted. `acyclic`: the validator rejects cycles.
 # `attrs`: edge attributes that kind requires. `symmetric`: a->b implies b->a.
 edges:
-  prerequisite: { layer: shared, from: [concept, skill], to: [concept, skill], acyclic: true, description: "Direction dependent -> requirement: `from` is not mastered without `to`" }
-  refines: { layer: shared, from: [concept, skill], to: [concept, skill], description: "Specific -> general: part of, instance of" }
-  supports: { layer: shared, from: [concept, skill, resource, question, prediction, hypothesis, reflection, artifact], to: [concept, skill, resource, question, hypothesis], description: "Argumentative or conceptual support" }
-  contrasts_with: { layer: shared, from: [concept, skill], to: [concept, skill], symmetric: true, description: "Pairs worth discriminating" }
-  misconception_of: { layer: shared, from: [misconception], to: [concept], description: "Typical error about the concept" }
-  repaired_by: { layer: shared, from: [misconception], to: [resource, question], description: "Discriminating activity that repairs the error" }
-  domain_relation: { layer: shared, from: [concept], to: [concept], attrs: [label], description: "Content relation named by `label` (cause_of, precedes, about_topic, objects_to)" }
-  about: { layer: cross, from: [moment, prediction, evidence, artifact, hypothesis, reflection, episode, goal, question], to: [concept, skill], description: "Anchors learner history in shared knowledge" }
-  evidences: { layer: cross, from: [evidence], to: [concept, skill], attrs: [polarity, weight], description: "polarity is the outcome; weight is the effective weight" }
-  holds: { layer: cross, from: [prediction, episode], to: [misconception], temporal: true, attrs: [confidence], description: "The learner holds the error; closed with t_invalid once repaired, never forgotten" }
-  contradicts: { layer: learner, from: [prediction, hypothesis, reflection, artifact, evidence], to: [prediction, hypothesis, reflection, artifact, evidence], description: "Two learner beliefs collide" }
-  derived_from: { layer: learner, from: [moment, artifact, prediction, hypothesis], to: [moment, artifact, prediction, hypothesis, question], description: "From figure N, and branches" }
-  follows: { layer: learner, from: [episode], to: [episode], description: "Temporal order of episodes" }
-  revisits: { layer: learner, from: [moment, episode, prediction], to: [moment, episode, prediction, hypothesis, reflection, artifact], description: "Return to an older node weeks later" }
-  supersedes: { layer: learner, from: [prediction, hypothesis, reflection, artifact, goal], to: [prediction, hypothesis, reflection, artifact, goal], temporal: true, description: "Correction: the old node receives t_invalid" }
-  tests: { layer: learner, from: [question, moment], to: [hypothesis, prediction], description: "A question or figure probes a belief" }
-  answers: { layer: learner, from: [reflection, artifact, prediction], to: [question], description: "Answers a question" }
-  produces: { layer: learner, from: [episode, moment], to: [artifact, evidence], description: "An episode or figure yields an artifact or evidence" }
-  synthesizes: { layer: learner, from: [reflection, artifact], to: [episode, moment, prediction, hypothesis], description: "Summarizes several nodes" }
+  prerequisite:
+    {
+      layer: shared,
+      from: [concept, skill],
+      to: [concept, skill],
+      acyclic: true,
+      description: "Direction dependent -> requirement: `from` is not mastered without `to`",
+    }
+  refines:
+    {
+      layer: shared,
+      from: [concept, skill],
+      to: [concept, skill],
+      description: "Specific -> general: part of, instance of",
+    }
+  supports:
+    {
+      layer: shared,
+      from: [concept, skill, resource, question, prediction, hypothesis, reflection, artifact],
+      to: [concept, skill, resource, question, hypothesis],
+      description: "Argumentative or conceptual support",
+    }
+  contrasts_with:
+    {
+      layer: shared,
+      from: [concept, skill],
+      to: [concept, skill],
+      symmetric: true,
+      description: "Pairs worth discriminating",
+    }
+  misconception_of:
+    {
+      layer: shared,
+      from: [misconception],
+      to: [concept],
+      description: "Typical error about the concept",
+    }
+  repaired_by:
+    {
+      layer: shared,
+      from: [misconception],
+      to: [resource, question],
+      description: "Discriminating activity that repairs the error",
+    }
+  domain_relation:
+    {
+      layer: shared,
+      from: [concept],
+      to: [concept],
+      attrs: [label],
+      description: "Content relation named by `label` (cause_of, precedes, about_topic, objects_to)",
+    }
+  about:
+    {
+      layer: cross,
+      from:
+        [moment, prediction, evidence, artifact, hypothesis, reflection, episode, goal, question],
+      to: [concept, skill],
+      description: "Anchors learner history in shared knowledge",
+    }
+  evidences:
+    {
+      layer: cross,
+      from: [evidence],
+      to: [concept, skill],
+      attrs: [polarity, weight],
+      description: "polarity is the outcome; weight is the effective weight",
+    }
+  holds:
+    {
+      layer: cross,
+      from: [prediction, episode],
+      to: [misconception],
+      temporal: true,
+      attrs: [confidence],
+      description: "The learner holds the error; closed with t_invalid once repaired, never forgotten",
+    }
+  contradicts:
+    {
+      layer: learner,
+      from: [prediction, hypothesis, reflection, artifact, evidence],
+      to: [prediction, hypothesis, reflection, artifact, evidence],
+      description: "Two learner beliefs collide",
+    }
+  derived_from:
+    {
+      layer: learner,
+      from: [moment, artifact, prediction, hypothesis],
+      to: [moment, artifact, prediction, hypothesis, question],
+      description: "From figure N, and branches",
+    }
+  follows:
+    { layer: learner, from: [episode], to: [episode], description: "Temporal order of episodes" }
+  revisits:
+    {
+      layer: learner,
+      from: [moment, episode, prediction],
+      to: [moment, episode, prediction, hypothesis, reflection, artifact],
+      description: "Return to an older node weeks later",
+    }
+  supersedes:
+    {
+      layer: learner,
+      from: [prediction, hypothesis, reflection, artifact, goal],
+      to: [prediction, hypothesis, reflection, artifact, goal],
+      temporal: true,
+      description: "Correction: the old node receives t_invalid",
+    }
+  tests:
+    {
+      layer: learner,
+      from: [question, moment],
+      to: [hypothesis, prediction],
+      description: "A question or figure probes a belief",
+    }
+  answers:
+    {
+      layer: learner,
+      from: [reflection, artifact, prediction],
+      to: [question],
+      description: "Answers a question",
+    }
+  produces:
+    {
+      layer: learner,
+      from: [episode, moment],
+      to: [artifact, evidence],
+      description: "An episode or figure yields an artifact or evidence",
+    }
+  synthesizes:
+    {
+      layer: learner,
+      from: [reflection, artifact],
+      to: [episode, moment, prediction, hypothesis],
+      description: "Summarizes several nodes",
+    }
 
 # Mastery (R-10 §3.1, SPEC-06): Beta posterior; `state` is a pure function of (estimate, uncertainty, counts, timestamps).
 masteryStates: [not_introduced, introduced, practiced, demonstrated, consolidated, needs_review]
@@ -61,4 +200,12 @@ evidenceKinds: [solve, interpret, justify, transfer, recall]
 evidenceOutcomes: [consistent, partial, tension, inconclusive]
 verifiers: [engine, rubric, learner, human]
 # Planner excerpt bounds (R-10 §4): ~29 rows from 6 queries.
-plannerBounds: { frontier: 5, due: 3, openMisconceptions: 3, recentEvidence: 6, prereqChain: 8, recentMoments: 4 }
+plannerBounds:
+  {
+    frontier: 5,
+    due: 3,
+    openMisconceptions: 3,
+    recentEvidence: 6,
+    prereqChain: 8,
+    recentMoments: 4,
+  }
