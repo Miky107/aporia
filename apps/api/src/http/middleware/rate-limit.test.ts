@@ -9,7 +9,14 @@ function buildApp(capacity: number, clock: { now: number }): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
   registerErrorHandling(app, { debug() {}, info() {}, warn() {}, error() {} });
   app.use("*", async (c, next) => {
-    c.set("userId", c.req.header("x-user") ?? "u1");
+    const userId = c.req.header("x-user") ?? "u1";
+    c.set("principal", {
+      userId,
+      tenantId: "t1",
+      credential: "session",
+      credentialId: `s-${userId}`,
+      scopes: [],
+    });
     await next();
   });
   app.use(
