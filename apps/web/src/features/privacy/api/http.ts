@@ -1,4 +1,5 @@
-import { API_BASE_PATH, ApiError, readProblem } from "../../session/api/http";
+import { apiFetch } from "../../session/api/apiRuntime";
+import { ApiError, readProblem } from "../../session/api/http";
 import type { FetchLike, ProblemDetails } from "../../session/api/http";
 
 /** RFC 9457 problem fields: the machine code plus the human `title` and `detail`. */
@@ -26,7 +27,7 @@ export class PrivacyApiError extends ApiError {
 
 export interface PrivacyRequest {
   readonly method: "GET" | "POST" | "PUT";
-  /** Path relative to API_BASE_PATH, without the query string. */
+  /** Path relative to the API base, without the query string. */
   readonly path: string;
   readonly query?: URLSearchParams;
   readonly body?: unknown;
@@ -83,19 +84,17 @@ export async function readPrivacyProblem(response: Response): Promise<PrivacyPro
 
 function urlFor(request: PrivacyRequest): string {
   const search = request.query?.toString() ?? "";
-  const url = API_BASE_PATH + request.path;
-  return search === "" ? url : `${url}?${search}`;
+  return search === "" ? request.path : `${request.path}?${search}`;
 }
 
-/** Every request carries the session cookie; the browser never reads or sends a token. */
+/** Credentials are added by apiFetch: the session cookie in hosted mode, the loopback bearer on the desktop. */
 function buildInit(request: PrivacyRequest): RequestInit {
   const accept = request.accept ?? "application/json";
   if (request.body === undefined) {
-    return { method: request.method, credentials: "include", headers: { accept } };
+    return { method: request.method, headers: { accept } };
   }
   return {
     method: request.method,
-    credentials: "include",
     headers: { accept, "content-type": "application/json" },
     body: JSON.stringify(request.body),
   };
@@ -106,7 +105,7 @@ export async function sendPrivacyRequest(
   request: PrivacyRequest,
   fetchImpl: FetchLike = fetch,
 ): Promise<Response> {
-  const response = await fetchImpl(urlFor(request), buildInit(request));
+  const response = await apiFetch(fetchImpl, urlFor(request), buildInit(request));
   if (!response.ok) {
     throw new PrivacyApiError(response.status, request.path, await readPrivacyProblem(response));
   }
