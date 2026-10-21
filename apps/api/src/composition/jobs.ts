@@ -1,7 +1,8 @@
+import { runAsOwner } from "../application/byok/owner-scope.js";
 import { createJobQueue } from "../application/jobs/queue.js";
 import { createJobWorker } from "../application/jobs/worker.js";
 import type { JobStore } from "../ports/job-store.js";
-import type { JobQueue, JobWorker } from "../ports/jobs.js";
+import type { JobHandler, JobQueue, JobWorker } from "../ports/jobs.js";
 import type { Logger } from "../ports/observability.js";
 import type { Clock, IdGenerator } from "../ports/runtime.js";
 
@@ -32,6 +33,19 @@ export interface Jobs {
   readonly worker: JobWorker;
 }
 
+/** Every handler runs in its job owner's scope, so model tasks a job starts use that learner's own keys (BYOK). */
+export function ownerScoped(worker: JobWorker): JobWorker {
+  return {
+    register<P>(kind: string, handler: JobHandler<P>) {
+      worker.register<P>(kind, (job, ctx) => runAsOwner(job.ownerId, () => handler(job, ctx)));
+    },
+    start: () => {
+      worker.start();
+    },
+    stop: () => worker.stop(),
+  };
+}
+
 export function composeJobs(deps: JobDeps): Jobs {
   const queue = createJobQueue({ store: deps.store, clock: deps.clock, ids: deps.ids });
   const worker = createJobWorker(
@@ -43,5 +57,5 @@ export function composeJobs(deps: JobDeps): Jobs {
       logger: deps.logger,
     },
   );
-  return { queue, worker };
+  return { queue, worker: ownerScoped(worker) };
 }

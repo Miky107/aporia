@@ -5,6 +5,7 @@ import {
   type Tutor,
   type TutorDeps,
 } from "@aporia/tutor";
+import { GUARDRAILS } from "@aporia/core/generated";
 import { privacyForProfile, systemClock, type ModelRuntime } from "@aporia/model-runtime";
 import { createCurriculumContextReader } from "../application/curriculum/context-reader.js";
 import { withTurnMetrics, type TurnMetrics } from "../adapters/metrics/turn-metrics.js";
@@ -17,17 +18,23 @@ import type { ProfileName } from "./model-runtime.js";
 
 type Tenancy = NonNullable<Parameters<typeof createTutor>[0]["tenancy"]>;
 
-const NO_BUDGET = { limitMicroUsd: null, spentMicroUsd: 0, reservedMicroUsd: 0 } as const;
+/** USD as the integer micro-USD the ledger and the budget view count in. */
+export const toMicroUsd = (usd: number): number => Math.round(usd * 1_000_000);
 
 /**
  * The local profile routes through the `dev` candidate lists and every other profile through `cloud`.
  * Privacy comes from the profile's contract: a profile that admits cloud-hosted models is `cloud`, otherwise `local_only`.
+ * The budget limit is the contract's `sessionUsd`; the runtime fills `spentMicroUsd` from the cost ledger per invocation.
  */
-export function tenancyFor(profile: ProfileName, allowPrivacy: readonly string[]): Tenancy {
+export function tenancyFor(
+  profile: ProfileName,
+  allowPrivacy: readonly string[],
+  sessionUsd: number = GUARDRAILS.budgets.sessionUsd,
+): Tenancy {
   return {
     mode: profile === "local" ? "local" : "cloud",
     privacy: privacyForProfile(allowPrivacy),
-    budget: NO_BUDGET,
+    budget: { limitMicroUsd: toMicroUsd(sessionUsd), spentMicroUsd: 0, reservedMicroUsd: 0 },
   };
 }
 
@@ -69,10 +76,14 @@ export function composeTutor({
     context: tutor.context,
     scheduler: tutor.scheduler,
     assessments: tutor.assessments,
+    slowLayers: persistence.slowLayers,
     clock: systemClock,
     newId: () => ids.next(),
     tenancy: tenancyFor(profile, allowPrivacy),
-    limits: scaledTurnLimits(timeoutScale),
+    limits: {
+      ...scaledTurnLimits(timeoutScale),
+      maxTurnMicroUsd: toMicroUsd(GUARDRAILS.budgets.turnUsd),
+    },
     curriculum: createCurriculumContextReader({
       store: persistence.curriculum,
       coverage: persistence.coverage,
