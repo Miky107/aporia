@@ -5,7 +5,12 @@ import { tableFallback } from "./degrade.js";
 import { annotatedText } from "./index.js";
 import { spansOf } from "./spans.js";
 
-const tf = { type: "text-frame", id: "tf", text: "The cat sleeps on the red rug and the dog watches", lang: "en" };
+const tf = {
+  type: "text-frame",
+  id: "tf",
+  text: "The cat sleeps on the red rug and the dog watches",
+  lang: "en",
+};
 const at = {
   type: "annotated-text",
   id: "at",
@@ -16,13 +21,18 @@ const at = {
     { id: "s3", start: 34, end: 41, role: "subject" },
   ],
   hidden: ["s3"],
-  links: [{ from: "s1", to: "s2", label: "agrees" }, { from: "s1", to: "s3" }],
+  links: [
+    { from: "s1", to: "s2", label: "agrees" },
+    { from: "s1", to: "s3" },
+  ],
 };
 const props = [tf, at];
 
 describe("annotated-text", () => {
   it("matches the golden", async () => {
-    await expect(draw(annotatedText, props, 1, { width: 200, height: 120 }).svg).toMatchFileSnapshot("__golden__/annotated-text.svg");
+    await expect(
+      draw(annotatedText, props, 1, { width: 200, height: 120 }).svg,
+    ).toMatchFileSnapshot("__golden__/annotated-text.svg");
   });
 
   it("omits hidden spans and the links that touch them", () => {
@@ -40,12 +50,9 @@ describe("annotated-text", () => {
 
   it("describes with the catalog template", () => {
     const { ctx } = draw(annotatedText, props, 1);
-    expect(annotatedText.describe(at, annotatedText.derive(at, ctx), ctx)).toBe("Text with 3 marked spans, 1 hidden");
-  });
-
-  it("resolves quote anchors and clamps ranges", () => {
-    const spans = spansOf({ spans: [{ id: "q", anchor: { quote: "the", occurrence: 1 } }, { id: "z", start: -5, end: 9999 }, { id: "e", start: 4, end: 4 }] }, "ab the cd");
-    expect(spans.map((s) => [s.id, s.start, s.end])).toEqual([["q", 3, 6], ["z", 0, 9]]);
+    expect(annotatedText.describe(at, annotatedText.derive(at, ctx), ctx)).toBe(
+      "Text with 3 marked spans, 1 hidden",
+    );
   });
 
   it("fails when `on` names no text-frame", () => {
@@ -63,5 +70,37 @@ describe("annotated-text", () => {
 
   it("the text-frame keeps rendering alongside", () => {
     expect(draw(textFrame, props, 0).svg).toContain("cat");
+  });
+});
+
+describe("annotated-text spans", () => {
+  it("resolves quote anchors and clamps ranges", () => {
+    const spans = spansOf(
+      {
+        spans: [
+          { id: "q", anchor: { quote: "the", occurrence: 1 } },
+          { id: "z", start: -5, end: 9999 },
+          { id: "e", start: 4, end: 4 },
+        ],
+      },
+      "ab the cd",
+    );
+    expect(spans.map((s) => [s.id, s.start, s.end])).toEqual([
+      ["q", 3, 6],
+      ["z", 0, 9],
+    ]);
+  });
+
+  it("widens spans to whole words and drops whitespace-only ranges", () => {
+    const spans = spansOf(
+      {
+        spans: [
+          { id: "w", start: 6, end: 11 },
+          { id: "ws", start: 3, end: 4 },
+        ],
+      },
+      "The lion devours it",
+    );
+    expect(spans.map((s) => [s.id, s.start, s.end])).toEqual([["w", 4, 16]]);
   });
 });

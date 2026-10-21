@@ -32,7 +32,10 @@ export function targetOf(props: Props, ctx: RenderCtx): Target {
   const frame = ctx.primitives.find((p) => p["type"] === "text-frame" && p["id"] === on);
   if (!frame) throw new RenderError(`annotated-text.on must name a text-frame (got "${on}")`);
   const text = textOf(frame, ctx);
-  return { text, layout: ctx.memo(`text-layout:${on}:${String(ctx.width)}`, () => layoutText(text, ctx.width)) };
+  return {
+    text,
+    layout: ctx.memo(`text-layout:${on}:${String(ctx.width)}`, () => layoutText(text, ctx.width)),
+  };
 }
 
 function anchorRange(anchor: Props, text: string): [number, number] | undefined {
@@ -54,7 +57,24 @@ function rangeOf(raw: Props, text: string): [number, number] | undefined {
   return Number.isFinite(start) && Number.isFinite(end) ? [start, end] : undefined;
 }
 
-/** O(n) spans clamped to the text, non-empty, unique by id (first wins), at most 80; `hidden` marks the ones to omit. */
+const isSpace = (ch: string | undefined): boolean => ch === undefined || /\s/.test(ch);
+
+/**
+ * O(len) widens a range to whole words, the same unit the text-frame wraps on: a range that starts or ends inside a
+ * word covers that word entirely, and a range with no word characters collapses to an empty range.
+ */
+export function wordRange(text: string, start: number, end: number): [number, number] {
+  let from = start;
+  let to = end;
+  while (from < to && isSpace(text[from])) from += 1;
+  while (to > from && isSpace(text[to - 1])) to -= 1;
+  if (from === to) return [from, from];
+  while (from > 0 && !isSpace(text[from - 1])) from -= 1;
+  while (to < text.length && !isSpace(text[to])) to += 1;
+  return [from, to];
+}
+
+/** O(n) spans clamped to the text and widened to word boundaries, non-empty, unique by id (first wins), at most 80; `hidden` marks the ones to omit. */
 export function spansOf(props: Props, text: string): Span[] {
   const hiddenIds = new Set(stringsOf(props["hidden"]));
   const seen = new Set<string>();
@@ -63,15 +83,26 @@ export function spansOf(props: Props, text: string): Span[] {
     const id = asString(raw["id"], "");
     const range = rangeOf(raw, text);
     if (!range || seen.has(id)) continue;
-    const start = Math.min(Math.max(Math.trunc(range[0]), 0), text.length);
-    const end = Math.min(Math.max(Math.trunc(range[1]), 0), text.length);
+    const clampedStart = Math.min(Math.max(Math.trunc(range[0]), 0), text.length);
+    const clampedEnd = Math.min(Math.max(Math.trunc(range[1]), 0), text.length);
+    const [start, end] = wordRange(text, clampedStart, clampedEnd);
     if (end <= start) continue;
     seen.add(id);
-    out.push({ id, start, end, role: asString(raw["role"], ""), hidden: hiddenIds.has(id) || raw["hidden"] === true });
+    out.push({
+      id,
+      start,
+      end,
+      role: asString(raw["role"], ""),
+      hidden: hiddenIds.has(id) || raw["hidden"] === true,
+    });
   }
   return out;
 }
 
 /** O(m) links as authored, with a Spanish-free label that may be empty. */
 export const linksOf = (props: Props): Link[] =>
-  recordsOf(props["links"]).map((l) => ({ from: asString(l["from"], ""), to: asString(l["to"], ""), label: asString(l["label"], "") }));
+  recordsOf(props["links"]).map((l) => ({
+    from: asString(l["from"], ""),
+    to: asString(l["to"], ""),
+    label: asString(l["label"], ""),
+  }));
