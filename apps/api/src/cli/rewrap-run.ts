@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import type { AporiaDb } from "@aporia/db";
+import type { AporiaDriverDb, DbDriver } from "@aporia/db";
 import { loadConfig, type AppConfig, type EnvSource } from "../config.js";
 import { resolveDbKeyring, type Keyring } from "../infrastructure/crypto/keyring.js";
 import type { RewrapReport } from "../infrastructure/db/credential-vault.js";
@@ -24,7 +24,7 @@ const NO_KEY_MATERIAL_MESSAGE =
   "Rewrapping without the real keys would seal credentials under a throwaway key and make them unreadable.";
 
 export interface RewrapConnection {
-  readonly db: AporiaDb;
+  readonly driver: DbDriver;
   close(): Promise<void>;
 }
 
@@ -33,7 +33,7 @@ export interface RewrapIo {
   readonly env: EnvSource;
   /** Opens a pool for the URL. The command closes it when done, even after a failed rewrap. */
   readonly connect: (url: string) => RewrapConnection;
-  readonly rewrap: (db: AporiaDb, keyring: Keyring) => Promise<RewrapReport>;
+  readonly rewrap: (db: AporiaDriverDb, keyring: Keyring) => Promise<RewrapReport>;
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
 }
@@ -91,7 +91,7 @@ async function rewrapWith(url: string, keyring: Keyring, io: RewrapIo): Promise<
   let connection: RewrapConnection | undefined;
   try {
     connection = io.connect(url);
-    const report = await io.rewrap(connection.db, keyring);
+    const report = await io.rewrap(connection.driver.orm, keyring);
     io.out(summaryOf(report));
     return EXIT_OK;
   } catch (error: unknown) {

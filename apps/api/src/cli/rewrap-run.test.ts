@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { AporiaDb } from "@aporia/db";
+import type { AporiaDriverDb, DbDriver } from "@aporia/db";
 import { describe, expect, it, vi } from "vitest";
 import type { RewrapReport } from "../infrastructure/db/credential-vault.js";
 import {
@@ -28,7 +28,8 @@ interface Harness {
 
 function harness(env: Record<string, string>, rewrapImpl?: RewrapIo["rewrap"]): Harness {
   const close = vi.fn<() => Promise<void>>(() => Promise.resolve());
-  const connection = { db: {} as unknown as AporiaDb, close };
+  const orm = {} as unknown as AporiaDriverDb;
+  const connection = { driver: { orm } as unknown as DbDriver, close };
   const connect = vi.fn<RewrapIo["connect"]>(() => connection);
   const rewrap = vi.fn<RewrapIo["rewrap"]>(rewrapImpl ?? (() => Promise.resolve(REPORT)));
   const out: string[] = [];

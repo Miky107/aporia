@@ -9,6 +9,7 @@ export function threadView(thread: Thread): ThreadView {
     title: thread.title,
     lang: thread.lang,
     mode: thread.mode,
+    modeSource: thread.modeSource,
     state: thread.state,
     lastMomentId: thread.lastMomentId,
     createdAt: thread.createdAt.toISOString(),

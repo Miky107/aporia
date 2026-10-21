@@ -9,6 +9,8 @@ import {
 import type { Logger } from "../ports/observability.js";
 import type { ThreadRepository } from "../ports/repositories.js";
 import type { Clock } from "../ports/runtime.js";
+import type { ThreadModeAnnouncer } from "./thread-mode-events.js";
+import type { StanceChoice, ThreadStances } from "./thread-stances.js";
 
 export const SEARCH_DEFAULT_LIMIT = 50;
 export const SEARCH_MAX_LIMIT = 200;
@@ -29,6 +31,8 @@ export interface ThreadSearchInput {
 export interface ThreadPatch {
   readonly title?: string | undefined;
   readonly lang?: string | undefined;
+  /** The person's stance, sticky until they change it again; `auto` hands it back to inference. */
+  readonly mode?: StanceChoice | undefined;
 }
 
 export interface ThreadService {
@@ -36,7 +40,7 @@ export interface ThreadService {
   list(ownerId: string, state: ThreadState | undefined): Promise<readonly Thread[]>;
   require(ownerId: string, threadId: string): Promise<Thread>;
   rename(ownerId: string, threadId: string, title: string): Promise<Thread>;
-  /** Changes the title and/or the language. Archived threads are read-only and conflict. */
+  /** Changes the title, the language and/or the stance. Archived threads are read-only and conflict. */
   updateThread(ownerId: string, threadId: string, patch: ThreadPatch): Promise<Thread>;
   /** Sets the language from the first learner turn. A thread that already has one keeps it. */
   adoptLang(ownerId: string, threadId: string, lang: string): Promise<Thread>;
@@ -51,6 +55,10 @@ export interface ThreadServiceDeps {
   readonly threads: ThreadRepository;
   readonly logger: Logger;
   readonly clock: Clock;
+  /** Absent where no tutor runs (some tests): a stance change is then refused. */
+  readonly stances?: ThreadStances | undefined;
+  /** Tells the thread's other tabs about a stance the person picked; absent where nothing streams. */
+  readonly modes?: ThreadModeAnnouncer | undefined;
 }
 
 function limitOf(limit: number | undefined): number {
@@ -102,26 +110,39 @@ async function createThread(
   return thread;
 }
 
+/** Title and language are thread fields; a stance goes to the tutor, which keeps it until the person changes it. */
+async function patchThread(
+  { threads, logger, clock, stances, modes }: ThreadServiceDeps,
+  ownerId: string,
+  threadId: string,
+  patch: ThreadPatch,
+): Promise<Thread> {
+  const thread = await requireActive(threads, ownerId, threadId);
+  if (patch.mode !== undefined && stances === undefined)
+    throw invalid("the stance cannot be changed here");
+  const titled = patch.title === undefined ? thread : renamed(thread, patch.title, clock.now());
+  const next =
+    patch.lang === undefined ? titled : { ...titled, lang: patch.lang, updatedAt: clock.now() };
+  const updated = await threads.update(ownerId, next);
+  if (patch.mode === undefined || stances === undefined) return updated;
+  await stances.choose(threadId, patch.mode);
+  logger.info({ ownerId, threadId, mode: patch.mode }, "thread.mode_chosen");
+  const chosen = await requireThread(threads, ownerId, threadId);
+  await modes?.announce(chosen, thread);
+  return chosen;
+}
+
 /** Thread lifecycle events (ADR-024) are logged by name; they are not stored as session events, which need a session. */
 export function createThreadService(deps: ThreadServiceDeps): ThreadService {
-  const { threads, logger, clock } = deps;
+  const { threads, logger } = deps;
   const require = (ownerId: string, threadId: string): Promise<Thread> =>
     requireThread(threads, ownerId, threadId);
   const rename = async (ownerId: string, threadId: string, title: string): Promise<Thread> => {
     await requireActive(threads, ownerId, threadId);
     return threads.rename(ownerId, threadId, title);
   };
-  const updateThread = async (
-    ownerId: string,
-    threadId: string,
-    patch: ThreadPatch,
-  ): Promise<Thread> => {
-    const thread = await requireActive(threads, ownerId, threadId);
-    const titled = patch.title === undefined ? thread : renamed(thread, patch.title, clock.now());
-    const next =
-      patch.lang === undefined ? titled : { ...titled, lang: patch.lang, updatedAt: clock.now() };
-    return threads.update(ownerId, next);
-  };
+  const updateThread = (ownerId: string, threadId: string, patch: ThreadPatch): Promise<Thread> =>
+    patchThread(deps, ownerId, threadId, patch);
   const adoptLang = async (ownerId: string, threadId: string, lang: string): Promise<Thread> => {
     const thread = await require(ownerId, threadId);
     if (thread.lang !== null) return thread;
