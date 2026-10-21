@@ -1,0 +1,32 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/coverage-row
+title: CoverageRow
+description: "How far the learner got with one concept in one thread (SPEC-07, ADR-036 decision 6). Reduced from the coverage ledger; each mark keeps the first time it was reached."
+type: object
+additionalProperties: false
+required: [conceptKey, current, lastAt, marks]
+properties:
+  conceptKey: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+  current:
+    {
+      type: string,
+      enum: [seen, practiced, explained, review],
+      description: "The most recent mark",
+    }
+  lastAt: { type: string, format: date-time }
+  marks:
+    type: object
+    additionalProperties: false
+    description: "First time each mark was reached; absent when never reached"
+    properties:
+      seen: { type: string, format: date-time }
+      practiced: { type: string, format: date-time }
+      explained: { type: string, format: date-time }
+      review: { type: string, format: date-time }
+examples:
+  - {
+      conceptKey: riemann-sum,
+      current: practiced,
+      lastAt: "2026-10-20T10:15:00.000Z",
+      marks: { seen: "2026-10-20T10:00:00.000Z", practiced: "2026-10-20T10:15:00.000Z" },
+    }

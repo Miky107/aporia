@@ -1,0 +1,21 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/curriculum-compile-request
+title: CurriculumCompileRequest
+description: Optional scope of one compile. An empty body compiles the thread goal over the ready library. The thread itself is not changed.
+type: object
+additionalProperties: false
+properties:
+  goal:
+    {
+      type: string,
+      minLength: 1,
+      maxLength: 500,
+      description: Compile toward this goal instead of the thread goal,
+    }
+  materialIds:
+    type: array
+    maxItems: 20
+    items: { type: string, format: uuid }
+    description: Compile only these ready materials, in this order; each must belong to the learner
+examples:
+  - { goal: "Limits and continuity", materialIds: ["5c1d2e3f-0000-4000-8000-0000000000b1"] }

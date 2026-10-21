@@ -1,0 +1,98 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/curriculum-version
+title: CurriculumVersion
+description: "One immutable compiled curriculum of a thread (ADR-036 decision 7). Recompiling with changed inputs creates the next version; stored versions never change. Concepts are grounded in outline sections; `path` lists keys in learning order."
+type: object
+additionalProperties: false
+required: [version, inputHash, createdAt, compiled]
+properties:
+  version:
+    {
+      type: integer,
+      minimum: 1,
+      description: "1 for the first compile of the thread; increases by one per new input",
+    }
+  inputHash:
+    {
+      type: string,
+      description: "Hash of the compile inputs; the same inputs never create a second version",
+    }
+  createdAt: { type: string, format: date-time }
+  compiled:
+    type: object
+    additionalProperties: false
+    required: [concepts, prerequisites, path, representations, repairs]
+    properties:
+      concepts:
+        type: array
+        maxItems: 30
+        items:
+          type: object
+          additionalProperties: false
+          required: [key, title, summary, sectionIds]
+          properties:
+            key: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+            title: { type: string, minLength: 1, maxLength: 120 }
+            summary: { type: string, minLength: 1, maxLength: 400 }
+            sectionIds:
+              { type: array, minItems: 1, items: { type: string, minLength: 1, maxLength: 80 } }
+      prerequisites:
+        type: array
+        maxItems: 60
+        description: "`from` requires `to`: learn `to` first"
+        items:
+          type: object
+          additionalProperties: false
+          required: [from, to, confidence]
+          properties:
+            from: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+            to: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+            confidence: { type: number, minimum: 0, maximum: 1 }
+      path:
+        type: array
+        items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+        description: "Concept keys in learning order: prerequisites first, then outline order, then key"
+      representations:
+        type: array
+        maxItems: 10
+        items:
+          type: object
+          additionalProperties: false
+          required: [conceptKey, templateId, params]
+          properties:
+            conceptKey: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+            templateId: { type: string, minLength: 1, maxLength: 64 }
+            params: { type: object }
+      repairs:
+        type: array
+        description: "Soft repairs the runtime applied to the draft; each removed or changed item is listed"
+        items:
+          type: object
+          additionalProperties: false
+          required: [code, subject]
+          properties:
+            code: { type: string }
+            subject: { type: string, maxLength: 120 }
+examples:
+  - version: 1
+    inputHash: "sha256:3f2a9c"
+    createdAt: "2026-10-20T10:00:00.000Z"
+    compiled:
+      concepts:
+        - {
+            key: partition,
+            title: Partition,
+            summary: Splitting an interval into subintervals.,
+            sectionIds: [s1],
+          }
+        - {
+            key: riemann-sum,
+            title: Riemann sum,
+            summary: Adding rectangle areas over a partition.,
+            sectionIds: [s1, s2],
+          }
+      prerequisites:
+        - { from: riemann-sum, to: partition, confidence: 0.9 }
+      path: [partition, riemann-sum]
+      representations: []
+      repairs: []

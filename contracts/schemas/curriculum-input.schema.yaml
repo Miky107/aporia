@@ -1,0 +1,29 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/curriculum-input
+title: CurriculumInput
+description: "Input of curriculum.compile. The outline titles and the document are untrusted material; existingKeys are concept keys already in the learner's graph, so a recompile reuses them."
+type: object
+additionalProperties: false
+required: [goal, outline, document]
+properties:
+  goal: { type: string, minLength: 1, maxLength: 500 }
+  outline:
+    type: array
+    maxItems: 80
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 80 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+  document: { type: string, maxLength: 24000 }
+  existingKeys:
+    type: array
+    maxItems: 200
+    items: { type: string, pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength: 64 }
+examples:
+  - goal: "Estimate the area under a curve by partitions"
+    outline: [{ id: s1, title: "Partitions and sums" }, { id: s2, title: "Limits of partitions" }]
+    document: "A partition splits the interval into subintervals. A Riemann sum adds the area of rectangles built on them."
+    existingKeys: []
