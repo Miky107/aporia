@@ -1,0 +1,14 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/erasure-list
+title: ErasureList
+description: One keyset page of the owner's erasures, newest first. A completed erasure has lost its owner and is not listed.
+type: object
+required: [items, nextCursor]
+additionalProperties: false
+properties:
+  items: { type: array, items: { $ref: "./privacy-erasure.schema.yaml" } }
+  nextCursor:
+    { type: [string, "null"], description: Opaque cursor for the next page; null on the last page }
+examples:
+  - items: []
+    nextCursor: null

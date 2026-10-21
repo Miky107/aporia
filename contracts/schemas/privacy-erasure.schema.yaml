@@ -1,0 +1,23 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/privacy-erasure
+title: Erasure
+description: Tombstoned erasure job (ADR-025 section 2). Sessions are revoked at request time; rows are hard deleted after the grace period.
+type: object
+required: [id, scope, status, requestedAt, graceUntil]
+properties:
+  id: { type: string, format: uuid }
+  scope: { type: string, enum: [account, thread] }
+  threadId: { type: string, format: uuid }
+  status: { type: string, enum: [pending, completed, cancelled] }
+  requestedAt: { type: string, format: date-time }
+  graceUntil: { type: string, format: date-time }
+  completedAt: { type: [string, "null"], format: date-time }
+examples:
+  - {
+      id: 5a6b7c8d-0000-4000-8000-0000000000e2,
+      scope: account,
+      status: pending,
+      requestedAt: "2026-10-20T10:00:00Z",
+      graceUntil: "2026-11-03T10:00:00Z",
+      completedAt: null,
+    }
