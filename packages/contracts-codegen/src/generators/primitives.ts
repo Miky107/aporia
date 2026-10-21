@@ -19,7 +19,11 @@ const NO_REFS = {
 };
 
 function metaOf(def: PrimitiveDef): Record<string, unknown> {
-  return { ...omitKeys(def as unknown as Record<string, unknown>, ["examples"]), frames: def.frame.split("|").sort() };
+  return {
+    ...omitKeys(def as unknown as Record<string, unknown>, ["examples"]),
+    frames: def.frame.split("|").sort(),
+    example: def.examples[0] ?? null,
+  };
 }
 
 function renderTypes(defs: readonly PrimitiveDef[], catalog: CatalogDef): string {
@@ -55,6 +59,8 @@ export interface PrimitiveMeta {
   readonly tags: readonly PrimitiveTag[];
   /** Props that show learner-visible factual text; R-11 grounding scans them for dates, quotes and figures. */
   readonly factual: readonly string[];
+  /** The contract's first example, shown to the composer where the placeholder would hide nested fields. */
+  readonly example: Readonly<Record<string, unknown>> | null;
 }
 
 export interface CatalogRules {
@@ -73,6 +79,7 @@ export interface CatalogRules {
   readonly fonts: Readonly<Record<string, string>>;
   readonly tags: Readonly<Record<PrimitiveTag, string>>;
   readonly interactionTags: Readonly<Record<InteractionKind, readonly PrimitiveTag[]>>;
+  readonly representationTags: Readonly<Record<string, readonly PrimitiveTag[]>>;
 }
 `;
 }
@@ -87,7 +94,8 @@ export type ${name}Primitive = z.infer<typeof ${name}PrimitiveSchema>;
 }
 
 function renderRegistries(defs: readonly PrimitiveDef[]): string {
-  const rows = (suffix: string): string => defs.map((d) => `  ${JSON.stringify(d.type)}: ${pascal(d.type)}${suffix},`).join("\n");
+  const rows = (suffix: string): string =>
+    defs.map((d) => `  ${JSON.stringify(d.type)}: ${pascal(d.type)}${suffix},`).join("\n");
   return `/** Props schema per primitive type (without \`type\`/\`id\`). */
 export const PRIMITIVE_PROPS_SCHEMAS = {
 ${rows("PropsSchema")}
@@ -107,8 +115,17 @@ export type AnyPrimitive = z.infer<typeof AnyPrimitiveSchema>;
 }
 
 function catalogValue(catalog: CatalogDef): unknown {
-  const { version, families, rules, tones, fonts, tags, interactionTags } = catalog;
-  return { version, families, rules, tones, fonts, tags, interactionTags };
+  const {
+    version,
+    families,
+    rules,
+    tones,
+    fonts,
+    tags,
+    interactionTags,
+    representationTags = {},
+  } = catalog;
+  return { version, families, rules, tones, fonts, tags, interactionTags, representationTags };
 }
 
 /** The excerpt filter lives here so every consumer (runtime, evals, prompt assembly) applies the same rule. */
@@ -121,6 +138,18 @@ export function primitivesForInteraction(kind: InteractionKind): readonly Primit
   return (Object.values(PRIMITIVES) as readonly PrimitiveMeta[])
     .filter((meta) => meta.tags.some((tag) => wanted.has(tag)))
     .map((meta) => meta.type);
+}
+
+/**
+ * Primitives that suit the planner's representation (e.g. a device is drawn as a structure, not a chart).
+ * A representation the catalog does not list keeps every primitive.
+ */
+export function primitivesForRepresentation(representation: string): readonly PrimitiveType[] {
+  const tags = CATALOG_RULES.representationTags[representation];
+  const all = Object.values(PRIMITIVES) as readonly PrimitiveMeta[];
+  if (tags === undefined) return all.map((meta) => meta.type);
+  const wanted = new Set<PrimitiveTag>(tags);
+  return all.filter((meta) => meta.tags.some((tag) => wanted.has(tag))).map((meta) => meta.type);
 }
 `;
 

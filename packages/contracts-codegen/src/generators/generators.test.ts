@@ -83,7 +83,7 @@ function expectLexicons(lex: Mod): void {
 /** Expression, policy, model and metric exports are typed constants of the expected size. */
 function expectTypedConstants(mod: (name: string) => Mod, real: boolean): void {
   expect((mod("expression")["EXPRESSION_FUNCTIONS"] as unknown[]).length).toBe(real ? 33 : 2);
-  expect((mod("policies")["POLICIES"] as unknown[]).length).toBe(real ? 12 : 1);
+  expect((mod("policies")["POLICIES"] as unknown[]).length).toBe(real ? 11 : 1);
   expect((mod("models")["MODELS"] as unknown[]).length).toBe(real ? 8 : 1);
   expect(Object.keys(mod("metrics")["METRICS"] as object)).toEqual(
     real ? ["activation", "primary", "process", "safety", "voice"] : ["primary"],
@@ -128,7 +128,7 @@ describe.each([
   it("asyncapi: SessionEvent discriminates by message name", () => {
     const union = parser(mod("asyncapi")["SessionEventSchema"]);
     const names = mod("asyncapi")["SESSION_EVENT_NAMES"] as string[];
-    expect(names).toHaveLength(real ? 28 : 2);
+    expect(names).toHaveLength(real ? 29 : 2);
     expect(union.safeParse({ event: "nope", data: {} }).success).toBe(false);
     expect(
       parser(mod("asyncapi")["VoiceMessageSchema"]).safeParse({
@@ -143,7 +143,7 @@ describe.each([
       string,
       { family: string; frames: string[] }
     >;
-    expect(Object.keys(prims)).toHaveLength(real ? 27 : 1);
+    expect(Object.keys(prims)).toHaveLength(real ? 29 : 1);
     const first = Object.values(prims)[0];
     expect(first?.frames.length).toBeGreaterThan(0);
     expect(mod("primitives")["CATALOG_RULES"]).toHaveProperty("rules");

@@ -27,6 +27,21 @@ curriculum:
   }
 moves:
   m.one: { when: "a == true", then: { action: forbid_moves, moves: [explain] } }
+stance: { adoptAt: 0.6, switchAt: 0.75, switchAfter: 2, switchNowAt: 0.9 }
+stances:
+  learn: { predictFirst: true, orientFirst: true, hiddenAnswer: true, widen: [], forbid: [] }
+  practice: { predictFirst: true, orientFirst: true, hiddenAnswer: true, widen: [], forbid: [] }
+  studio:
+    {
+      predictFirst: false,
+      orientFirst: false,
+      hiddenAnswer: false,
+      widen: [answer],
+      forbid: [],
+      admit: { s.one: [answer] },
+    }
+  research: { predictFirst: false, orientFirst: false, hiddenAnswer: false, widen: [], forbid: [] }
+  debug: { predictFirst: false, orientFirst: false, hiddenAnswer: false, widen: [], forbid: [] }
 discovery:
   initial: s.one
   states:

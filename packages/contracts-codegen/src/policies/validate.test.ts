@@ -46,7 +46,22 @@ const base = (): Doc => ({
     telemetry: {},
   },
   guardrails: { defaults: { mode: "enforce" }, pinned: ["IN-07", "OUT-09"] },
+  stance: { adoptAt: 0.6, switchAt: 0.75, switchAfter: 2, switchNowAt: 0.9 },
+  stances: Object.fromEntries(
+    ["learn", "practice", "studio", "research", "debug"].map((mode) => [mode, stanceOf()]),
+  ),
 });
+
+function stanceOf(admit?: Record<string, string[]>): Record<string, unknown> {
+  return {
+    predictFirst: true,
+    orientFirst: true,
+    hiddenAnswer: true,
+    widen: [],
+    forbid: [],
+    admit,
+  };
+}
 
 describe("parsePolicyExtras", () => {
   it("accepts a complete document", () => {
@@ -72,6 +87,17 @@ describe("parsePolicyExtras", () => {
     badLang.guardrails["input"] = { langAllow: ["en", "fr"] };
     expect(() => parsePolicyExtras(badLang)).toThrow(/langAllow/);
   });
+  it("requires the ADR-036 curriculum section with thresholds in [0, 1]", () => {
+    const rest: Partial<Doc> = base();
+    delete rest["curriculum"];
+    expect(() => parsePolicyExtras(rest)).toThrow(/curriculum/);
+    const bad = base();
+    bad["curriculum"] = { ...(bad["curriculum"] as object), linkSuggestThreshold: 1.5 };
+    expect(() => parsePolicyExtras(bad)).toThrow(/linkSuggestThreshold/);
+  });
+});
+
+describe("parsePolicyExtras — turn, runtime, discovery and stances", () => {
   it("rejects hardAbort before deadline, a ladder without give-up and template wording", () => {
     const a = base();
     a.turn["hardAbortMs"] = 100;
@@ -92,12 +118,15 @@ describe("parsePolicyExtras", () => {
     };
     expect(() => parsePolicyExtras(d)).toThrow(/undeclared states: s\.ghost/);
   });
-  it("requires the ADR-036 curriculum section with thresholds in [0, 1]", () => {
-    const rest: Partial<Doc> = base();
-    delete rest["curriculum"];
-    expect(() => parsePolicyExtras(rest)).toThrow(/curriculum/);
-    const bad = base();
-    bad["curriculum"] = { ...(bad["curriculum"] as object), linkSuggestThreshold: 1.5 };
-    expect(() => parsePolicyExtras(bad)).toThrow(/linkSuggestThreshold/);
+  it("requires every thread stance, admitted states the machine declares and ordered thresholds", () => {
+    const missing = base();
+    missing["stances"] = { learn: stanceOf() };
+    expect(() => parsePolicyExtras(missing)).toThrow(/stances/);
+    const ghost = base();
+    (ghost["stances"] as Record<string, unknown>)["studio"] = stanceOf({ "s.ghost": ["answer"] });
+    expect(() => parsePolicyExtras(ghost)).toThrow(/undeclared discovery states: s\.ghost/);
+    const loose = base();
+    loose["stance"] = { adoptAt: 0.9, switchAt: 0.75, switchAfter: 2, switchNowAt: 0.95 };
+    expect(() => parsePolicyExtras(loose)).toThrow(/adoptAt <= switchAt/);
   });
 });

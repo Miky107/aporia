@@ -12,6 +12,7 @@ import { openapiGenerator } from "./generators/openapi.js";
 import { policiesGenerator } from "./generators/policies.js";
 import { primitivesGenerator } from "./generators/primitives.js";
 import { promptsGenerator } from "./generators/prompts.js";
+import { providersGenerator } from "./generators/providers.js";
 import { schemasGenerator } from "./generators/schemas.js";
 import { templatesGenerator } from "./generators/templates.js";
 import type { Generator, GeneratorContext } from "./generators/types.js";
@@ -28,6 +29,7 @@ export const GENERATORS: readonly Generator[] = [
   expressionGenerator,
   policiesGenerator,
   modelsGenerator,
+  providersGenerator,
   metricsGenerator,
   graphGenerator,
   guidanceGenerator,

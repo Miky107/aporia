@@ -65,6 +65,9 @@ export const policiesGenerator: Generator = {
       exportConst("SCENE_POLICY", "SceneRules", extras.scene),
       "/** ADR-036 curriculum compile limits and link suggestion thresholds (provisional until measured). */",
       exportAsConst("CURRICULUM_POLICY", extras.curriculum),
+      "/** ADR-035 thread stance: hysteresis of the inferred stance, and what each stance changes in the engine. */",
+      exportAsConst("STANCE_RULES", extras.stance),
+      exportAsConst("STANCE_POLICY", extras.stances),
     ].join("\n");
   },
 };

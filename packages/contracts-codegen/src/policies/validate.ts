@@ -25,8 +25,21 @@ const discoveryProblem = (doc: PolicyExtras): string | undefined => {
     : undefined;
 };
 
+/** A stance may only admit moves for states the discovery machine declares, and must switch harder than it adopts. */
+const stanceProblem = (doc: PolicyExtras): string | undefined => {
+  const declared = Object.keys(doc.discovery.states);
+  const named = Object.values(doc.stances).flatMap((stance) => Object.keys(stance.admit ?? {}));
+  const unknown = [...new Set(named.filter((state) => !declared.includes(state)))];
+  if (unknown.length > 0) return `stances admit undeclared discovery states: ${unknown.join(", ")}`;
+  const { adoptAt, switchAt, switchNowAt } = doc.stance;
+  return adoptAt <= switchAt && switchAt <= switchNowAt
+    ? undefined
+    : "stance thresholds must satisfy adoptAt <= switchAt <= switchNowAt";
+};
+
 const CROSS_RULES: readonly CrossRule[] = [
   discoveryProblem,
+  stanceProblem,
   (doc) =>
     doc.turn.hardAbortMs < doc.turn.deadlineMs
       ? "turn.hardAbortMs must be >= turn.deadlineMs"

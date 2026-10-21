@@ -3,9 +3,9 @@ import { FIXTURE_CTX, REAL_CTX } from "../testing/contexts.js";
 import { catalogProblems, loadCatalog, loadPrimitives, primitiveIdSchema } from "./primitives.js";
 
 describe("primitive catalog", () => {
-  it("real contracts are consistent and cover 27 primitives", () => {
+  it("real contracts are consistent and cover 29 primitives", () => {
     const defs = loadPrimitives(REAL_CTX);
-    expect(defs).toHaveLength(27);
+    expect(defs).toHaveLength(29);
     expect(catalogProblems(loadCatalog(REAL_CTX), defs)).toEqual([]);
   });
 
@@ -13,10 +13,10 @@ describe("primitive catalog", () => {
     const [dot] = loadPrimitives(FIXTURE_CTX);
     if (dot === undefined) throw new Error("fixture primitive missing");
     const catalog = loadCatalog(FIXTURE_CTX);
-    const problems = catalogProblems(
-      { ...catalog, families: { frame: ["ghost"], mark: [] } },
-      [dot, { ...dot, type: "bad", family: "mark", props: { id: { type: "string" } } }],
-    );
+    const problems = catalogProblems({ ...catalog, families: { frame: ["ghost"], mark: [] } }, [
+      dot,
+      { ...dot, type: "bad", family: "mark", props: { id: { type: "string" } } },
+    ]);
     expect(problems.join("\n")).toMatch(/ghost.*no primitive file/);
     expect(problems.join("\n")).toMatch(/"dot" is not listed/);
     expect(problems.join("\n")).toMatch(/reserved prop/);

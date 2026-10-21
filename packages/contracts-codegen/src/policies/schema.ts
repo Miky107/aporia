@@ -62,6 +62,33 @@ const Curriculum = z.looseObject({
   linkSuggestThreshold: z.number().min(0).max(1),
 });
 
+/** Thread stance hysteresis (ADR-035): when an inferred stance is adopted or replaced. */
+const Probability = z.number().min(0).max(1);
+const StanceRules = z.looseObject({
+  adoptAt: Probability,
+  switchAt: Probability,
+  switchAfter: z.number().int().positive(),
+  switchNowAt: Probability,
+});
+
+/** What one stance changes in the engine: prediction gates, the hidden answer and the moves it widens, forbids or admits. */
+const MoveList = z.array(z.string().min(1));
+const StancePolicy = z.looseObject({
+  predictFirst: z.boolean(),
+  orientFirst: z.boolean(),
+  hiddenAnswer: z.boolean(),
+  widen: MoveList,
+  forbid: MoveList,
+  admit: z.record(z.string(), Moves).optional(),
+});
+const THREAD_MODES = ["learn", "practice", "studio", "research", "debug"] as const;
+const Stances = z.strictObject(
+  Object.fromEntries(THREAD_MODES.map((mode) => [mode, StancePolicy])) as Record<
+    (typeof THREAD_MODES)[number],
+    typeof StancePolicy
+  >,
+);
+
 /** Sections added by ADR-034, R-07, R-08, ADR-036 and ADR-039; the legacy `interpretation` / `policies` stay loosely checked by the generator. */
 export const PolicyExtrasSchema = z.looseObject({
   turn: Turn,
@@ -81,12 +108,22 @@ export const PolicyExtrasSchema = z.looseObject({
     budget: z.looseObject({}),
     streaming: z.looseObject({}),
     telemetry: z.looseObject({}),
+    byok: z
+      .strictObject({
+        cloudFallback: z.boolean(),
+        testPerMinute: z.number().int().positive(),
+        testPerHour: z.number().int().positive(),
+        credentialCacheMs: z.number().int().nonnegative(),
+      })
+      .optional(),
   }),
   guardrails: Guardrails,
   scene: z.looseObject({
     fastPath: z.looseObject({ enabled: z.boolean(), budgetMs: z.number().int().positive() }),
   }),
   curriculum: Curriculum,
+  stance: StanceRules,
+  stances: Stances,
 });
 
 export type PolicyExtras = z.infer<typeof PolicyExtrasSchema>;
