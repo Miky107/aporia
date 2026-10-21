@@ -14,6 +14,8 @@ import type { PinRepository } from "./pin-repository";
 import type { ProjectionRepository } from "./projection-repository";
 import type { SessionRepository } from "./session-repository";
 import type { ReviewRepository } from "./review-repository";
+import type { ChallengeRepository } from "./challenge-repository";
+import type { SlowLayerRepository } from "./slow-layer-repository";
 import type { ThreadRepository } from "./thread-repository";
 import type { ThreadSummaryRepository } from "./thread-summary-repository";
 
@@ -36,4 +38,6 @@ export interface Repositories {
   readonly exports: ExportRepository;
   readonly threadSummaries: ThreadSummaryRepository;
   readonly review: ReviewRepository;
+  readonly challenges: ChallengeRepository;
+  readonly slowLayers: SlowLayerRepository;
 }

@@ -21,4 +21,6 @@ export type * from "./retention-repository";
 export type * from "./pagination";
 export type * from "./thread-summary-repository";
 export type * from "./review-repository";
+export type * from "./challenge-repository";
+export type * from "./slow-layer-repository";
 export type * from "./repositories";

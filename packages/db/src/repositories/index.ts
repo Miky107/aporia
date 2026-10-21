@@ -1,4 +1,4 @@
-import type { AporiaDb } from "../client";
+import type { AporiaDriverDb } from "../client";
 import { type FieldCipher } from "../crypto/field-cipher";
 import { createDrizzleAiInvocationRepository } from "./adapters/drizzle/ai-invocation-repository";
 import { createDrizzleClosureRepository } from "./adapters/drizzle/closure-repository";
@@ -15,6 +15,8 @@ import { createDrizzleNotebookRepository } from "./adapters/drizzle/notebook-rep
 import { createDrizzlePinRepository } from "./adapters/drizzle/pin-repository";
 import { createDrizzleProjectionRepository } from "./adapters/drizzle/projection-repository";
 import { createDrizzleReviewRepository } from "./adapters/drizzle/review-repository";
+import { createDrizzleChallengeRepository } from "./adapters/drizzle/challenge-repository";
+import { createDrizzleSlowLayerRepository } from "./adapters/drizzle/slow-layer-repository";
 import { createDrizzleSessionRepository } from "./adapters/drizzle/session-repository";
 import { createDrizzleThreadSummaryRepository } from "./adapters/drizzle/thread-summary-repository";
 import { createDrizzleThreadRepository } from "./adapters/drizzle/thread-repository";
@@ -26,7 +28,7 @@ export interface RepositoryOptions {
   readonly cipher: FieldCipher;
 }
 
-export function createRepositories(db: AporiaDb, options: RepositoryOptions): Repositories {
+export function createRepositories(db: AporiaDriverDb, options: RepositoryOptions): Repositories {
   const { cipher } = options;
   return {
     threads: createDrizzleThreadRepository(db),
@@ -47,6 +49,8 @@ export function createRepositories(db: AporiaDb, options: RepositoryOptions): Re
     exports: createDrizzleExportRepository(db),
     threadSummaries: createDrizzleThreadSummaryRepository(db),
     review: createDrizzleReviewRepository(db, cipher),
+    challenges: createDrizzleChallengeRepository(db, cipher),
+    slowLayers: createDrizzleSlowLayerRepository(db),
   };
 }
 

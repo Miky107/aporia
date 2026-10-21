@@ -7,6 +7,7 @@ import { describeWithDatabase } from "../testing/describe-with-database";
 import { expectDbError } from "../testing/expect-db-error";
 import { recordEvent, seedLearner, startSession, startThread } from "../testing/fixtures";
 import { withLearnerScope } from "./_shared/scope";
+import { executeRows } from "../driver/result";
 
 // ADR-025: security.erase_learner_append_only is the only path that deletes append-only rows. These tests run it as
 // aporia_app, the role the erasure job uses, and check the scope guard and the rows it leaves behind.
@@ -47,7 +48,8 @@ describeWithDatabase("security.erase_learner_append_only (PostgreSQL)", (databas
     await admin.db.execute(sql`DELETE FROM graph.projection_cursor WHERE learner_id = ${learnerA}`);
 
     const removed = await withLearnerScope(app.db, learnerA, async (tx) => {
-      const result = await tx.execute(
+      const result = await executeRows(
+        tx,
         sql`SELECT security.erase_learner_append_only(${learnerA}::uuid) AS removed`,
       );
       return Number(result[0]?.removed);

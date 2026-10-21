@@ -37,8 +37,14 @@ export interface ThreadRepository {
   // Discovery Engine position, stored as opaque JSON (the tutor owns its shape). Null before the first decided turn
   // or when the thread is not visible to the learner.
   readEngine(learnerId: string, threadId: string): Promise<unknown>;
-  // Overwrites the engine position without touching updatedAt; a no-op for a thread the learner cannot see.
-  saveEngine(learnerId: string, threadId: string, engine: Record<string, unknown>): Promise<void>;
+  // Overwrites the engine position, and the mode when given, without touching updatedAt; a no-op for a thread the
+  // learner cannot see.
+  saveEngine(
+    learnerId: string,
+    threadId: string,
+    engine: Record<string, unknown>,
+    mode?: ThreadMode,
+  ): Promise<void>;
   // BCP-47 tag (validated here). Fails for archived threads, like rename. Bumps updatedAt.
   setLang(learnerId: string, threadId: string, lang: string): Promise<Thread>;
   // Threads whose title, or whose summary text, matches the query (plainto_tsquery, 'simple' config). Ordered by

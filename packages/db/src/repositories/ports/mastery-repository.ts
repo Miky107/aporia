@@ -1,3 +1,4 @@
+import type { LearningMetrics } from "@aporia/graph";
 import type { MasteryState } from "../../projections/types";
 
 export interface Mastery {
@@ -29,4 +30,8 @@ export interface MasteryRepository {
   reviewQueue(learnerId: string, now: Date, limit: number): Promise<Mastery[]>;
   // Best ZPD candidates of a contract (index graph_frontier_learner_contract_score_idx).
   frontier(learnerId: string, contractId: string, limit: number): Promise<FrontierEntry[]>;
+  // Knowledge node id of a learner's concept key, created on first use; evidence names it in knIds.
+  ensureConcept(learnerId: string, conceptKey: string, title: string): Promise<string>;
+  // retention_7d, retention_30d and transfer_ratio (contracts/metrics.yaml), read from assessment_evidence.
+  learningMetrics(learnerId: string): Promise<LearningMetrics>;
 }

@@ -73,4 +73,6 @@ export interface ReviewRepository {
   updateSchedule(learnerId: string, itemId: string, schedule: ReviewSchedule): Promise<ReviewItem>;
   // Returns true when the answer was stored, false when an answer with the same id already exists (a retry).
   appendAnswer(learnerId: string, answer: NewReviewAnswer): Promise<boolean>;
+  // Latest answered_at of any of the learner's answers, or null.
+  lastAnsweredAt(learnerId: string): Promise<Date | null>;
 }

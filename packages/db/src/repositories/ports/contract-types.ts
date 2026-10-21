@@ -3,6 +3,8 @@
 
 export type ThreadMode = "learn" | "practice" | "studio" | "research" | "debug";
 export type ThreadState = "active" | "paused" | "closed" | "archived";
+// Who set the mode: no reading yet, the tutor's reading, or the person (read from the stance in the engine JSON).
+export type ThreadModeSource = "pending" | "inferred" | "person";
 export type ExperimentArm = "aporia" | "aporia-chat";
 export type ConsentKind =
   | "data_for_evals"
@@ -17,6 +19,7 @@ export interface Thread {
   readonly id: string;
   readonly title: string;
   readonly mode: ThreadMode;
+  readonly modeSource: ThreadModeSource;
   readonly state: ThreadState;
   readonly contractId: string | null;
   readonly rootGoalNodeId: string | null;

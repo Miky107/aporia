@@ -75,6 +75,10 @@ export const ERASURE_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
     note: "append-only; removed by security.erase_learner_review_answers",
   },
   "interaction.review_items": owned("review items of the learner; deleted before threads"),
+  "interaction.challenges": owned("challenge tracks of the learner; deleted before threads"),
+  "interaction.slow_layers": owned(
+    "slow-layer drawing code of the learner; deleted before threads",
+  ),
   "interaction.sessions": owned("sessions of the learner; deleted after events and moments"),
   "interaction.thread_summaries": owned("thread summaries of the learner; deleted before threads"),
   "interaction.threads": owned(
