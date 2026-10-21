@@ -127,11 +127,10 @@
         "kind": "span_ref"
       }
     },
-    "tour": [
-      {
-        "say": "The warrant is hidden: it is the step that links the reason to the conclusion.",
-        "focus": "am"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["am"], "caption": "The warrant is hidden: it is the step that links the reason to the conclusion." }
+      ]
+    }
   }
 }

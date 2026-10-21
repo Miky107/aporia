@@ -132,11 +132,10 @@
         "to": 2
       }
     },
-    "tour": [
-      {
-        "say": "The curve changes height when you vary the angular velocity.",
-        "focus": "f"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["f"], "caption": "The curve changes height when you vary the angular velocity." }
+      ]
+    }
   }
 }

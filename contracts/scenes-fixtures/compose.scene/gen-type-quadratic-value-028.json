@@ -118,11 +118,10 @@
         "to": 2
       }
     },
-    "tour": [
-      {
-        "say": "The point follows the x value you type and sits on the curve.",
-        "focus": "p"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["p"], "caption": "The point follows the x value you type and sits on the curve." }
+      ]
+    }
   }
 }

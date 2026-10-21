@@ -42,11 +42,10 @@
       }
     ],
     "bindings": [{ "param": "r", "to": ["pts.radius"] }],
-    "tour": [
-      {
-        "say": "Larger markers make the cloud easier to see, but they hide the gaps between points.",
-        "focus": "pts"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["pts"], "caption": "Larger markers make the cloud easier to see, but they hide the gaps between points." }
+      ]
+    }
   }
 }

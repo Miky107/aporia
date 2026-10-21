@@ -115,11 +115,10 @@
         "to": 1
       }
     },
-    "tour": [
-      {
-        "say": "The fixed point at x=1 lets you compare the two curves in the same place.",
-        "focus": "p"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["p"], "caption": "The fixed point at x=1 lets you compare the two curves in the same place." }
+      ]
+    }
   }
 }

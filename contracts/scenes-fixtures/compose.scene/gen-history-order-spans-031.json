@@ -63,8 +63,10 @@
       "expects": { "kind": "order" },
       "probe": { "order": "events" }
     },
-    "tour": [
-      { "say": "Each point on the line is an event the text mentions, with its date.", "focus": "tl" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["tl"], "caption": "Each point on the line is an event the text mentions, with its date." }
+      ]
+    }
   }
 }

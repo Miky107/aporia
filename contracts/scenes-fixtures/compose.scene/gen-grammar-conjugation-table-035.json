@@ -157,11 +157,10 @@
         "kind": "choice_free"
       }
     },
-    "tour": [
-      {
-        "say": "Each row is a grammatical person; choose one to highlight it in the table.",
-        "focus": "tb"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["tb"], "caption": "Each row is a grammatical person; choose one to highlight it in the table." }
+      ]
+    }
   }
 }

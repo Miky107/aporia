@@ -104,11 +104,10 @@
         "kind": "choice_free"
       }
     },
-    "tour": [
-      {
-        "say": "The objection is hidden; first try to build your own counterexample.",
-        "focus": "am"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["am"], "caption": "The objection is hidden; first try to build your own counterexample." }
+      ]
+    }
   }
 }

@@ -134,11 +134,10 @@
         "to": 16
       }
     },
-    "tour": [
-      {
-        "say": "The curve comes from integrating the motion step by step with the stiffness you choose.",
-        "focus": "f"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["f"], "caption": "The curve comes from integrating the motion step by step with the stiffness you choose." }
+      ]
+    }
   }
 }

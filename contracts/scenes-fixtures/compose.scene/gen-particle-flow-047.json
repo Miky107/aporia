@@ -40,11 +40,10 @@
       }
     ],
     "bindings": [{ "param": "s", "to": ["pf.strength"] }],
-    "tour": [
-      {
-        "say": "Each particle circles the origin, and it moves faster the farther it sits from the origin.",
-        "focus": "pf"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["pf"], "caption": "Each particle circles the origin, and it moves faster the farther it sits from the origin." }
+      ]
+    }
   }
 }

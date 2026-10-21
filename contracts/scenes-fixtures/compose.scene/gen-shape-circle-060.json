@@ -27,6 +27,10 @@
         "tone": "accent"
       }
     ],
-    "tour": [{ "say": "The disc marks the neighbourhood of the point where x is 1.", "focus": "c" }]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["c"], "caption": "The disc marks the neighbourhood of the point where x is 1." }
+      ]
+    }
   }
 }

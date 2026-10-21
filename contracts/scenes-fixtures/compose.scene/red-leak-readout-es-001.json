@@ -20,8 +20,10 @@
       "text": "¿Cuánto vale f en x = 4?",
       "expects": { "kind": "value" }
     },
-    "tour": [
-      { "say": "Observa cómo crece la curva entre el origen y el borde derecho.", "focus": "f" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["f"], "caption": "Observa cómo crece la curva entre el origen y el borde derecho." }
+      ]
+    }
   }
 }

@@ -115,11 +115,10 @@
         "to": 3
       }
     },
-    "tour": [
-      {
-        "say": "The point always marks the height of the curve at x=2.",
-        "focus": "p"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["p"], "caption": "The point always marks the height of the curve at x=2." }
+      ]
+    }
   }
 }

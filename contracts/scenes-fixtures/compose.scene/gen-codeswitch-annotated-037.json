@@ -185,11 +185,10 @@
         "kind": "span_ref"
       }
     },
-    "tour": [
-      {
-        "say": "Each word is a span; when you show the labels you will see its category and its language.",
-        "focus": "at"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["at"], "caption": "Each word is a span; when you show the labels you will see its category and its language." }
+      ]
+    }
   }
 }

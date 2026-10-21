@@ -1,4 +1,5 @@
 import { evaluate, parse, type EvalLimits } from "../expression/index.js";
+import { derivedSources } from "../scene/model-fields.js";
 import type { CheckableModel } from "./types.js";
 
 type ParamDecl = NonNullable<CheckableModel["params"]>[string];
@@ -33,7 +34,7 @@ export function paramSamples(
     const value = declaredAt(decl, t);
     if (value !== undefined) out[name] = value;
   }
-  for (const [name, source] of Object.entries(model.derived ?? {})) {
+  for (const [name, source] of Object.entries(derivedSources(model.derived))) {
     const parsed = parse(source);
     const value = parsed.ok ? evaluate(parsed.value, { params: out }, limits) : parsed;
     if (value.ok) out[name] = value.value;

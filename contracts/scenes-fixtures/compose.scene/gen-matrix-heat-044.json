@@ -21,11 +21,10 @@
         ]
       }
     ],
-    "tour": [
-      {
-        "say": "The darkest cells sit on the diagonal: each category appears most often with itself.",
-        "focus": "m"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["m"], "caption": "The darkest cells sit on the diagonal: each category appears most often with itself." }
+      ]
+    }
   }
 }

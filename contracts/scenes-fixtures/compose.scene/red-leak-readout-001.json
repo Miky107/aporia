@@ -20,8 +20,10 @@
       "text": "What is f at x = 4?",
       "expects": { "kind": "value" }
     },
-    "tour": [
-      { "say": "Watch how the curve rises between the origin and the right edge.", "focus": "f" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["f"], "caption": "Watch how the curve rises between the origin and the right edge." }
+      ]
+    }
   }
 }

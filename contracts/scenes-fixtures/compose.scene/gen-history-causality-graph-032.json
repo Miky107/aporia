@@ -158,11 +158,10 @@
         "kind": "choice_free"
       }
     },
-    "tour": [
-      {
-        "say": "Arrows point from cause to effect; selecting a node highlights what surrounds it.",
-        "focus": "g"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["g"], "caption": "Arrows point from cause to effect; selecting a node highlights what surrounds it." }
+      ]
+    }
   }
 }

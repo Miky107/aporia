@@ -3,4 +3,12 @@ export { RULES } from "./rules/index.js";
 export { focusableIds } from "./rules/structure.js";
 export { validateScene, type SceneValidation, type ValidateOptions } from "./validate.js";
 export type { Rule, RuleEnv, SourceSpan, Violation } from "./violation.js";
-export { inspectSlowCode, SLOW_CODE_MAX, type SlowCodeInspection } from "./slow-code.js";
+export {
+  derivedChips,
+  derivedSource,
+  derivedSources,
+  tourSteps,
+  type DerivedChip,
+  type DerivedDecl,
+  type TourStepDecl,
+} from "./model-fields.js";

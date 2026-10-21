@@ -52,8 +52,10 @@
       "text": "In which of the two lines does an exaggeration appear? Point to the segment.",
       "expects": { "kind": "span_ref" }
     },
-    "tour": [
-      { "say": "The two lines are marked as separate segments so you can choose one.", "focus": "at" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["at"], "caption": "The two lines are marked as separate segments so you can choose one." }
+      ]
+    }
   }
 }

@@ -40,6 +40,10 @@
       }
     ],
     "bindings": [{ "param": "b", "to": ["r.interval"] }],
-    "tour": [{ "say": "The shaded region runs from zero to the upper bound.", "focus": "r" }]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["r"], "caption": "The shaded region runs from zero to the upper bound." }
+      ]
+    }
   }
 }

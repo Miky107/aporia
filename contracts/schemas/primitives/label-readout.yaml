@@ -24,6 +24,11 @@ props:
       default: 2,
       description: "decimals of a non-integer value, kept fixed while the value moves",
     }
+  chip:
+    {
+      type: boolean,
+      description: "also list the readout as a compact chip under the figure (e.g. 'flexión ≈ 30°')",
+    }
 bindable: [value]
 derived: []
 a11y:
@@ -32,3 +37,4 @@ a11y:
 degradesTo: null
 examples:
   - { type: label-readout, id: sum, value: r.value, label: sum, corner: top-right }
+  - { type: label-readout, id: flex, value: "$flexion", label: flexión, unit: "°", chip: true }

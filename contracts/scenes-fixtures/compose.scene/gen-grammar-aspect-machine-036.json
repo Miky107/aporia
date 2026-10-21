@@ -156,11 +156,10 @@
         "kind": "choice_free"
       }
     },
-    "tour": [
-      {
-        "say": "Each state is a question about the action; the arrows show which answer leads to each tense.",
-        "focus": "sm"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["sm"], "caption": "Each state is a question about the action; the arrows show which answer leads to each tense." }
+      ]
+    }
   }
 }

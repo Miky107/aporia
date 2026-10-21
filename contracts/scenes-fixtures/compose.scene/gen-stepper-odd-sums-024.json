@@ -34,8 +34,10 @@
       "expects": { "kind": "value", "unit": "1" },
       "probe": { "readout": "tot", "param": "n", "from": 5, "to": 6 }
     },
-    "tour": [
-      { "say": "The point marks how many odd numbers you have added and their sum.", "focus": "p" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["p"], "caption": "The point marks how many odd numbers you have added and their sum." }
+      ]
+    }
   }
 }

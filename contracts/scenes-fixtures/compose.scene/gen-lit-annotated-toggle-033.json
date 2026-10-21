@@ -50,8 +50,10 @@
       "text": "Which fragment adds a quality to the thing?",
       "expects": { "kind": "span_ref" }
     },
-    "tour": [
-      { "say": "Each underlined stretch covers one word of the line, without leaving any out.", "focus": "at" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["at"], "caption": "Each underlined stretch covers one word of the line, without leaving any out." }
+      ]
+    }
   }
 }

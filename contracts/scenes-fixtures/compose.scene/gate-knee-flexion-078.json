@@ -231,39 +231,13 @@
         "step": 1
       }
     ],
-    "tour": [
-      {
-        "say": "Straight leg: the bones line up.",
-        "focus": "knee",
-        "set": {
-          "angle": 0,
-          "stage": 0
-        }
-      },
-      {
-        "say": "Bending a little lets the ACL slacken.",
-        "focus": "knee",
-        "set": {
-          "angle": 30,
-          "stage": 1
-        }
-      },
-      {
-        "say": "Deeper bend: the tendon is pulled around the patella.",
-        "focus": "knee",
-        "set": {
-          "angle": 70,
-          "stage": 2
-        }
-      },
-      {
-        "say": "Full bend: the meniscus carries the load.",
-        "focus": "knee",
-        "set": {
-          "angle": 100,
-          "stage": 3
-        }
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "set": { "angle": 0, "stage": 0 }, "focus": ["knee"], "caption": "Straight leg: the bones line up." },
+        { "id": "step-2", "set": { "angle": 30, "stage": 1 }, "focus": ["knee"], "caption": "Bending a little lets the ACL slacken." },
+        { "id": "step-3", "set": { "angle": 70, "stage": 2 }, "focus": ["knee"], "caption": "Deeper bend: the tendon is pulled around the patella." },
+        { "id": "step-4", "set": { "angle": 100, "stage": 3 }, "focus": ["knee"], "caption": "Full bend: the meniscus carries the load." }
+      ]
+    }
   }
 }

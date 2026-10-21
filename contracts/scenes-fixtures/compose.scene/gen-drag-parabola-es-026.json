@@ -138,11 +138,10 @@
         "to": 2
       }
     },
-    "tour": [
-      {
-        "say": "El vector sale del origen y termina siempre en P.",
-        "focus": "v"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["v"], "caption": "El vector sale del origen y termina siempre en P." }
+      ]
+    }
   }
 }

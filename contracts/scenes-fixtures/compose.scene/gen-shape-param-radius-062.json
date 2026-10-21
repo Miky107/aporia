@@ -41,8 +41,10 @@
       }
     ],
     "bindings": [{ "param": "r", "to": ["c.radius"] }],
-    "tour": [
-      { "say": "Moving the slider grows the disc around the point where x is 1.", "focus": "c" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["c"], "caption": "Moving the slider grows the disc around the point where x is 1." }
+      ]
+    }
   }
 }

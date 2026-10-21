@@ -10,7 +10,8 @@ const DEFAULT_MAX_LENGTH = 500;
 
 /** The declared `id`, else the label: the name used in messages. */
 const nameOf = (spec: InteractionSpec): string => spec.id ?? spec.label;
-const bad = (spec: InteractionSpec, why: string): InteractionError => new InteractionError("invalid-value", `${nameOf(spec)} (${spec.kind}): ${why}`);
+const bad = (spec: InteractionSpec, why: string): InteractionError =>
+  new InteractionError("invalid-value", `${nameOf(spec)} (${spec.kind}): ${why}`);
 const isFinite_ = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 function finiteOf(spec: InteractionSpec, raw: unknown): number {
@@ -36,7 +37,8 @@ function slider(spec: InteractionSpec, raw: unknown): number {
 /** O(n) nearest declared numeric value (ties go to the earlier one); string `values` belong to `select`. */
 function stepper(spec: InteractionSpec, raw: unknown): number {
   const values = (spec.values ?? []).filter(isFinite_);
-  if (!values.length) throw new InteractionError("invalid-spec", `${nameOf(spec)}: stepper needs numeric values`);
+  if (!values.length)
+    throw new InteractionError("invalid-spec", `${nameOf(spec)}: stepper needs numeric values`);
   const v = finiteOf(spec, raw);
   let best = values[0] ?? 0;
   for (const c of values) if (Math.abs(c - v) < Math.abs(best - v)) best = c;
@@ -70,11 +72,13 @@ function select(spec: InteractionSpec, raw: unknown): number | string {
 /** O(n) permutation check with a Set. */
 function order(spec: InteractionSpec, raw: unknown): readonly string[] {
   const items = spec.items ?? [];
-  if (!Array.isArray(raw) || raw.length !== items.length) throw bad(spec, "expected a permutation of items");
+  if (!Array.isArray(raw) || raw.length !== items.length)
+    throw bad(spec, "expected a permutation of items");
   const allowed = new Set(items);
   const seen = new Set<unknown>();
   for (const r of raw) {
-    if (typeof r !== "string" || !allowed.has(r) || seen.has(r)) throw bad(spec, "expected a permutation of items");
+    if (typeof r !== "string" || !allowed.has(r) || seen.has(r))
+      throw bad(spec, "expected a permutation of items");
     seen.add(r);
   }
   return raw as readonly string[];
@@ -93,12 +97,16 @@ function isPoint(p: unknown): p is readonly [number, number] {
 /** Deterministic even downsample keeping first and last point: O(m). */
 function downsample<T>(points: readonly T[], max: number): readonly T[] {
   if (points.length <= max) return points;
-  return Array.from({ length: max }, (_, i) => points[Math.round((i * (points.length - 1)) / (max - 1))] as T);
+  return Array.from(
+    { length: max },
+    (_, i) => points[Math.round((i * (points.length - 1)) / (max - 1))] as T,
+  );
 }
 
 /** O(n) validates [x, y] pairs, bounds them to 512 points, returns flat [x0, y0, x1, y1, ...]. */
 function draw(spec: InteractionSpec, raw: unknown): readonly number[] {
-  if (!Array.isArray(raw) || !raw.every(isPoint)) throw bad(spec, "expected an array of finite [x, y] pairs");
+  if (!Array.isArray(raw) || !raw.every(isPoint))
+    throw bad(spec, "expected an array of finite [x, y] pairs");
   return downsample(raw as readonly (readonly [number, number])[], MAX_DRAW_POINTS).flat();
 }
 
@@ -118,6 +126,7 @@ export const KINDS: Readonly<Record<InteractionKind, KindDef>> = {
   order: { normalise: order, testType: "R" },
   type: { normalise: type, testType: "J" },
   draw: { normalise: draw, testType: "R" },
+  play: { normalise: slider, testType: "I" },
 };
 
 /**

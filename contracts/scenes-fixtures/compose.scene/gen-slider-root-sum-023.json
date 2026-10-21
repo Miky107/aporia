@@ -34,8 +34,10 @@
       "expects": { "kind": "direction" },
       "probe": { "readout": "sum", "param": "n", "from": 2, "to": 4 }
     },
-    "tour": [
-      { "say": "Each rectangle takes the height of the left edge of its base.", "focus": "riemann" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["riemann"], "caption": "Each rectangle takes the height of the left edge of its base." }
+      ]
+    }
   }
 }

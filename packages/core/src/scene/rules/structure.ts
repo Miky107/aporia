@@ -1,3 +1,4 @@
+import { tourSteps } from "../model-fields.js";
 import { indexed, violation, type Rule } from "../violation.js";
 
 /** O(P + pieces) What a tour step may focus: any primitive, or one piece of an assembly (the part the sentence names). */
@@ -21,16 +22,18 @@ export const tourFocusExists: Rule = {
   id: "tour-focus-exists",
   check(spec) {
     const ids = focusableIds(spec);
-    return (spec.tour ?? []).flatMap((step, i) =>
-      ids.has(step.focus)
-        ? []
-        : [
-            violation(
-              "tour-focus-exists",
-              `tour[${String(i)}].focus`,
-              `no primitive or assembly piece with id '${step.focus}'`,
-            ),
-          ],
+    return tourSteps(spec.tour).flatMap((step, i) =>
+      step.focus.flatMap((target, j) =>
+        ids.has(target.split(".", 1)[0] ?? target)
+          ? []
+          : [
+              violation(
+                "tour-focus-exists",
+                `tour.steps[${String(i)}].focus[${String(j)}]`,
+                `no primitive or assembly piece with id '${target}'`,
+              ),
+            ],
+      ),
     );
   },
 };

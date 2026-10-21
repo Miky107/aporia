@@ -52,7 +52,10 @@ const FAILING: Readonly<Record<string, SceneSpec>> = {
     ...riemannSpec,
     control: { type: "slider", param: "n", label: "n", range: [5, 1] },
   },
-  "tour-focus-exists": { ...riemannSpec, tour: [{ focus: "ghost", say: "look" }] },
+  "tour-focus-exists": {
+    ...riemannSpec,
+    tour: { steps: [{ id: "s1", focus: ["ghost"], caption: "look" }] },
+  },
   "under-references-primitive": replaceAt(2, {
     type: "area",
     id: "riemann",

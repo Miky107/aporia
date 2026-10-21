@@ -40,8 +40,10 @@
       }
     ],
     "bindings": [{ "param": "s", "to": ["pf.strength"] }],
-    "tour": [
-      { "say": "Every particle drifts at the same speed along the horizontal axis.", "focus": "pf" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["pf"], "caption": "Every particle drifts at the same speed along the horizontal axis." }
+      ]
+    }
   }
 }

@@ -40,11 +40,10 @@
       }
     ],
     "bindings": [{ "param": "n", "to": ["pf.count"] }],
-    "tour": [
-      {
-        "say": "More particles sample the same field more densely; the field itself does not change.",
-        "focus": "pf"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["pf"], "caption": "More particles sample the same field more densely; the field itself does not change." }
+      ]
+    }
   }
 }

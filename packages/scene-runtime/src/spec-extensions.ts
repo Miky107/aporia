@@ -1,11 +1,25 @@
-import { SceneSpecSchema, type Citation, type Claim, type Interaction, type Layout, type Simulation } from "@aporia/core/generated";
+import {
+  SceneSpecSchema,
+  type Citation,
+  type Claim,
+  type Interaction,
+  type Layout,
+  type Simulation,
+} from "@aporia/core/generated";
 import { z } from "zod";
+import { derivedSources } from "@aporia/core";
 
 /**
  * SceneSpec v2 extension fields, read from `@aporia/core/generated` (ADR-019: contracts are the source of truth).
  * Nothing is defined locally: this module only re-exports the generated schemas and names the types the runtime uses.
  */
-export { CitationSchema, ClaimSchema, InteractionSchema, LayoutSchema, SimulationSchema } from "@aporia/core/generated";
+export {
+  CitationSchema,
+  ClaimSchema,
+  InteractionSchema,
+  LayoutSchema,
+  SimulationSchema,
+} from "@aporia/core/generated";
 
 const MODEL = SceneSpecSchema.shape.model.shape;
 const SPEC = SceneSpecSchema.shape;
@@ -44,13 +58,19 @@ export interface SpecExtensions {
 }
 
 /** Extensions of a plain v1 spec: nothing declared. */
-export const NO_EXTENSIONS: SpecExtensions = { params: {}, derived: {}, interaction: [], claims: [], citations: [] };
+export const NO_EXTENSIONS: SpecExtensions = {
+  params: {},
+  derived: {},
+  interaction: [],
+  claims: [],
+  citations: [],
+};
 
 /** Applies the defaults to a parsed `ExtensionsSchema` result. O(fields). */
 export function withDefaults(parsed: z.infer<typeof ExtensionsSchema>): SpecExtensions {
   return {
     params: parsed.params ?? {},
-    derived: parsed.derived ?? {},
+    derived: derivedSources(parsed.derived),
     ...(parsed.simulation === undefined ? {} : { simulation: parsed.simulation }),
     interaction: parsed.interaction ?? [],
     ...(parsed.layout === undefined ? {} : { layout: parsed.layout }),

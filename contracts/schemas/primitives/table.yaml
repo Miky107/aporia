@@ -9,8 +9,39 @@ frame: self
 tags: [tabular, discrete]
 factual: [columns, rows]
 props:
-  columns: { type: array, items: { type: object, required: [key, label], properties: { key: { type: string }, label: { type: string }, unit: { type: string } } }, maxItems: 8 }
-  rows: { type: array, items: { type: object }, maxItems: 50 }
+  columns:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [key, label],
+          properties: { key: { type: string }, label: { type: string }, unit: { type: string } },
+        },
+      maxItems: 8,
+    }
+  rows:
+    type: array
+    maxItems: 50
+    description: "one object per row keyed by column; `_id` names the row (diffs, callouts) so a data column may be called `id`, `_prov` stamps where the row comes from"
+    items:
+      type: object
+      additionalProperties: true
+      properties:
+        _id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        _prov:
+          {
+            type: string,
+            enum: [persona, persona-figura, medido, supuesto, fuente, calculado, aporia],
+            description: "provenance seal: your word, your move on the figure, measured by you, your untested assumption, a source, computed, proposed by Aporia",
+          }
+  diffFrom:
+    {
+      type: array,
+      maxItems: 50,
+      items: { type: string },
+      description: "row ids of the version this one is compared with; rows whose id is not listed are marked as new once",
+    }
   sortBy: { type: string }
   highlightRow: { type: [integer, string] }
 bindable: [highlightRow, sortBy]
@@ -20,4 +51,17 @@ a11y:
   verifiedWith: []
 degradesTo: null
 examples:
-  - { type: table, id: tb, columns: [{ key: n, label: n }, { key: s, label: sum }], rows: [{ n: 4, s: 1.75 }] }
+  - {
+      type: table,
+      id: tb,
+      columns: [{ key: n, label: n }, { key: s, label: sum }],
+      rows: [{ n: 4, s: 1.75 }],
+    }
+  - type: table
+    id: cuerda
+    columns: [{ key: magnitud, label: Magnitud }, { key: valor, label: Valor }]
+    rows:
+      - { _id: largo, magnitud: Longitud, valor: "0,65 m", _prov: medido }
+      - { _id: tension, magnitud: Tensión, valor: "70 N", _prov: supuesto }
+      - { _id: nota, magnitud: Frecuencia, valor: "110 Hz", _prov: calculado }
+    diffFrom: [largo, tension]

@@ -29,8 +29,10 @@
       "text": "Draw how you think the curve behaves between 0 and 2π. Where does it reach its highest value?",
       "expects": { "kind": "shape" }
     },
-    "tour": [
-      { "say": "Your stroke overlays the curve only after you finish drawing.", "focus": "sk" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["sk"], "caption": "Your stroke overlays the curve only after you finish drawing." }
+      ]
+    }
   }
 }

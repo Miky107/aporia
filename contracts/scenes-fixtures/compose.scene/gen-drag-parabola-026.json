@@ -37,8 +37,10 @@
       "expects": { "kind": "value", "unit": "1" },
       "probe": { "readout": "alt", "param": "px", "from": 1, "to": 2 }
     },
-    "tour": [
-      { "say": "The vector starts at the origin and always ends at P.", "focus": "v" }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["v"], "caption": "The vector starts at the origin and always ends at P." }
+      ]
+    }
   }
 }

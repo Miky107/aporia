@@ -42,11 +42,10 @@
         "step": 0.25
       }
     ],
-    "tour": [
-      {
-        "say": "The line moves with the slope; the closer it runs through the cloud, the better the fit.",
-        "focus": "pts"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["pts"], "caption": "The line moves with the slope; the closer it runs through the cloud, the better the fit." }
+      ]
+    }
   }
 }

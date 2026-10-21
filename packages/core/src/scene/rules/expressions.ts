@@ -1,4 +1,5 @@
 import { parse, referencedParams } from "../../expression/index.js";
+import { derivedSources } from "../model-fields.js";
 import { declaredParams } from "./params.js";
 import { indexed, violation, type Rule, type Violation } from "../violation.js";
 
@@ -49,7 +50,7 @@ export const paramsDeclared: Rule = {
     const declared = declaredParams(spec);
     const sources: { path: string; source: string }[] = [
       ...(spec.model.expr === undefined ? [] : [{ path: "model.expr", source: spec.model.expr }]),
-      ...Object.entries(spec.model.derived ?? {}).map(([name, source]) => ({
+      ...Object.entries(derivedSources(spec.model.derived)).map(([name, source]) => ({
         path: `model.derived.${name}`,
         source,
       })),

@@ -20,15 +20,11 @@
         ]
       }
     ],
-    "tour": [
-      {
-        "say": "Each row is one kind of day and each column one time block; darker cells mean more events.",
-        "focus": "m"
-      },
-      {
-        "say": "The grid behind the shading keeps every block the same size, so the cells compare directly.",
-        "focus": "g"
-      }
-    ]
+    "tour": {
+      "steps": [
+        { "id": "step-1", "focus": ["m"], "caption": "Each row is one kind of day and each column one time block; darker cells mean more events." },
+        { "id": "step-2", "focus": ["g"], "caption": "The grid behind the shading keeps every block the same size, so the cells compare directly." }
+      ]
+    }
   }
 }
