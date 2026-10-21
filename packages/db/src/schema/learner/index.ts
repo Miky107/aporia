@@ -5,3 +5,5 @@ export * from "./learning_attempts";
 export * from "./assessment_evidence";
 export * from "./coverage_ledger";
 export * from "./mastery_migration_orphans";
+export * from "./thread_curriculum_versions";
+export * from "./coverage_marks";
