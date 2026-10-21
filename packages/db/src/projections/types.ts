@@ -1,4 +1,11 @@
-import type { EvidenceOutcome, KnId, MasteryRow, MasteryState } from "@aporia/graph";
+import type {
+  EvidenceOutcome,
+  KnId,
+  LinkDecision,
+  LinkRelation,
+  MasteryRow,
+  MasteryState,
+} from "@aporia/graph";
 export { MASTERY_STATES } from "@aporia/graph";
 export type { EvidenceOutcome, KnId, MasteryRow, MasteryState };
 
@@ -52,7 +59,9 @@ export type Delta =
   | DropFrontier
   | AddEvidence
   | OpenPin
-  | ClosePin;
+  | ClosePin
+  | AddLink
+  | DecideLink;
 
 export interface AddNode {
   readonly op: "AddNode";
@@ -150,6 +159,31 @@ export interface ClosePin {
   readonly op: "ClosePin";
   readonly learnerId: string;
   readonly momentId: string;
+  readonly eventId: string;
+  readonly at: Date;
+}
+
+// A suggested concept link (link.suggested). `origin` is 'joint' exactly when there is no score.
+export interface AddLink {
+  readonly op: "AddLink";
+  readonly id: string;
+  readonly learnerId: string;
+  readonly relation: LinkRelation;
+  readonly nodeAId: string;
+  readonly nodeBId: string;
+  readonly mapping: string | null;
+  readonly score: number | null;
+  readonly origin: "system" | "joint";
+  readonly suggestedEventId: string;
+  readonly recordedAt: Date;
+}
+
+// The person's decision on a suggested link (link.confirmed / link.rejected); applies only to suggested links.
+export interface DecideLink {
+  readonly op: "DecideLink";
+  readonly learnerId: string;
+  readonly linkId: string;
+  readonly status: LinkDecision;
   readonly eventId: string;
   readonly at: Date;
 }

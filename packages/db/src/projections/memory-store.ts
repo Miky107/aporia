@@ -1,7 +1,9 @@
 import type {
   AddEdge,
   AddEvidence,
+  AddLink,
   AddNode,
+  DecideLink,
   Delta,
   KnId,
   MasteryRow,
@@ -27,6 +29,8 @@ export interface MemoryState {
   readonly evidence: Map<string, AddEvidence>;
   readonly pins: OpenPin[];
   readonly closedPins: Map<string, Date>;
+  readonly links: Map<string, AddLink>;
+  readonly linkDecisions: Map<string, DecideLink>;
   cursor: string | null;
 }
 
@@ -47,7 +51,9 @@ function dependentsOf(fixture: CurriculumFixture, ids: readonly KnId[]): Map<KnI
   return result;
 }
 
-type Appliers = { [K in Delta["op"]]: (state: MemoryState, delta: Extract<Delta, { op: K }>) => void };
+type Appliers = {
+  [K in Delta["op"]]: (state: MemoryState, delta: Extract<Delta, { op: K }>) => void;
+};
 
 const putIfAbsent = <V>(map: Map<string, V>, key: string, value: V): void => {
   if (!map.has(key)) {
@@ -55,26 +61,59 @@ const putIfAbsent = <V>(map: Map<string, V>, key: string, value: V): void => {
   }
 };
 
+// The table's unique pair key (learner, nodes, relation): a repeated suggestion keeps the first row.
+function addLink(state: MemoryState, link: AddLink): void {
+  const repeated = [...state.links.values()].some(
+    (row) =>
+      row.learnerId === link.learnerId &&
+      row.relation === link.relation &&
+      row.nodeAId === link.nodeAId &&
+      row.nodeBId === link.nodeBId,
+  );
+  if (!repeated) putIfAbsent(state.links, link.id, link);
+}
+
+// Only a suggested link can be decided, and only once: the database update is guarded by the same status check.
+function settleLink(state: MemoryState, decision: DecideLink): void {
+  const link = state.links.get(decision.linkId);
+  if (
+    link === undefined ||
+    link.learnerId !== decision.learnerId ||
+    state.linkDecisions.has(decision.linkId)
+  )
+    return;
+  state.linkDecisions.set(decision.linkId, decision);
+}
+
 // Declarative per-op reducers; the mapped type forces one entry per Delta variant.
 const APPLIERS: Appliers = {
-  AddNode: (state, d) => { putIfAbsent(state.nodes, d.id, d); },
-  AddEdge: (state, d) => { putIfAbsent(state.edges, d.id, d); },
-  Invalidate: (state, d) => { putIfAbsent(state.invalidated, d.id, d.at); },
+  AddNode: (state, d) => {
+    putIfAbsent(state.nodes, d.id, d);
+  },
+  AddEdge: (state, d) => {
+    putIfAbsent(state.edges, d.id, d);
+  },
+  Invalidate: (state, d) => {
+    putIfAbsent(state.invalidated, d.id, d.at);
+  },
   UpsertMastery: (state, d) => void state.mastery.set(d.row.knId, d.row),
   UpsertFrontier: (state, d) => void state.frontier.set(d.knId, d),
   DropFrontier: (state, d) => void state.frontier.delete(d.knId),
-  AddEvidence: (state, d) => { putIfAbsent(state.evidence, d.eventId, d); },
+  AddEvidence: (state, d) => {
+    putIfAbsent(state.evidence, d.eventId, d);
+  },
   OpenPin: (state, d) => void state.pins.push(d),
   ClosePin: (state, d) => void state.closedPins.set(d.momentId, d.at),
+  AddLink: addLink,
+  DecideLink: settleLink,
 };
 
 function applyOne(state: MemoryState, delta: Delta): void {
   (APPLIERS[delta.op] as (s: MemoryState, d: Delta) => void)(state, delta);
 }
 
-// In-memory ProjectionStore for unit tests: same port as the Drizzle store, curriculum from a fixture.
-export function createMemoryProjectionStore(fixture: CurriculumFixture): MemoryProjectionStore {
-  const state: MemoryState = {
+function emptyState(): MemoryState {
+  return {
     nodes: new Map(),
     edges: new Map(),
     invalidated: new Map(),
@@ -83,8 +122,15 @@ export function createMemoryProjectionStore(fixture: CurriculumFixture): MemoryP
     evidence: new Map(),
     pins: [],
     closedPins: new Map(),
+    links: new Map(),
+    linkDecisions: new Map(),
     cursor: null,
   };
+}
+
+// In-memory ProjectionStore for unit tests: same port as the Drizzle store, curriculum from a fixture.
+export function createMemoryProjectionStore(fixture: CurriculumFixture): MemoryProjectionStore {
+  const state = emptyState();
   const scopeEntries = new Map(Object.entries(fixture.scope));
   return {
     state,
@@ -96,7 +142,9 @@ export function createMemoryProjectionStore(fixture: CurriculumFixture): MemoryP
             .map((row) => row.knId)
         : [];
       const touched = [...new Set([...plan.knIds, ...due])];
-      const dependents = plan.withDependents ? dependentsOf(fixture, touched) : new Map<KnId, KnId[]>();
+      const dependents = plan.withDependents
+        ? dependentsOf(fixture, touched)
+        : new Map<KnId, KnId[]>();
       const affected = [...new Set([...touched, ...[...dependents.values()].flat()])];
       const prereqs = new Map(affected.map((id) => [id, fixture.prereqs[id] ?? []] as const));
       const everything = new Set([...affected, ...[...prereqs.values()].flat()]);
@@ -109,7 +157,17 @@ export function createMemoryProjectionStore(fixture: CurriculumFixture): MemoryP
           .filter((id) => affected.includes(id)),
       );
       const maxUnlocks = Math.max(0, ...[...scopeEntries.values()].map((entry) => entry.unlocks));
-      return Promise.resolve({ event, mastery, dependents, prereqs, contractId: fixture.contractId, scope, maxUnlocks, threadKns, due });
+      return Promise.resolve({
+        event,
+        mastery,
+        dependents,
+        prereqs,
+        contractId: fixture.contractId,
+        scope,
+        maxUnlocks,
+        threadKns,
+        due,
+      });
     },
     apply: (_learnerId, deltas) => {
       for (const delta of deltas) {

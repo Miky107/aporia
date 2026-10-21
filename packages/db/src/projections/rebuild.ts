@@ -3,6 +3,7 @@ import { type FieldCipher } from "../crypto/field-cipher";
 import { open } from "../crypto/envelope";
 import type { AporiaTx } from "../repositories/_shared/scope";
 import { learnerEdges } from "../schema/graph/edges";
+import { learnerConceptLinks } from "../schema/graph/concept-links";
 import { projectionCursor } from "../schema/graph/cursor";
 import { graphFrontier } from "../schema/graph/frontier";
 import { graphMastery } from "../schema/graph/mastery";
@@ -23,6 +24,7 @@ async function clearProjection(tx: AporiaTx, learnerId: string): Promise<void> {
   await tx.delete(graphFrontier).where(eq(graphFrontier.learnerId, learnerId));
   await tx.delete(graphMastery).where(eq(graphMastery.learnerId, learnerId));
   await tx.delete(learnerEdges).where(eq(learnerEdges.learnerId, learnerId));
+  await tx.delete(learnerConceptLinks).where(eq(learnerConceptLinks.learnerId, learnerId));
   await tx.delete(learnerNodes).where(eq(learnerNodes.learnerId, learnerId));
   await tx.delete(momentPins).where(eq(momentPins.learnerId, learnerId));
   await tx
@@ -30,10 +32,19 @@ async function clearProjection(tx: AporiaTx, learnerId: string): Promise<void> {
     .where(and(eq(assessmentEvidence.learnerId, learnerId), isNotNull(assessmentEvidence.eventId)));
   await tx
     .delete(projectionCursor)
-    .where(and(eq(projectionCursor.learnerId, learnerId), eq(projectionCursor.projector, PROJECTOR_NAME)));
+    .where(
+      and(
+        eq(projectionCursor.learnerId, learnerId),
+        eq(projectionCursor.projector, PROJECTOR_NAME),
+      ),
+    );
 }
 
-async function pageOfEvents(tx: AporiaTx, learnerId: string, after: string): Promise<(typeof events.$inferSelect)[]> {
+async function pageOfEvents(
+  tx: AporiaTx,
+  learnerId: string,
+  after: string,
+): Promise<(typeof events.$inferSelect)[]> {
   return tx
     .select()
     .from(events)
@@ -42,7 +53,10 @@ async function pageOfEvents(tx: AporiaTx, learnerId: string, after: string): Pro
     .limit(PAGE_SIZE);
 }
 
-async function toProjectable(cipher: FieldCipher, row: typeof events.$inferSelect): Promise<ProjectableEvent> {
+async function toProjectable(
+  cipher: FieldCipher,
+  row: typeof events.$inferSelect,
+): Promise<ProjectableEvent> {
   return {
     id: row.id,
     learnerId: row.learnerId,

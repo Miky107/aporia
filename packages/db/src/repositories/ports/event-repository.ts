@@ -27,4 +27,6 @@ export interface EventRepository {
   append(learnerId: string, input: NewEvent): Promise<EventRecord | null>;
   // Ordered by id (ULIDs sort by creation time), matching the events(session_id, id) index.
   listBySession(learnerId: string, sessionId: string): Promise<EventRecord[]>;
+  // The learner's events strictly after afterId in id order (null: from the first event). limit is capped at 200.
+  listAfter(learnerId: string, afterId: string | null, limit: number): Promise<EventRecord[]>;
 }

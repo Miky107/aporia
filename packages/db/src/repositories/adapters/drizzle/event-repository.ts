@@ -1,10 +1,12 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { AporiaDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { open, seal } from "../../../crypto/envelope";
 import { projectEvent } from "../../../projections/runner";
 import { createDrizzleProjectionStore } from "../../../projections/store/drizzle-store";
 import { events } from "../../../schema/interaction/events";
+import { recordCoverageInTx } from "./coverage-repository";
+import { assertPageLimit } from "../../_shared/keyset";
 import { firstOrNull } from "../../_shared/rows";
 import { type AporiaTx, withLearnerScope } from "../../_shared/scope";
 import { assertUlid } from "../../_shared/ulid";
@@ -54,12 +56,35 @@ export async function appendEventInTx(
   }
   const record = await toEvent({ ...row, payload: input.payload }, cipher);
   await projectEvent(createDrizzleProjectionStore(tx, cipher), record);
+  // Coverage marks (ADR-036 decision 6) are a projection too: same transaction, idempotent by event id.
+  await recordCoverageInTx(tx, record);
   return record;
+}
+
+// ULIDs sort by creation time, so id order is the order events were appended for this learner.
+async function listEventsAfter(
+  db: AporiaDb,
+  cipher: FieldCipher,
+  learnerId: string,
+  page: { readonly afterId: string | null; readonly limit: number },
+): Promise<EventRecord[]> {
+  const limit = assertPageLimit(page.limit);
+  if (page.afterId !== null) {
+    assertUlid(page.afterId);
+  }
+  const learnerFilter = eq(events.learnerId, learnerId);
+  const where =
+    page.afterId === null ? learnerFilter : and(learnerFilter, gt(events.id, page.afterId));
+  return withLearnerScope(db, learnerId, async (tx) => {
+    const rows = await tx.select().from(events).where(where).orderBy(asc(events.id)).limit(limit);
+    return Promise.all(rows.map((row) => toEvent(row, cipher)));
+  });
 }
 
 export function createDrizzleEventRepository(db: AporiaDb, cipher: FieldCipher): EventRepository {
   return {
-    append: (learnerId, input) => withLearnerScope(db, learnerId, (tx) => appendEventInTx(tx, cipher, learnerId, input)),
+    append: (learnerId, input) =>
+      withLearnerScope(db, learnerId, (tx) => appendEventInTx(tx, cipher, learnerId, input)),
 
     listBySession: (learnerId, sessionId) =>
       withLearnerScope(db, learnerId, async (tx) => {
@@ -70,5 +95,8 @@ export function createDrizzleEventRepository(db: AporiaDb, cipher: FieldCipher):
           .orderBy(asc(events.id));
         return Promise.all(rows.map((row) => toEvent(row, cipher)));
       }),
+
+    listAfter: (learnerId, afterId, limit) =>
+      listEventsAfter(db, cipher, learnerId, { afterId, limit }),
   };
 }

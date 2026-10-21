@@ -19,7 +19,9 @@ function threadRow(): Parameters<typeof toThread>[0] {
     rootGoalNodeId: null,
     lastMomentId: null,
     experimentArm: "aporia",
+    lang: null,
     archivedAt: null,
+    engine: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -66,7 +68,9 @@ describe("row mappers", () => {
       rootGoalNodeId: null,
       lastMomentId: null,
       experimentArm: "aporia",
+      lang: null,
       createdAt: now,
+      updatedAt: now,
     });
   });
 

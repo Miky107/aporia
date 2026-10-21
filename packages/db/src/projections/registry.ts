@@ -1,6 +1,15 @@
+import {
+  linkConfirmedHandler,
+  linkRejectedHandler,
+  linkSuggestedHandler,
+} from "./handlers/concept-links";
 import { evidenceHandler } from "./handlers/evidence";
 import { graphLinkedHandler } from "./handlers/graph-linked";
-import { interpretationHandler, misconceptionHandler, momentCreatedHandler } from "./handlers/graph-nodes";
+import {
+  interpretationHandler,
+  misconceptionHandler,
+  momentCreatedHandler,
+} from "./handlers/graph-nodes";
 import { pinHandler, unpinHandler } from "./handlers/pins";
 import { tickHandler } from "./handlers/tick";
 import type { EventHandler } from "./types";
@@ -16,6 +25,9 @@ const HANDLERS: readonly EventHandler[] = [
   unpinHandler,
   graphLinkedHandler,
   tickHandler,
+  linkSuggestedHandler,
+  linkConfirmedHandler,
+  linkRejectedHandler,
 ];
 
 export type HandlerRegistry = ReadonlyMap<string, EventHandler>;
