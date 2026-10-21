@@ -1,0 +1,165 @@
+{
+  "title": "Air through a hand pump",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 3],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "inlet"
+          },
+          {
+            "id": "barrel"
+          },
+          {
+            "id": "outlet"
+          },
+          {
+            "id": "hose"
+          }
+        ],
+        "edges": [
+          {
+            "from": "inlet",
+            "to": "barrel"
+          },
+          {
+            "from": "barrel",
+            "to": "outlet"
+          },
+          {
+            "from": "outlet",
+            "to": "hose"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "connected"
+        },
+        {
+          "invariant": "step >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "parts-map",
+        "id": "pump",
+        "aspect": 1.6,
+        "step": "$step",
+        "regions": [
+          {
+            "id": "handle",
+            "label": "Handle",
+            "points": [
+              [6, 8],
+              [40, 8],
+              [40, 16],
+              [6, 16]
+            ],
+            "tone": "muted"
+          },
+          {
+            "id": "barrel",
+            "label": "Barrel",
+            "points": [
+              [14, 22],
+              [32, 22],
+              [32, 84],
+              [14, 84]
+            ],
+            "tone": "muted"
+          },
+          {
+            "id": "piston",
+            "label": "Piston",
+            "points": [
+              [15, 30],
+              [31, 30],
+              [31, 38],
+              [15, 38]
+            ],
+            "tone": "accent"
+          },
+          {
+            "id": "inlet",
+            "label": "Inlet valve",
+            "kind": "ellipse",
+            "center": [23, 91],
+            "radii": [7, 4],
+            "stage": 0
+          },
+          {
+            "id": "outlet",
+            "label": "Outlet valve",
+            "kind": "ellipse",
+            "center": [50, 84],
+            "radii": [7, 5],
+            "stage": 1
+          },
+          {
+            "id": "hose",
+            "label": "Hose",
+            "points": [
+              [58, 80],
+              [94, 80],
+              [94, 88],
+              [58, 88]
+            ],
+            "tone": "muted",
+            "stage": 2
+          }
+        ],
+        "flows": [
+          {
+            "from": "inlet",
+            "to": "barrel",
+            "label": "air in",
+            "stage": 1
+          },
+          {
+            "from": "barrel",
+            "to": "outlet",
+            "stage": 2
+          },
+          {
+            "from": "outlet",
+            "to": "hose",
+            "stage": 3
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Stroke of the pump",
+        "sets": "step",
+        "range": [0, 3],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["pump.step"]
+      }
+    ],
+    "question": {
+      "text": "When the piston goes down, which valve opens?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

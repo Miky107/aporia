@@ -1,0 +1,187 @@
+{
+  "title": "Bloque sobre un plano inclinado: rozamiento estático y cinético",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": {
+        "F": {
+          "init": 30,
+          "range": [0, 120],
+          "step": 1,
+          "unit": "N"
+        },
+        "theta": {
+          "init": 25,
+          "unit": "deg"
+        },
+        "m": {
+          "init": 5,
+          "unit": "kg"
+        },
+        "mu_s": {
+          "init": 0.5
+        },
+        "mu_k": {
+          "init": 0.35
+        },
+        "g": {
+          "init": 9.8
+        }
+      },
+      "derived": {
+        "normal": "$m * $g * cos($theta * pi / 180)",
+        "f_max": "$mu_s * $normal",
+        "f_k": "$mu_k * $normal",
+        "peso_tang": "$m * $g * sin($theta * pi / 180)",
+        "neto": "$F - $peso_tang",
+        "desliza": "abs($neto) > $f_max",
+        "roz": "if(abs($neto) > $f_max, $f_k, abs($neto))"
+      },
+      "checks": [
+        {
+          "invariant": "$f_max >= $f_k"
+        },
+        {
+          "invariant": "$normal > 0"
+        },
+        {
+          "invariant": "$roz <= $f_max + 0.0001"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "assembly",
+        "id": "plano",
+        "pieces": [
+          {
+            "id": "rampa",
+            "label": "Plano inclinado",
+            "material": "metal",
+            "shape": "outline",
+            "smooth": false,
+            "round": 1,
+            "points": [
+              [8, 88],
+              [92, 88],
+              [92, 48.8]
+            ]
+          },
+          {
+            "id": "bloque",
+            "label": "Bloque",
+            "material": "metal",
+            "shape": "outline",
+            "smooth": false,
+            "round": 1,
+            "points": [
+              [36, 74.9],
+              [54, 66.5],
+              [48.9, 55.7],
+              [30.9, 64.1]
+            ]
+          }
+        ],
+        "forces": [
+          {
+            "at": "bloque",
+            "angle": -25,
+            "magnitude": "$F * 0.3",
+            "max": 36,
+            "label": "Fuerza aplicada",
+            "tone": "accent"
+          },
+          {
+            "at": "bloque",
+            "angle": 155,
+            "magnitude": "$peso_tang * 0.6",
+            "max": 24,
+            "label": "Componente del peso",
+            "tone": "tension"
+          },
+          {
+            "at": "bloque",
+            "angle": 155,
+            "magnitude": "$roz * 0.6",
+            "max": 24,
+            "label": "Rozamiento",
+            "tone": "tension",
+            "active": "$neto > 0",
+            "offset": [3, 5.5]
+          },
+          {
+            "at": "bloque",
+            "angle": -25,
+            "magnitude": "$roz * 0.6",
+            "max": 24,
+            "label": "Rozamiento",
+            "tone": "tension",
+            "active": "$neto <= 0",
+            "offset": [3, 5.5]
+          },
+          {
+            "at": "bloque",
+            "angle": -115,
+            "magnitude": "$normal * 0.6",
+            "max": 30,
+            "label": "Normal",
+            "tone": "ink"
+          }
+        ],
+        "callouts": [
+          {
+            "target": "rampa"
+          },
+          {
+            "target": "bloque",
+            "variants": [
+              {
+                "text": "Bloque deslizando",
+                "when": "$desliza"
+              },
+              {
+                "text": "Bloque en reposo",
+                "when": "$f_max >= abs($neto)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "lectura",
+        "corner": "top-right",
+        "label": "Rozamiento",
+        "value": "$roz",
+        "unit": "N",
+        "precision": 1
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-fuerza",
+        "label": "Fuerza aplicada",
+        "sets": "F",
+        "range": [0, 120],
+        "step": 1
+      }
+    ],
+    "layout": {
+      "arrange": "single",
+      "regions": [
+        {
+          "id": "main",
+          "primitives": ["plano", "lectura"]
+        }
+      ]
+    },
+    "question": {
+      "text": "Si aumentas la fuerza aplicada desde cero, ¿el rozamiento sigue creciendo mientras el bloque desliza?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

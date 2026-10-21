@@ -1,0 +1,178 @@
+{
+  "title": "Convection in a heated pot",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": {
+        "heat": {
+          "init": 1,
+          "range": [0, 1],
+          "step": 1
+        },
+        "stage": {
+          "init": 1,
+          "range": [0, 2],
+          "step": 1
+        }
+      },
+      "checks": [
+        {
+          "invariant": "heat >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "assembly",
+        "id": "pot",
+        "pieces": [
+          {
+            "id": "wall",
+            "label": "Pot wall",
+            "material": "metal",
+            "smooth": false,
+            "points": [
+              [14, 20],
+              [18, 20],
+              [18, 74],
+              [82, 74],
+              [82, 20],
+              [86, 20],
+              [86, 78],
+              [14, 78]
+            ]
+          },
+          {
+            "id": "water",
+            "label": "Water",
+            "material": "fluid",
+            "smooth": false,
+            "points": [
+              [18, 28],
+              [82, 28],
+              [82, 74],
+              [18, 74]
+            ]
+          },
+          {
+            "id": "flame",
+            "label": "Burner",
+            "material": "tissue",
+            "points": [
+              [36, 80],
+              [50, 92],
+              [64, 80],
+              [50, 86]
+            ],
+            "active": "$heat > 0",
+            "activeTone": "tension"
+          },
+          {
+            "id": "rise",
+            "label": "Warm water rising",
+            "shape": "tube",
+            "material": "ghost",
+            "points": [
+              [50, 70],
+              [50, 34]
+            ],
+            "stage": 1
+          },
+          {
+            "id": "left-loop",
+            "label": "Cool water sinking",
+            "shape": "tube",
+            "material": "ghost",
+            "points": [
+              [46, 32],
+              [28, 34],
+              [24, 52],
+              [30, 70],
+              [46, 72]
+            ],
+            "stage": 2
+          },
+          {
+            "id": "right-loop",
+            "label": "Cool water sinking (right)",
+            "shape": "tube",
+            "material": "ghost",
+            "points": [
+              [54, 32],
+              [72, 34],
+              [76, 52],
+              [70, 70],
+              [54, 72]
+            ],
+            "stage": 2
+          }
+        ],
+        "callouts": [
+          {
+            "target": "flame",
+            "variants": [
+              {
+                "when": "$heat > 0",
+                "text": "Burner, heating the base"
+              }
+            ]
+          },
+          {
+            "target": "rise"
+          },
+          {
+            "target": "left-loop"
+          },
+          {
+            "target": "water"
+          }
+        ],
+        "flows": [
+          {
+            "along": "rise",
+            "count": 3,
+            "tone": "tension",
+            "active": "$heat > 0",
+            "stage": 1
+          },
+          {
+            "along": "left-loop",
+            "count": 4,
+            "tone": "accent",
+            "active": "$heat > 0",
+            "stage": 2
+          },
+          {
+            "along": "right-loop",
+            "count": 4,
+            "tone": "accent",
+            "active": "$heat > 0",
+            "stage": 2
+          }
+        ],
+        "notes": [
+          {
+            "text": "HOT",
+            "at": [50, 96]
+          },
+          {
+            "text": "COOL",
+            "at": [50, 24]
+          }
+        ],
+        "step": "$stage"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-stage",
+        "label": "Step",
+        "sets": "stage",
+        "range": [0, 2],
+        "step": 1
+      }
+    ]
+  }
+}
