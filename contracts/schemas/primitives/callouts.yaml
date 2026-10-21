@@ -1,0 +1,66 @@
+# Primitive `callouts` (docs/SCENES.md §3.3). Numbered labels outside the drawing with leader lines to their targets.
+type: callouts
+version: 1
+status: experimental
+family: annotation
+description: "Numbered labels in side columns outside the drawing, each with a leader line to a target `<primitive>.<anchor|part|link|span|line|row|object>` (or a whole primitive). Placed left or right automatically, sorted so leaders never cross. A `state` may follow the params; states marked `reveal` stay hidden while the question is open."
+renderer: svg
+frame: any
+tags: [annotation]
+factual: [items]
+props:
+  items:
+    type: array
+    minItems: 1
+    maxItems: 12
+    items:
+      type: object
+      additionalProperties: false
+      required: [n, target, label]
+      properties:
+        n:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 99,
+            description: "number shown in the badge and quoted by the assistant",
+          }
+        target:
+          {
+            type: string,
+            pattern: "^[a-z][a-z0-9_-]{0,30}(\\.[A-Za-z0-9_-]{1,41})?$",
+            description: "<primitiveId>.<sub-id>, e.g. knee.lca_top, code.L4, prices.r2, s3.tibia",
+          }
+        label: { type: string, minLength: 1, maxLength: 40 }
+        sub: { type: string, maxLength: 40, description: "second, quieter line" }
+        state:
+          {
+            type: string,
+            maxLength: 160,
+            description: 'text after the label that may follow the params: literal or "$flexion > 25 ? ''flojo'' : ''tenso''"',
+          }
+        reveal: { type: boolean, description: "hide the state while the question is open" }
+bindable: []
+derived: { count: "callouts drawn", placed: "callouts whose target was found" }
+a11y:
+  describe: "{derived.count} numbered callouts"
+  verifiedWith: []
+degradesTo: null
+examples:
+  - type: callouts
+    id: notes
+    items:
+      - { n: 1, target: valve.leaflet, label: Valva, state: "$presion > 8 ? 'abierta' : 'cerrada'" }
+      - { n: 2, target: valve.cuerda, label: Cuerda tendinosa, sub: sujeta la valva }
+      - {
+          n: 3,
+          target: valve.flujo,
+          label: Flujo,
+          state: "$presion > 8 ? 'pasa' : 'retenido'",
+          reveal: true,
+        }
+  - type: callouts
+    id: lines
+    items:
+      - { n: 1, target: bs.L3, label: Mientras quede rango }
+      - { n: 2, target: bs.mitad, label: Punto medio }

@@ -1,0 +1,306 @@
+# Primitive `illustration` (docs/SCENES.md §4, layer 2). A free SVG drawing rigged like a puppet: parts move with params.
+type: illustration
+version: 1
+status: experimental
+family: structure
+description: "A recognisable object drawn with SVG shapes (path, rect, circle, ellipse, polygon, polyline, line, text, group) and rigged: each part may rotate, move, scale, fade or appear with the params; anchors follow their part; links (ligaments, cables, belts, springs) are redrawn between anchors. Named materials give shading and dark mode; the drawing is an approximate schematic and says so in its caption."
+renderer: svg
+frame: self
+tags: [spatial, continuous, discrete]
+factual: [caption]
+props:
+  viewBox:
+    {
+      type: array,
+      items: { type: number, exclusiveMinimum: 0, maximum: 4000 },
+      minItems: 2,
+      maxItems: 2,
+      description: "[width, height] of the drawing's own coordinate space (x right, y down); fitted to the canvas keeping its aspect",
+    }
+  caption:
+    {
+      type: string,
+      maxLength: 140,
+      description: "one line under the drawing; say 'Esquema aproximado' when it is not to scale",
+    }
+  showGhost:
+    {
+      type: [boolean, string],
+      description: "whether `ghost: true` parts draw their reference pose; a boolean or an expression such as $ghost (a toggle)",
+    }
+  parts:
+    type: array
+    minItems: 1
+    maxItems: 150
+    description: "drawn in order (later on top). Groups nest up to 4 levels; 150 parts in total and 60000 path characters at most"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, el]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        el:
+          {
+            type: string,
+            enum: [path, rect, circle, ellipse, polygon, polyline, line, text, group],
+          }
+        label:
+          {
+            type: string,
+            maxLength: 40,
+            description: "name of the part in the learner's language (for selection, callouts and the description)",
+          }
+        d:
+          {
+            type: string,
+            maxLength: 20000,
+            description: "path data: only M L H V C S Q T A Z commands and numbers",
+          }
+        x: { type: [number, string] }
+        y: { type: [number, string] }
+        width: { type: [number, string] }
+        height: { type: [number, string] }
+        rx: { type: [number, string] }
+        ry: { type: [number, string] }
+        cx: { type: [number, string] }
+        cy: { type: [number, string] }
+        r: { type: [number, string] }
+        x1: { type: [number, string] }
+        y1: { type: [number, string] }
+        x2: { type: [number, string] }
+        y2: { type: [number, string] }
+        points:
+          {
+            type: array,
+            minItems: 2,
+            maxItems: 200,
+            items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+            description: "polygon or polyline vertices as [x, y] pairs",
+          }
+        text: { type: string, maxLength: 60, description: "content of a text part" }
+        size: { type: number, minimum: 6, maximum: 96, description: "font size of a text part" }
+        anchor: { type: string, enum: [start, middle, end] }
+        material:
+          {
+            type: string,
+            enum:
+              [
+                bone,
+                cartilage,
+                muscle,
+                ligament,
+                tissue,
+                fluid,
+                membrane,
+                metal,
+                steel,
+                plastic,
+                glass,
+                wood,
+                concrete,
+                rubber,
+                paper,
+                screen,
+                wire,
+                light,
+                accent,
+                tension,
+                muted,
+                ink,
+                ghost,
+              ],
+            description: "named material (SCENES §4.2); never a raw colour",
+          }
+        tone:
+          {
+            type: string,
+            description: 'material override that may follow the params: a material name or a text expression such as "$flexion > 25 ? ''muted'' : ''accent''"',
+          }
+        fill: { type: boolean, description: "false draws the outline only" }
+        strokeWidth: { type: number, minimum: 0, maximum: 40 }
+        transform:
+          type: object
+          additionalProperties: false
+          description: "applied about the part's own coordinates, inside its groups' transforms"
+          properties:
+            rotate:
+              { type: [number, string], description: "degrees, clockwise; number or expression" }
+            about:
+              {
+                type: array,
+                items: { type: [number, string] },
+                minItems: 2,
+                maxItems: 2,
+                description: "pivot [x, y] of the rotation and the scale",
+              }
+            translate: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 }
+            scale: { type: [number, string] }
+        visible: { type: [boolean, string], description: "boolean or expression; 0 hides the part" }
+        opacity: { type: [number, string], description: "0..1, number or expression" }
+        ghost:
+          {
+            type: boolean,
+            description: "also draw this part dashed at the initial params (reference pose)",
+          }
+        reveal:
+          {
+            type: boolean,
+            description: "hidden while the figure's question is open; appears when revealed",
+          }
+        children:
+          {
+            type: array,
+            maxItems: 150,
+            items: { type: object },
+            description: "parts of a group (el: group); same shape as a part",
+          }
+  anchors:
+    type: array
+    maxItems: 60
+    description: "points pinned to a part; they follow its transforms and its groups'"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, part, at]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        part: { type: string, description: "id of the part the anchor rides" }
+        at:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "[x, y] in drawing coordinates at the rest pose",
+          }
+        label: { type: string, maxLength: 40 }
+  links:
+    type: array
+    maxItems: 40
+    description: "strokes between two anchors redrawn every render (ligaments, cables, belts; springs with spring: true)"
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, from, to]
+      properties:
+        id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        from: { type: string, description: "anchor id" }
+        to: { type: string, description: "anchor id" }
+        label: { type: string, maxLength: 40 }
+        material:
+          {
+            type: string,
+            enum:
+              [
+                bone,
+                cartilage,
+                muscle,
+                ligament,
+                tissue,
+                fluid,
+                membrane,
+                metal,
+                steel,
+                plastic,
+                glass,
+                wood,
+                concrete,
+                rubber,
+                paper,
+                screen,
+                wire,
+                light,
+                accent,
+                tension,
+                muted,
+                ink,
+                ghost,
+              ],
+          }
+        tone: { type: string, description: "material name or text expression" }
+        width: { type: [number, string], description: "stroke width in drawing units" }
+        spring: { type: boolean, description: "draw as a zigzag coil" }
+        coils: { type: integer, minimum: 2, maximum: 40, description: "zigzag count of a spring" }
+        visible: { type: [boolean, string] }
+        reveal: { type: boolean }
+bindable: [showGhost]
+derived:
+  { parts: "number of parts drawn", hidden: "parts hidden right now (visible false or reveal)" }
+a11y:
+  describe: "Illustration with {derived.parts} parts"
+  verifiedWith: []
+degradesTo: table
+examples:
+  - type: illustration
+    id: hinge
+    viewBox: [400, 300]
+    caption: "Bisagra de puerta vista desde arriba. Esquema aproximado."
+    parts:
+      - { id: frame, el: rect, x: 20, y: 120, width: 60, height: 40, material: wood, label: Marco }
+      - { id: pin, el: circle, cx: 90, cy: 140, r: 9, material: steel, label: Pasador }
+      - id: leaf
+        el: group
+        ghost: true
+        transform: { rotate: "-$angle", about: [90, 140] }
+        children:
+          - {
+              id: door,
+              el: rect,
+              x: 95,
+              y: 132,
+              width: 260,
+              height: 16,
+              rx: 3,
+              material: wood,
+              label: Hoja,
+            }
+          - { id: handle, el: circle, cx: 330, cy: 140, r: 6, material: metal, label: Pomo }
+    anchors:
+      - { id: closer_a, part: frame, at: [40, 125] }
+      - { id: closer_b, part: door, at: [180, 134] }
+    links:
+      - {
+          id: closer,
+          from: closer_a,
+          to: closer_b,
+          material: steel,
+          width: 4,
+          spring: true,
+          tone: "$angle > 60 ? 'tension' : 'steel'",
+        }
+  - type: illustration
+    id: gear
+    viewBox: [300, 300]
+    caption: "Plato y piñón de una bicicleta. Esquema aproximado."
+    parts:
+      - id: ring
+        el: group
+        transform: { rotate: "$pedal", about: [100, 150] }
+        children:
+          - { id: ring-body, el: circle, cx: 100, cy: 150, r: 70, material: steel, label: Plato }
+          - {
+              id: crank,
+              el: rect,
+              x: 95,
+              y: 150,
+              width: 10,
+              height: 90,
+              material: metal,
+              label: Biela,
+            }
+      - id: cog
+        el: group
+        transform: { rotate: "$pedal * 2.5", about: [240, 150] }
+        children:
+          - { id: cog-body, el: circle, cx: 240, cy: 150, r: 28, material: steel, label: Piñón }
+      - {
+          id: chain,
+          el: path,
+          d: "M100 80 L240 122 M100 220 L240 178",
+          material: wire,
+          fill: false,
+          strokeWidth: 3,
+          label: Cadena,
+        }
+    anchors:
+      - { id: pedal, part: crank, at: [100, 240] }
