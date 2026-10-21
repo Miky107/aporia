@@ -9,6 +9,7 @@ import { useSessionStream } from "../session/stream/SessionStreamProvider";
 import { threadStore } from "./threadStore";
 import { dropStaleSession } from "./threadRecovery";
 import { startNewThread, switchThread } from "./threadSwitch";
+import type { ThreadRef } from "./threadSwitch";
 
 const DEPS = { thread: threadStore, conversation: conversationStore };
 
@@ -26,7 +27,6 @@ export interface ThreadList {
  * stream of the thread being left before it changes the stores, so no late event reaches the new one.
  */
 export function useThreadList(): ThreadList {
-  const { connect, actor } = useSessionStream();
   const currentId = useStore(conversationStore, (state) => state.threadId);
   const [threads, setThreads] = useState<readonly Thread[]>([]);
   const [failed, setFailed] = useState(false);
@@ -44,27 +44,14 @@ export function useThreadList(): ThreadList {
     void load();
   }, [load]);
 
-  const startNew = useCallback(() => {
-    actor.send({ type: "DISCONNECT" });
-    startNewThread(window.localStorage, DEPS);
-  }, [actor]);
+  const startNew = useStartNewThread();
+  const open = useOpenThread();
 
   const select = useCallback(
     (thread: Thread) => {
-      actor.send({ type: "DISCONNECT" });
-      const point = switchThread(
-        window.localStorage,
-        DEPS,
-        { threadId: thread.id, title: thread.title },
-        resolveStreamUrl,
-      );
-      if (point !== null) {
-        void connect(point.streamUrl, point.lastSeq).catch(() => {
-          dropStaleSession(conversationStore);
-        });
-      }
+      open({ threadId: thread.id, title: thread.title });
     },
-    [actor, connect],
+    [open],
   );
 
   const archiveAndReload = useCallback(
@@ -91,4 +78,35 @@ export function useThreadList(): ThreadList {
   );
 
   return { threads, currentId, failed, select, archive, startNew };
+}
+
+/** Opens a thread as picking it in the list does: closes the current stream, switches, reconnects. */
+export function useOpenThread(): (target: ThreadRef) => void {
+  const { connect, actor } = useSessionStream();
+  return useCallback(
+    (target: ThreadRef) => {
+      actor.send({ type: "DISCONNECT" });
+      const point = switchThread(window.localStorage, DEPS, target, resolveStreamUrl);
+      if (point !== null) {
+        void connect(point.streamUrl, point.lastSeq).catch(() => {
+          dropStaleSession(conversationStore);
+        });
+      }
+    },
+    [actor, connect],
+  );
+}
+
+/** Leaves the current thread for the empty first view: closes its stream, then clears the stores. */
+export function useStartNewThread(): () => void {
+  const { actor } = useSessionStream();
+  return useCallback(() => {
+    actor.send({ type: "DISCONNECT" });
+    startNewThread(window.localStorage, DEPS);
+  }, [actor]);
+}
+
+/** For pages outside the conversation: the next load of the home page opens the empty first view. */
+export function leaveForNewThread(): void {
+  startNewThread(window.localStorage, DEPS);
 }

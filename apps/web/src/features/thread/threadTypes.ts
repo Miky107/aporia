@@ -1,4 +1,4 @@
-import type { SceneSpec } from "../session/contracts";
+import type { SceneSpec, ThreadMode, ThreadModeSource } from "../session/contracts";
 import type { PatchCursor } from "../moments/momentPatches";
 
 /** Server turn outcome (turn.completed.reason). */
@@ -67,6 +67,14 @@ export interface Figure {
   readonly past?: readonly SpecSnapshot[];
   /** The turn that drew the current state; absent while it is still `turnId`. */
   readonly stateTurnId?: string;
+  /** The slow layer's sandbox (ADR-029), once `moment.slow_ready` announced it; absent for a catalog-only figure. */
+  readonly sandboxRef?: string;
+}
+
+/** How Aporia accompanies the thread (ADR-035): a hint the person can correct, never a cage. */
+export interface ThreadStance {
+  readonly mode: ThreadMode;
+  readonly source: ThreadModeSource;
 }
 
 /** Everything the thread view shows; persisted per thread id. */
@@ -79,6 +87,8 @@ export interface ThreadData {
   readonly figureOrder: readonly string[];
   /** Highest session event seq applied; the resume cursor after a reload. */
   readonly lastSeq: number | null;
+  /** The server's stance for the thread; null or absent until it is read (GET, PATCH or thread.mode_changed). */
+  readonly stance?: ThreadStance | null;
 }
 
 export interface LearnerInput {

@@ -60,12 +60,19 @@
   gap: var(--space-1);
   padding-right: var(--space-1);
   border-radius: 10px;
-  transition: background-color var(--motion-fast);
+  transition:
+    background-color var(--motion-fast),
+    transform var(--motion-fast) var(--ease-out);
 }
 
 .thread-switcher__item:hover,
 .thread-switcher__item:focus-within {
-  background: var(--color-surface-2);
+  background: color-mix(in oklab, var(--color-surface-2) 70%, transparent);
+}
+
+.thread-switcher .thread-switcher__select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .thread-switcher .thread-switcher__select {
@@ -75,8 +82,8 @@
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  min-height: 52px;
-  padding: var(--space-2) 10px;
+  min-height: 50px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -84,12 +91,25 @@
   white-space: normal;
 }
 
-/* The open thread is marked on the whole row, so the mark does not stop short of the archive slot. */
-.thread-switcher__item[data-current],
-.thread-switcher__item[data-current]:hover,
-.thread-switcher__item[data-current]:focus-within {
-  background: var(--color-accent-soft);
-  box-shadow: inset 3px 0 0 var(--color-accent);
+/* The open thread: a quiet neutral row, a heavier title and a check, not a coloured block. */
+.thread-switcher__item[data-current] {
+  background: var(--color-surface-2);
+}
+
+.thread-switcher__item[data-current] .thread-switcher__title {
+  font-weight: 700;
+}
+
+.thread-switcher__check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline: 2px var(--space-1);
+  color: var(--color-ink);
+}
+
+.thread-switcher__item:active {
+  transform: scale(0.99);
 }
 
 .thread-switcher__title {

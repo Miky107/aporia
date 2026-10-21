@@ -1,0 +1,140 @@
+/* The stance line at the head of the conversation: quiet text, a small menu under it. Tokens only. */
+
+.col > .stance {
+  width: min(100% - 2 * var(--space-5), var(--col-text));
+}
+
+.stance {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.stance__toggle {
+  display: inline-flex;
+  align-items: baseline;
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.stance__toggle:hover,
+.stance__toggle[aria-expanded="true"] {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.stance__toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.stance__now {
+  font-weight: 600;
+}
+
+.stance__chosen,
+.stance__change {
+  color: var(--color-dim);
+}
+
+.stance__chosen::before,
+.stance__change::before {
+  content: "\00a0·\00a0";
+}
+
+.stance__toggle:hover .stance__change {
+  color: var(--color-accent-text);
+}
+
+.stance__failed {
+  font-size: var(--text-xs);
+  color: var(--color-tension-text);
+}
+
+.stance__panel {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: calc(-1 * var(--space-2));
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 100vw - 2 * var(--space-4));
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  transform-origin: top left;
+  animation: popover-in var(--motion-base) var(--ease-out) both;
+}
+
+.stance__panel[data-leaving] {
+  animation: popover-out var(--motion-fast) var(--ease-in) both;
+}
+
+.stance__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.stance__option:hover {
+  background: var(--color-surface-2);
+}
+
+.stance__option:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.stance__option[aria-pressed="true"] .stance__label {
+  color: var(--color-accent-text);
+}
+
+.stance__option--auto {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--color-line);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.stance__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.stance__desc {
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stance__panel {
+    animation: none;
+  }
+
+  .stance__toggle {
+    transition: none;
+  }
+}

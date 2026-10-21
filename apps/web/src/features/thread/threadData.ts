@@ -134,10 +134,44 @@ export function newFigure(moment: Moment, turnId: string): Figure {
   };
 }
 
-/** Adds a figure once and lists it under its turn. A repeated moment.created is a no-op. */
+/**
+ * The figure the thread already holds for this one: the same id, or the same figure number drawn by the same turn (a
+ * recompose under a new id, or the stored copy of a streamed moment, whose id the server may have minted itself).
+ */
+export function sameFigureOf(data: ThreadData, figure: Figure): Figure | undefined {
+  const byId = data.figures[figure.momentId];
+  if (byId !== undefined) {
+    return byId;
+  }
+  const ids = findTutor(data, figure.turnId)?.figureIds ?? [];
+  return ids.map((id) => data.figures[id]).find((known) => known?.figNumber === figure.figNumber);
+}
+
+const swapId = (ids: readonly string[], from: string, to: string): string[] =>
+  ids.map((id) => (id === from ? to : id));
+
+/**
+ * Adds a figure once and lists it under its turn. A repeated moment.created is a no-op; a figure that redraws one the
+ * turn already holds takes its place in the turn and in the thread's order, so the same figure is never two cards.
+ */
 export function addFigure(data: ThreadData, figure: Figure): ThreadData {
-  if (data.figures[figure.momentId] !== undefined) {
+  const known = sameFigureOf(data, figure);
+  if (known?.momentId === figure.momentId) {
     return data;
+  }
+  if (known !== undefined) {
+    const figures = Object.fromEntries(
+      Object.entries(data.figures).filter(([id]) => id !== known.momentId),
+    );
+    const withTurn = updateTutor(data, figure.turnId, (turn) => ({
+      ...turn,
+      figureIds: swapId(turn.figureIds, known.momentId, figure.momentId),
+    }));
+    return {
+      ...withTurn,
+      figures: { ...figures, [figure.momentId]: figure },
+      figureOrder: swapId(withTurn.figureOrder, known.momentId, figure.momentId),
+    };
   }
   const withTurn = updateTutor(data, figure.turnId, (turn) => ({
     ...turn,

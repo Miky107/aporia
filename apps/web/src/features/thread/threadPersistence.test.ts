@@ -4,6 +4,7 @@ import { createdEvent, eventFor } from "../../test/events";
 import { SESSION_ID, THREAD_ID } from "../../test/fixtures";
 import { reduceThreadEvent } from "./reduceThreadEvent";
 import {
+  clearAllThreads,
   DOCUMENT_VERSION,
   documentKey,
   readCurrentThreadId,
@@ -95,5 +96,24 @@ describe("thread persistence", () => {
     expect(() => {
       writeDocument(full, documentOf());
     }).not.toThrow();
+  });
+});
+
+describe("clearAllThreads", () => {
+  it("removes saved threads and the current pointer but keeps unrelated keys", () => {
+    const entries = new Map([
+      [documentKey("a"), "{}"],
+      [documentKey("b"), "{}"],
+      ["aporia.currentThread", "a"],
+      ["aporia.theme", "dark"],
+    ]);
+    clearAllThreads({
+      get length() {
+        return entries.size;
+      },
+      key: (index) => [...entries.keys()][index] ?? null,
+      removeItem: (key) => entries.delete(key),
+    });
+    expect([...entries.keys()]).toEqual(["aporia.theme"]);
   });
 });

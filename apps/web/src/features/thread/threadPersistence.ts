@@ -76,3 +76,17 @@ export function clearCurrentThread(storage: Pick<Storage, "removeItem">): void {
     // Same as writeDocument: a storage failure only means the blank state is not remembered.
   }
 }
+
+/** Removes every saved thread and the current pointer, so a shared browser keeps nothing after sign-out. */
+export function clearAllThreads(storage: Pick<Storage, "key" | "length" | "removeItem">): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key !== null && (key === CURRENT_KEY || key.startsWith(documentKey("")))) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch {
+    // Storage may be unavailable; there is then nothing persisted to remove.
+  }
+}
