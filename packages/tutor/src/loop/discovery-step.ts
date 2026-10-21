@@ -2,6 +2,14 @@ import { advance, admittedMoves } from "../discovery/machine.js";
 import { narrowMoves } from "../discovery/narrow.js";
 import type { EngineSnapshot } from "../discovery/snapshot.js";
 import { scopeOf, type DecideInput, type Decision } from "../engine/decide.js";
+import type { Move } from "../domain/types.js";
+import { stancePolicy } from "../stance/stance.js";
+
+/** The stance may admit its own moves in a discovery state (policies.yaml `stances.*.admit`); else the state's list. */
+function admitted(input: DecideInput, engine: EngineSnapshot): readonly Move[] {
+  const own = stancePolicy(input.state.mode).admit?.[engine.state];
+  return own === undefined ? admittedMoves(engine) : (own as readonly Move[]);
+}
 
 export interface EngineStep {
   readonly decision: Decision;
@@ -25,7 +33,7 @@ export function engineStep(
   };
   const engine = advance(prior, scope);
   if (decision.kind === "explain") return { decision, engine };
-  const allowedMoves = narrowMoves(decision.constraints.allowedMoves, admittedMoves(engine));
+  const allowedMoves = narrowMoves(decision.constraints.allowedMoves, admitted(input, engine));
   return {
     decision: { ...decision, constraints: { ...decision.constraints, allowedMoves } },
     engine,

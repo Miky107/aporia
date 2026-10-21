@@ -40,17 +40,25 @@ interface Told {
 
 type TurnFacts = Pick<
   Extract<ContextEvent, { kind: "turn" }>,
-  "hasResponse" | "ladderRung" | "stuckCounter" | "clarified"
+  "hasResponse" | "ladderRung" | "stuckCounter" | "gapStreak" | "clarified"
 >;
 
+/** The engine's facts when it decided this turn; otherwise what the thread already held. */
 function factsOf(frame: Frame, finish: Finish): TurnFacts {
   const { state } = frame;
-  const facts = finish.facts;
+  const facts = finish.facts ?? {
+    hasResponse: state.hasResponse,
+    ladderRung: state.ladderRung,
+    stuckCounter: state.stuckCounter,
+    gapStreak: state.gapStreak ?? 0,
+    clarified: false,
+  };
   return {
-    hasResponse: facts?.hasResponse ?? state.hasResponse,
-    ladderRung: facts?.ladderRung ?? state.ladderRung,
-    stuckCounter: facts?.stuckCounter ?? state.stuckCounter,
-    clarified: facts?.clarified ?? false,
+    hasResponse: facts.hasResponse,
+    ladderRung: facts.ladderRung,
+    stuckCounter: facts.stuckCounter,
+    gapStreak: facts.gapStreak,
+    clarified: facts.clarified,
   };
 }
 
@@ -103,10 +111,22 @@ async function close(run: TurnRun, frame: Frame, finish: Finish, told: Told): Pr
       : created
         ? created.spec.question != null
         : (facts?.pending ?? frame.state.pendingQuestion) && !answered;
-  return run.deps.context.record(
+  const next = await run.deps.context.record(
     run.input.threadId,
     turnEvent(run, frame, finish, { ...told, pending }),
   );
+  return recordLearner(run, finish, next);
+}
+
+/** The level this reading showed is kept for the next turns; "unknown" is no evidence and keeps the level already held. */
+async function recordLearner(
+  run: TurnRun,
+  finish: Finish,
+  next: ThreadState,
+): Promise<ThreadState> {
+  const level = finish.interpretation?.learnerLevel;
+  if (!level || level === "unknown") return next;
+  return run.deps.context.record(run.input.threadId, { kind: "learner", learner: { level } });
 }
 
 /**
@@ -165,6 +185,23 @@ async function safetyTurn(
     calls: run.budget.calls,
     degraded: false,
   };
+}
+
+/**
+ * A control change is learner evidence: the figure moved and nothing is asked of the tutor. It closes with the
+ * completion alone: no speech, no scene, no model call, no context record and no post-turn work.
+ */
+export async function evidenceTurn(run: TurnRun): Promise<TurnResult> {
+  await run.emit(
+    completedEvent(run.turnId, {
+      awaiting: "learner",
+      degraded: false,
+      evidenceOnly: true,
+      move: "none",
+      reason: "done",
+    }),
+  );
+  return { status: "done", move: "none", momentId: null, calls: run.budget.calls, degraded: false };
 }
 
 const degradedScene = (scene: SceneOutcome | undefined): boolean =>

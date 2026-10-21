@@ -37,6 +37,8 @@ export class TurnRun {
   abortKind: AbortKind = "none";
   /** Discovery Engine position after this turn's decision step; settle persists it. */
   engine: EngineSnapshot | undefined = undefined;
+  /** Actual cost of this turn's model calls so far. Cache hits and replays cost nothing here. */
+  private spentMicroUsd = 0;
   deltas = 0;
   degraded = false;
   /** Set when the soft deadline cut a streaming call after some text was already spoken. */
@@ -118,8 +120,20 @@ export class TurnRun {
     assembled: AssembledContext,
   ): Promise<CallOutcome<O>> {
     if (this.controller.signal.aborted) return { ok: false, kind: "aborted" };
-    if (!this.budget.take()) return { ok: false, kind: "limit" };
-    return outcomeOf(await this.deps.runtime.run(task, input, this.runContext(assembled)));
+    if (!this.admit()) return { ok: false, kind: "limit" };
+    const result = await this.deps.runtime.run(task, input, this.runContext(assembled));
+    this.account(result);
+    return outcomeOf(result);
+  }
+
+  /** A call starts only while the turn is under its USD cap and has call budget left. */
+  private admit(): boolean {
+    return this.spentMicroUsd < this.deps.limits.maxTurnMicroUsd && this.budget.take();
+  }
+
+  private account(result: TaskResult<unknown> | undefined): void {
+    if (result !== undefined && !result.invocation.cached)
+      this.spentMicroUsd += result.invocation.costMicroUsd;
   }
 
   /** Like `call`, but hands each closed field to `onField` as soon as it arrives (so `say` can start before the call ends). */
@@ -130,7 +144,7 @@ export class TurnRun {
     onField: FieldHandler,
   ): Promise<CallOutcome<O>> {
     if (this.controller.signal.aborted) return { ok: false, kind: "aborted" };
-    if (!this.budget.take()) return { ok: false, kind: "limit" };
+    if (!this.admit()) return { ok: false, kind: "limit" };
     const call = this.scoped();
     this.streaming = call;
     let result: TaskResult<O> | undefined;
@@ -144,6 +158,7 @@ export class TurnRun {
       if (signal?.type === "done") result = signal.result as TaskResult<O>;
     }
     this.streaming = undefined;
+    this.account(result);
     return outcomeOf(result);
   }
 }

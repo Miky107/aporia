@@ -9,6 +9,7 @@ import type {
 } from "@aporia/core/generated";
 import type { Decision } from "../engine/decide.js";
 import { revealsTruth } from "../engine/reveal.js";
+import { modeOf } from "../stance/stance.js";
 import type { Frame } from "./frame.js";
 import type { TurnRun } from "./turn-run.js";
 
@@ -33,6 +34,10 @@ export function interpretInput(run: TurnRun, frame: Frame): InterpretInput {
           expects: compact({ kind: question.expects.kind, unit: question.expects.unit }),
         })
       : undefined,
+    thread: compact({
+      mode: modeOf(frame.state.engine?.stance?.mode ?? frame.state.mode),
+      objective: frame.state.objective?.slice(0, 500),
+    }),
   });
 }
 
@@ -74,17 +79,10 @@ export function turnContext(
   });
 }
 
-export function explainInput(
-  run: TurnRun,
-  frame: Frame,
-  interpretation: Interpretation,
-): ExplainContext | undefined {
+export function explainInput(run: TurnRun, frame: Frame): ExplainContext | undefined {
   if (!frame.anchor) return undefined;
   const { state } = frame;
   return compact<ExplainContext>({
-    interpretationHistory: [state.previousInterpretation, interpretation].filter(
-      (i): i is Interpretation => i !== undefined,
-    ),
     lang: run.input.utterance.lang,
     modality: run.input.utterance.modality,
     objective: state.objective,

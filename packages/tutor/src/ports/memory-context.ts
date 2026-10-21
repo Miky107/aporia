@@ -1,10 +1,12 @@
 import { CONTEXT_RULES } from "@aporia/core/generated";
-import type { ContextEvent, ContextStore, ThreadState } from "../domain/types.js";
+import type { ContextEvent, ContextStore, PendingLine, ThreadState } from "../domain/types.js";
 import { DEFAULT_LANG } from "../domain/lang.js";
+import { initialSnapshot } from "../discovery/snapshot.js";
+import { DEFAULT_MODE, type StanceMemory } from "../stance/stance.js";
 
 export const EMPTY_THREAD = (threadId: string): ThreadState => ({
   threadId,
-  mode: "guided",
+  mode: DEFAULT_MODE,
   domain: "general",
   lang: DEFAULT_LANG,
   recent: [],
@@ -13,11 +15,27 @@ export const EMPTY_THREAD = (threadId: string): ThreadState => ({
   learner: { autonomy: "guided", level: "unknown", excerpt: "" },
   ladderRung: 0,
   stuckCounter: 0,
+  gapStreak: 0,
   clarifications: 0,
   hasResponse: false,
   pendingQuestion: false,
   recentEventIds: [],
+  unsummarized: [],
 });
+
+/** Lines kept for the summary: the turns the summary job is due to read, plus one turn of slack. */
+const UNSUMMARIZED_MAX = CONTEXT_RULES.summarizeEveryTurns * 2 + 2;
+
+/** The turn's engine snapshot, and the stance it settled on as the thread mode. */
+const engineAfter = (state: ThreadState, e: Extract<ContextEvent, { kind: "turn" }>) => ({
+  mode: e.engine?.stance?.mode ?? state.mode,
+  engine: e.engine ?? state.engine,
+});
+
+const turnLines = (e: Extract<ContextEvent, { kind: "turn" }>): PendingLine[] => [
+  { role: "learner", text: e.learnerText, turnId: e.turnId },
+  ...(e.tutorText === "" ? [] : [{ role: "tutor" as const, text: e.tutorText, turnId: e.turnId }]),
+];
 
 function applyTurn(state: ThreadState, e: Extract<ContextEvent, { kind: "turn" }>): ThreadState {
   const lines = [
@@ -29,6 +47,7 @@ function applyTurn(state: ThreadState, e: Extract<ContextEvent, { kind: "turn" }
     ...state,
     lang: e.lang ?? state.lang,
     recent: lines.slice(-CONTEXT_RULES.recentTurns),
+    unsummarized: [...(state.unsummarized ?? []), ...turnLines(e)].slice(-UNSUMMARIZED_MAX),
     turnCount: state.turnCount + 1,
     turnsSinceSummary: state.turnsSinceSummary + 1,
     previousMove: e.move === "none" ? state.previousMove : e.move,
@@ -38,12 +57,20 @@ function applyTurn(state: ThreadState, e: Extract<ContextEvent, { kind: "turn" }
     pendingQuestion: e.pendingQuestion,
     ladderRung: e.ladderRung,
     stuckCounter: e.stuckCounter,
+    gapStreak: e.gapStreak ?? state.gapStreak,
     clarifications: e.clarified ? state.clarifications + 1 : 0,
-    engine: e.engine ?? state.engine,
+    ...engineAfter(state, e),
     epistemicType: e.epistemicType ?? state.epistemicType,
     recentEventIds: [...state.recentEventIds, e.turnId].slice(-CONTEXT_RULES.recentTurns),
   };
 }
+
+/** A chosen stance moves the thread mode now and rides in the engine snapshot so the next turn starts from it. */
+const applyStance = (state: ThreadState, stance: StanceMemory): ThreadState => ({
+  ...state,
+  mode: stance.mode,
+  engine: { ...(state.engine ?? initialSnapshot()), stance },
+});
 
 /** Pure reducer shared by the in-memory store and by future db projections. */
 export function reduceContext(state: ThreadState, e: ContextEvent): ThreadState {
@@ -51,9 +78,11 @@ export function reduceContext(state: ThreadState, e: ContextEvent): ThreadState 
     case "turn":
       return applyTurn(state, e);
     case "summary":
-      return { ...state, summary: e.summary, turnsSinceSummary: 0 };
+      return { ...state, summary: e.summary, turnsSinceSummary: 0, unsummarized: [] };
     case "learner":
       return { ...state, learner: { ...state.learner, ...e.learner } };
+    case "stance":
+      return applyStance(state, e.stance);
   }
 }
 

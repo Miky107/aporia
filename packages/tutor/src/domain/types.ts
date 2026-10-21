@@ -8,6 +8,7 @@ import type {
   Utterance,
 } from "@aporia/core/generated";
 import type { EngineSnapshot } from "../discovery/snapshot.js";
+import type { StanceMemory } from "../stance/stance.js";
 
 export type Move = TurnPlan["move"];
 /** Engine move universe: the nine planner moves plus the two engine-only ones (MOVE_FILTERS reference `explain`). */
@@ -72,6 +73,11 @@ export interface TurnLine {
   readonly interrupted?: boolean;
 }
 
+/** A line waiting for the rolling summary, tagged with the turn it came from (its event id is `turnId:role`). */
+export interface PendingLine extends TurnLine {
+  readonly turnId: string;
+}
+
 export interface LearnerProfile {
   readonly autonomy: Autonomy;
   readonly level: string;
@@ -95,6 +101,8 @@ export interface ThreadState {
   readonly previousInterpretation?: Interpretation | undefined;
   readonly ladderRung: number;
   readonly stuckCounter: number;
+  /** Consecutive turns in which the learner offered no idea of their own; absent in threads written before it existed. */
+  readonly gapStreak?: number | undefined;
   readonly clarifications: number;
   readonly hasResponse: boolean;
   readonly pendingQuestion: boolean;
@@ -103,6 +111,8 @@ export interface ThreadState {
   /** Discovery Engine position (SPEC-05 §1); absent until the first turn that reaches the decision step. */
   readonly engine?: EngineSnapshot | undefined;
   readonly recentEventIds: readonly string[];
+  /** Lines since the last summary. The summary job reads these: `recent` keeps only the last turns and misses the rest. */
+  readonly unsummarized?: readonly PendingLine[] | undefined;
 }
 
 /** What the engine writes back after a turn (and when the async jobs finish). */
@@ -121,12 +131,15 @@ export type ContextEvent =
       readonly pendingQuestion: boolean;
       readonly ladderRung: number;
       readonly stuckCounter: number;
+      readonly gapStreak?: number | undefined;
       readonly clarified: boolean;
       readonly epistemicType?: EpistemicType | undefined;
       readonly engine?: EngineSnapshot | undefined;
     }
   | { readonly kind: "summary"; readonly summary: ThreadSummary }
-  | { readonly kind: "learner"; readonly learner: Partial<LearnerProfile> };
+  | { readonly kind: "learner"; readonly learner: Partial<LearnerProfile> }
+  /** The person chose a stance, or handed it back to inference (ADR-035). */
+  | { readonly kind: "stance"; readonly stance: StanceMemory };
 
 export interface MomentStore {
   get(id: string): Promise<Moment | undefined>;
@@ -175,4 +188,22 @@ export interface AssessmentSink {
     readonly turnId: string;
     readonly assessment: unknown;
   }): void | Promise<void>;
+}
+
+/** A slow layer the post-turn job wrote and checked; the store scopes it to the session's learner. */
+export interface SlowLayerRecord {
+  readonly sessionId: string;
+  readonly threadId: string;
+  readonly momentId: string;
+  /** The turn that wrote the layer; a later catalog.gap against it carries this turnId. */
+  readonly turnId: string;
+  readonly sandboxRef: string;
+  readonly kind: "canvas" | "svg";
+  readonly code: string;
+  readonly concept: string;
+}
+
+/** Keeps slow-layer code for `GET /v1/sandboxes/{sandboxRef}`. Absent means no slow layer is ever generated. */
+export interface SlowLayerSink {
+  save(layer: SlowLayerRecord): Promise<void>;
 }

@@ -1,5 +1,5 @@
 import { PRIMITIVES, SceneSpecSchema, type SceneSpec } from "@aporia/core/generated";
-import { parse } from "@aporia/core";
+import { focusableIds, parse } from "@aporia/core";
 import { coercePrimitiveProps } from "./coerce.js";
 
 type Spec = SceneSpec;
@@ -49,12 +49,12 @@ function wellFormed(check: Check): boolean {
  */
 export function salvageSpec(spec: Spec): Spec {
   const primitives = spec.primitives.map(cleanPrimitive);
-  const ids = new Set(primitives.map((p) => p.id));
+  const focusable = focusableIds({ primitives });
   const top = Object.fromEntries(Object.entries(spec).filter(([key]) => SCENE_KEYS.has(key)));
   return {
     ...top,
     primitives,
     model: { ...spec.model, checks: spec.model.checks.filter(wellFormed) },
-    ...(spec.tour ? { tour: spec.tour.filter((step) => ids.has(step.focus)) } : {}),
+    ...(spec.tour ? { tour: spec.tour.filter((step) => focusable.has(step.focus)) } : {}),
   } as Spec;
 }

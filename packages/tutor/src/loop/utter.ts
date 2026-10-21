@@ -6,7 +6,9 @@ import { speak, type SayRequest, type SayResult } from "./say.js";
 import { Speaker, type SpeakerOptions } from "./speaker.js";
 import type { TurnRun } from "./turn-run.js";
 
-type Anyone = Pick<Decision, "facts"> & { readonly constraints?: { readonly truthHidden: boolean } };
+type Anyone = Pick<Decision, "facts"> & {
+  readonly constraints?: { readonly truthHidden: boolean };
+};
 
 /** `awaiting_prediction` is the only state in which the answer-leak guard looks for the truth. */
 function speechOf(run: TurnRun, frame: Frame, decision: Anyone): Omit<SpeakerOptions, "scene"> {
@@ -20,12 +22,21 @@ function speechOf(run: TurnRun, frame: Frame, decision: Anyone): Omit<SpeakerOpt
   };
 }
 
-export function sayRequest(run: TurnRun, frame: Frame, decision: Anyone, speech: { readonly text: string; readonly scene?: Promise<SceneOutcome> | undefined }): SayRequest {
+export function sayRequest(
+  run: TurnRun,
+  frame: Frame,
+  decision: Anyone,
+  speech: { readonly text: string; readonly scene?: Promise<SceneOutcome> | undefined },
+): SayRequest {
   return { ...speechOf(run, frame, decision), text: speech.text, scene: speech.scene };
 }
 
 /** A speaker for a streamed reply; `scene` is read when a `[[fig]]` marker needs it, not when the speaker is made. */
-export const speakerFor = (run: TurnRun, frame: Frame, decision: Anyone, extra: Pick<SpeakerOptions, "scene" | "maxSentences"> = {}): Speaker =>
-  new Speaker(run, { ...speechOf(run, frame, decision), ...extra });
+export const speakerFor = (
+  run: TurnRun,
+  frame: Frame,
+  decision: Anyone,
+  extra: Pick<SpeakerOptions, "scene" | "maxSentences" | "grounding"> = {},
+): Speaker => new Speaker(run, { ...speechOf(run, frame, decision), ...extra });
 
 export const utter = (run: TurnRun, request: SayRequest): Promise<SayResult> => speak(run, request);

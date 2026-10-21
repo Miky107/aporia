@@ -29,6 +29,13 @@ interface Draft {
   readonly title: string;
 }
 
+/** The last draft that failed verification, the paths of its failures and whether they were all soft. */
+interface Failed {
+  readonly found: Draft;
+  readonly paths: readonly string[];
+  readonly soft: boolean;
+}
+
 /** The draft that failed verification, with the verifier's errors for it. */
 interface Repair {
   readonly draft: Draft;
@@ -42,6 +49,8 @@ class Composition {
   readonly notes: SessionEventDraft[] = [];
   readonly momentId: string;
   private readonly grounding: Pick<VerifyOptions, "sources" | "facts">;
+  /** What the learner asked the figure to show, for the thin-figure check of a drafted scene. */
+  private readonly asked: Pick<VerifyOptions, "intent" | "lang">;
 
   constructor(
     private readonly run: TurnRun,
@@ -49,6 +58,7 @@ class Composition {
   ) {
     this.momentId = run.deps.newId();
     this.grounding = { sources: input.request.spans, facts: input.request.facts };
+    this.asked = { intent: input.request.intent, lang: run.input.utterance.lang };
   }
 
   private note(event: string, data: object): void {
@@ -131,24 +141,28 @@ class Composition {
     if (templated) return this.accept(templated, false);
     const assembled = run.deps.assembler.assemble("compose.scene", input.src);
     let repair: Repair | undefined;
-    let last: { found: Draft; paths: readonly string[] } | undefined;
+    let last: Failed | undefined;
     for (let attempt = 0; attempt <= run.deps.limits.maxRepairsPerTask; attempt += 1) {
       const out = await run.call(composeTask, this.taskInput(repair), assembled);
       if (!out.ok) return this.fallback(this.reasonFor(out.kind));
       const found = { spec: salvageSpec(out.output.spec), title: out.output.title };
       if (out.output.gap) this.note("catalog.gap", out.output.gap);
-      const checked = verifyScene(found.spec, { maxRung: WORST_ACCEPTED_FIRST, ...this.grounding });
+      const checked = verifyScene(found.spec, {
+        maxRung: WORST_ACCEPTED_FIRST,
+        ...this.grounding,
+        ...this.asked,
+      });
       if (checked.ok) return this.accept(found, false);
       this.note("scene.invalid", { errors: checked.errors, momentId: this.momentId });
       repair = { draft: found, errors: checked.errors };
-      last = { found, paths: checked.paths };
+      last = { found, paths: checked.paths, soft: checked.soft };
     }
     return this.degrade(last);
   }
 
-  private async degrade(
-    last: { found: Draft; paths: readonly string[] } | undefined,
-  ): Promise<SceneOutcome> {
+  private async degrade(last: Failed | undefined): Promise<SceneOutcome> {
+    // A sound figure that stayed thin through every repair still beats no figure: it shows what it can.
+    if (last?.soft) return this.accept(last.found, false);
     const spec = last ? degradeSpec(last.found.spec, last.paths) : undefined;
     const checked = spec
       ? verifyScene(spec, { maxRung: WORST_ACCEPTED_DEGRADED, ...this.grounding })

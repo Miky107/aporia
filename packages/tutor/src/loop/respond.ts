@@ -2,6 +2,7 @@ import type { Interpretation, TurnPlan } from "@aporia/core/generated";
 import type { Decision } from "../engine/decide.js";
 import { composeScene } from "../scene/compose.js";
 import type { SceneOutcome } from "../scene/types.js";
+import type { Grounding } from "../text/grounding.js";
 import { explainTaskFor, planTask } from "../tasks/registry.js";
 import { bridge, type Facing } from "./bridge.js";
 import { mechanismNotes } from "./explain-notes.js";
@@ -72,7 +73,7 @@ export async function explain(
   interpretation: Interpretation,
   decision: Facing,
 ): Promise<Finish> {
-  const input = explainInput(run, frame, interpretation);
+  const input = explainInput(run, frame);
   if (!input) return plan(run, frame, interpretation, { ...decision, kind: "plan" });
   const assembled = run.deps.assembler.assemble(
     "explain.mechanism",
@@ -133,7 +134,17 @@ interface PlanProgress {
   move?: string;
   representation?: TurnPlan["representation"];
   fit?: string;
+  /** The concepts the closing question relies on (grounding); absent until the planner declares them. */
+  asks?: readonly string[] | undefined;
+  /** The concept ids of the planned scene: shown to the person, so they count as introduced. */
+  conceptIds?: readonly string[] | undefined;
 }
+
+/** The grounding the speaker checks each question against, once the plan has declared its `asks`. */
+const groundingOf = (progress: PlanProgress): Grounding | undefined =>
+  progress.asks === undefined
+    ? undefined
+    : { asks: progress.asks, conceptIds: progress.conceptIds };
 
 /** The plan call's inputs that a scene needs, bundled so the helpers stay within four parameters. */
 interface PlanTurn {
@@ -166,14 +177,23 @@ function startPlannedScene(progress: PlanProgress, turn: PlanTurn, wanted: PlanS
     );
 }
 
+/** Copies the plain (whole-field) planner values into progress as they stream. */
+function recordField(progress: PlanProgress, name: string, value: unknown, index?: number): void {
+  if (name === "move") progress.move = String(value);
+  if (name === "strategyId") progress.strategyId = String(value);
+  if (name === "representation") progress.representation = value as TurnPlan["representation"];
+  if (name === "fit") progress.fit = String(value);
+  if (name === "asks" && index === undefined) progress.asks = value as readonly string[];
+}
+
 /** Routes each streamed planner field: the scene's fields are kept, and each `say` line is spoken as it closes. */
 function planFields(progress: PlanProgress, turn: PlanTurn, speaker: Speaker): FieldHandler {
   return async (name, value, index) => {
-    if (name === "move") progress.move = String(value);
-    if (name === "strategyId") progress.strategyId = String(value);
-    if (name === "representation") progress.representation = value as TurnPlan["representation"];
-    if (name === "fit") progress.fit = String(value);
-    if (name === "scene") startPlannedScene(progress, turn, value as PlanScene | null);
+    recordField(progress, name, value, index);
+    if (name === "scene") {
+      startPlannedScene(progress, turn, value as PlanScene | null);
+      progress.conceptIds = (value as PlanScene | null)?.conceptIds;
+    }
     if (name === "say" && index !== undefined) await speaker.sentence(String(value));
   };
 }
@@ -197,6 +217,7 @@ export async function plan(
   const longForm = allowedMoves.includes("teach") || allowedMoves.includes("answer");
   const speaker = speakerFor(run, frame, decision, {
     scene: () => progress.scene,
+    grounding: () => groundingOf(progress),
     ...(longForm ? { maxSentences: TEACH_SENTENCES } : {}),
   });
   const ctx = { run, frame, interpretation, decision, speaker };
@@ -208,6 +229,7 @@ export async function plan(
   );
   if (!out.ok) return unfinished(ctx, out, "");
   progress.move = out.output.move;
+  progress.asks ??= out.output.asks;
   startPlannedScene(progress, turn, out.output.scene);
   if (speaker.offered === 0) await speaker.text(out.output.say);
   const said = await speaker.finish();

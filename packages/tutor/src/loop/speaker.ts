@@ -4,6 +4,7 @@ import type { SceneOutcome } from "../scene/types.js";
 import { resolveMarkers, type FigureRef } from "../text/fig-markers.js";
 import { isFigureQuestion, referencesFigure } from "../text/figure-refs.js";
 import { verdictMatcher } from "../text/lexicon.js";
+import { isQuestionSentence, ungroundedAsks, type Grounding } from "../text/grounding.js";
 import { standaloneContext } from "../text/output-guard.js";
 import { sentenceGateGuard, sentencesOf } from "../text/sentence-guard.js";
 import { markerOf, type GatedSentence } from "../text/sentence-gate.js";
@@ -17,6 +18,8 @@ export interface SpeakerOptions {
   readonly momentState: MomentState;
   readonly expected?: ExpectedAnswer | undefined;
   readonly maxSentences?: number;
+  /** The planner's declared grounding, read lazily as the plan streams in. Absent on paths without a plan. */
+  readonly grounding?: () => Grounding | undefined;
 }
 
 export type SayResult = "spoken" | "empty" | "blocked";
@@ -58,6 +61,7 @@ export class Speaker {
   private halted = false;
   private spoken = 0;
   private unseenFigures = 0;
+  private ungrounded = 0;
   /** Sentences offered through the stream; zero means the reply has to be spoken from its final value. */
   offered = 0;
 
@@ -85,9 +89,14 @@ export class Speaker {
     return this.spoken;
   }
 
-  /** Questions dropped because they pointed at a figure that is neither on screen nor created in this turn (ADR-039 §2). */
+  /** Sentences dropped because they pointed at a figure that is neither on screen nor created in this turn (ADR-039 §2). */
   get droppedUnseenFigures(): number {
     return this.unseenFigures;
+  }
+
+  /** Questions dropped because they rest on a concept that nothing shown or said so far has introduced (grounding). */
+  get droppedUngrounded(): number {
+    return this.ungrounded;
   }
 
   /** One closed element of a streamed array: a sentence by contract, so a missing full stop does not merge it with the next. */
@@ -127,12 +136,34 @@ export class Speaker {
     const figures = pointing ? await this.figuresOf() : figuresOf(undefined, this.options.anchor);
     const [resolved] = resolveMarkers([gated], { figures, primary: figures[0] });
     if (!resolved) return;
-    if (figures.length === 0 && isFigureQuestion(resolved.text, this.options.lang)) {
+    if (this.pointsAtMissingFigure(resolved.text, figures)) {
       this.unseenFigures += 1;
       return;
     }
+    if (!this.grounded(resolved.text)) return;
     if (!this.admits(resolved.text, figures)) return;
     this.deliver(resolved.text, resolved.momentRef);
+  }
+
+  /**
+   * A sentence that points at a figure with none on screen. When the plan promised a figure and it was omitted, any such
+   * sentence is dropped; with no planned figure, only a question that points at one (ADR-039 §2).
+   */
+  private pointsAtMissingFigure(text: string, figures: readonly FigureRef[]): boolean {
+    if (figures.length > 0) return false;
+    const { lang } = this.options;
+    const planned = this.options.scene?.() !== undefined;
+    return planned ? referencesFigure(text, lang) : isFigureQuestion(text, lang);
+  }
+
+  /** A question may rest only on what has been shown or said in this turn; any other sentence passes. */
+  private grounded(text: string): boolean {
+    const grounding = this.options.grounding?.();
+    if (!grounding || !isQuestionSentence(text)) return true;
+    const learner = this.run.input.utterance.text ?? "";
+    if (ungroundedAsks(grounding, this.run.spoken, learner).length === 0) return true;
+    this.ungrounded += 1;
+    return false;
   }
 
   private figuresOf(): Promise<readonly FigureRef[]> {

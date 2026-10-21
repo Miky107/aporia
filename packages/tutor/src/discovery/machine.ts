@@ -41,7 +41,8 @@ export function advance(snapshot: EngineSnapshot, scope: Scope): EngineSnapshot 
   const hop = HOPS.find(
     (h) => (h.from === "*" || h.from.includes(snapshot.state)) && h.when(facts),
   );
-  return hop ? enter(hop.to) : stay(snapshot);
+  const next = hop ? enter(hop.to) : stay(snapshot);
+  return snapshot.stance === undefined ? next : { ...next, stance: snapshot.stance };
 }
 
 /** Raw moves the snapshot's state declares (an aporia state declares the exit at `exitStep`). */
