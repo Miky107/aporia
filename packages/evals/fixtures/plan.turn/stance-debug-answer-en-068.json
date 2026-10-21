@@ -1,0 +1,10 @@
+{
+  "move": "answer",
+  "strategyId": "abduce",
+  "representation": "none",
+  "fit": "three candidates fit in a sentence each",
+  "scene": null,
+  "epistemicType": "argumentative",
+  "rationale": "debug: candidates plus the cheapest check",
+  "say": "One in ten behind the balancer and silent logs points at the balancer, not the app: a health check hitting a slow new endpoint, a lowered idle timeout, or one bad instance in the pool. Which of those can you check fastest, the per-instance error counts?"
+}

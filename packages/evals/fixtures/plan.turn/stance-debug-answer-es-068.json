@@ -1,0 +1,10 @@
+{
+  "move": "answer",
+  "strategyId": "abduce",
+  "representation": "none",
+  "fit": "tres candidatos caben en una frase cada uno",
+  "scene": null,
+  "epistemicType": "argumentative",
+  "rationale": "debug: candidatos y la comprobación más barata",
+  "say": "Una de cada diez detrás del balanceador y logs mudos apunta al balanceador, no a la app: un health check contra un endpoint nuevo lento, un idle timeout más bajo o una instancia mala en el pool. ¿Cuál puedes revisar más rápido, los errores por instancia?"
+}

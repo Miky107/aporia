@@ -1,0 +1,10 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "a curve the person can picture",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "learn: prediction before explanation",
+  "say": "Picture a hill that gets steeper as you climb. If you laid a ruler flat against it near the bottom and then near the top, how would the two tilts compare?"
+}

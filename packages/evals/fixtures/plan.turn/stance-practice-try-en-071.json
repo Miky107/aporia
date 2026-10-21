@@ -1,0 +1,10 @@
+{
+  "move": "elicit_prediction",
+  "strategyId": "predict_then_experiment",
+  "representation": "none",
+  "fit": "one problem in words",
+  "scene": null,
+  "epistemicType": "quantitative",
+  "rationale": "practice: a problem to attempt first",
+  "say": "Try this one: the derivative of sin(3x²). Before working it out, which part do you expect to come out front?"
+}

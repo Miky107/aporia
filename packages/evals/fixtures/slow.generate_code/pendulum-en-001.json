@@ -1,0 +1,4 @@
+{
+  "kind": "svg",
+  "code": "aporia.register(function (ctx) {\n  var sdk = ctx.sdk;\n  var root = sdk.svg(ctx.width, ctx.height);\n  var len = sdk.scale(ctx.params.length, 0.2, 2, 60, ctx.height * 0.8);\n  var swing = sdk.clamp(ctx.params.angle, -60, 60) * Math.PI / 180;\n  var cx = ctx.width / 2;\n  var bx = cx + len * Math.sin(swing);\n  var by = 20 + len * Math.cos(swing);\n  root.appendChild(sdk.el(\"line\", { x1: cx, y1: 20, x2: bx, y2: by, stroke: sdk.color(\"ink\"), \"stroke-width\": 2 }));\n  root.appendChild(sdk.el(\"circle\", { cx: bx, cy: by, r: 12, fill: sdk.color(\"accent\") }));\n  root.appendChild(sdk.text(\"Bob\", bx + 16, by, { fill: sdk.color(\"muted\") }));\n  return root;\n});"
+}

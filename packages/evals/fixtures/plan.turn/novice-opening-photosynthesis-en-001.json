@@ -1,0 +1,16 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "diagram",
+  "fit": "a leaf with light, water and carbon dioxide going in, and glucose and oxygen coming out, shows the process",
+  "scene": {
+    "action": "new",
+    "kind": "custom",
+    "intent": "a leaf with arrows for light, water and carbon dioxide going in, and glucose and oxygen going out",
+    "interactionKind": "select",
+    "conceptIds": ["chlorophyll", "glucose"]
+  },
+  "asks": ["glucose"],
+  "rationale": "fixture",
+  "say": "Photosynthesis is how a plant turns light, water and carbon dioxide into glucose. Chlorophyll in the leaves captures the light energy that drives that reaction. What do you think the plant does with the glucose it makes?"
+}
