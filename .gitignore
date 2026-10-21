@@ -15,3 +15,4 @@ packages/contracts-codegen/.tmp/
 apps/web/test-results/
 apps/web/playwright-report/
 **/.tmp/
+.local/
