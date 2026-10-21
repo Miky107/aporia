@@ -1,0 +1,22 @@
+id: "retention.reply/en-math-001"
+task: "retention.reply"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:math"
+input:
+  lang: "en"
+  question: "If you use more rectangles, what happens to the sum? Say what you expect and why."
+  answer: "more rectangles, so it gets closer"
+  mode: "follow_up"
+  clarificationHint: null
+oracle:
+  lang: "en"
+  maxChars: 600
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

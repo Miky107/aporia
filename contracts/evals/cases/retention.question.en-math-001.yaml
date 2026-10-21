@@ -1,0 +1,24 @@
+id: "retention.question/en-math-001"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:math"
+input:
+  lang: "en"
+  moment:
+    title: "Area under the curve with 4 rectangles"
+    figNumber: 3
+  conceptLabel: "Riemann sums"
+  learnerWords:
+    - "I think the sum gets closer when I add rectangles"
+oracle:
+  lang: "en"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

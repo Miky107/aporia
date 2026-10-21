@@ -1,0 +1,21 @@
+id: "retention.interpret/en-science-003"
+task: "retention.interpret"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:science"
+  - "kind:hedge"
+input:
+  lang: "en"
+  question: "What happens to the current when you add a second resistor in series?"
+  answer: "maybe the current drops a bit, but I can't say by how much"
+expect:
+  span-literal:
+    field: "span"
+    from: "answer"
+    quotes: false
+graders:
+  - "schema"
+  - "span-literal"
+  - "max-length"

@@ -1,0 +1,37 @@
+id: "notebook.summary/es-matematicas-006"
+task: "notebook.summary"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:math"
+input:
+  lang: "es"
+  previous: "La persona relaciona la derivada con la pendiente de la recta tangente."
+  events:
+    - eventId: "e1"
+      role: "tutor"
+      text: "¿Qué pasa con la recta cuando acercas los dos puntos?"
+    - eventId: "e2"
+      role: "learner"
+      text: "Se parece más a la tangente, porque la pendiente se vuelve la de ese punto."
+    - eventId: "e3"
+      role: "tutor"
+      text: "¿Qué significa esa pendiente en la gráfica?"
+    - eventId: "e4"
+      role: "learner"
+      text: "Es la razón de cambio en ese punto, creo."
+oracle:
+  lang: "es"
+  maxChars: 900
+expect:
+  "span-literal":
+    field: "text"
+    from: "events"
+    quotes: true
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"
+  - "span-literal"

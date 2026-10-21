@@ -1,0 +1,20 @@
+id: "retention.interpret/en-math-001"
+task: "retention.interpret"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:math"
+input:
+  lang: "en"
+  question: "If you use more rectangles, what happens to the sum? Say what you expect and why."
+  answer: "more rectangles, so it gets closer"
+expect:
+  span-literal:
+    field: "span"
+    from: "answer"
+    quotes: false
+graders:
+  - "schema"
+  - "span-literal"
+  - "max-length"

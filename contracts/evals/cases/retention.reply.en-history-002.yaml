@@ -1,0 +1,22 @@
+id: "retention.reply/en-history-002"
+task: "retention.reply"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:history"
+input:
+  lang: "en"
+  question: "Which fact in the text connects the debt to the meeting of the Estates-General?"
+  answer: "the money thing"
+  mode: "clarify"
+  clarificationHint: "Do you mean the debt itself, or the new taxes?"
+oracle:
+  lang: "en"
+  maxChars: 600
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

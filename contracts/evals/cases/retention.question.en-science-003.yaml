@@ -1,0 +1,24 @@
+id: "retention.question/en-science-003"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:science"
+input:
+  lang: "en"
+  moment:
+    title: "Bulb brightness with resistors in series"
+    figNumber: 5
+  conceptLabel: null
+  learnerWords:
+    - "when I add another resistor the bulb gets dimmer, I guess the current drops"
+oracle:
+  lang: "en"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

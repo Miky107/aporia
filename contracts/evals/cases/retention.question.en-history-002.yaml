@@ -1,0 +1,24 @@
+id: "retention.question/en-history-002"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:history"
+input:
+  lang: "en"
+  moment:
+    title: "Estates-General meeting and the fiscal crisis"
+    figNumber: null
+  conceptLabel: "Fiscal crisis"
+  learnerWords:
+    - "the crown could not pay its debts, so it called the estates"
+oracle:
+  lang: "en"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

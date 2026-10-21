@@ -1,0 +1,37 @@
+id: "notebook.summary/es-historia-005"
+task: "notebook.summary"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:history"
+input:
+  lang: "es"
+  previous: null
+  events:
+    - eventId: "e1"
+      role: "tutor"
+      text: "¿Qué causa pesó más al inicio de la Revolución francesa?"
+    - eventId: "e2"
+      role: "learner"
+      text: "Creo que la quiebra, porque la corona no tenía dinero para pagar."
+    - eventId: "e3"
+      role: "tutor"
+      text: "¿Qué dato del texto conecta la deuda con la reunión de los Estados Generales?"
+    - eventId: "e4"
+      role: "learner"
+      text: "No estoy seguro, quizás los impuestos nuevos."
+oracle:
+  lang: "es"
+  maxChars: 900
+expect:
+  "span-literal":
+    field: "text"
+    from: "events"
+    quotes: true
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"
+  - "span-literal"

@@ -1,0 +1,24 @@
+id: "retention.question/es-matematicas-006"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:math"
+input:
+  lang: "es"
+  moment:
+    title: "Pendiente de la recta tangente"
+    figNumber: 2
+  conceptLabel: "Derivada"
+  learnerWords:
+    - "si acerco los dos puntos, la recta se parece más a la tangente"
+oracle:
+  lang: "es"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

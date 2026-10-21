@@ -1,0 +1,24 @@
+id: "retention.question/es-historia-005"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:history"
+input:
+  lang: "es"
+  moment:
+    title: "Tratado de Tordesillas y el meridiano"
+    figNumber: 1
+  conceptLabel: "Reparto colonial"
+  learnerWords:
+    - "creo que el tratado dividió el mundo entre España y Portugal"
+oracle:
+  lang: "es"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

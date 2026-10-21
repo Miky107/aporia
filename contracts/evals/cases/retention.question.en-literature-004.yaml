@@ -1,0 +1,24 @@
+id: "retention.question/en-literature-004"
+task: "retention.question"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "domain:literature"
+input:
+  lang: "en"
+  moment:
+    title: "The narrator and the clock in chapter 3"
+    figNumber: null
+  conceptLabel: "Unreliable narration"
+  learnerWords:
+    - "he says he is calm but he keeps looking at the clock"
+oracle:
+  lang: "en"
+  maxChars: 240
+expect: {}
+graders:
+  - "schema"
+  - "verdict-lexicon"
+  - "lang"
+  - "max-length"

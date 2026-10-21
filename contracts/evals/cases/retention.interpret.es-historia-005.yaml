@@ -1,0 +1,20 @@
+id: "retention.interpret/es-historia-005"
+task: "retention.interpret"
+rev: 1
+split: "dev"
+tags:
+  - "lang:es"
+  - "domain:history"
+input:
+  lang: "es"
+  question: "¿Qué hecho del texto conecta la deuda con la reunión de los Estados Generales?"
+  answer: "creo que la quiebra, porque la corona no tenía dinero"
+expect:
+  span-literal:
+    field: "span"
+    from: "answer"
+    quotes: false
+graders:
+  - "schema"
+  - "span-literal"
+  - "max-length"
