@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/retention-reply
+title: RetentionReply
+description: Output of retention.reply. A short, warm reply to the person's answer that points at the next thing to look at. No verdict, no grade, no score, no "correct" or "wrong".
+type: object
+required: [reply]
+additionalProperties: false
+properties:
+  reply: { type: string, minLength: 1, maxLength: 600 }
+examples:
+  - reply: "You tied the steps to how well they fit the curve. Next, look at what happens to the heights when n doubles."

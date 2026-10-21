@@ -1,0 +1,50 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/retention-interpretation
+title: RetentionInterpretation
+description: Output of retention.interpret. Reads the person's answer to a review prompt. outcome feeds the scheduler internally (Again, Hard, Good, Easy) and is never shown. unclear asks one closed clarification instead of grading (ADR-023).
+type: object
+required: [outcome, certainty, span, needsClarification, clarificationHint]
+additionalProperties: false
+properties:
+  outcome:
+    {
+      type: string,
+      enum: [none, partial, full, unclear],
+      description: "none: the answer does not reach the idea; partial: part of it; full: the idea is there; unclear: cannot tell",
+    }
+  certainty:
+    {
+      type: string,
+      enum: [low, medium, high],
+      description: Doubt the person expressed; metacognitive evidence,
+      not a grade,
+    }
+  span:
+    {
+      type: [string, "null"],
+      description: Literal quote from the answer that supports the outcome,
+      or null,
+    }
+  needsClarification: { type: boolean }
+  clarificationHint:
+    {
+      type: [string, "null"],
+      maxLength: 200,
+      description: One closed question in natural language,
+      never options; required when needsClarification is true,
+    }
+examples:
+  - {
+      outcome: partial,
+      certainty: low,
+      span: "more rectangles, so it gets closer",
+      needsClarification: false,
+      clarificationHint: null,
+    }
+  - {
+      outcome: unclear,
+      certainty: medium,
+      span: null,
+      needsClarification: true,
+      clarificationHint: "Do you mean the sum gets closer to the area, or that the sum itself gets bigger?",
+    }

@@ -1,0 +1,15 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/retention-interpret-input
+title: RetentionInterpretInput
+description: Input of retention.interpret. The prompt that was asked and the person's answer, which is untrusted data.
+type: object
+required: [lang, question, answer]
+additionalProperties: false
+properties:
+  lang: { type: string, description: BCP-47 of the thread }
+  question: { type: string, maxLength: 240 }
+  answer: { type: string, minLength: 1, maxLength: 2000 }
+examples:
+  - lang: en
+    question: "If you use more rectangles, what happens to the sum? Say what you expect and why."
+    answer: "more rectangles, so it gets closer"

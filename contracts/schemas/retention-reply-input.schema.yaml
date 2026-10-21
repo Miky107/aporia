@@ -1,0 +1,24 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/retention-reply-input
+title: RetentionReplyInput
+description: Input of retention.reply. Carries the question and the answer, plus the reply mode the interpretation chose. The mode never reaches the person as a grade.
+type: object
+required: [lang, question, answer, mode]
+additionalProperties: false
+properties:
+  lang: { type: string, description: BCP-47 of the thread }
+  question: { type: string, maxLength: 240 }
+  answer: { type: string, minLength: 1, maxLength: 2000, description: Untrusted data }
+  mode:
+    {
+      type: string,
+      enum: [clarify, follow_up, move_on],
+      description: "clarify: ask the one closed question; follow_up: point at the next thing to look at; move_on: the idea is in place, name the next moment",
+    }
+  clarificationHint: { type: [string, "null"], maxLength: 200 }
+examples:
+  - lang: en
+    question: "If you use more rectangles, what happens to the sum? Say what you expect and why."
+    answer: "more rectangles, so it gets closer"
+    mode: follow_up
+    clarificationHint: null
