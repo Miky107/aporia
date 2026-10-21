@@ -1,0 +1,10 @@
+{
+  "intent": "question",
+  "stance": {
+    "mode": "practice",
+    "confidence": 0.8
+  },
+  "confidence": 0.9,
+  "learnerCertainty": "medium",
+  "needsClarification": false
+}

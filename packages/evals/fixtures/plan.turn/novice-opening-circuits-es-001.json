@@ -1,0 +1,16 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "diagram",
+  "fit": "a closed loop with a battery, a lamp and a switch shows the path the current takes",
+  "scene": {
+    "action": "new",
+    "kind": "custom",
+    "intent": "a closed loop of wire with a battery, a lamp and a switch, arrows showing the current",
+    "interactionKind": "toggle",
+    "conceptIds": ["circuito", "interruptor"]
+  },
+  "asks": ["interruptor", "corriente"],
+  "rationale": "fixture",
+  "say": "Un circuito es un camino cerrado por donde pasa la corriente eléctrica. Dentro del celular, miles de transistores funcionan como interruptores que dejan pasar o cortar esa corriente. ¿Qué pasaría con la corriente si uno de esos interruptores quedara abierto?"
+}

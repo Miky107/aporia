@@ -1,0 +1,164 @@
+{
+  "title": "A price ceiling below equilibrium creates a shortage",
+  "spec": {
+    "annotations": [],
+    "bindings": [
+      {
+        "param": "ceiling",
+        "to": [
+          "ceil.from",
+          "ceil.to",
+          "gapbar.from",
+          "gapbar.to",
+          "pdem.at",
+          "psup.at",
+          "gapval.value"
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "label": "Price ceiling",
+        "range": [1, 9],
+        "sets": "ceiling",
+        "step": 0.5
+      }
+    ],
+    "layout": {
+      "arrange": "single"
+    },
+    "model": {
+      "checks": [
+        {
+          "at": {
+            "x": 0
+          },
+          "expect": {
+            "y": 10
+          }
+        },
+        {
+          "invariant": "$gap == 10 - 2*$ceiling"
+        }
+      ],
+      "derived": {
+        "qd": "10 - $ceiling",
+        "qs": "$ceiling",
+        "gap": "(10 - $ceiling) - $ceiling"
+      },
+      "domain": [0, 10],
+      "expr": "10 - x",
+      "kind": "function",
+      "params": {
+        "ceiling": {
+          "init": 4,
+          "range": [1, 9],
+          "step": 0.5
+        }
+      }
+    },
+    "primitives": [
+      {
+        "id": "ax",
+        "type": "axes",
+        "x": {
+          "range": [0, 12],
+          "label": "Quantity"
+        },
+        "y": {
+          "range": [0, 12],
+          "label": "Price"
+        }
+      },
+      {
+        "id": "demand",
+        "type": "curve",
+        "of": "10 - x",
+        "domain": [0, 10],
+        "on": "ax",
+        "tone": "tension"
+      },
+      {
+        "id": "supply",
+        "type": "curve",
+        "of": "x",
+        "domain": [0, 10],
+        "on": "ax",
+        "tone": "accent"
+      },
+      {
+        "id": "ceil",
+        "type": "segment",
+        "from": {
+          "x": 0,
+          "y": "$ceiling"
+        },
+        "to": {
+          "x": 10,
+          "y": "$ceiling"
+        },
+        "on": "ax",
+        "tone": "accent"
+      },
+      {
+        "id": "gapbar",
+        "type": "segment",
+        "from": {
+          "x": "$qs",
+          "y": "$ceiling"
+        },
+        "to": {
+          "x": "$qd",
+          "y": "$ceiling"
+        },
+        "on": "ax",
+        "tone": "tension"
+      },
+      {
+        "id": "pdem",
+        "type": "point",
+        "at": {
+          "x": "$qd",
+          "y": "$ceiling"
+        },
+        "label": "Quantity demanded",
+        "on": "ax",
+        "tone": "ink"
+      },
+      {
+        "id": "psup",
+        "type": "point",
+        "at": {
+          "x": "$qs",
+          "y": "$ceiling"
+        },
+        "label": "Quantity supplied",
+        "on": "ax",
+        "tone": "ink"
+      },
+      {
+        "id": "gapval",
+        "type": "label-readout",
+        "value": "$gap",
+        "label": "Shortage",
+        "corner": "top-right",
+        "precision": 1
+      }
+    ],
+    "question": {
+      "expects": {
+        "kind": "direction"
+      },
+      "probe": {
+        "from": 1,
+        "param": "ceiling",
+        "readout": "gapval",
+        "to": 9
+      },
+      "text": "As the ceiling rises toward equilibrium, does the shortage grow or shrink?"
+    },
+    "tour": [],
+    "version": "2"
+  }
+}

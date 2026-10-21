@@ -1,0 +1,10 @@
+{
+  "move": "teach",
+  "strategyId": "explain_briefly",
+  "representation": "text",
+  "fit": "prices and purchasing power are ideas stated in words; a figure would add nothing",
+  "scene": null,
+  "asks": ["precios"],
+  "rationale": "fixture",
+  "say": "La inflación es el aumento sostenido del nivel general de precios. Cuando hay más dinero para comprar los mismos bienes, cada unidad de dinero alcanza para menos. ¿Qué le pasa a tu sueldo si los precios suben más rápido que él?"
+}

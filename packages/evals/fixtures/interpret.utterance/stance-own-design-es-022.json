@@ -1,0 +1,11 @@
+{
+  "intent": "question",
+  "request": "answer",
+  "stance": {
+    "mode": "studio",
+    "confidence": 0.85
+  },
+  "confidence": 0.9,
+  "learnerCertainty": "medium",
+  "needsClarification": false
+}

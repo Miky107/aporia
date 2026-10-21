@@ -1,0 +1,9 @@
+{
+  "intent": "question",
+  "request": "explanation",
+  "missingTerm": "pase",
+  "learnerLevel": "novice",
+  "confidence": 0.9,
+  "learnerCertainty": "low",
+  "needsClarification": false
+}

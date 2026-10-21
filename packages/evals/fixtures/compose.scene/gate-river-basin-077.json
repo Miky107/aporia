@@ -1,0 +1,162 @@
+{
+  "title": "Water through a river basin",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 4],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "peaks"
+          },
+          {
+            "id": "plain"
+          },
+          {
+            "id": "trib"
+          },
+          {
+            "id": "delta"
+          },
+          {
+            "id": "sea"
+          }
+        ],
+        "edges": [
+          {
+            "from": "peaks",
+            "to": "plain"
+          },
+          {
+            "from": "trib",
+            "to": "plain"
+          },
+          {
+            "from": "plain",
+            "to": "delta"
+          },
+          {
+            "from": "delta",
+            "to": "sea"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "connected"
+        },
+        {
+          "invariant": "step >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "parts-map",
+        "id": "basin",
+        "aspect": 1.5,
+        "step": "$step",
+        "regions": [
+          {
+            "id": "peaks",
+            "label": "Mountains",
+            "points": [
+              [4, 6],
+              [40, 4],
+              [44, 26],
+              [8, 30]
+            ],
+            "smooth": true
+          },
+          {
+            "id": "trib",
+            "label": "Tributary valley",
+            "points": [
+              [50, 8],
+              [92, 10],
+              [88, 32],
+              [54, 30]
+            ],
+            "smooth": true
+          },
+          {
+            "id": "plain",
+            "label": "Floodplain",
+            "points": [
+              [18, 40],
+              [80, 40],
+              [84, 68],
+              [14, 68]
+            ],
+            "smooth": true
+          },
+          {
+            "id": "delta",
+            "label": "Delta",
+            "points": [
+              [36, 74],
+              [64, 74],
+              [72, 90],
+              [28, 90]
+            ],
+            "smooth": true
+          },
+          {
+            "id": "sea",
+            "label": "Sea",
+            "kind": "ellipse",
+            "center": [50, 97],
+            "radii": [46, 3]
+          }
+        ],
+        "flows": [
+          {
+            "from": "peaks",
+            "to": "plain"
+          },
+          {
+            "from": "trib",
+            "to": "plain"
+          },
+          {
+            "from": "plain",
+            "to": "delta"
+          },
+          {
+            "from": "delta",
+            "to": "sea"
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Course of the water",
+        "sets": "step",
+        "range": [0, 4],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["basin.step"]
+      }
+    ],
+    "question": {
+      "text": "Where does the water from both valleys meet?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}
