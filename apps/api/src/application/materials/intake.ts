@@ -1,5 +1,5 @@
-import { createHash, type Hash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BlobStore } from "../../ports/blob-store.js";
@@ -17,16 +17,11 @@ import type { Clock, IdGenerator } from "../../ports/runtime.js";
 import type { UrlPolicy } from "../../ports/url-policy.js";
 import { oneChunk } from "../export/one-chunk.js";
 import { MaterialRejected } from "./errors.js";
+import { collectRepository } from "./intake-repository.js";
+import { checkRef, parseGitUrl, refuseBlocked } from "./intake-refusals.js";
+import { measure, peekHead } from "./intake-stream.js";
 import { originalAad, type OriginalCipher } from "./originals.js";
-import {
-  GIT_MAX_BUNDLE_BYTES,
-  GIT_MAX_FILE_BYTES,
-  GIT_MAX_FILES,
-  MATERIAL_LIST_MAX,
-  MATERIAL_MAX_BYTES,
-  MATERIAL_SNIFF_BYTES,
-  MATERIAL_TITLE_MAX,
-} from "./limits.js";
+import { MATERIAL_LIST_MAX, MATERIAL_TITLE_MAX } from "./limits.js";
 import { sniffMaterial, splitFilename, type SniffedMaterial } from "./sniff.js";
 import { toMaterialView } from "./view.js";
 
@@ -34,7 +29,6 @@ import { toMaterialView } from "./view.js";
 export const MATERIALS_INGEST_JOB = "materials.ingest";
 
 const DEFAULT_TITLE = "Untitled material";
-const REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/u;
 
 /** Prefix of every material blob key. The orphan sweep lists by it, so it must never match another kind of object. */
 export const MATERIAL_BLOB_PREFIX = "material-";
@@ -94,21 +88,6 @@ interface Admitted {
   readonly kind: MaterialKind;
   readonly mime: string;
   readonly body: AsyncIterable<Uint8Array>;
-}
-
-interface Peeked {
-  readonly head: Uint8Array;
-  readonly body: AsyncIterable<Uint8Array>;
-}
-
-interface RepoSection {
-  readonly path: string;
-  readonly section: string;
-}
-
-interface Collector {
-  readonly sections: RepoSection[];
-  bytes: number;
 }
 
 export function createMaterialsIntake(deps: MaterialsIntakeDeps): MaterialsIntake {
@@ -240,23 +219,6 @@ async function storeMaterial(
   }
 }
 
-/** Reads until the sniff window is full or the body ends. The bytes read are replayed in front of the rest. */
-async function peekHead(iterator: AsyncIterator<Uint8Array>): Promise<Peeked> {
-  const prefix: Uint8Array[] = [];
-  let size = 0;
-  let ended = false;
-  while (size < MATERIAL_SNIFF_BYTES) {
-    const next = await iterator.next();
-    if (next.done === true) {
-      ended = true;
-      break;
-    }
-    prefix.push(next.value);
-    size += next.value.byteLength;
-  }
-  return { head: concat(prefix, size), body: replay(prefix, iterator, ended) };
-}
-
 function admit(head: Uint8Array, source: IntakeSource): SniffedMaterial {
   if (head.byteLength === 0) throw new MaterialRejected("empty", "The file is empty.");
   const sniffed = sniffMaterial({
@@ -330,84 +292,6 @@ async function enqueueIngest(
   }
 }
 
-/** Counts and hashes the plaintext as it passes, so the row records the original's size and digest. */
-async function* measure(
-  chunks: AsyncIterable<Uint8Array>,
-  digest: Hash,
-  tally: { sizeBytes: number },
-): AsyncGenerator<Uint8Array> {
-  for await (const chunk of chunks) {
-    tally.sizeBytes += chunk.byteLength;
-    if (tally.sizeBytes > MATERIAL_MAX_BYTES) {
-      throw tooLarge(`The file is larger than ${String(MATERIAL_MAX_BYTES / 1024 / 1024)} MiB.`);
-    }
-    digest.update(chunk);
-    yield chunk;
-  }
-}
-
-async function* replay(
-  prefix: readonly Uint8Array[],
-  iterator: AsyncIterator<Uint8Array>,
-  ended: boolean,
-): AsyncGenerator<Uint8Array> {
-  yield* prefix;
-  if (ended) return;
-  let next = await iterator.next();
-  while (next.done !== true) {
-    yield next.value;
-    next = await iterator.next();
-  }
-}
-
-function concat(parts: readonly Uint8Array[], size: number): Uint8Array {
-  const out = new Uint8Array(size);
-  let offset = 0;
-  for (const part of parts) {
-    out.set(part, offset);
-    offset += part.byteLength;
-  }
-  return out;
-}
-
-function tooLarge(message: string): MaterialRejected {
-  return new MaterialRejected("too-large", message);
-}
-
-function gitNotAllowed(
-  message = "Only https repositories without credentials can be imported.",
-): MaterialRejected {
-  return new MaterialRejected("git-url-not-allowed", message);
-}
-
-function parseGitUrl(raw: string): URL {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw gitNotAllowed();
-  }
-  if (url.protocol !== "https:" || url.username !== "" || url.password !== "")
-    throw gitNotAllowed();
-  return url;
-}
-
-function checkRef(ref: string | undefined): string | undefined {
-  const trimmed = ref?.trim();
-  if (trimmed === undefined || trimmed === "") return undefined;
-  if (!REF_PATTERN.test(trimmed) || trimmed.includes("..")) {
-    throw gitNotAllowed("The branch or tag name is not valid.");
-  }
-  return trimmed;
-}
-
-async function refuseBlocked(url: URL, policy: UrlPolicy): Promise<void> {
-  const violations = await policy.violations(url.href);
-  if (violations.length > 0) {
-    throw new MaterialRejected("url-blocked", "This address is not allowed.", violations);
-  }
-}
-
 /** The address kept on the record: no user, query or fragment (ADR-042 section 4). */
 function storedOrigin(url: URL): string {
   const copy = new URL(url.href);
@@ -449,75 +333,4 @@ function clampTitle(raw: string): string {
     .trim();
   if (cleaned === "") return DEFAULT_TITLE;
   return Array.from(cleaned).slice(0, MATERIAL_TITLE_MAX).join("");
-}
-
-/**
- * Renders a clone as one markdown document, with a `# <path>` heading per file in path order (ADR-042 section 5). Symlinks,
- * the .git directory, binary files, PDFs and files over the per-file cap are skipped. Too many files or bytes is a refusal,
- * never a silent truncation.
- */
-async function collectRepository(
-  root: string,
-): Promise<{ readonly count: number; readonly text: string }> {
-  const collector: Collector = { sections: [], bytes: 0 };
-  await walk(root, "", collector);
-  const sorted = [...collector.sections].sort(byPath);
-  return { count: sorted.length, text: sorted.map((entry) => entry.section).join("") };
-}
-
-async function walk(root: string, relative: string, collector: Collector): Promise<void> {
-  const entries = await readdir(join(root, relative), { withFileTypes: true });
-  for (const entry of entries) {
-    if (entry.name === ".git") continue;
-    const path = relative === "" ? entry.name : `${relative}/${entry.name}`;
-    if (entry.isDirectory()) await walk(root, path, collector);
-    else if (entry.isFile()) await include(join(root, path), path, collector);
-  }
-}
-
-async function include(absolute: string, path: string, collector: Collector): Promise<void> {
-  const text = await readText(absolute, path);
-  if (text === undefined) return;
-  if (collector.sections.length >= GIT_MAX_FILES) {
-    throw tooLarge(`The repository has more than ${String(GIT_MAX_FILES)} text files.`);
-  }
-  const section = renderSection(path, text);
-  collector.sections.push({ path, section });
-  collector.bytes += utf8Length(section);
-  if (collector.bytes > GIT_MAX_BUNDLE_BYTES) {
-    throw tooLarge(
-      `The text of the repository is larger than ${String(GIT_MAX_BUNDLE_BYTES / 1024 / 1024)} MiB.`,
-    );
-  }
-}
-
-async function readText(absolute: string, path: string): Promise<string | undefined> {
-  if ((await stat(absolute)).size > GIT_MAX_FILE_BYTES) return undefined;
-  const bytes = await readFile(absolute);
-  if (bytes.includes(0)) return undefined;
-  const sniffed = sniffMaterial({ head: bytes, filename: path, contentType: undefined });
-  if (sniffed === undefined || sniffed.kind === "pdf") return undefined;
-  return decodeUtf8(bytes);
-}
-
-function decodeUtf8(bytes: Uint8Array): string | undefined {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return undefined;
-  }
-}
-
-function renderSection(path: string, text: string): string {
-  const heading = path.replace(/\p{Cc}/gu, " ");
-  return `# ${heading}\n\n${text.trimEnd()}\n\n`;
-}
-
-function byPath(a: RepoSection, b: RepoSection): number {
-  if (a.path === b.path) return 0;
-  return a.path < b.path ? -1 : 1;
-}
-
-function utf8Length(text: string): number {
-  return new TextEncoder().encode(text).byteLength;
 }
