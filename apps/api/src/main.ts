@@ -10,16 +10,21 @@ import {
   nextRetentionRunAt,
   scheduleRetentionPurge,
 } from "./application/lifecycle/retention-purge.js";
+import { openDatabase } from "./composition/database.js";
 import { composeRoot, type Root } from "./composition/index.js";
 import { loadConfig, type AppConfig } from "./config.js";
+import { seedLocalUser } from "./infrastructure/db/local-user.js";
 import type { Metrics } from "./ports/metrics.js";
 import type { Logger } from "./ports/observability.js";
 
-/** Queues the DB-only chains (retention purge, orphan sweep) when they are missing. */
+/** Queues the DB-only chains (retention purge, orphan sweep) when they are missing. PGlite is durable too. */
 function scheduleDbJobs(config: AppConfig, root: Root, logger: Logger): void {
   // The purge chain re-queues itself each run. This queues tomorrow's run when the chain is missing (first boot, or a
   // lost job). With the chain intact, the same dedupe key is already queued and nothing is added.
-  if (config.APORIA_PERSISTENCE === "db" && config.DATABASE_URL !== undefined) {
+  const durable =
+    config.APORIA_PERSISTENCE === "pglite" ||
+    (config.APORIA_PERSISTENCE === "db" && config.DATABASE_URL !== undefined);
+  if (durable) {
     void scheduleRetentionPurge(root.jobs, nextRetentionRunAt(new Date())).then(
       undefined,
       (error: unknown) => {
@@ -33,8 +38,15 @@ function scheduleDbJobs(config: AppConfig, root: Root, logger: Logger): void {
   }
 }
 
+/** The desktop sidecar has no scraper, and a fixed port would collide between apps; nothing listens there. */
+const NO_METRICS_SERVER: MetricsServer = {
+  start: () => Promise.resolve(0),
+  close: () => Promise.resolve(),
+};
+
 /** Starts the metrics listener. A failed start logs and exits the process. */
 function startMetrics(config: AppConfig, metrics: Metrics, logger: Logger): MetricsServer {
+  if (config.runtime === "desktop") return NO_METRICS_SERVER;
   const metricsServer = createMetricsServer({
     metrics,
     host: config.METRICS_HOST,
@@ -55,29 +67,50 @@ function startMetrics(config: AppConfig, metrics: Metrics, logger: Logger): Metr
   return metricsServer;
 }
 
-function main(): void {
+/** Logs the bound port and the runtime settings once the HTTP listener is up. */
+function logListening(config: AppConfig, logger: Logger, port: number): void {
+  logger.info(
+    {
+      port,
+      runtime: config.runtime,
+      profile: config.APORIA_PROFILE,
+      persistence: config.APORIA_PERSISTENCE,
+      guardrails: config.APORIA_GUARDRAILS_MODE,
+    },
+    "server.listening",
+  );
+}
+
+async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const logger = createPinoLogger(config.LOG_LEVEL);
   const tracer = config.OTEL_ENABLED ? createOtelTracer(OTEL_INSTRUMENTATION_NAME) : noopTracer;
   const metrics = createPrometheusMetrics();
-  const root = composeRoot(config, process.env, { logger, tracer, metrics });
+  // PGlite opens and migrates before composition: its driver is async, and it must hold the data-dir lock first.
+  const database = await openDatabase(config);
+  if (database !== undefined && config.runtime === "desktop") {
+    await seedLocalUser(database.driver.orm, new Date());
+  }
+  const root = composeRoot(config, process.env, {
+    logger,
+    tracer,
+    metrics,
+    database: database?.driver,
+  });
   // Started after composeRoot: the tracer above is a global proxy, so spans reach the provider once it registers.
   const otel = startOtel(config, root.consents);
   root.worker.start();
   scheduleDbJobs(config, root, logger);
 
   const server = serve(
-    { fetch: (request) => root.app.fetch(request), port: config.PORT },
+    {
+      fetch: (request) => root.app.fetch(request),
+      port: config.port,
+      // Undefined binds every interface, as before the desktop profile existed.
+      ...(config.listenHost === undefined ? {} : { hostname: config.listenHost }),
+    },
     (info) => {
-      logger.info(
-        {
-          port: info.port,
-          profile: config.APORIA_PROFILE,
-          persistence: config.APORIA_PERSISTENCE,
-          guardrails: config.APORIA_GUARDRAILS_MODE,
-        },
-        "server.listening",
-      );
+      logListening(config, logger, info.port);
     },
   );
 
@@ -96,6 +129,8 @@ function main(): void {
         .finally(() => metricsServer.close())
         .finally(() => otel.shutdown())
         .finally(() => {
+          // Last: the root has closed the driver, so the directory is free for the next process.
+          database?.unlock();
           process.exit(0);
         });
     });
@@ -108,9 +143,7 @@ function main(): void {
   });
 }
 
-try {
-  main();
-} catch (error: unknown) {
+main().catch((error: unknown) => {
   console.error(error);
   process.exit(1);
-}
+});

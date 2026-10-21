@@ -20,9 +20,27 @@ const configSchema = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
 
   APORIA_PROFILE: z.enum(["local", "default", "cloud"]).default("default"),
-  APORIA_PERSISTENCE: z.enum(["memory", "db"]).default("db"),
+  /** Where this process runs. Unset follows APORIA_DESKTOP: desktop when it is true, hosted otherwise. */
+  APORIA_RUNTIME: z.enum(["desktop", "hosted"]).optional(),
+  /** The learner's own machine (desktop shell): desktop providers run, and loopback endpoints are allowed for them. */
+  APORIA_DESKTOP: z.stringbool().default(false),
+  /** Listen port. Falls back to PORT. */
+  APORIA_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  /** Listen address. The desktop runtime always binds 127.0.0.1; unset binds all interfaces. */
+  APORIA_HOST: optionalText,
+  /** Local state directory: the PGlite database lives in its db/ subdirectory. Required for pglite persistence. */
+  APORIA_DATA_DIR: optionalText,
+  /** Per-launch bearer token from the desktop shell. Required by the desktop runtime; never persisted. */
+  APORIA_LOOPBACK_TOKEN: z.string().min(32).optional(),
+  /** Debug desktop builds only: the dev server origin the webview loads from, admitted by the loopback CORS. */
+  APORIA_DESKTOP_DEV_ORIGIN: z.url().optional(),
+  APORIA_PERSISTENCE: z.enum(["memory", "db", "pglite"]).default("db"),
   APORIA_GUARDRAILS_MODE: z.enum(["off", "shadow", "enforce"]).default("enforce"),
   APORIA_OPENAI_COMPATIBLE_BASE_URL: z.url().optional(),
+  /** Where a provider sends the learner back after sign-in ("Connect with OpenRouter"). Its origin must be an allowed origin. */
+  APORIA_PROVIDER_OAUTH_CALLBACK_URL: z.url().optional(),
+  /** Legacy name of APORIA_PROVIDER_OAUTH_CALLBACK_URL; read only when the new one is unset. */
+  APORIA_OPENROUTER_CALLBACK_URL: z.url().optional(),
   /** Embedding model served at the same base URL. Its output must have EMBEDDING_DIMENSIONS entries (ADR-042). */
   APORIA_EMBEDDING_MODEL: z.string().min(1).max(200).default("bge-m3"),
   /** Development only: use the deterministic fake embedder when no backend is configured, even with db persistence. Ignored in production. */
@@ -96,7 +114,15 @@ export interface OAuthClientSettings {
   readonly clientSecret: string;
 }
 
+export type Runtime = "desktop" | "hosted";
+
 export type AppConfig = Parsed & {
+  /** Resolved runtime. In the desktop runtime APORIA_DESKTOP is also true. */
+  readonly runtime: Runtime;
+  /** APORIA_PORT, falling back to PORT. */
+  readonly port: number;
+  /** Address to bind: 127.0.0.1 for the desktop runtime, APORIA_HOST otherwise. Undefined binds all interfaces. */
+  readonly listenHost: string | undefined;
   /** Resolved: explicit APORIA_AUTH_SECRET, or a random per-process key outside production. */
   readonly authSecret: string;
   /** Resolved: explicit APORIA_RATE_LIMIT_KEY_SECRET, or a key derived from the auth secret outside production. */
@@ -111,6 +137,8 @@ export type AppConfig = Parsed & {
   readonly apiBase: string;
   /** Exact origins accepted by the CSRF guard: the web origin plus APORIA_ALLOWED_ORIGINS. */
   readonly allowedOrigins: readonly string[];
+  /** Provider sign-in callback: APORIA_PROVIDER_OAUTH_CALLBACK_URL, or the web settings page. Always on an allowed origin. */
+  readonly providerOAuthCallbackUrl: string;
   /** SMTP settings; undefined outside production when APORIA_SMTP_HOST is unset. */
   readonly smtp: SmtpSettings | undefined;
   /** A provider is enabled only when both its client id and secret are set. */
@@ -131,9 +159,10 @@ function withoutBlanks(env: EnvSource): Record<string, string> {
   );
 }
 
-function resolveAuthSecret(parsed: Parsed): string {
+/** The desktop runtime has no sessions or cookies, so a per-launch secret is enough there. */
+function resolveAuthSecret(parsed: Parsed, runtime: Runtime): string {
   if (parsed.APORIA_AUTH_SECRET !== undefined) return parsed.APORIA_AUTH_SECRET;
-  if (parsed.NODE_ENV === "production")
+  if (parsed.NODE_ENV === "production" && runtime !== "desktop")
     throw new Error("APORIA_AUTH_SECRET is required in production");
   return randomBytes(32).toString("base64url");
 }
@@ -142,9 +171,9 @@ function resolveAuthSecret(parsed: Parsed): string {
  * Outside production the rate-limit key is derived from the auth secret with its own label, so it never equals the
  * fingerprint or sealing keys. Without an auth secret the derivation changes per process and the buckets reset on restart.
  */
-function resolveRateLimitKeySecret(parsed: Parsed, authSecret: string): string {
+function resolveRateLimitKeySecret(parsed: Parsed, authSecret: string, runtime: Runtime): string {
   if (parsed.APORIA_RATE_LIMIT_KEY_SECRET !== undefined) return parsed.APORIA_RATE_LIMIT_KEY_SECRET;
-  if (parsed.NODE_ENV === "production")
+  if (parsed.NODE_ENV === "production" && runtime !== "desktop")
     throw new Error("APORIA_RATE_LIMIT_KEY_SECRET is required in production");
   return createHmac("sha256", authSecret).update("aporia.rate-limit-key.v1").digest("hex");
 }
@@ -153,11 +182,47 @@ function requireDatabase(parsed: Parsed): void {
   if (parsed.APORIA_PERSISTENCE === "db" && parsed.DATABASE_URL === undefined) {
     throw new Error("DATABASE_URL is required when APORIA_PERSISTENCE=db");
   }
+  if (parsed.APORIA_PERSISTENCE === "pglite" && parsed.APORIA_DATA_DIR === undefined) {
+    throw new Error("APORIA_DATA_DIR is required when APORIA_PERSISTENCE=pglite");
+  }
 }
 
-function resolveSmtp(parsed: Parsed): SmtpSettings | undefined {
+function resolveRuntime(parsed: Parsed): Runtime {
+  if (parsed.APORIA_RUNTIME === undefined) return parsed.APORIA_DESKTOP ? "desktop" : "hosted";
+  if (parsed.APORIA_DESKTOP && parsed.APORIA_RUNTIME !== "desktop") {
+    throw new Error("APORIA_DESKTOP=true conflicts with APORIA_RUNTIME=hosted");
+  }
+  return parsed.APORIA_RUNTIME;
+}
+
+/** The desktop runtime serves one local learner on loopback, so it needs the per-launch token and refuses other addresses. */
+function requireDesktop(parsed: Parsed, runtime: Runtime): void {
+  if (runtime !== "desktop") return;
+  if (parsed.APORIA_LOOPBACK_TOKEN === undefined) {
+    throw new Error("APORIA_LOOPBACK_TOKEN is required when APORIA_RUNTIME=desktop");
+  }
+  if (parsed.APORIA_HOST !== undefined && parsed.APORIA_HOST !== "127.0.0.1") {
+    throw new Error("APORIA_HOST must be 127.0.0.1 when APORIA_RUNTIME=desktop");
+  }
+  if (parsed.APORIA_PERSISTENCE !== "pglite") {
+    throw new Error("APORIA_PERSISTENCE must be pglite when APORIA_RUNTIME=desktop");
+  }
+  const devOrigin = parsed.APORIA_DESKTOP_DEV_ORIGIN;
+  if (
+    devOrigin !== undefined &&
+    !/^http:\/\/(?:localhost|127\.0\.0\.1):\d{1,5}$/u.test(devOrigin)
+  ) {
+    throw new Error("APORIA_DESKTOP_DEV_ORIGIN must be an http loopback origin");
+  }
+}
+
+function listenHostOf(parsed: Parsed, runtime: Runtime): string | undefined {
+  return runtime === "desktop" ? "127.0.0.1" : parsed.APORIA_HOST;
+}
+
+function resolveSmtp(parsed: Parsed, runtime: Runtime): SmtpSettings | undefined {
   if (parsed.APORIA_SMTP_HOST === undefined) {
-    if (parsed.NODE_ENV === "production")
+    if (parsed.NODE_ENV === "production" && runtime !== "desktop")
       throw new Error("APORIA_SMTP_HOST is required in production");
     return undefined;
   }
@@ -200,6 +265,21 @@ function allowedOriginsOf(webOrigin: string, raw: string | undefined): readonly 
   return [...new Set([webOrigin, ...extra])];
 }
 
+/** The OAuth callback must land on the web app, so a forged start cannot send the code elsewhere. */
+function providerOAuthCallbackOf(
+  raw: string | undefined,
+  webOrigin: string,
+  allowed: readonly string[],
+): string {
+  const url = raw ?? `${webOrigin}/settings`;
+  if (!allowed.includes(originOf(url, "APORIA_PROVIDER_OAUTH_CALLBACK_URL"))) {
+    throw new Error(
+      "APORIA_PROVIDER_OAUTH_CALLBACK_URL (or APORIA_OPENROUTER_CALLBACK_URL) must be on the web origin or an allowed origin",
+    );
+  }
+  return url;
+}
+
 /** "en=http://piper-en:5000,es=http://piper-es:5000". A malformed entry fails fast at startup. */
 function parseTtsEndpoints(raw: string | undefined): Readonly<Record<string, string>> {
   if (raw === undefined) return {};
@@ -222,18 +302,30 @@ function parseTtsEndpoints(raw: string | undefined): Readonly<Record<string, str
 export function loadConfig(env: EnvSource): AppConfig {
   const parsed = configSchema.parse(withoutBlanks(env));
   requireDatabase(parsed);
+  const runtime = resolveRuntime(parsed);
+  requireDesktop(parsed, runtime);
   const webOrigin = originOf(parsed.APORIA_WEB_ORIGIN, "APORIA_WEB_ORIGIN");
-  const authSecret = resolveAuthSecret(parsed);
+  const authSecret = resolveAuthSecret(parsed, runtime);
+  const allowedOrigins = allowedOriginsOf(webOrigin, parsed.APORIA_ALLOWED_ORIGINS);
   return {
     ...parsed,
+    APORIA_DESKTOP: runtime === "desktop",
+    runtime,
+    port: parsed.APORIA_PORT ?? parsed.PORT,
+    listenHost: listenHostOf(parsed, runtime),
     authSecret,
-    rateLimitKeySecret: resolveRateLimitKeySecret(parsed, authSecret),
+    rateLimitKeySecret: resolveRateLimitKeySecret(parsed, authSecret, runtime),
     trustedProxies: parseTrustedProxies(parsed.APORIA_TRUSTED_PROXIES),
     ttsEndpoints: parseTtsEndpoints(parsed.APORIA_TTS_ENDPOINTS),
     webOrigin,
     apiBase: parsed.APORIA_API_PUBLIC_URL.replace(/\/+$/u, ""),
-    allowedOrigins: allowedOriginsOf(webOrigin, parsed.APORIA_ALLOWED_ORIGINS),
-    smtp: resolveSmtp(parsed),
+    allowedOrigins,
+    providerOAuthCallbackUrl: providerOAuthCallbackOf(
+      parsed.APORIA_PROVIDER_OAUTH_CALLBACK_URL ?? parsed.APORIA_OPENROUTER_CALLBACK_URL,
+      webOrigin,
+      allowedOrigins,
+    ),
+    smtp: resolveSmtp(parsed, runtime),
     oauth: {
       google: oauthClient(
         parsed.APORIA_GOOGLE_CLIENT_ID,

@@ -198,3 +198,142 @@ describe("loadConfig invalid values", () => {
     expect(() => loadConfig({ ...MEMORY, ...env })).toThrow();
   });
 });
+
+describe("loadConfig provider OAuth callback", () => {
+  const ALLOWED = { ...MEMORY, APORIA_ALLOWED_ORIGINS: "https://app.aporia.example" };
+  const URL_ON_ALLOWED = "https://app.aporia.example/settings";
+
+  it("defaults to the web settings page", () => {
+    expect(loadConfig(MEMORY).providerOAuthCallbackUrl).toBe("http://localhost:5173/settings");
+  });
+
+  it("accepts a callback on an allowed origin and refuses one elsewhere", () => {
+    expect(
+      loadConfig({ ...ALLOWED, APORIA_PROVIDER_OAUTH_CALLBACK_URL: URL_ON_ALLOWED })
+        .providerOAuthCallbackUrl,
+    ).toBe(URL_ON_ALLOWED);
+    expect(() =>
+      loadConfig({
+        ...MEMORY,
+        APORIA_PROVIDER_OAUTH_CALLBACK_URL: "https://evil.example/settings",
+      }),
+    ).toThrow("APORIA_PROVIDER_OAUTH_CALLBACK_URL");
+  });
+
+  it("reads the legacy OpenRouter variable when the generic one is unset", () => {
+    expect(
+      loadConfig({ ...ALLOWED, APORIA_OPENROUTER_CALLBACK_URL: URL_ON_ALLOWED })
+        .providerOAuthCallbackUrl,
+    ).toBe(URL_ON_ALLOWED);
+  });
+
+  it("prefers the generic variable to the legacy one", () => {
+    const generic = "https://app.aporia.example/callback";
+    expect(
+      loadConfig({
+        ...ALLOWED,
+        APORIA_PROVIDER_OAUTH_CALLBACK_URL: generic,
+        APORIA_OPENROUTER_CALLBACK_URL: URL_ON_ALLOWED,
+      }).providerOAuthCallbackUrl,
+    ).toBe(generic);
+  });
+});
+
+// The desktop profile (ADR-046): PGlite under a data dir, and the per-launch loopback token.
+const TOKEN = "t".repeat(32);
+const DESKTOP_ENV = {
+  APORIA_PERSISTENCE: "pglite",
+  APORIA_DATA_DIR: "/var/aporia",
+  APORIA_LOOPBACK_TOKEN: TOKEN,
+};
+
+describe("loadConfig desktop flag", () => {
+  it("is off by default and reads APORIA_DESKTOP", () => {
+    expect(loadConfig(MEMORY).APORIA_DESKTOP).toBe(false);
+    expect(loadConfig({ ...DESKTOP_ENV, APORIA_DESKTOP: "true" }).APORIA_DESKTOP).toBe(true);
+  });
+});
+
+describe("loadConfig runtime profile", () => {
+  it("defaults to hosted, on the PORT port and all interfaces", () => {
+    const config = loadConfig(MEMORY);
+    expect(config).toMatchObject({ runtime: "hosted", port: 8787, listenHost: undefined });
+  });
+
+  it("prefers APORIA_PORT over PORT and falls back to PORT", () => {
+    expect(loadConfig({ ...MEMORY, PORT: "9000", APORIA_PORT: "9100" }).port).toBe(9100);
+    expect(loadConfig({ ...MEMORY, PORT: "9000" }).port).toBe(9000);
+  });
+
+  it("rejects a port outside 1-65535", () => {
+    expect(() => loadConfig({ ...MEMORY, APORIA_PORT: "70000" })).toThrow();
+  });
+
+  it("lets hosted bind APORIA_HOST", () => {
+    expect(loadConfig({ ...MEMORY, APORIA_HOST: "0.0.0.0" }).listenHost).toBe("0.0.0.0");
+  });
+});
+
+describe("loadConfig desktop runtime", () => {
+  it("selects the desktop runtime from APORIA_RUNTIME or APORIA_DESKTOP and binds 127.0.0.1", () => {
+    expect(loadConfig({ ...DESKTOP_ENV, APORIA_RUNTIME: "desktop" })).toMatchObject({
+      runtime: "desktop",
+      listenHost: "127.0.0.1",
+    });
+    expect(loadConfig({ ...DESKTOP_ENV, APORIA_DESKTOP: "true" }).runtime).toBe("desktop");
+  });
+
+  it("accepts APORIA_HOST=127.0.0.1 on desktop and uses APORIA_PORT there too", () => {
+    const config = loadConfig({
+      ...DESKTOP_ENV,
+      APORIA_RUNTIME: "desktop",
+      APORIA_HOST: "127.0.0.1",
+      APORIA_PORT: "45123",
+    });
+    expect(config).toMatchObject({ listenHost: "127.0.0.1", port: 45123 });
+  });
+
+  it("refuses the desktop runtime without the loopback token", () => {
+    const env = { ...DESKTOP_ENV, APORIA_RUNTIME: "desktop", APORIA_LOOPBACK_TOKEN: undefined };
+    expect(() => loadConfig(env)).toThrow("APORIA_LOOPBACK_TOKEN is required");
+  });
+
+  it("refuses a loopback token shorter than 32 characters", () => {
+    const env = { ...DESKTOP_ENV, APORIA_RUNTIME: "desktop", APORIA_LOOPBACK_TOKEN: "short" };
+    expect(() => loadConfig(env)).toThrow(/APORIA_LOOPBACK_TOKEN/u);
+  });
+
+  it("refuses a non-loopback APORIA_HOST on desktop", () => {
+    const env = { ...DESKTOP_ENV, APORIA_RUNTIME: "desktop", APORIA_HOST: "0.0.0.0" };
+    expect(() => loadConfig(env)).toThrow("APORIA_HOST must be 127.0.0.1");
+  });
+
+  it("refuses desktop on memory or db persistence, so no learner data is kept outside PGlite", () => {
+    const desktop = { ...DESKTOP_ENV, APORIA_RUNTIME: "desktop" };
+    expect(() => loadConfig({ ...desktop, APORIA_PERSISTENCE: "memory" })).toThrow(
+      "APORIA_PERSISTENCE must be pglite",
+    );
+    expect(() =>
+      loadConfig({
+        ...desktop,
+        APORIA_PERSISTENCE: "db",
+        DATABASE_URL: "postgres://localhost/aporia",
+      }),
+    ).toThrow("APORIA_PERSISTENCE must be pglite");
+  });
+
+  it("requires APORIA_DATA_DIR for pglite, on desktop and hosted alike", () => {
+    expect(() => loadConfig({ ...DESKTOP_ENV, APORIA_DATA_DIR: undefined })).toThrow(
+      "APORIA_DATA_DIR is required when APORIA_PERSISTENCE=pglite",
+    );
+  });
+
+  it("refuses APORIA_DESKTOP=true together with APORIA_RUNTIME=hosted", () => {
+    const env = { ...DESKTOP_ENV, APORIA_DESKTOP: "true", APORIA_RUNTIME: "hosted" };
+    expect(() => loadConfig(env)).toThrow("conflicts with APORIA_RUNTIME=hosted");
+  });
+
+  it("keeps hosted when APORIA_RUNTIME says so, even with a loopback token set", () => {
+    expect(loadConfig({ ...DESKTOP_ENV, APORIA_RUNTIME: "hosted" }).runtime).toBe("hosted");
+  });
+});
