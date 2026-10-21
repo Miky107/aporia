@@ -29,6 +29,12 @@ export const SAMPLES: { readonly [N in SessionEventName]: SessionEventPayload<N>
     confidence: 0.9,
     needsClarification: false,
   },
+  "thread.mode_changed": {
+    mode: "practice",
+    previous: "learn",
+    source: "inferred",
+    confidence: 0.8,
+  },
   "memory.recalled": { nodeIds: ["kn-1"], summary: "Antes viste fracciones." },
   "review.pending": { question: "¿Repasamos?" },
   "evidence.recorded": {

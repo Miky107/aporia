@@ -1,26 +1,108 @@
+/*
+ * A labelled input: label above, a bordered field below, an optional hint line. The field owns its border, fill and
+ * focus ring so it is visible on any surface; hover and focus only change colour, never layout.
+ */
 .text-field {
-  display: flex;
-  flex: 1;
-  min-width: 0;
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.text-field__label {
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.text-field__control {
+  position: relative;
+  display: flex;
 }
 
 .text-field__input {
   flex: 1;
+  width: 100%;
   min-width: 0;
-  border: 0;
-  outline: 0;
-  padding: var(--space-2) 0;
-  background: transparent;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
   color: var(--color-ink);
   font: inherit;
+  /* 16px keeps iOS Safari from zooming on focus. */
   font-size: var(--text-lg);
+  line-height: 1.4;
+  transition:
+    border-color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.text-field--trailing .text-field__input {
+  padding-inline-end: 48px;
 }
 
 .text-field__input::placeholder {
-  color: var(--color-dim);
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.text-field__input:hover:not(:disabled) {
+  border-color: var(--color-muted);
+}
+
+.text-field__input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+.text-field__input[aria-invalid="true"] {
+  border-color: var(--color-tension);
 }
 
 .text-field__input:disabled {
   cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Browsers paint autofilled fields their own colour; keep the field on the theme. */
+.text-field__input:autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: 0 0 0 100px var(--color-surface-2) inset;
+  caret-color: var(--color-ink);
+}
+
+.text-field__input:autofill:focus-visible {
+  box-shadow:
+    0 0 0 100px var(--color-surface) inset,
+    0 0 0 3px color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+@media (forced-colors: active) {
+  .text-field__input:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 1px;
+  }
+}
+
+.text-field__trailing {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.text-field__hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }

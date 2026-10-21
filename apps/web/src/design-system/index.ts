@@ -4,3 +4,7 @@ export { TextField } from "./components/TextField";
 export type { TextFieldProps } from "./components/TextField";
 export { VisuallyHidden } from "./components/VisuallyHidden";
 export type { VisuallyHiddenProps } from "./components/VisuallyHidden";
+export { ConfirmPanel } from "./components/ConfirmPanel";
+export type { ConfirmPanelProps } from "./components/ConfirmPanel";
+export { usePresence } from "./usePresence";
+export type { Presence } from "./usePresence";
