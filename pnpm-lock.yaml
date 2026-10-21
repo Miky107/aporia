@@ -43,6 +43,9 @@ importers:
 
   apps/api:
     dependencies:
+      "@aporia/agent-gateway":
+        specifier: workspace:*
+        version: link:../../packages/agent-gateway
       "@aporia/core":
         specifier: workspace:*
         version: link:../../packages/core
@@ -84,7 +87,7 @@ importers:
         version: 0.16.1
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.9)
+        version: 0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.9.1)(postgres@3.4.9)
       hono:
         specifier: ^4.13.13
         version: 4.13.13
@@ -125,6 +128,19 @@ importers:
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+
+  apps/desktop:
+    dependencies:
+      "@tauri-apps/api":
+        specifier: ^2.12.4
+        version: 2.12.4
+    devDependencies:
+      "@tauri-apps/cli":
+        specifier: ^2.12.4
+        version: 2.12.4
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/web:
     dependencies:
@@ -190,6 +206,25 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.5)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/agent-gateway:
+    dependencies:
+      "@agentclientprotocol/sdk":
+        specifier: ^2.0.0
+        version: 2.0.0(zod@4.6.7)
+    devDependencies:
+      "@types/node":
+        specifier: ^22.0.0
+        version: 22.20.5
+      "@vitest/coverage-v8":
+        specifier: ^3.2.0
+        version: 3.2.7(vitest@3.2.7(@types/node@22.20.5)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.5)(jsdom@26.1.0)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/contracts-codegen:
     dependencies:
       diff:
@@ -245,9 +280,12 @@ importers:
       "@aporia/graph":
         specifier: workspace:*
         version: link:../graph
+      "@electric-sql/pglite":
+        specifier: ^0.4.6
+        version: 0.4.6
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.9)
+        version: 0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.9.1)(postgres@3.4.9)
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
@@ -484,6 +522,14 @@ packages:
       {
         integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==,
       }
+
+  "@agentclientprotocol/sdk@2.0.0":
+    resolution:
+      {
+        integrity: sha512-Za5gWOPQ44aBOdegDJZ+OjCAPn7POc0cw8BlFJQ1mmUY1OoUWxRi3+QZT4gdZnyEWgKXyfeGRb0Oo1ag9YkQ1w==,
+      }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.0.0
 
   "@ai-sdk/anthropic@4.0.83":
     resolution:
@@ -757,6 +803,12 @@ packages:
     resolution:
       {
         integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==,
+      }
+
+  "@electric-sql/pglite@0.4.6":
+    resolution:
+      {
+        integrity: sha512-qmlmfN8UyKCee35qkV0r/MBp+Znl8FjBz7OpoglNvww3GJpw0/DLP0o1ZymvLNmcD5DTLOQdzKPtF8Hd3mdl1w==,
       }
 
   "@emnapi/core@1.10.0":
@@ -2243,6 +2295,7 @@ packages:
         integrity: sha512-JOERgZCxRM06FEJ5kEWxlSRChah6MmXDx3KwCruqEv/iEyLkTokCSemf2y1w8oIHtfrr8EVTpzebq/31vn2Cpg==,
       }
     engines: { node: ^18.19.0 || >=20.6.0 }
+    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       "@opentelemetry/api": ">=1.3.0 <1.10.0"
 
@@ -2252,6 +2305,7 @@ packages:
         integrity: sha512-9DufH1IlmQMoKAfot5y/FhTP1RnmhLb5K6eKmJO/bvzPjYwPAazoiAUbTZFdPbqxOXN0FEbhZx/e6SB1Og4jmg==,
       }
     engines: { node: ^18.19.0 || >=20.6.0 }
+    deprecated: Use @opentelemetry/sdk-trace package
     peerDependencies:
       "@opentelemetry/api": ">=1.0.0 <1.10.0"
 
@@ -2596,6 +2650,124 @@ packages:
       {
         integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==,
       }
+
+  "@tauri-apps/api@2.12.4":
+    resolution:
+      {
+        integrity: sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==,
+      }
+
+  "@tauri-apps/cli-darwin-arm64@2.12.4":
+    resolution:
+      {
+        integrity: sha512-OxqKSckIkoJ6vX2AjifIJpTasFC0Hbdoo7gEiCmAjauABO3U8m2MRsLWe+QTiBwDx1mIrvgA+rvI7tvDnbnHVg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [darwin]
+
+  "@tauri-apps/cli-darwin-x64@2.12.4":
+    resolution:
+      {
+        integrity: sha512-fz76/77wMMJOaaUN6n3CybRG0P/MTEjjqYk81mGPyhi9m6Ue5T+LWBnJP/AkPooNatBPI2vtulGqomyMJ44lCQ==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [darwin]
+
+  "@tauri-apps/cli-linux-arm-gnueabihf@2.12.4":
+    resolution:
+      {
+        integrity: sha512-K0w8Bof6Lt8QKLAYhRy0yy36ZH5iA/35VuSOvnxyjvCUZ+A3JKsUTlALviH/sVgAlisaPzzmeJSH8XOn4Q2HBA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm]
+    os: [linux]
+
+  "@tauri-apps/cli-linux-arm64-gnu@2.12.4":
+    resolution:
+      {
+        integrity: sha512-j5rOnjmRUwWrm1oosf0zBYl4D+fqydgUROFCk0hvKZxvbTT8SOERes0QB7rBV/XWNy+kM6pCKzb3oSm2sRglzg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  "@tauri-apps/cli-linux-arm64-musl@2.12.4":
+    resolution:
+      {
+        integrity: sha512-aOue3Fy6Jb7+oWcfAVUsVHfeTybSCt2CZoU06aO4jv4d2Ks/KnaTPwMAK3CLEduGOvBLY1lbBBrIyomqLLH5Sg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  "@tauri-apps/cli-linux-riscv64-gnu@2.12.4":
+    resolution:
+      {
+        integrity: sha512-Fx6GShY/RvST+t6LMlTHAwd66+1tEaAAGrnU7cysVfaiRP1BKng5Vl6rVmO6rSLOA1Sp1dRzNYM4f0OWQGb7qA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  "@tauri-apps/cli-linux-x64-gnu@2.12.4":
+    resolution:
+      {
+        integrity: sha512-tNzZSa79Z1nRpHxEpQ38lsAFpKlFlYvoXzjTV+lRRn/zSf3wrdUC3wnLcq2XEadchPu4ttK0zivhYzr+XGD19Q==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  "@tauri-apps/cli-linux-x64-musl@2.12.4":
+    resolution:
+      {
+        integrity: sha512-jmZ1pr0xEqUhuEusWtt9Yt+GF6lCnGHUmIL+KIknpbjK/XQ2qkhDBhaxK/JMHM2A8dAacVXCxXJk2EXpwhQUfA==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  "@tauri-apps/cli-win32-arm64-msvc@2.12.4":
+    resolution:
+      {
+        integrity: sha512-fGo8pgEHZxdSYgZ/J98m1usJ7NHKmKbq7k6uT0x1rpOq6Bg2YVzzpaAblWk710f5LHYBJIL5QIFS5IrD+4gmTg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [arm64]
+    os: [win32]
+
+  "@tauri-apps/cli-win32-ia32-msvc@2.12.4":
+    resolution:
+      {
+        integrity: sha512-ezl8sQIcjYsye3TUnTH5VcWmWzccZASlQm7hlZt0dYyj1XD0qpVW47u2xYVrIKui0F8uQv/7QGZixdWiClBsbg==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [ia32]
+    os: [win32]
+
+  "@tauri-apps/cli-win32-x64-msvc@2.12.4":
+    resolution:
+      {
+        integrity: sha512-DJhDeCqjLDNMWYFy7ZS8cfeAHX2RK0RbQMLiA3bMVVkXRDJ4NBYiHriGqsUhsr9iG41aTb+dJGkFPmPw1gWwVw==,
+      }
+    engines: { node: ">= 10" }
+    cpu: [x64]
+    os: [win32]
+
+  "@tauri-apps/cli@2.12.4":
+    resolution:
+      {
+        integrity: sha512-JI9bHfudSRJikGOrjbXEm6RjzzvmKuLc+JixB1NE8hNzQkNlCCIC3pTES3uypkR9lxHrsbxzcnSwhI2IxBQphw==,
+      }
+    engines: { node: ">= 10" }
+    hasBin: true
 
   "@testcontainers/postgresql@12.2.1":
     resolution:
@@ -6124,6 +6296,10 @@ packages:
 snapshots:
   "@adobe/css-tools@4.5.0": {}
 
+  "@agentclientprotocol/sdk@2.0.0(zod@4.6.7)":
+    dependencies:
+      zod: 4.6.7
+
   "@ai-sdk/anthropic@4.0.83(zod@4.6.7)":
     dependencies:
       "@ai-sdk/provider": 4.0.30
@@ -6313,6 +6489,8 @@ snapshots:
   "@csstools/css-tokenizer@3.0.4": {}
 
   "@drizzle-team/brocli@0.10.2": {}
+
+  "@electric-sql/pglite@0.4.6": {}
 
   "@emnapi/core@1.10.0":
     dependencies:
@@ -7098,6 +7276,55 @@ snapshots:
 
   "@standard-schema/spec@1.1.0": {}
 
+  "@tauri-apps/api@2.12.4": {}
+
+  "@tauri-apps/cli-darwin-arm64@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-darwin-x64@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-arm-gnueabihf@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-arm64-gnu@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-arm64-musl@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-riscv64-gnu@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-x64-gnu@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-linux-x64-musl@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-win32-arm64-msvc@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-win32-ia32-msvc@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli-win32-x64-msvc@2.12.4":
+    optional: true
+
+  "@tauri-apps/cli@2.12.4":
+    optionalDependencies:
+      "@tauri-apps/cli-darwin-arm64": 2.12.4
+      "@tauri-apps/cli-darwin-x64": 2.12.4
+      "@tauri-apps/cli-linux-arm-gnueabihf": 2.12.4
+      "@tauri-apps/cli-linux-arm64-gnu": 2.12.4
+      "@tauri-apps/cli-linux-arm64-musl": 2.12.4
+      "@tauri-apps/cli-linux-riscv64-gnu": 2.12.4
+      "@tauri-apps/cli-linux-x64-gnu": 2.12.4
+      "@tauri-apps/cli-linux-x64-musl": 2.12.4
+      "@tauri-apps/cli-win32-arm64-msvc": 2.12.4
+      "@tauri-apps/cli-win32-ia32-msvc": 2.12.4
+      "@tauri-apps/cli-win32-x64-msvc": 2.12.4
+
   "@testcontainers/postgresql@12.2.1":
     dependencies:
       testcontainers: 12.2.1
@@ -7816,8 +8043,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@opentelemetry/api@1.9.1)(postgres@3.4.9):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.4.6)(@opentelemetry/api@1.9.1)(postgres@3.4.9):
     optionalDependencies:
+      "@electric-sql/pglite": 0.4.6
       "@opentelemetry/api": 1.9.1
       postgres: 3.4.9
 
