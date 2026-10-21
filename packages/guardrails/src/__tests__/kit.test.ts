@@ -237,9 +237,8 @@ describe("ops stage", () => {
     expect(kit.ops.periodBudget.check(ok, c).verdict).toBe("block");
   });
   it("limits calls, concurrency and rate", () => {
-    expect(kit.ops.callLimit.check({ aiCalls: 0, repairs: 0 }, ctx).verdict).toBe("pass");
-    expect(kit.ops.callLimit.check({ aiCalls: 9, repairs: 0 }, ctx).verdict).toBe("block");
-    expect(kit.ops.callLimit.check({ aiCalls: 0, repairs: 9 }, ctx).verdict).toBe("block");
+    expect(kit.ops.callLimit.check({ repairs: 0 }, ctx).verdict).toBe("pass");
+    expect(kit.ops.callLimit.check({ repairs: 9 }, ctx).verdict).toBe("block");
     expect(kit.ops.concurrency.check({ turnActive: true, activeStreams: 0 }, ctx).verdict).toBe(
       "block",
     );

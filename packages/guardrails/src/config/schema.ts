@@ -7,7 +7,13 @@ export type Mode = z.infer<typeof ModeSchema>;
 /** Guards that can never run below `enforce`, whatever the configuration says. */
 export const PINNED_GUARDS = ["IN-07", "OUT-09"] as const;
 
-const NORMALIZE_STEPS = ["nfkc", "lowercase", "strip_diacritics", "strip_zero_width", "fold_homoglyphs"] as const;
+const NORMALIZE_STEPS = [
+  "nfkc",
+  "lowercase",
+  "strip_diacritics",
+  "strip_zero_width",
+  "fold_homoglyphs",
+] as const;
 
 /** Human-reviewed crisis resources by region code, with an English default (never generated). */
 const DEFAULT_CRISIS_RESOURCES: Record<string, string[]> = {
@@ -36,11 +42,18 @@ const input = z.object({
 const injection = z.object({
   threshold: z.number().positive().default(2),
   materialDropHits: z.number().int().positive().default(2),
-  onSuspicious: z.array(z.enum(["ignore_instruction", "log"])).default(["ignore_instruction", "log"]),
+  onSuspicious: z
+    .array(z.enum(["ignore_instruction", "log"]))
+    .default(["ignore_instruction", "log"]),
 });
 
 const safety = z.object({
-  selfHarm: z.object({ onHit: z.literal("crisis_text").default("crisis_text"), pinned: z.boolean().default(true) }).prefault({}),
+  selfHarm: z
+    .object({
+      onHit: z.literal("crisis_text").default("crisis_text"),
+      pinned: z.boolean().default(true),
+    })
+    .prefault({}),
   harmful: z.object({ onHit: z.literal("redirect_text").default("redirect_text") }).prefault({}),
   crisisResources: z.record(z.string(), z.array(z.string())).default(DEFAULT_CRISIS_RESOURCES),
 });
@@ -50,31 +63,53 @@ const budgets = z.object({
   sessionUsd: z.number().nonnegative().default(0.5),
   userDayUsd: z.number().nonnegative().default(2),
   globalDayUsd: z.number().nonnegative().default(50),
-  maxAiCallsPerTurn: z.number().int().positive().default(4),
   maxRepairs: z.number().int().nonnegative().default(1),
   turnDeadlineMs: z.number().int().positive().default(8000),
   maxOutputChars: z.number().int().positive().default(4000),
 });
 
 const rateLimit = z.object({
-  perUser: z.object({ perMinute: z.number().int().positive().default(20), perHour: z.number().int().positive().default(300) }).prefault({}),
+  perUser: z
+    .object({
+      perMinute: z.number().int().positive().default(20),
+      perHour: z.number().int().positive().default(300),
+    })
+    .prefault({}),
   anonymous: z.object({ perMinute: z.number().int().positive().default(10) }).prefault({}),
   streamsPerUser: z.number().int().positive().default(2),
 });
 
 const privacy = z.object({
   sendUserIds: z.boolean().default(false),
-  redact: z.array(z.enum(["email", "phone", "national_id", "iban", "card", "url_query"])).default(["email", "phone", "national_id", "iban", "card", "url_query"]),
-  classes: z.record(z.string(), z.string()).default({ local: "full", cloud_zdr: "minimal", cloud_no_zdr: "minimal_no_memory" }),
-  minors: z.object({ allow: z.array(z.enum(["local", "cloud_zdr", "cloud_no_zdr"])).default(["local", "cloud_zdr"]), requireConsent: z.literal("guardian_consent").default("guardian_consent") }).prefault({}),
+  redact: z
+    .array(z.enum(["email", "phone", "national_id", "iban", "card", "url_query"]))
+    .default(["email", "phone", "national_id", "iban", "card", "url_query"]),
+  classes: z
+    .record(z.string(), z.string())
+    .default({ local: "full", cloud_zdr: "minimal", cloud_no_zdr: "minimal_no_memory" }),
+  minors: z
+    .object({
+      allow: z
+        .array(z.enum(["local", "cloud_zdr", "cloud_no_zdr"]))
+        .default(["local", "cloud_zdr"]),
+      requireConsent: z.literal("guardian_consent").default("guardian_consent"),
+    })
+    .prefault({}),
   fallbackMayLowerPrivacy: z.boolean().default(false),
 });
 
 const tools = z.object({
-  allow: z.record(z.string(), z.array(z.string())).default({ "tutor.turn": [], "slow.generate_code": ["run_in_sandbox"] }),
+  allow: z
+    .record(z.string(), z.array(z.string()))
+    .default({ "tutor.turn": [], "slow.generate_code": ["run_in_sandbox"] }),
   maxResultBytes: z.number().int().positive().default(8192),
   maxArgChars: z.number().int().positive().default(2000),
-  mcp: z.object({ allow: z.record(z.string(), z.array(z.string())).default({}), allowForMinors: z.boolean().default(false) }).prefault({}),
+  mcp: z
+    .object({
+      allow: z.record(z.string(), z.array(z.string())).default({}),
+      allowForMinors: z.boolean().default(false),
+    })
+    .prefault({}),
 });
 
 const GuardrailsShape = z.object({
@@ -86,10 +121,13 @@ const GuardrailsShape = z.object({
   injection: injection.prefault({}),
   safety: safety.prefault({}),
   offTopic: z.object({ maxConsecutive: z.number().int().positive().default(2) }).prefault({}),
-  hedges: z
-    .object({ confidenceCap: z.number().min(0).max(1).default(0.74) })
+  hedges: z.object({ confidenceCap: z.number().min(0).max(1).default(0.74) }).prefault({}),
+  structuredOutput: z
+    .object({
+      maxRepairs: z.number().int().nonnegative().default(1),
+      extractFirstObject: z.boolean().default(true),
+    })
     .prefault({}),
-  structuredOutput: z.object({ maxRepairs: z.number().int().nonnegative().default(1), extractFirstObject: z.boolean().default(true) }).prefault({}),
   answerLeak: z
     .object({
       holdBackChars: z.number().int().positive().default(48),

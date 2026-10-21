@@ -1,22 +1,19 @@
-// OP-05 call limits per turn, OP-06 concurrency, OP-07 token-bucket rate limit.
+// OP-05 repair limit per turn, OP-06 concurrency, OP-07 token-bucket rate limit. The call cap is the tutor's maxModelCalls.
 import type { GuardrailsConfig } from "../config/schema.js";
 import { defineGuard } from "../define.js";
 import { block, pass } from "../results.js";
 import type { Counters, Guard } from "../types.js";
 
 export interface TurnCalls {
-  readonly aiCalls: number;
   readonly repairs: number;
 }
 
 export const callLimitGuard = (cfg: GuardrailsConfig): Guard<TurnCalls> =>
-  defineGuard("OP-05", (c) => {
-    const reasons = [
-      ...(c.aiCalls >= cfg.budgets.maxAiCallsPerTurn ? ["ai_call_limit"] : []),
-      ...(c.repairs > cfg.budgets.maxRepairs ? ["repair_limit"] : []),
-    ];
-    return reasons.length === 0 ? pass(c) : block(c, { reasons, fallback: "text" });
-  });
+  defineGuard("OP-05", (c) =>
+    c.repairs > cfg.budgets.maxRepairs
+      ? block(c, { reasons: ["repair_limit"], fallback: "text" })
+      : pass(c),
+  );
 
 export interface Concurrency {
   readonly turnActive: boolean;
@@ -49,7 +46,10 @@ function take(counters: Counters, key: string, b: Bucket, now: number): boolean 
   const tsKey = `${key}:ts`;
   const last = counters.peek(tsKey);
   const stored = counters.peek(key);
-  const tokens = last === 0 ? b.capacity : Math.min(b.capacity, stored + ((now - last) * b.capacity) / b.windowMs);
+  const tokens =
+    last === 0
+      ? b.capacity
+      : Math.min(b.capacity, stored + ((now - last) * b.capacity) / b.windowMs);
   const granted = tokens >= 1;
   counters.add(key, (granted ? tokens - 1 : tokens) - stored);
   counters.add(tsKey, now - last);
