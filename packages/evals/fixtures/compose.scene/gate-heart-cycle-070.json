@@ -1,0 +1,208 @@
+{
+  "title": "Path of blood through the heart and the body",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "graph",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 7],
+          "step": 1
+        }
+      },
+      "data": {
+        "nodes": [
+          {
+            "id": "ra"
+          },
+          {
+            "id": "rv"
+          },
+          {
+            "id": "pa"
+          },
+          {
+            "id": "lungs"
+          },
+          {
+            "id": "la"
+          },
+          {
+            "id": "lv"
+          },
+          {
+            "id": "aorta"
+          },
+          {
+            "id": "body"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ra",
+            "to": "rv"
+          },
+          {
+            "from": "rv",
+            "to": "pa"
+          },
+          {
+            "from": "pa",
+            "to": "lungs"
+          },
+          {
+            "from": "lungs",
+            "to": "la"
+          },
+          {
+            "from": "la",
+            "to": "lv"
+          },
+          {
+            "from": "lv",
+            "to": "aorta"
+          },
+          {
+            "from": "aorta",
+            "to": "body"
+          },
+          {
+            "from": "body",
+            "to": "ra"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "structure": "connected"
+        },
+        {
+          "invariant": "step >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "loop",
+        "layout": "circular",
+        "step": "$step",
+        "nodes": [
+          {
+            "id": "ra",
+            "label": "Right atrium",
+            "stage": 0
+          },
+          {
+            "id": "rv",
+            "label": "Right ventricle",
+            "stage": 1
+          },
+          {
+            "id": "pa",
+            "label": "Pulmonary artery",
+            "stage": 2
+          },
+          {
+            "id": "lungs",
+            "label": "Lungs",
+            "stage": 3
+          },
+          {
+            "id": "la",
+            "label": "Left atrium",
+            "stage": 4
+          },
+          {
+            "id": "lv",
+            "label": "Left ventricle",
+            "stage": 5
+          },
+          {
+            "id": "aorta",
+            "label": "Aorta",
+            "stage": 6
+          },
+          {
+            "id": "body",
+            "label": "Body tissues",
+            "stage": 7
+          }
+        ],
+        "edges": [
+          {
+            "from": "ra",
+            "to": "rv",
+            "directed": true,
+            "stage": 0
+          },
+          {
+            "from": "rv",
+            "to": "pa",
+            "directed": true,
+            "stage": 1
+          },
+          {
+            "from": "pa",
+            "to": "lungs",
+            "directed": true,
+            "stage": 2
+          },
+          {
+            "from": "lungs",
+            "to": "la",
+            "directed": true,
+            "stage": 3
+          },
+          {
+            "from": "la",
+            "to": "lv",
+            "directed": true,
+            "stage": 4
+          },
+          {
+            "from": "lv",
+            "to": "aorta",
+            "directed": true,
+            "stage": 5
+          },
+          {
+            "from": "aorta",
+            "to": "body",
+            "directed": true,
+            "stage": 6
+          },
+          {
+            "from": "body",
+            "to": "ra",
+            "directed": true,
+            "stage": 7
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Stage of the circulation",
+        "sets": "step",
+        "range": [0, 7],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["loop.step"]
+      }
+    ],
+    "question": {
+      "text": "After the lungs, where does the blood go next?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

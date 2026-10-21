@@ -1,0 +1,160 @@
+{
+  "title": "A hash join: build, bucket, probe",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": {
+        "step": {
+          "init": 0,
+          "range": [0, 2],
+          "step": 1
+        }
+      },
+      "checks": [
+        {
+          "invariant": "step >= 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "t_build",
+        "columns": [
+          {
+            "key": "id",
+            "label": "Customer id"
+          },
+          {
+            "key": "name",
+            "label": "Name"
+          }
+        ],
+        "rows": [
+          {
+            "id": 7,
+            "name": "Ada"
+          },
+          {
+            "id": 12,
+            "name": "Grace"
+          },
+          {
+            "id": 21,
+            "name": "Linus"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "id": "t_hash",
+        "columns": [
+          {
+            "key": "bucket",
+            "label": "Bucket (id mod 4)"
+          },
+          {
+            "key": "entry",
+            "label": "Entry"
+          }
+        ],
+        "rows": [
+          {
+            "bucket": 3,
+            "entry": "7 Ada"
+          },
+          {
+            "bucket": 0,
+            "entry": "12 Grace"
+          },
+          {
+            "bucket": 1,
+            "entry": "21 Linus"
+          }
+        ]
+      },
+      {
+        "type": "table",
+        "id": "t_probe",
+        "columns": [
+          {
+            "key": "order",
+            "label": "Order"
+          },
+          {
+            "key": "customer",
+            "label": "Customer id"
+          },
+          {
+            "key": "match",
+            "label": "Bucket hit"
+          }
+        ],
+        "rows": [
+          {
+            "order": "A-1",
+            "customer": 12,
+            "match": "bucket 0: Grace"
+          },
+          {
+            "order": "A-2",
+            "customer": 7,
+            "match": "bucket 3: Ada"
+          },
+          {
+            "order": "A-3",
+            "customer": 21,
+            "match": "bucket 1: Linus"
+          }
+        ]
+      },
+      {
+        "type": "label-readout",
+        "id": "ph",
+        "label": "Row",
+        "value": "$step",
+        "corner": "top-right"
+      }
+    ],
+    "layout": {
+      "arrange": "column",
+      "regions": [
+        {
+          "id": "build",
+          "primitives": ["t_build", "ph"]
+        },
+        {
+          "id": "hash",
+          "primitives": ["t_hash"]
+        },
+        {
+          "id": "probe",
+          "primitives": ["t_probe"]
+        }
+      ]
+    },
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Row of the join",
+        "sets": "step",
+        "range": [0, 2],
+        "step": 1
+      }
+    ],
+    "bindings": [
+      {
+        "param": "step",
+        "to": ["t_build.highlightRow", "t_hash.highlightRow", "t_probe.highlightRow"]
+      }
+    ],
+    "question": {
+      "text": "Which bucket does the order for customer 12 land in when it probes the table?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}
