@@ -2,7 +2,7 @@ id: ingest.extract
 purpose: Extract passages with ids, concepts, and facts with literal quotes from an uploaded document, adding nothing from memory.
 tier: economy
 promptVersion: 2
-templateHash: "sha256:61d10895aba8c9d03744b37cbb289b843649c7ceafcab9d54c930071529f0f56"
+templateHash: "sha256:aa89dafe66c4feaa63e3c3be20d6855e72b4cd634cb9c333198d27e0b04477d3"
 inputSchema: { $ref: "../schemas/ingest-input.schema.yaml" }
 outputSchema: { $ref: "../schemas/ingest-extract.schema.yaml" }
 evalSuite: ingest.extract
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: off
   temperature: 0
-  contextBudgetTokens: 12000
   maxTokens: 3000
   timeoutMs: 60000
   cache: by-hash

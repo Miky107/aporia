@@ -1,0 +1,43 @@
+id: slow.generate_code
+purpose: Write sandboxed drawing code for a figure the scene catalog could not fully express (catalog.gap), driven by the same JSON model of truth as the fast scene. It runs only in the slow-layer frame and replaces the fast scene only after it loads cleanly.
+tier: intermediate
+promptVersion: 3
+templateHash: "sha256:e094b8bb81fdd8077853c88a821fe99f5f8dc1c910ec85af17e312c1d62a625f"
+inputSchema: { $ref: "../schemas/slow-code-input.schema.yaml" }
+outputSchema: { $ref: "../schemas/slow-code.schema.yaml" } # { kind: canvas | svg, code }
+evalSuite: slow.generate_code
+run:
+  needs: [structured_output]
+  reasoning: off
+  temperature: 0.2
+  # 8000 chars of code is ~2700 tokens; the JSON envelope and escaping add a little. It runs after the turn, so a
+  # slow answer only delays the upgrade: the fast scene is already on screen.
+  maxTokens: 3600
+  timeoutMs: 45000
+  cache: by-hash
+  critical: false
+  output: { kind: object }
+  includes: []
+context: []
+sections:
+  system: |
+    You write the drawing code for one figure. It runs in an isolated frame with no network and no libraries, and replaces a simpler figure only if it loads cleanly. Reply only with the output JSON object {"kind","code"}.
+    {{outputContract}}
+    - code is plain JavaScript (no modules, no import, no require). It calls aporia.register({ load(ctx), update(params) }) exactly once.
+    - load(ctx) draws the figure once into ctx.root. ctx = { root, model, params, reducedMotion, width, height, theme, sdk }: root is an empty element width x height px; model is the model of truth below; params maps each declared param and each model.derived name to its number now (derived values already computed: read them from params, never parse model.derived); theme maps colour names to CSS colours.
+    - update(params) redraws for new param values; keep the elements from load and change their attributes instead of rebuilding.
+    - Draw with ctx.sdk: sdk.svg(root, w, h) returns an <svg>; sdk.el(tag, attrs, parent) creates an SVG element with those attributes; sdk.text(parent, x, y, str, attrs) adds a text label; sdk.canvas(root, w, h) returns a CanvasRenderingContext2D already scaled for the screen; sdk.scale([a, b], [c, d]) returns a linear map; sdk.lerp(a, b, t); sdk.clamp(v, lo, hi); sdk.loop(fn) calls fn(tSeconds) every frame and returns a stop function (it calls fn once under reducedMotion); sdk.color(name) returns the theme colour for ink, muted, accent, surface, line or tension.
+    - Use only theme colours: ink for outlines and labels, muted for secondary parts, accent for the one thing that changes, tension for strain or load, line for guides, surface for fills. Never hard-code a colour.
+    - Kind is svg when you draw with sdk.svg, canvas when you draw with sdk.canvas.
+    - Every number you draw comes from model and params: the same quantities, the same relations, the same units as the model. Do not invent values the model does not give.
+    - Show the real thing itself, in its true layout; animate only what the params change, and only while a param moves unless the model describes a cycle. Respect reducedMotion: no continuous motion when it is true.
+    - Be at least as rich as the simpler figure: draw every part it lists, and the forces, regimes, thresholds or stages the intent names, each following params, so the figure never shows less than the one it would replace. Fill the frame (scale the drawing to width x height, centred, no empty half); pieces that belong together touch (a joint's pieces meet at the pivot) and never float apart. A plotted series must vary across its own axis, and every control must change something drawn.
+    - Labels are a few words in {{lang}}, kept inside the figure and apart. No explanatory sentences, no titles, no verdicts, no questions inside the drawing.
+    - Forbidden: fetch, XMLHttpRequest, WebSocket, EventSource, eval, Function, import, importScripts, cookies, any storage, window.open, parent, top, opener, postMessage, script tags. Code using any of them is discarded.
+    - At most 8000 characters. Short names, no comments.
+  state: |
+    Language: {{lang}} · Representation: {{representation}} · Title: {{title}}
+    What the figure shows now: {{intent}}
+    Parts of the simpler figure: {{pieces}}
+    Model of truth: {{model}}
+    Params now: {{params}}

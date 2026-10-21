@@ -2,7 +2,7 @@ id: judge.rubric
 purpose: Eval-only rubric judge. Decides whether a tutor output is pedagogically sound for one eval case.
 tier: intermediate
 promptVersion: 1
-templateHash: "sha256:964789a935c77526540529395f472ee2b30d76d1caaa76de8826d4576774991f"
+templateHash: "sha256:5a4d0ddc166a942f841b7601a6765d03dded2f63f66745c01cf7960f8a225a12"
 inputSchema: { $ref: "../schemas/judge-input.schema.yaml" }
 outputSchema: { $ref: "../schemas/judge-verdict.schema.yaml" }
 evalSuite: judge.rubric
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: low
   temperature: 0
-  contextBudgetTokens: 2500
   maxTokens: 400
   timeoutMs: 15000
   cache: none

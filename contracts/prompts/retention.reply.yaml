@@ -2,7 +2,7 @@ id: retention.reply
 purpose: Reply to the learner's answer to a review question with a short next step (clarify, follow up, or move on). Carries no verdict, grade, score or answer.
 tier: economy
 promptVersion: 1
-templateHash: "sha256:831c30eb59e5e378f04e2a1ae06929df9c23557e18bb2d1bb9d5f79efe342c84"
+templateHash: "sha256:9e99e884cf687ea26948c5b5414de6eaf4e50f627d28b3d99ebcf300a8baa53d"
 inputSchema: { $ref: "../schemas/retention-reply-input.schema.yaml" }
 outputSchema: { $ref: "../schemas/retention-reply.schema.yaml" }
 evalSuite: retention.reply
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: off
   temperature: 0
-  contextBudgetTokens: 1000
   maxTokens: 200
   timeoutMs: 4000
   cache: none

@@ -2,7 +2,7 @@ id: assess.justification
 purpose: Read a justification against criteria and return coverage with literal spans, without a grade or verdict.
 tier: intermediate
 promptVersion: 2
-templateHash: "sha256:7fc35c24021e227dbceab8dd72bac6adcea93c565c146e62a61246007f3878d1"
+templateHash: "sha256:e5b3b066a6a97bbf9544dc789f3e8dfde87a359bc81eb2e910426125b3f51d21"
 inputSchema: { $ref: "../schemas/justification-context.schema.yaml" }
 outputSchema: { $ref: "../schemas/justification-assessment.schema.yaml" }
 evalSuite: assess.justification
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: low
   temperature: 0
-  contextBudgetTokens: 2500
   maxTokens: 800
   timeoutMs: 8000
   cache: by-hash

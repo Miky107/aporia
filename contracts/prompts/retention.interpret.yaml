@@ -2,7 +2,7 @@ id: retention.interpret
 purpose: Read the person's free answer to a review question and report what it contains (none, partial, full, or unclear), with the literal span that supports it. Feeds the scheduler internally; never judges truth to the person.
 tier: economy
 promptVersion: 1
-templateHash: "sha256:532a919dc32dcdb6dd52546278b508a5a875ebc356354abda9308eade584de07"
+templateHash: "sha256:748ffd4605abbb5a10c7fe2f74237cc3091536cf7c88d90d953b07ed6a8c8bdb"
 inputSchema: { $ref: "../schemas/retention-interpret-input.schema.yaml" }
 outputSchema: { $ref: "../schemas/retention-interpretation.schema.yaml" }
 evalSuite: retention.interpret
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: off
   temperature: 0
-  contextBudgetTokens: 1000
   maxTokens: 220
   timeoutMs: 4000
   cache: none

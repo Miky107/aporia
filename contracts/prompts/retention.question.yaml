@@ -2,7 +2,7 @@ id: retention.question
 purpose: Write one open retrieval question for a review item, built from the person's own pinned moment and their own words. The question asks for reasoning and never contains the answer.
 tier: economy
 promptVersion: 1
-templateHash: "sha256:62e3e325e8ae1ad5212a10b02edd9779c87288a6a2f42f346442f5a72325e5a0"
+templateHash: "sha256:78cad893cf635c81a94b87e70e1a1b48efce61cfc7c86969ba8de5396047286d"
 inputSchema: { $ref: "../schemas/retention-question-input.schema.yaml" }
 outputSchema: { $ref: "../schemas/retention-question.schema.yaml" }
 evalSuite: retention.question
@@ -10,7 +10,6 @@ run:
   needs: [structured_output]
   reasoning: off
   temperature: 0
-  contextBudgetTokens: 1200
   maxTokens: 160
   timeoutMs: 6000
   cache: none

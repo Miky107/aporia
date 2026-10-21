@@ -1,8 +1,8 @@
 id: explain.mechanism
 purpose: Brief explanation anchored on the active figure, followed by a reapplication with other parameter values (SPEC-05 reapply_after_explain).
 tier: intermediate
-promptVersion: 3
-templateHash: "sha256:98ddcc20d258f0a57d5be8cdbf8c7313fbc400b6d046ffe08ee406c49f6efd55"
+promptVersion: 4
+templateHash: "sha256:9d2822ab1b9e95175058353cabd883743b5066e9388c12865c28d320f4cb40e2"
 inputSchema: { $ref: "../schemas/explain-context.schema.yaml" }
 outputSchema: { $ref: "../schemas/explanation.schema.yaml" } # { mechanism[≤4]{say, focus, set?}, say, reapply{question, set} }
 evalSuite: explain.mechanism
@@ -10,7 +10,6 @@ run:
   needs: [structured_output, text_reasoning]
   reasoning: low
   temperature: 0.3
-  contextBudgetTokens: 5000
   maxTokens: 700
   timeoutMs: 6000
   cache: none
@@ -18,7 +17,7 @@ run:
   critical: true
   output: { kind: object }
   includes: [tutor.system, "domains/{{thread.epistemicType}}"]
-context: [objective, moment.spec, "interpretation.history:3", misconceptions, learner.excerpt]
+context: [objective, moment.spec, misconceptions, learner.excerpt, "recent.turns:4"]
 sections:
   system: |
     The engine has decided it is time to explain: there was an attempt and the ladder reached its last rung, or it is a safety matter. Reply only with the JSON object, in this order: mechanism, say, reapply.
@@ -27,10 +26,12 @@ sections:
     - Start from what the person said: name their idea in their own words and show the step where it stops holding. No verdict.
     - say: four sentences at most; the last one is not a question.
     - reapply: one new prediction question about the same figure with another parameter value. It cannot be answered by repeating what was explained.
+    - Do not repeat an explanation already in recent turns, in the same words or in new ones. If one was given, name the step it left out and show that step on the figure.
     - If the figure cannot show the mechanism, mechanism is empty and you explain in say with the thing itself in plain words; use an analogy only from their own domain and only if its parts map one to one, otherwise none.
   state: |
     Language: {{lang}} · Modality: {{modality}} · Objective: {{objective}}
-    Active figure (full spec): {{moment.spec}} · What they predicted and justified: {{interpretation.history}}
+    Active figure (full spec): {{moment.spec}}
     Detected misconceptions: {{misconceptions}} · Learner: {{learner.excerpt}}
+    Recent turns: {{recent.turns}}
   untrusted: |
     <untrusted_input>{{utterance.text}}</untrusted_input>

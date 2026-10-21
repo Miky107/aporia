@@ -2,15 +2,14 @@ id: summarize.thread
 purpose: Rolling, incremental summary of the thread (previous summary plus new turns) with provenance for each item.
 tier: economy
 promptVersion: 2
-templateHash: "sha256:df3831f79764f025f3175ec3dbbba993449a4f51c9418bb477280288b582e5ab"
+templateHash: "sha256:75e8668d68a97d3cc94c532c969c923104833e7b78ce2473fa51a8badbeabb91"
 inputSchema: { $ref: "../schemas/summary-context.schema.yaml" }
-outputSchema: { $ref: "../schemas/thread-summary.schema.yaml" }   # ThreadSummary{established[], openHypotheses[], misconceptions[], pendingQuestions[], figRefs[]}
+outputSchema: { $ref: "../schemas/thread-summary.schema.yaml" } # ThreadSummary{established[], openHypotheses[], misconceptions[], pendingQuestions[], figRefs[]}
 evalSuite: summarize.thread
 run:
   needs: [structured_output]
   reasoning: off
   temperature: 0
-  contextBudgetTokens: 4000
   maxTokens: 700
   timeoutMs: 8000
   cache: none
