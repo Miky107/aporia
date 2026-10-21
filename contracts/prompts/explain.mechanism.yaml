@@ -1,10 +1,10 @@
 id: explain.mechanism
 purpose: Brief explanation anchored on the active figure, followed by a reapplication with other parameter values (SPEC-05 reapply_after_explain).
 tier: intermediate
-promptVersion: 2
-templateHash: "sha256:90886661dc89787e410dfb0d50507c9175546e0b9774d75e1f3d0e96a40fa9dd"
+promptVersion: 3
+templateHash: "sha256:98ddcc20d258f0a57d5be8cdbf8c7313fbc400b6d046ffe08ee406c49f6efd55"
 inputSchema: { $ref: "../schemas/explain-context.schema.yaml" }
-outputSchema: { $ref: "../schemas/explanation.schema.yaml" }    # { mechanism[≤4]{say, focus, set?}, say, reapply{question, set} }
+outputSchema: { $ref: "../schemas/explanation.schema.yaml" } # { mechanism[≤4]{say, focus, set?}, say, reapply{question, set} }
 evalSuite: explain.mechanism
 run:
   needs: [structured_output, text_reasoning]
@@ -27,7 +27,7 @@ sections:
     - Start from what the person said: name their idea in their own words and show the step where it stops holding. No verdict.
     - say: four sentences at most; the last one is not a question.
     - reapply: one new prediction question about the same figure with another parameter value. It cannot be answered by repeating what was explained.
-    - If the figure cannot show the mechanism, mechanism is empty and you explain in say with a concrete physical analogy.
+    - If the figure cannot show the mechanism, mechanism is empty and you explain in say with the thing itself in plain words; use an analogy only from their own domain and only if its parts map one to one, otherwise none.
   state: |
     Language: {{lang}} · Modality: {{modality}} · Objective: {{objective}}
     Active figure (full spec): {{moment.spec}} · What they predicted and justified: {{interpretation.history}}

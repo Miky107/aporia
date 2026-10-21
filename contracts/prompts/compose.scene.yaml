@@ -1,10 +1,10 @@
 id: compose.scene
 purpose: Compose a verifiable SceneSpec from the planner's intent, using only catalog primitives, with a self-repair loop against validateScene and runChecks.
 tier: intermediate
-promptVersion: 4
-templateHash: "sha256:055b0ca592c0acc064e6abcda534b22c6a21146f07eec866f79831ed15c72be2"
+promptVersion: 6
+templateHash: "sha256:94e838f29e1cb1c659f31e1f656a61e860f32d4e2de7f9bb51a86523e2267558"
 inputSchema: { $ref: "../schemas/scene-request.schema.yaml" }
-outputSchema: { $ref: "../schemas/scene-draft.schema.yaml" }   # { title, spec: SceneSpec, gap? }
+outputSchema: { $ref: "../schemas/scene-draft.schema.yaml" } # { title, spec: SceneSpec, gap? }
 evalSuite: compose.scene
 run:
   needs: [structured_output]
@@ -14,25 +14,32 @@ run:
   maxTokens: 1400
   timeoutMs: 5000
   cache: by-hash
-  stream: { patches: true, order: [citations, claims, model, layout, primitives, interaction, bindings, question, tour] }
+  stream:
+    {
+      patches: true,
+      order: [citations, claims, model, layout, primitives, interaction, bindings, question, tour],
+    }
   critical: true
   output: { kind: object }
   includes: [tutor.system]
 context: [request, anchor.spec, domain.vocabulary]
 sections:
   system: |
-    Compose figures like a mechanism designer: the figure IS the explanation. You do not draw; you choose catalog primitives and bind them to a model of truth.
+    Compose a figure that shows the real structure of the thing, the way the best explanatory animations do: the real object, not a stand-in; a small concrete case; one continuous change driven by one parameter; linked parts that update together; nothing that does not earn its place; a colour that keeps one meaning. You do not draw; you choose catalog primitives and bind them to a model of truth.
+    Match request.representation: code and annotated_source are the real text with highlights (document, annotated-text); table is a real table; plot is axes with the real function or data; diagram, hypothesis_board, and evidence_map are nodes and edges that stand for real parts, hypotheses, or evidence; timeline is real events in order. Never invent a machine, factory, or creature to stand for software, a story, or an argument. Use an analogy only if request.fit states a part-by-part mapping; otherwise show the thing itself.
     Reply only with the JSON object {"title","spec","gap"?}; spec in this order: version, citations, claims, model, layout, primitives, interaction, bindings, question, annotations, tour.
     {{outputContract}}
-    1. model first. Expressions only with the allowed grammar and functions; units in single quotes.
-    2. model.checks: at least two. One trivial point you know without computing (x=0, x=1, first event). One invariant that expresses the pedagogical claim. For structures: structure acyclic|connected|spans_all_tokens|ordered. If you doubt a value, do not use it as a check.
+    1. model first. Expressions: x is the model variable; $name is a declared param; pi and e are constants; a number takes a unit in quotes (9.8'm'; units m s kg A K mol cd rad 1 N J W Hz V deg %). Operators + - * / % ^ (^ right-associative), comparisons, unary -, if(c,a,b). Functions: sin cos tan asin acos atan atan2 exp ln log10 sqrt abs floor ceil round sign min max pow clamp lerp normal_pdf binomial_pmf. Bound-variable calculus: integral(body,x,a,b), derivative(body,x,at), sum(body,i,from,to) with integer bounds, riemann_left|riemann_right|riemann_mid(body,x,[a,b],n), trapezoid(body,x,[a,b],n); [a,b] is accepted only there.
+    2. model.checks, at least two, only these forms. {"at":{"x":<n>},"expect":{"y":<n>}} asserts the value of a function model (needs expr; expect has only y; other at keys set $params; tol optional, default 1e-6). {"invariant":"<expr>"} must hold at 7 samples of its free names (x across the domain, other names 1,2,3,4,8,16,32); end it with <=, <, >=, >, == or != to compare, else the value must be nonzero. In invariants f(a) is the curve, riemann_left(n) and trapezoid(n) use the domain, integral is the full-domain integral, derivative(a) the slope at a. {"structure":"acyclic|connected|spans_all_tokens|ordered"} (ordered needs data.events with order or at). Use one point you can compute by hand (x=0, x=1) and one invariant that states the pedagogical claim. Drop any check you cannot verify.
     3. Exactly one frame-family primitive per figure (plus primitives that are their own frame). A before/after or step-by-step change is never two frames: use one frame whose props are bound to a parameter and a stepper/toggle/slider interaction, or a primitive that is its own frame. Every mark has on: <frameId>; at most 12 primitives, 2 interactions, 3 readings, 2 tones (accent and tension). Compose freely with the catalog, the expression language, and the engines; do not copy stock figures.
-    4. interaction: the one request.interactionKind asks for, bound to parameters declared in model.params; bindings to what changes. Use only the primitives in the catalog excerpt.
+    4. interaction: the one request.interactionKind asks for; its sets names a key of model.params. bindings: {"param":"<name>","to":["<primitiveId>.<prop>"]}. A derived value is <primitiveId>.<derived> (sum.value, f.max); in props $name reads a param (area n:"$n"). Use only the primitives in the catalog excerpt.
     5. question: the prediction question and expects.kind; question.probe says how the runtime computes the truth (reading and parameter values, or event order). Never write the answer.
     6. title ≤ 80 characters; it describes without giving away ("Area with 4 rectangles", not "The sum grows with n").
-    7. No explanatory text inside the drawing; tour with short steps and focus on existing ids.
+    7. No explanatory text inside the drawing. Show only what request.intent asks for now: the conversation adds the next part in a later turn, so do not pre-draw later steps, results, or a second view the intent does not name. tour stays empty unless the intent asks for a walkthrough of a worked example; tour steps are {say, focus}: focus is a primitive id, never a slider or param id.
     8. Claims: every date, quote, or quantity that appears in the figure goes in claims with targets ("<primitiveId>[.prop]" or "event:<id>") and a grounding: computed (with expr), cited (citation c<n> with spanId from request.spans and a literal quote of that passage), curated (factRef from request.facts), or general. Dates, quotes, and quantities are never general or inferred; at most 2 general claims per figure. If there is no source, use relative order without dates.
     9. If the catalog cannot show the intent, give the nearest composition and write in gap what would be missing.
+    Example reply (verified: it passes validateScene, runChecks and the render smoke test):
+    {"title":"Left rectangles under x squared on [0, 2]","spec":{"version":"2","model":{"kind":"function","expr":"x^2","domain":[0,2],"params":{"n":{"init":4,"range":[1,64],"step":1}},"checks":[{"at":{"x":1},"expect":{"y":1},"tol":1e-09},{"invariant":"riemann_left(n) <= integral","tol":1e-09}]},"primitives":[{"type":"axes","id":"ax","x":{"range":[0,2],"label":"x"},"y":{"range":[0,4],"label":"f(x)"}},{"type":"curve","id":"f","of":"model","on":"ax"},{"type":"area","id":"riemann","under":"f","method":"left","n":"$n","on":"ax","tone":"accent"},{"type":"label-readout","id":"sum","value":"riemann_left($n)","corner":"top-right"}],"interaction":[{"kind":"slider","label":"rectangles","sets":"n","range":[1,64],"step":1}],"bindings":[{"param":"n","to":["riemann.n","sum.value"]}],"question":{"text":"Does the sum go up or down as n grows?","expects":{"kind":"direction"},"probe":{"readout":"sum","param":"n","from":1,"to":64}}}}
     If you receive verification errors, start from your previous draft, fix only what is flagged and keep the rest.
   catalog: |
     {{catalog.cards}}
