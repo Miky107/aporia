@@ -1,20 +1,12 @@
-import type { BucketSpec, RateLimitDecision, RateLimitStore } from "../../ports/rate-limit.js";
-
-interface BucketState {
-  readonly tokens: number;
-  readonly updatedMs: number;
-}
+import type { RateLimitStore } from "../../ports/rate-limit.js";
+import { freshBucket, takeToken, type BucketState } from "./token-bucket.js";
 
 const DEFAULT_MAX_KEYS = 100_000;
 
-function refilled(state: BucketState | undefined, spec: BucketSpec, nowMs: number): number {
-  if (state === undefined) return spec.capacity;
-  const elapsedSeconds = Math.max(0, nowMs - state.updatedMs) / 1000;
-  return Math.min(spec.capacity, state.tokens + elapsedSeconds * spec.refillPerSecond);
-}
-
 /** In-process token buckets. Map insertion order doubles as the LRU order. */
-export function createMemoryRateLimitStore(options: { readonly maxKeys?: number } = {}): RateLimitStore {
+export function createMemoryRateLimitStore(
+  options: { readonly maxKeys?: number } = {},
+): RateLimitStore {
   const maxKeys = options.maxKeys ?? DEFAULT_MAX_KEYS;
   const buckets = new Map<string, BucketState>();
 
@@ -27,15 +19,13 @@ export function createMemoryRateLimitStore(options: { readonly maxKeys?: number 
   }
 
   return {
-    take(key, spec, nowMs): Promise<RateLimitDecision> {
-      const available = refilled(buckets.get(key), spec, nowMs);
-      const allowed = available >= 1;
+    take(key, spec, nowMs) {
+      const current = buckets.get(key) ?? freshBucket(spec, nowMs);
+      const { next, decision } = takeToken(current, spec, nowMs);
       buckets.delete(key);
-      buckets.set(key, { tokens: allowed ? available - 1 : available, updatedMs: nowMs });
+      buckets.set(key, next);
       evictOverflow();
-      const missing = allowed ? 0 : 1 - available;
-      const retryAfterMs = allowed ? 0 : Math.ceil((missing / spec.refillPerSecond) * 1000);
-      return Promise.resolve({ allowed, retryAfterMs });
+      return Promise.resolve(decision);
     },
   };
 }
