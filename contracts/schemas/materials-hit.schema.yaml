@@ -1,0 +1,33 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/material-hit
+title: MaterialHit
+description: One ranked passage from search over the learner's materials (hybrid full-text and embedding search, ADR-042). Ranking is by score, highest first.
+type: object
+required: [materialId, chunkId, title, sectionPath, page, content, score]
+additionalProperties: false
+properties:
+  materialId: { type: string, format: uuid }
+  chunkId: { type: string, minLength: 1 }
+  title: { type: string, maxLength: 200 }
+  sectionPath:
+    {
+      type: array,
+      items: { type: string },
+      description: Headings from the material's root to the passage,
+    }
+  page:
+    {
+      type: [integer, "null"],
+      minimum: 1,
+      description: One-based page of the passage; null for formats without pages,
+    }
+  content: { type: string, description: The passage text }
+  score: { type: number, description: Reciprocal rank fusion score; larger is more relevant }
+examples:
+  - materialId: 9c2e7a10-3f4b-4d8e-9a1b-5c6d7e8f9a0b
+    chunkId: 4e8d1f2a-7b3c-4a9e-8d0f-1c2b3a4d5e6f
+    title: "Calculus notes, week 3"
+    sectionPath: [Limits, "Epsilon-delta"]
+    page: 2
+    content: A limit exists when for every epsilon there is a delta that keeps the function within epsilon of the target.
+    score: 0.0328

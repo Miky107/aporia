@@ -1,0 +1,39 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/material-outline
+title: MaterialOutline
+description: "Output of material.outline: a summary of the material and its headings as a flat list in document order, each with a level from 1 (top) to 4. The summary is null when the excerpt has no readable text. Nothing comes from model memory."
+type: object
+required: [summary, outline]
+additionalProperties: false
+properties:
+  summary:
+    {
+      type: [string, "null"],
+      minLength: 1,
+      maxLength: 800,
+      description: Plain prose in the language of the material; null when there is no readable text,
+    }
+  outline:
+    type: array
+    maxItems: 120
+    description: Headings in document order; each level is at most one deeper than the entry it follows
+    items:
+      type: object
+      additionalProperties: false
+      required: [title, level]
+      properties:
+        title:
+          {
+            type: string,
+            minLength: 1,
+            maxLength: 200,
+            description: A heading copied literally from the input,
+          }
+        level: { type: integer, minimum: 1, maximum: 4, description: 1 is the top level }
+examples:
+  - summary: "Limits and derivatives: how a function changes near a point, with the epsilon-delta definition."
+    outline:
+      - { title: Limits, level: 1 }
+      - { title: Epsilon-delta, level: 2 }
+  - summary: null
+    outline: []
