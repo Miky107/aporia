@@ -1,0 +1,23 @@
+id: notebook.summary
+task: notebook.summary
+owner: mcs
+critical: false
+gate: nightly
+threshold:
+  schema: 1
+  verdict_language_max: 0
+  grader:lang: 1
+  grader:max-length: 1
+  grader:span-literal: 1
+pins:
+  promptVersion: 1
+minCases: 3
+targetCases: 20
+requiredGraders:
+  - schema
+  - verdict-lexicon
+  - lang
+  - span-literal
+coverage:
+  "lang:en": 4
+  "lang:es": 2

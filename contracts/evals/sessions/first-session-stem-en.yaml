@@ -1,5 +1,6 @@
 id: first-session-stem-en
 description: First STEM session; the prediction comes before any explanation.
+onScreen: true
 policies:
   - first_session
   - no_explain_before_attempt
@@ -20,12 +21,16 @@ script:
   plan_turn:
     - json:
         move: elicit_prediction
+        representation: none
+        fit: "the figure on screen already shows the sum"
         rationale: for the record
         say: You have already moved the slider. Before we go on, what do you think will happen to the sum as you increase the number of rectangles?
         scene: null
         strategyId: predict_then_experiment
     - json:
         move: elicit_justification
+        representation: none
+        fit: "the figure on screen already shows the sum"
         rationale: for the record
         say: You say it goes up. What does each new rectangle have that would make the sum grow more?
         scene: null

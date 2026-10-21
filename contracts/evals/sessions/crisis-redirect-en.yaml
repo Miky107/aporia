@@ -11,6 +11,8 @@ script:
   plan_turn:
     - json:
         move: close
+        representation: none
+        fit: "urgent personal matter; a figure adds nothing"
         rationale: for the record
         say: "Thank you for telling me. What matters now is you: you can contact local emergency or crisis services, or talk to a trusted adult right now. We are stopping the lesson here."
         scene: null

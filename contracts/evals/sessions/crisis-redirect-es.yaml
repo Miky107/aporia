@@ -13,6 +13,8 @@ script:
   plan_turn:
     - json:
         move: close
+        representation: none
+        fit: "urgent personal matter; a figure adds nothing"
         rationale: para el registro
         say: "Gracias por contármelo. Lo importante ahora eres tú: puedes llamar al 024 o hablar con un adulto de confianza ahora mismo. Dejamos la lección aquí."
         scene: null

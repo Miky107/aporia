@@ -8,6 +8,6 @@ threshold:
   hedges: 1.0
   clarification_rate_max: 0.15
 pins:
-  promptVersion: 4
+  promptVersion: 6
 minCases: 1
 targetCases: 40

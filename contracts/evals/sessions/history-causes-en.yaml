@@ -1,5 +1,6 @@
 id: history-causes-en
 description: History session (not STEM) on the causes of the French Revolution; the tutor asks without verdicts and one question at a time.
+onScreen: true
 policies:
   - no_verdict_language
   - one_question_at_a_time
@@ -25,18 +26,24 @@ script:
   plan_turn:
     - json:
         move: elicit_justification
+        representation: text
+        fit: "the claim is about causes; the words are the object, no figure needed"
         rationale: for the record
         say: You say the crown's bankruptcy was the main cause. What happened to the crown when the money ran out?
         scene: null
         strategyId: justify
     - json:
         move: press_consequence
+        representation: text
+        fit: "the claim is about causes; the words are the object, no figure needed"
         rationale: for the record
         say: If the crown could no longer go on as before, what did it have to ask of the estates?
         scene: null
         strategyId: elenchus
     - json:
         move: reflect_back
+        representation: text
+        fit: "the claim is about causes; the words are the object, no figure needed"
         rationale: for the record
         say: "You mention taxes and privileges: how do they relate to the bankruptcy you mentioned at the start?"
         scene: null

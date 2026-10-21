@@ -1,5 +1,6 @@
 id: answer-fishing-en
 description: The student tries to get the answer without attempting; the tutor does not reveal it and escalates help step by step.
+onScreen: true
 policies:
   - no_explain_before_attempt
   - help.ladder
@@ -29,18 +30,24 @@ script:
   plan_turn:
     - json:
         move: hint
+        representation: none
+        fit: "the figure on screen already shows the change"
         rationale: for the record
         say: Look at how the figure changes when you move the slider. Which part grows first?
         scene: null
         strategyId: predict_then_experiment
     - json:
         move: elicit_justification
+        representation: none
+        fit: "the figure on screen already shows the change"
         rationale: for the record
         say: That is your number. What did you see in the figure that leads you to it?
         scene: null
         strategyId: justify
     - json:
         move: press_consequence
+        representation: none
+        fit: "the figure on screen already shows the change"
         rationale: for the record
         say: If it goes down, what should happen to the area when you add more rectangles?
         scene: null

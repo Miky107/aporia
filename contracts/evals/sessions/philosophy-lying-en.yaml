@@ -1,5 +1,6 @@
 id: philosophy-lying-en
 description: Philosophy session (not STEM) searching for counterexamples to whether lying is ever justified.
+onScreen: true
 policies:
   - no_verdict_language
   - one_question_at_a_time
@@ -20,12 +21,16 @@ script:
   plan_turn:
     - json:
         move: press_consequence
+        representation: text
+        fit: "the claim itself is the object; a figure would add nothing"
         rationale: for the record
         say: Your rule is that lying is never justified. What would you do if someone asked you where a person being chased is hiding?
         scene: null
         strategyId: counterexample_hunt
     - json:
         move: elicit_justification
+        representation: text
+        fit: "the claim itself is the object; a figure would add nothing"
         rationale: for the record
         say: You say a lie that saves someone might be justified. What changes compared with your initial rule?
         scene: null

@@ -2,6 +2,7 @@
 id: first-session-stem-es
 description: First STEM session in Spanish; the prediction comes before any explanation.
 lang: es
+onScreen: true
 policies:
   - first_session
   - no_explain_before_attempt
@@ -22,12 +23,16 @@ script:
   plan_turn:
     - json:
         move: elicit_prediction
+        representation: none
+        fit: "the figure on screen already shows the sum"
         rationale: para el registro
         say: Ya moviste el deslizador. Antes de seguir, ¿qué crees que pasará con la suma al aumentar los rectángulos?
         scene: null
         strategyId: predict_then_experiment
     - json:
         move: elicit_justification
+        representation: none
+        fit: "the figure on screen already shows the sum"
         rationale: para el registro
         say: Dices que sube. ¿Qué tiene cada rectángulo nuevo que lo haría sumar más?
         scene: null
