@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../dist/server/": "server/",
+      "../dist/migrations/": "migrations/"
+    }
+  }
+}
