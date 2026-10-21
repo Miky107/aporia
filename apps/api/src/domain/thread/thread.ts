@@ -15,7 +15,8 @@ export interface Thread {
   readonly ownerId: string;
   readonly title: string;
   readonly goal: string;
-  readonly lang: string;
+  /** BCP-47 of the thread. Null until the first utterance sets it (see withLang). */
+  readonly lang: string | null;
   readonly mode: ThreadMode;
   readonly state: ThreadState;
   readonly lastMomentId: string | null;
@@ -27,7 +28,7 @@ export interface NewThreadInput {
   readonly id: string;
   readonly ownerId: string;
   readonly goal: string;
-  readonly lang: string;
+  readonly lang: string | null;
   readonly now: Date;
 }
 
@@ -48,11 +49,23 @@ export function createThread(input: NewThreadInput): Thread {
   };
 }
 
+export function renamed(thread: Thread, title: string, now: Date): Thread {
+  return { ...thread, title, updatedAt: now };
+}
+
+/** Sets the language once, from the first utterance. A thread that already has a language keeps it. */
+export function withLang(thread: Thread, lang: string): Thread {
+  return thread.lang === null ? { ...thread, lang } : thread;
+}
+
 export function withLastMoment(thread: Thread, momentId: string, now: Date): Thread {
   return { ...thread, lastMomentId: momentId, updatedAt: now };
 }
 
-export function filterByState(threads: readonly Thread[], state: ThreadState | undefined): readonly Thread[] {
+export function filterByState(
+  threads: readonly Thread[],
+  state: ThreadState | undefined,
+): readonly Thread[] {
   return state === undefined ? threads : threads.filter((thread) => thread.state === state);
 }
 
