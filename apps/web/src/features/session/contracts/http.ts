@@ -11,11 +11,19 @@ export const threadSchema = z.looseObject({
   mode: z.enum(THREAD_MODES),
   state: z.enum(THREAD_STATES),
   createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
 });
+
+export const threadListSchema = z.array(threadSchema);
 
 export const createThreadRequestSchema = z.object({
   goal: z.string().min(1).max(4000),
   lang: z.string().optional(),
+});
+
+// The server trims before storing; trimming here too keeps a blank title from leaving the browser.
+export const renameThreadRequestSchema = z.object({
+  title: z.string().trim().min(1).max(80),
 });
 
 export const createSessionResponseSchema = z.object({
@@ -38,6 +46,15 @@ export const utteranceRequestSchema = z.object({
   lang: z.string(),
   fromMomentId: z.uuid().nullish(),
   gesture: gestureSchema.optional(),
+  // Voice turns only (ADR-022, SPEC-16). Mirrors the `voice` block of utterance.schema.yaml.
+  voice: z
+    .object({
+      audioRef: z.string().optional(),
+      sttConfidence: z.number().min(0).max(1).optional(),
+      words: z.array(z.record(z.string(), z.unknown())).optional(),
+      interrupted: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export type Thread = z.infer<typeof threadSchema>;

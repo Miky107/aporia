@@ -39,7 +39,13 @@ function latest(): OpenCall {
 }
 
 function deltaEvent(seq: number): SessionEvent {
-  return { name: "tutor.delta", seq, turnId: "turn-1", ts: NOW, payload: { text: `t${String(seq)}` } };
+  return {
+    name: "tutor.delta",
+    seq,
+    turnId: "turn-1",
+    ts: NOW,
+    payload: { text: `t${String(seq)}` },
+  };
 }
 
 function isState(value: "idle" | "reconnecting" | "failed"): boolean {
@@ -79,6 +85,21 @@ describe("sessionStreamMachine connection", () => {
 
     latest().handlers.onOpen();
     expect(actor.getSnapshot().matches({ streaming: "open" })).toBe(true);
+  });
+
+  it("resumes from a persisted lastSeq when CONNECT carries one", () => {
+    actor.send({ type: "CONNECT", url: URL_ONE, lastSeq: 7 });
+    expect(latest().url).toBe(`${URL_ONE}?lastEventId=7`);
+    latest().handlers.onOpen();
+
+    const seen: number[] = [];
+    actor.on("sessionEvent", (emitted) => {
+      seen.push(emitted.event.seq);
+    });
+    for (const seq of [7, 8]) {
+      latest().handlers.onEvent(deltaEvent(seq));
+    }
+    expect(seen).toEqual([8]);
   });
 
   it("emits fresh events and drops replayed seqs", () => {

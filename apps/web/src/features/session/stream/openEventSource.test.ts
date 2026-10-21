@@ -10,13 +10,15 @@ type Listener = (message: MessageEvent) => void;
 class FakeEventSource {
   static readonly instances: FakeEventSource[] = [];
   readonly url: string;
+  readonly init: EventSourceInit | undefined;
   readonly listeners = new Map<string, Listener>();
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
 
-  constructor(url: string) {
+  constructor(url: string, init?: EventSourceInit) {
     this.url = url;
+    this.init = init;
     FakeEventSource.instances.push(this);
   }
 
@@ -68,6 +70,7 @@ describe("openEventSource lifecycle", () => {
   it("opens an EventSource on the url and closes it through the handle", () => {
     const handle = openEventSource(URL_ONE, spyHandlers());
     expect(lastSource().url).toBe(URL_ONE);
+    expect(lastSource().init).toEqual({ withCredentials: true });
     handle.close();
     expect(lastSource().closed).toBe(true);
   });
@@ -88,7 +91,13 @@ describe("openEventSource messages", () => {
   it("parses valid messages and drops malformed ones", () => {
     const handlers = spyHandlers();
     openEventSource(URL_ONE, handlers);
-    const valid = JSON.stringify({ schemaVersion: "1", seq: 1, turnId: "t", ts: NOW, text: "Hola" });
+    const valid = JSON.stringify({
+      schemaVersion: "1",
+      seq: 1,
+      turnId: "t",
+      ts: NOW,
+      text: "Hola",
+    });
     lastSource().dispatch("tutor.delta", valid);
     lastSource().dispatch("tutor.delta", "not json");
 

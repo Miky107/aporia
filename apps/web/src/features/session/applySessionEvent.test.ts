@@ -1,52 +1,47 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { chatStore } from "../chat/chatStore";
-import { momentStore } from "../moments/momentStore";
-import { makeMoment, MOMENT_ID, NOW } from "../../test/fixtures";
-import type { SessionEvent } from "./contracts";
+import { createdEvent, eventFor, SAMPLES } from "../../test/events";
+import { MOMENT_ID, TURN_ID } from "../../test/fixtures";
+import { EMPTY_THREAD } from "../thread/threadData";
+import { threadStore } from "../thread/threadStore";
+import type { SessionEventName } from "./contracts";
 import { applySessionEvent } from "./applySessionEvent";
 
-const ENVELOPE = { seq: 1, turnId: "turn-1", ts: NOW };
-
-function momentCreated(): SessionEvent {
-  return {
-    name: "moment.created",
-    ...ENVELOPE,
-    payload: makeMoment(MOMENT_ID, 1, "Words as numbers"),
-  };
-}
-
 beforeEach(() => {
-  chatStore.setState({ items: [] });
-  momentStore.setState({ moments: [], focusedId: null });
+  threadStore.getState().restore(EMPTY_THREAD);
+  applySessionEvent(createdEvent(1));
 });
 
 describe("applySessionEvent", () => {
-  it("appends tutor.delta text to the chat", () => {
-    applySessionEvent({ name: "tutor.delta", ...ENVELOPE, payload: { text: "Hello" } });
-    expect(chatStore.getState().items).toEqual([
-      { kind: "tutor", id: "chat-1", turnId: "turn-1", text: "Hello" },
-    ]);
+  it.each(Object.keys(SAMPLES) as SessionEventName[])(
+    "leaves the thread in a sensible state after %s",
+    (name) => {
+      applySessionEvent(eventFor(name, SAMPLES[name], 2));
+      const state = threadStore.getState();
+      expect(state.lastSeq).toBe(2);
+      expect(state.figureOrder).toEqual([MOMENT_ID]);
+      expect(Object.keys(state.figures)).toEqual([MOMENT_ID]);
+    },
+  );
+
+  it("appends streamed text to the tutor turn", () => {
+    applySessionEvent(eventFor("tutor.delta", { text: "Hola." }, 2));
+    applySessionEvent(eventFor("tutor.delta", { text: "¿Qué ves?" }, 3));
+    const turn = threadStore
+      .getState()
+      .items.find((item) => item.kind === "tutor" && item.turnId === TURN_ID);
+    expect(turn).toMatchObject({ text: "Hola. ¿Qué ves?" });
   });
 
-  it("adds the moment to the panel and a figure card to the chat", () => {
-    applySessionEvent(momentCreated());
-    expect(momentStore.getState().moments).toHaveLength(1);
-    expect(chatStore.getState().items).toEqual([
-      { kind: "moment", id: "chat-1", momentId: MOMENT_ID, figNumber: 1, title: "Words as numbers" },
-    ]);
+  it("does not duplicate a figure that arrives twice", () => {
+    applySessionEvent(createdEvent(2));
+    expect(threadStore.getState().figureOrder).toEqual([MOMENT_ID]);
   });
 
-  it("does not duplicate a moment that arrives twice", () => {
-    applySessionEvent(momentCreated());
-    applySessionEvent(momentCreated());
-    expect(momentStore.getState().moments).toHaveLength(1);
-    expect(chatStore.getState().items).toHaveLength(1);
-  });
-
-  it("ignores events without a Phase 0 view effect", () => {
-    applySessionEvent({ name: "tutor.interrupted", ...ENVELOPE, payload: { spokenUntil: 3 } });
-    expect(chatStore.getState().items).toEqual([]);
-    expect(momentStore.getState().moments).toEqual([]);
+  it("ignores a replayed event", () => {
+    applySessionEvent(eventFor("tutor.delta", { text: "Uno." }, 2));
+    const before = threadStore.getState().items;
+    applySessionEvent(eventFor("tutor.delta", { text: "Dos." }, 2));
+    expect(threadStore.getState().items).toBe(before);
   });
 });

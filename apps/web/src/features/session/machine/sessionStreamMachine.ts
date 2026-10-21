@@ -22,7 +22,7 @@ export interface SessionStreamMachineInput {
 }
 
 export type SessionStreamInput =
-  | { readonly type: "CONNECT"; readonly url: string }
+  | { readonly type: "CONNECT"; readonly url: string; readonly lastSeq?: number | null }
   | { readonly type: "DISCONNECT" }
   | { readonly type: "STREAM_OPEN" }
   | { readonly type: "STREAM_ERROR" }
@@ -87,7 +87,7 @@ export const sessionStreamMachine = setup({
   actions: {
     setUrl: assign(({ event }) => {
       assertEvent(event, "CONNECT");
-      return { url: event.url, lastSeq: null, attempt: 0 };
+      return { url: event.url, lastSeq: event.lastSeq ?? null, attempt: 0 };
     }),
     recordEvent: assign(({ event }) => {
       assertEvent(event, "STREAM_EVENT");

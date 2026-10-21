@@ -7,7 +7,7 @@ import type { StreamOpener } from "./streamPort";
  * resume cursor. Malformed messages are dropped.
  */
 export const openEventSource: StreamOpener = (url, handlers) => {
-  const source = new EventSource(url);
+  const source = new EventSource(url, { withCredentials: true });
   source.onopen = () => {
     handlers.onOpen();
   };
