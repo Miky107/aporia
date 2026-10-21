@@ -16,7 +16,7 @@ import type {
   TurnRepository,
 } from "./repositories.js";
 import type { SessionEventStore } from "./session-events.js";
-import type { ConceptReader } from "./concepts.js";
+import type { ConceptNodes, ConceptReader } from "./concepts.js";
 import type { ConceptLinkStore } from "./concept-links.js";
 import type { CoverageReader, CurriculumStore } from "./curriculum.js";
 import type { LearnerEventLog } from "./learner-events.js";
@@ -24,6 +24,8 @@ import type { MomentPageReader } from "./moment-pages.js";
 import type { NotebookExporter } from "./notebook-exporter.js";
 import type { NotebookStore } from "./notebook.js";
 import type { ReviewStore } from "./review.js";
+import type { ChallengeStore } from "./challenges.js";
+import type { SlowLayerStore } from "./slow-layers.js";
 
 /** What the tutor reads and writes. Memory and db backends fill the same shape. */
 export interface TutorStores {
@@ -45,12 +47,18 @@ export interface Persistence {
   readonly notebook: NotebookStore;
   /** Review items and their answers. */
   readonly reviews: ReviewStore;
+  /** Challenge tracks: one per worked concept, with its schedule, difficulty, support and current problem. */
+  readonly challenges: ChallengeStore;
+  /** Slow-layer code by sandbox ref (ADR-029), saved by the tutor after a catalog gap. */
+  readonly slowLayers: SlowLayerStore;
   /** Moments paged newest first, with their creation time. */
   readonly momentPages: MomentPageReader;
   /** Learner-wide event log, read in id order by the notebook projection and the summary job. */
   readonly learnerEvents: LearnerEventLog;
-  /** Concept labels of moments, from the coverage ledger. */
+  /** Real concept labels: of a moment, and of a concept key in a thread. */
   readonly concepts: ConceptReader;
+  /** Knowledge nodes of worked concepts, so evidence carries knIds into mastery and the outcome metrics. */
+  readonly conceptNodes: ConceptNodes;
   /** Concept links and the concept reads of the suggestion step (ADR-036). Every call is scoped to one owner. */
   readonly conceptLinks: ConceptLinkStore;
   /** Immutable curriculum versions per thread (ADR-036 decision 7). Every call is scoped to one owner. */

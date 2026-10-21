@@ -28,4 +28,6 @@ export interface ReviewStore {
   listDuePage(ownerId: string, now: Date, request: PageRequest): Promise<Page<ReviewItem>>;
   updateSchedule(ownerId: string, item: ReviewItem): Promise<void>;
   appendAnswer(ownerId: string, answer: ReviewAnswer): Promise<void>;
+  /** When the owner last answered any recall prompt, or null; the review page interleaves challenges by it. */
+  lastAnsweredAt(ownerId: string): Promise<Date | null>;
 }

@@ -8,7 +8,7 @@
  * retention job through pruneUpdatedBefore. Keys must not contain raw personal data (no raw client IP addresses, account
  * ids or emails). Callers hash or pseudonymise the subject before it becomes part of the key.
  */
-import { createDrizzleRateLimitBucketRepository, type AporiaDb } from "@aporia/db";
+import { createDrizzleRateLimitBucketRepository, type AporiaDriverDb } from "@aporia/db";
 import type { RateLimitStore } from "../../ports/rate-limit.js";
 import { freshBucket, takeToken } from "./token-bucket.js";
 
@@ -17,7 +17,7 @@ export interface PostgresRateLimitStore extends RateLimitStore {
   pruneUpdatedBefore(cutoffMs: number): Promise<number>;
 }
 
-export function createPostgresRateLimitStore(db: AporiaDb): PostgresRateLimitStore {
+export function createPostgresRateLimitStore(db: AporiaDriverDb): PostgresRateLimitStore {
   const buckets = createDrizzleRateLimitBucketRepository(db);
   return {
     take: (key, spec, nowMs) =>

@@ -20,7 +20,7 @@ const turn = (engine?: EngineSnapshot): ContextEvent => ({
 
 function profiled() {
   const profiles = createThreadProfiles();
-  profiles.remember("th", { goal: "integrals", lang: "en", mode: "learn" });
+  profiles.remember("th", { goal: "integrals", lang: "en", mode: "learn", modeSource: "pending" });
   return profiles;
 }
 
@@ -52,6 +52,28 @@ describe("profiled context store with an engine store", () => {
     const next = await store.record("th", turn(ENGINE));
     expect(next.engine).toEqual(ENGINE);
     expect(onError).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("profiled context store and the stance", () => {
+  const stance = { mode: "debug", source: "person", streak: 0 } as const;
+
+  it("moves the profile with the stance and writes the person's choice through", async () => {
+    const profiles = profiled();
+    const engines = createMemoryEngineStore();
+    const store = createProfiledContextStore(profiles, engines);
+    const next = await store.record("th", { kind: "stance", stance });
+    expect(next.mode).toBe("debug");
+    expect(profiles.find("th")).toMatchObject({ mode: "debug", modeSource: "person" });
+    expect((await engines.load("th"))?.stance).toEqual(stance);
+  });
+
+  it("resumes the stored stance after a restart", async () => {
+    const engines = createMemoryEngineStore();
+    await engines.save("th", { ...ENGINE, stance });
+    const state = await createProfiledContextStore(profiled(), engines).load("th");
+    expect(state.mode).toBe("debug");
+    expect(state.engine?.stance).toEqual(stance);
   });
 });
 
