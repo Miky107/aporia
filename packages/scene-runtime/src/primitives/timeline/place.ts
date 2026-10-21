@@ -14,9 +14,12 @@ export interface Placed {
   readonly text: string;
 }
 
+/** Float noise (e.g. 50.4 / 6.3 = 7.999...) must not cost a character that exactly fits. */
+const EPS = 1e-6;
+
 const fit = (label: string, room: number): string => {
-  const chars = Math.floor(Math.max(room, 0) / LABEL_W);
-  if (chars >= label.length) return label;
+  if (label.length * LABEL_W <= room + EPS) return label;
+  const chars = Math.floor(Math.max(room, 0) / LABEL_W + EPS);
   return chars >= 2 ? `${label.slice(0, chars - 1)}…` : "";
 };
 
@@ -27,7 +30,11 @@ function chooseRow(rowEnd: readonly number[], desired: number): number {
 }
 
 /** O(n log n) stagger labels over `rows` rows, in x order, first fit; labels never overlap (they shift right, then truncate). */
-export function placeLabels(items: readonly { event: TimelineEvent; x: number }[], width: number, rows: number): Placed[] {
+export function placeLabels(
+  items: readonly { event: TimelineEvent; x: number }[],
+  width: number,
+  rows: number,
+): Placed[] {
   const right = width - PAD;
   const rowEnd = Array.from({ length: Math.max(rows, 1) }, () => Number.NEGATIVE_INFINITY);
   const sorted = items.toSorted((a, b) => a.x - b.x || a.event.id.localeCompare(b.event.id));
