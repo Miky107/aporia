@@ -65,3 +65,26 @@ describe("parseSessionMessage", () => {
     expect(event?.payload).toMatchObject({ id: MOMENT_ID, figNumber: 1 });
   });
 });
+
+describe("turnless events", () => {
+  it("accepts thread.mode_changed without a turnId, outside any turn", () => {
+    const raw = JSON.stringify({
+      schemaVersion: "1",
+      seq: 4,
+      ts: NOW,
+      mode: "debug",
+      source: "person",
+    });
+    expect(parseSessionMessage("thread.mode_changed", raw)).toEqual({
+      name: "thread.mode_changed",
+      seq: 4,
+      ts: NOW,
+      payload: { mode: "debug", source: "person" },
+    });
+  });
+
+  it("still requires a turnId on turn events", () => {
+    const raw = JSON.stringify({ schemaVersion: "1", seq: 4, ts: NOW, text: "Hola" });
+    expect(parseSessionMessage("tutor.delta", raw)).toBeUndefined();
+  });
+});

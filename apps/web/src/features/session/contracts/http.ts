@@ -4,11 +4,14 @@ import { z } from "zod";
 
 export const THREAD_STATES = ["active", "paused", "closed", "archived"] as const;
 export const THREAD_MODES = ["learn", "practice", "studio", "research", "debug"] as const;
+/** pending: no reading yet; inferred: read from the goal and messages; person: chosen, sticky until handed back. */
+export const THREAD_MODE_SOURCES = ["pending", "inferred", "person"] as const;
 
 export const threadSchema = z.looseObject({
   id: z.uuid(),
   title: z.string().max(80),
   mode: z.enum(THREAD_MODES),
+  modeSource: z.enum(THREAD_MODE_SOURCES).optional(),
   state: z.enum(THREAD_STATES),
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
@@ -58,6 +61,8 @@ export const utteranceRequestSchema = z.object({
 });
 
 export type Thread = z.infer<typeof threadSchema>;
+export type ThreadMode = (typeof THREAD_MODES)[number];
+export type ThreadModeSource = (typeof THREAD_MODE_SOURCES)[number];
 export type CreateThreadRequest = z.infer<typeof createThreadRequestSchema>;
 export type CreateSessionResponse = z.infer<typeof createSessionResponseSchema>;
 export type UtteranceRequest = z.infer<typeof utteranceRequestSchema>;

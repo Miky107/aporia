@@ -1,4 +1,4 @@
-import { envelopeSchema, sessionEventPayloadSchemas } from "../contracts";
+import { envelopeSchemaFor, sessionEventPayloadSchemas } from "../contracts";
 import type { SessionEvent, SessionEventName } from "../contracts";
 
 export function isSessionEventName(name: string): name is SessionEventName {
@@ -29,7 +29,7 @@ export function parseSessionMessage(name: string, data: unknown): SessionEvent |
     return undefined;
   }
   const raw = parseJsonObject(data);
-  const envelope = envelopeSchema.safeParse(raw);
+  const envelope = envelopeSchemaFor(name).safeParse(raw);
   const payload = sessionEventPayloadSchemas[name].safeParse(raw);
   if (!envelope.success || !payload.success) {
     return undefined;
@@ -38,7 +38,7 @@ export function parseSessionMessage(name: string, data: unknown): SessionEvent |
   return {
     name,
     seq: envelope.data.seq,
-    turnId: envelope.data.turnId,
+    ...(envelope.data.turnId === undefined ? {} : { turnId: envelope.data.turnId }),
     ts: envelope.data.ts,
     payload: payload.data,
   } as SessionEvent;

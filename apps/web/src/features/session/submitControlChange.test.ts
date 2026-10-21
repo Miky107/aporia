@@ -25,9 +25,22 @@ describe("submitControlChange", () => {
     expect(conversation.getState().clientSeq).toBe(1);
   });
 
+  it("tags the gesture with the learner's language", async () => {
+    const conversation = createConversationStore();
+    conversation.getState().setSessionId(SESSION_ID);
+    const postTurn = vi.fn().mockResolvedValue(undefined);
+
+    await submitControlChange(CHANGE, { api: { postTurn }, conversation, lang: "es" });
+
+    expect(postTurn).toHaveBeenCalledWith(SESSION_ID, expect.objectContaining({ lang: "es" }));
+  });
+
   it("does nothing before a session exists", async () => {
     const postTurn = vi.fn();
-    await submitControlChange(CHANGE, { api: { postTurn }, conversation: createConversationStore() });
+    await submitControlChange(CHANGE, {
+      api: { postTurn },
+      conversation: createConversationStore(),
+    });
     expect(postTurn).not.toHaveBeenCalled();
   });
 
@@ -35,6 +48,8 @@ describe("submitControlChange", () => {
     const conversation = createConversationStore();
     conversation.getState().setSessionId(SESSION_ID);
     const postTurn = vi.fn().mockRejectedValue(new Error("offline"));
-    await expect(submitControlChange(CHANGE, { api: { postTurn }, conversation })).resolves.toBeUndefined();
+    await expect(
+      submitControlChange(CHANGE, { api: { postTurn }, conversation }),
+    ).resolves.toBeUndefined();
   });
 });

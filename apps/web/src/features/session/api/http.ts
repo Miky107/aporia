@@ -1,7 +1,8 @@
 import type { z } from "zod";
 
-// The OpenAPI server base is /v1; the browser reaches it through the dev proxy at /api (vite.config.ts).
-export const API_BASE_PATH = "/api/v1";
+import { apiFetch } from "./apiRuntime";
+
+export { API_BASE_PATH } from "./apiRuntime";
 
 /** Problem type prefix the API emits (RFC 9457); the code is the suffix. */
 const PROBLEM_TYPE_PREFIX = "https://aporia.dev/problems/";
@@ -43,12 +44,10 @@ export interface ApiRequest {
 const ACCEPT_HEADERS = { accept: "application/json" };
 const JSON_HEADERS = { "content-type": "application/json", accept: "application/json" };
 
-/**
- * Every request carries the session cookie and nothing else: the browser never reads or sends a token.
- */
+/** Credentials are added by apiFetch: the session cookie in hosted mode, the loopback bearer on the desktop. */
 function buildInit(request: ApiRequest): RequestInit {
   const headers = request.body === undefined ? ACCEPT_HEADERS : JSON_HEADERS;
-  const init: RequestInit = { method: request.method, headers, credentials: "include" };
+  const init: RequestInit = { method: request.method, headers };
   if (request.body === undefined) {
     return init;
   }
@@ -86,7 +85,7 @@ export async function sendRequest(
   request: ApiRequest,
   fetchImpl: FetchLike = fetch,
 ): Promise<Response> {
-  const response = await fetchImpl(API_BASE_PATH + request.path, buildInit(request));
+  const response = await apiFetch(fetchImpl, request.path, buildInit(request));
   if (!request.okStatuses.includes(response.status)) {
     throw new ApiError(response.status, request.path, await readProblem(response));
   }

@@ -3,6 +3,7 @@
 // Each SSE message carries the envelope (schemaVersion, seq, turnId, ts) plus its payload.
 import { z } from "zod";
 
+import { THREAD_MODES } from "./http";
 import { momentSchema } from "./moment";
 
 export const envelopeSchema = z.object({
@@ -11,6 +12,21 @@ export const envelopeSchema = z.object({
   turnId: z.string(),
   ts: z.iso.datetime({ offset: true }),
 });
+
+/** Events the server may emit outside any turn (a manual mode PATCH); their envelope has no turnId. */
+export const TURNLESS_EVENT_NAMES = ["thread.mode_changed"] as const;
+export type TurnlessEventName = (typeof TURNLESS_EVENT_NAMES)[number];
+
+export const turnlessEnvelopeSchema = envelopeSchema.extend({ turnId: z.string().optional() });
+
+/** The envelope schema for one event name: turnId is optional only for turnless events. */
+export function envelopeSchemaFor(
+  name: string,
+): typeof envelopeSchema | typeof turnlessEnvelopeSchema {
+  return (TURNLESS_EVENT_NAMES as readonly string[]).includes(name)
+    ? turnlessEnvelopeSchema
+    : envelopeSchema;
+}
 
 const knowledgeState = z.enum([
   "not_introduced",
@@ -63,6 +79,7 @@ export const sessionEventPayloadSchemas = {
     move: z.string().optional(),
     reason: z.enum(["done", "fallback", "aborted", "superseded"]),
     degraded: z.boolean(),
+    evidenceOnly: z.boolean().optional(),
   }),
   "safety.escalated": z.object({ category: z.enum(["self_harm", "harmful"]) }),
   "guard.flagged": z.object({
@@ -84,6 +101,13 @@ export const sessionEventPayloadSchemas = {
     layer: z.record(z.string(), z.unknown()),
   }),
   "interpretation.made": interpretationPayload,
+  // Envelope turnId is optional for this event: a manual mode PATCH emits it outside any turn.
+  "thread.mode_changed": z.object({
+    mode: z.enum(THREAD_MODES),
+    previous: z.enum(THREAD_MODES).optional(),
+    source: z.enum(["inferred", "person"]),
+    confidence: z.number().min(0).max(1).optional(),
+  }),
   "memory.recalled": z.object({
     nodeIds: z.array(z.string()),
     summary: z.string(),
@@ -128,7 +152,11 @@ export const sessionEventPayloadSchemas = {
     ),
   }),
   "moment.unpin": z.object({ momentId: z.string() }),
-  "progress.updated": z.object({ knId: z.string(), state: knowledgeState, previousState: knowledgeState }),
+  "progress.updated": z.object({
+    knId: z.string(),
+    state: knowledgeState,
+    previousState: knowledgeState,
+  }),
   "system.tick": z.object({ now: z.iso.datetime({ offset: true }) }),
   "voice.degraded": z.object({
     reason: z.enum(["tts_timeout", "stt_down", "offline"]),
@@ -149,9 +177,12 @@ export type SessionEventPayload<N extends SessionEventName> = z.infer<
 
 export type SessionEnvelope = Pick<z.infer<typeof envelopeSchema>, "seq" | "turnId" | "ts">;
 
+/** The envelope of a turnless event: the same fields, turnId possibly absent. */
+export type TurnlessEnvelope = Omit<SessionEnvelope, "turnId"> & { readonly turnId?: string };
+
 /** A parsed, typed event. Discriminated on `name`. */
 export type SessionEvent = {
-  [N in SessionEventName]: SessionEnvelope & {
+  [N in SessionEventName]: (N extends TurnlessEventName ? TurnlessEnvelope : SessionEnvelope) & {
     readonly name: N;
     readonly payload: SessionEventPayload<N>;
   };

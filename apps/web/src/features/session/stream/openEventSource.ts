@@ -1,3 +1,5 @@
+import { isDesktopRuntime } from "../api/apiRuntime";
+import { openFetchStream } from "./openFetchStream";
 import { parseSessionMessage, SESSION_EVENT_NAMES } from "./parseMessage";
 import type { StreamOpener } from "./streamPort";
 
@@ -7,6 +9,9 @@ import type { StreamOpener } from "./streamPort";
  * resume cursor. Malformed messages are dropped.
  */
 export const openEventSource: StreamOpener = (url, handlers) => {
+  if (isDesktopRuntime()) {
+    return openFetchStream(url, handlers);
+  }
   const source = new EventSource(url, { withCredentials: true });
   source.onopen = () => {
     handlers.onOpen();
