@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@aporia/graph": "workspace:*",
+    "@electric-sql/pglite": "^0.4.6",
     "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.9"
   },

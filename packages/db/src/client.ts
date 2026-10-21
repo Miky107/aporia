@@ -2,13 +2,16 @@ import type { Sql } from "postgres";
 import postgres from "postgres";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { readDatabaseUrl } from "./config";
+import type { AporiaDb, AporiaDriverDb, AporiaSchema } from "./driver/aporia-db";
 import * as schema from "./schema/index";
 
-export type AporiaSchema = typeof schema;
-export type AporiaDb = PostgresJsDatabase<AporiaSchema>;
+// AporiaDb stays the postgres-js handle, as before the driver port. Repositories take AporiaDriverDb, which runs on
+// postgres-js and PGlite alike.
+export type { AporiaDb, AporiaDriverDb, AporiaSchema };
 
 export interface AporiaClient {
-  readonly db: AporiaDb;
+  /** The postgres-js handle (same type as AporiaDb). Use createPostgresDriver for the driver-port API. */
+  readonly db: PostgresJsDatabase<AporiaSchema>;
   readonly sql: Sql;
   close(): Promise<void>;
 }
