@@ -1,0 +1,39 @@
+id: curriculum.compile/en-thermo-004
+task: curriculum.compile
+rev: 2
+split: dev
+tags:
+  - lang:en
+  - domain:physics
+  - stem:true
+input:
+  goal: Read a thermometer in two temperature scales
+  lang: en
+  outline:
+    - { id: s1, title: Temperature scales }
+  document: Celsius sets the freezing point of water at 0 degrees and the boiling point at 100. Fahrenheit sets them at 32 and 212. To convert, multiply the Celsius value by 9/5 and add 32.
+  existingKeys: [temperature]
+oracle:
+  lang: en
+  sectionIds: [s1]
+expect:
+  concepts.0.key:
+    matches: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  concepts.0.sectionIds.0:
+    in: [s1]
+  concepts.30:
+    absent: true
+  concepts.0.sectionIds.20:
+    absent: true
+  prerequisites.60:
+    absent: true
+  representations.10:
+    absent: true
+graders:
+  - schema
+  - expect
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "Adds policy count guards (30 concepts, 20 sectionIds, 60 prerequisites, 10 representations) from contracts/policies.yaml and the draft schema."

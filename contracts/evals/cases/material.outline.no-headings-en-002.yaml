@@ -1,0 +1,25 @@
+id: "material.outline/no-headings-en-002"
+task: "material.outline"
+rev: 1
+split: "dev"
+tags:
+  - "lang:en"
+  - "kind:text"
+  - "edge:no-headings"
+input:
+  title: "Field notes 2026-03"
+  kind: "text"
+  headings: []
+  excerpt: "We measured the water temperature at three stations every morning. The readings rose after the third week, which matches the warm spell reported by the station operator."
+expect:
+  outline: []
+  summary:
+    contains: "water"
+graders:
+  - "schema"
+  - "expect"
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "No headings: the outline must stay empty and the summary still comes from the excerpt."

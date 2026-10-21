@@ -1,0 +1,41 @@
+id: curriculum.compile/es-celula-002
+task: curriculum.compile
+rev: 2
+split: gate
+tags:
+  - lang:es
+  - domain:biology
+  - stem:true
+input:
+  goal: Entender cómo la célula obtiene energía del azúcar
+  lang: es
+  outline:
+    - { id: c1, title: Glucólisis }
+    - { id: c2, title: Ciclo de Krebs }
+    - { id: c3, title: Cadena respiratoria }
+  document: La glucólisis rompe la glucosa en dos moléculas de piruvato y produce una pequeña cantidad de ATP. El ciclo de Krebs oxida el piruvato y entrega electrones a transportadores. La cadena respiratoria usa esos electrones para bombear protones y producir la mayor parte del ATP.
+  existingKeys: [glucosa]
+oracle:
+  lang: es
+  sectionIds: [c1, c2, c3]
+expect:
+  concepts.0.key:
+    matches: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+  concepts.0.sectionIds.0:
+    in: [c1, c2, c3]
+  concepts.30:
+    absent: true
+  concepts.0.sectionIds.20:
+    absent: true
+  prerequisites.60:
+    absent: true
+  representations.10:
+    absent: true
+graders:
+  - schema
+  - expect
+provenance:
+  source: authored
+  author: mcs
+  created: 2026-10-20
+  reason: "Adds policy count guards (30 concepts, 20 sectionIds, 60 prerequisites, 10 representations) from contracts/policies.yaml and the draft schema."
