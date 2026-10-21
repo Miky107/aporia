@@ -1,0 +1,33 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/review-page
+title: ReviewPage
+description: One keyset page of the learner's review items that are due now, across threads, earliest due first. Only prepared items appear. No grades, scores or schedule internals.
+type: object
+required: [items, nextCursor]
+additionalProperties: false
+properties:
+  items:
+    type: array
+    maxItems: 200
+    items:
+      type: object
+      required: [itemId, threadId, momentId, conceptLabel, text, dueAt]
+      additionalProperties: false
+      properties:
+        itemId: { type: string, format: uuid }
+        threadId: { type: string, format: uuid }
+        momentId: { type: string, format: uuid }
+        conceptLabel: { type: string, maxLength: 80 }
+        text: { type: string, maxLength: 240, description: The retrieval prompt }
+        dueAt: { type: string, format: date-time }
+  nextCursor:
+    { type: [string, "null"], description: Opaque cursor for the next page; null on the last page }
+examples:
+  - items:
+      - itemId: 5c1d2e3f-0000-4000-8000-0000000000a1
+        threadId: 1a2b3c4d-0000-4000-8000-000000000001
+        momentId: 2b4e1a7e-7f1a-4f0e-9c4e-2a1b3c4d5e6f
+        conceptLabel: Riemann sums
+        text: "If you use more rectangles, what happens to the sum? Say what you expect and why."
+        dueAt: "2026-10-20T08:00:00Z"
+    nextCursor: null

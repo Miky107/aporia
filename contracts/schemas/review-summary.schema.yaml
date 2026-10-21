@@ -1,0 +1,17 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/review-summary
+title: ReviewSummary
+description: How many review prompts are due now for the learner, across threads. Counts only; no grades, streaks or scores.
+type: object
+required: [dueCount, nextDueAt]
+additionalProperties: false
+properties:
+  dueCount: { type: integer, minimum: 0 }
+  nextDueAt:
+    {
+      type: [string, "null"],
+      format: date-time,
+      description: Earliest due time of an item not yet due; null when nothing is scheduled,
+    }
+examples:
+  - { dueCount: 2, nextDueAt: "2026-10-21T08:00:00Z" }
