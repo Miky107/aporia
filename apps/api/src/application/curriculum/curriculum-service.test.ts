@@ -29,6 +29,7 @@ const THREAD_ROW: Thread = {
   goal: "Understand limits",
   lang: "en",
   mode: "learn",
+  modeSource: "pending",
   state: "active",
   lastMomentId: null,
   createdAt: new Date("2026-10-20T09:00:00.000Z"),

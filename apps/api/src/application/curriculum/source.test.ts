@@ -16,6 +16,7 @@ const THREAD_ROW: Thread = {
   goal: "Understand calculus",
   lang: "es",
   mode: "learn",
+  modeSource: "pending",
   state: "active",
   lastMomentId: null,
   createdAt: new Date(0),
