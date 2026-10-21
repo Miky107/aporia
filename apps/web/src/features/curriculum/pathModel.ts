@@ -1,6 +1,12 @@
 import type { MapState } from "../thread/threadMap";
 import type { ConceptLink, CoverageRow, CurriculumVersion } from "./api";
 
+/**
+ * How a worked idea was reached: "help" when it was practiced or explained along the way (understood with help),
+ * "own" once a challenge on it was solved without help.
+ */
+export type Support = "help" | "own";
+
 /** One idea of the compiled path, ready to render: its coverage state and the titles it builds on. */
 export interface PathConcept {
   readonly key: string;
@@ -8,7 +14,32 @@ export interface PathConcept {
   readonly summary: string;
   /** Null when the thread has not touched the idea yet. */
   readonly state: MapState | null;
+  /** Null when the idea is only seen, due for review or untouched. */
+  readonly support: Support | null;
   readonly requires: readonly string[];
+}
+
+interface Reached {
+  readonly state: MapState;
+  readonly support: Support | null;
+}
+
+/**
+ * The map marker and the support of one coverage row. A challenge solved alone keeps the marker of the furthest mark
+ * reached before it, and reads as solved on the person's own.
+ */
+export function reachedOf(row: CoverageRow): Reached {
+  const own = row.current === "independent" || row.marks.independent !== undefined;
+  if (row.current === "seen" || row.current === "review") {
+    return { state: row.current, support: null };
+  }
+  const state: MapState =
+    row.current === "independent"
+      ? row.marks.explained === undefined
+        ? "practiced"
+        : "explained"
+      : row.current;
+  return { state, support: own ? "own" : "help" };
 }
 
 type CompiledConcept = CurriculumVersion["compiled"]["concepts"][number];
@@ -21,7 +52,7 @@ export function pathConcepts(
   const byKey = new Map<string, CompiledConcept>(
     version.compiled.concepts.map((concept) => [concept.key, concept]),
   );
-  const states = new Map<string, MapState>(coverage.map((row) => [row.conceptKey, row.current]));
+  const reached = new Map<string, Reached>(coverage.map((row) => [row.conceptKey, reachedOf(row)]));
   const result: PathConcept[] = [];
   for (const key of version.compiled.path) {
     const concept = byKey.get(key);
@@ -30,7 +61,8 @@ export function pathConcepts(
         key,
         title: concept.title,
         summary: concept.summary,
-        state: states.get(key) ?? null,
+        state: reached.get(key)?.state ?? null,
+        support: reached.get(key)?.support ?? null,
         requires: requiredTitles(version, key, byKey),
       });
     }

@@ -52,6 +52,10 @@ export function link(id: string, overrides: Partial<ConceptLink> = {}): ConceptL
   };
 }
 
-export function coverage(conceptKey: string, current: CoverageRow["current"]): CoverageRow {
-  return { conceptKey, current, lastAt: "2026-10-19T10:00:00Z", marks: {} };
+export function coverage(
+  conceptKey: string,
+  current: CoverageRow["current"],
+  marks: CoverageRow["marks"] = {},
+): CoverageRow {
+  return { conceptKey, current, lastAt: "2026-10-19T10:00:00Z", marks };
 }

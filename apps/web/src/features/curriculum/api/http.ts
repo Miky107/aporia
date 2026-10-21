@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
-import { API_BASE_PATH, ApiError, readProblem } from "../../session/api/http";
+import { apiFetch } from "../../session/api/apiRuntime";
+import { ApiError, readProblem } from "../../session/api/http";
 import type { FetchLike, ProblemDetails } from "../../session/api/http";
 
 /**
@@ -16,7 +17,7 @@ export class CurriculumApiError extends ApiError {
 
 export interface CurriculumRequest {
   readonly method: "GET" | "POST" | "DELETE";
-  /** Path relative to API_BASE_PATH, without the query string. */
+  /** Path relative to the API base, without the query string. */
   readonly path: string;
   readonly query?: URLSearchParams;
   /** JSON body; absent means no body and no content-type. */
@@ -25,22 +26,19 @@ export interface CurriculumRequest {
 
 function urlFor(request: CurriculumRequest): string {
   const search = request.query?.toString() ?? "";
-  const url = API_BASE_PATH + request.path;
-  return search === "" ? url : `${url}?${search}`;
+  return search === "" ? request.path : `${request.path}?${search}`;
 }
 
-/** Every request carries the session cookie; the browser never reads or sends a token. */
+/** Credentials are added by apiFetch: the session cookie in hosted mode, the loopback bearer on the desktop. */
 function buildInit(request: CurriculumRequest): RequestInit {
   if (request.body === undefined) {
     return {
       method: request.method,
-      credentials: "include",
       headers: { accept: "application/json" },
     };
   }
   return {
     method: request.method,
-    credentials: "include",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(request.body),
   };
@@ -51,7 +49,7 @@ async function sendCurriculumRequest(
   request: CurriculumRequest,
   fetchImpl: FetchLike = fetch,
 ): Promise<Response> {
-  const response = await fetchImpl(urlFor(request), buildInit(request));
+  const response = await apiFetch(fetchImpl, urlFor(request), buildInit(request));
   if (!response.ok) {
     throw new CurriculumApiError(response.status, request.path, await readProblem(response));
   }
