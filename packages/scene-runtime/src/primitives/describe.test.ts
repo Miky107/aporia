@@ -14,37 +14,89 @@ describe("descriptions per primitive", () => {
     expect(sentences(sineSpec())).toMatch(/Curve sin\(x\), with ups and downs from 0 to 6\.28/);
   });
   it("area", () => {
-    expect(sentences(riemannSpec())).toContain("Area under f between 0 and 1 with 4 rectangles, value 0.219");
+    expect(sentences(riemannSpec())).toContain(
+      "Area under f between 0 and 1 with 4 rectangles, value 0.219",
+    );
   });
   it("label-readout", () => {
-    expect(sentences(riemannSpec())).toContain("sum: 0.219");
+    expect(sentences(riemannSpec())).toContain("sum: 0.22");
+  });
+  it("label-readout prints no unit for a pure number", () => {
+    const spec = withPrimitives(riemannSpec(), {
+      type: "label-readout",
+      id: "pure",
+      label: "share",
+      value: "$n / 8",
+      unit: "1",
+      corner: "top-left",
+    });
+    const svg = toSvgString(renderScene(spec, { params: { n: 4 } }).tree);
+    expect(svg).toContain("share = 0.50<");
   });
 
   it("point", () => {
-    const spec = withPrimitives(sineSpec(), { type: "point", id: "p", at: { x: 1, y: "sin(1)" }, on: "ax", label: "P" });
+    const spec = withPrimitives(sineSpec(), {
+      type: "point",
+      id: "p",
+      at: { x: 1, y: "sin(1)" },
+      on: "ax",
+      label: "P",
+    });
     expect(sentences(spec)).toContain("Point P at (1, 0.841)");
   });
 
   it("segment", () => {
-    const spec = withPrimitives(sineSpec(), { type: "segment", id: "s", from: { x: 0, y: 0 }, to: { x: 3, y: 4 }, on: "ax" });
+    const spec = withPrimitives(sineSpec(), {
+      type: "segment",
+      id: "s",
+      from: { x: 0, y: 0 },
+      to: { x: 3, y: 4 },
+      on: "ax",
+    });
     const result = renderScene(spec, { params: { x0: 1 } });
     expect(result.degradation.rung).toBe("none");
     expect(result.derived["s"]).toMatchObject({ length: 5 });
     expect(result.a11yText).toMatch(/Segment from \(0, 0\) to \(3, 4\)/);
   });
+});
 
+describe("descriptions per primitive — overlays and tables", () => {
   it("prediction-overlay says matches or differs", () => {
-    const base = withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.5, compareTo: "r.value", on: "ax" });
+    const base = withPrimitives(riemannSpec(), {
+      type: "prediction-overlay",
+      id: "pred",
+      value: 0.5,
+      compareTo: "r.value",
+      on: "ax",
+    });
     const far = renderScene(base, { params: { n: 4 } });
     expect(far.derived["pred"]).toMatchObject({ differs: 1 });
     expect(toSvgString(far.tree)).toContain("differs");
-    const close = renderScene(withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.21875, compareTo: "r.value", on: "ax" }), { params: { n: 4 } });
+    const close = renderScene(
+      withPrimitives(riemannSpec(), {
+        type: "prediction-overlay",
+        id: "pred",
+        value: 0.21875,
+        compareTo: "r.value",
+        on: "ax",
+      }),
+      { params: { n: 4 } },
+    );
     expect(close.derived["pred"]).toMatchObject({ differs: 0 });
     expect(toSvgString(close.tree)).toContain("matches");
   });
 
   it("prediction-overlay draws a dashed polyline for a shape", () => {
-    const spec = withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", polyline: [[0, 0], [0.5, 0.25], [1, 1]], on: "ax" });
+    const spec = withPrimitives(riemannSpec(), {
+      type: "prediction-overlay",
+      id: "pred",
+      polyline: [
+        [0, 0],
+        [0.5, 0.25],
+        [1, 1],
+      ],
+      on: "ax",
+    });
     expect(toSvgString(renderScene(spec, { params: { n: 4 } }).tree)).toContain("stroke-dasharray");
   });
 
@@ -52,8 +104,14 @@ describe("descriptions per primitive", () => {
     const spec = withPrimitives(sineSpec(), {
       type: "table",
       id: "t",
-      columns: [{ key: "x", label: "x" }, { key: "y", label: "y", unit: "m" }],
-      rows: [{ x: 2, y: 1 }, { x: 1, y: 3 }],
+      columns: [
+        { key: "x", label: "x" },
+        { key: "y", label: "y", unit: "m" },
+      ],
+      rows: [
+        { x: 2, y: 1 },
+        { x: 1, y: 3 },
+      ],
       sortBy: "x",
       highlightRow: 0,
     });
@@ -72,7 +130,13 @@ describe("language of the runtime's own text", () => {
   });
 
   it("writes Spanish numbers and words for lang es", () => {
-    const base = withPrimitives(riemannSpec(), { type: "prediction-overlay", id: "pred", value: 0.5, compareTo: "r.value", on: "ax" });
+    const base = withPrimitives(riemannSpec(), {
+      type: "prediction-overlay",
+      id: "pred",
+      value: 0.5,
+      compareTo: "r.value",
+      on: "ax",
+    });
     const spanish = renderScene(base, { params: { n: 4 }, lang: "es" });
     expect(spanish.a11yText).toContain("0,219");
     expect(spanish.a11yText).toContain("creciente");

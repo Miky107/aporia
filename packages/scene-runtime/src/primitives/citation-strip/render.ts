@@ -4,7 +4,7 @@ import { h, type VNode } from "../../vdom/index.js";
 import type { CitationSpec } from "../../spec-extensions.js";
 import { charsFitting, ellipsize, wrapLines } from "../shared/ellipsis.js";
 import { monoText, uiText } from "../shared/text.js";
-import { color, GRID_LINE } from "../shared/tones.js";
+import { color, GRID_LINE, SURFACE } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { claimsByCitation, selectCitations } from "./select.js";
 
@@ -41,19 +41,41 @@ export function layoutCards(count: number, width: number, height: number): CardL
 const sourceLine = (c: CitationSpec): string =>
   `${c.id} · ${c.sourceDocumentId}${c.page === undefined ? "" : ` · p. ${String(c.page)}`}`;
 
-function card(c: CitationSpec, at: { x: number; y: number }, layout: CardLayout, footer: string): VNode {
+function card(
+  c: CitationSpec,
+  at: { x: number; y: number },
+  layout: CardLayout,
+  footer: string,
+): VNode {
   const { x, y } = at;
   const { cardW, cardH } = layout;
   const headChars = charsFitting(cardW - 2 * PAD, HEAD_CHAR);
   const quoteLines = Math.max(Math.floor((cardH - 30) / LINE), 1);
   const quote = wrapLines(`«${c.quote}»`, charsFitting(cardW - 2 * PAD, QUOTE_CHAR), quoteLines);
-  const body = quote.map((line, i) => uiText({ x: x + PAD, y: y + 29 + i * LINE, "font-size": 11 }, line));
+  const body = quote.map((line, i) =>
+    uiText({ x: x + PAD, y: y + 29 + i * LINE, "font-size": 11 }, line),
+  );
   const used = 29 + quote.length * LINE;
-  const foot = footer !== "" && used + LINE <= cardH ? [monoText({ x: x + PAD, y: y + used + 2, "font-size": 9 }, ellipsize(footer, headChars))] : [];
+  const foot =
+    footer !== "" && used + LINE <= cardH
+      ? [monoText({ x: x + PAD, y: y + used + 2, "font-size": 9 }, ellipsize(footer, headChars))]
+      : [];
   return h("g", { "data-key": `cite:${c.id}` }, [
-    h("rect", { x, y, width: cardW, height: cardH, rx: 4, fill: "#ffffff", stroke: GRID_LINE, "stroke-width": 1.25 }),
+    h("rect", {
+      x,
+      y,
+      width: cardW,
+      height: cardH,
+      rx: 4,
+      fill: SURFACE,
+      stroke: GRID_LINE,
+      "stroke-width": 1.25,
+    }),
     h("rect", { x, y, width: 3, height: cardH, fill: color("accent") }),
-    monoText({ x: x + PAD + 2, y: y + 15, "font-size": 10, "font-weight": 600, fill: color("ink") }, ellipsize(sourceLine(c), headChars)),
+    monoText(
+      { x: x + PAD + 2, y: y + 15, "font-size": 10, "font-weight": 600, fill: color("ink") },
+      ellipsize(sourceLine(c), headChars),
+    ),
     ...body,
     ...foot,
   ]);
@@ -68,10 +90,26 @@ export function renderCitationStrip(props: Props, ctx: RenderCtx): VNode[] {
   const layout = layoutCards(chosen.length, ctx.width, ctx.height);
   const claims = claimsByCitation(ctx);
   const cards = chosen.slice(0, layout.visible).map((c, i) =>
-    card(c, { x: (i % layout.cols) * (layout.cardW + GAP), y: Math.floor(i / layout.cols) * (layout.cardH + GAP) }, layout, claimsFooter(claims.get(c.id) ?? [], ctx)),
+    card(
+      c,
+      {
+        x: (i % layout.cols) * (layout.cardW + GAP),
+        y: Math.floor(i / layout.cols) * (layout.cardH + GAP),
+      },
+      layout,
+      claimsFooter(claims.get(c.id) ?? [], ctx),
+    ),
   );
   const hidden = chosen.length - layout.visible;
-  const footer = hidden > 0 ? [monoText({ x: 0, y: ctx.height - 3 }, messagesOf(ctx.lang).extraSources(hidden))] : [];
+  const footer =
+    hidden > 0
+      ? [monoText({ x: 0, y: ctx.height - 3 }, messagesOf(ctx.lang).extraSources(hidden))]
+      : [];
   const id = asString(props["id"], "");
-  return [h("g", { "data-key": id, "data-primitive": "citation-strip", "data-id": id }, [...cards, ...footer])];
+  return [
+    h("g", { "data-key": id, "data-primitive": "citation-strip", "data-id": id }, [
+      ...cards,
+      ...footer,
+    ]),
+  ];
 }

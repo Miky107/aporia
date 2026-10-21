@@ -2,7 +2,7 @@ import { formatNumber } from "../../format/number.js";
 import { asString, RenderError, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { monoText } from "../shared/text.js";
-import { GRID_LINE } from "../shared/tones.js";
+import { GRID_LINE, TEXT_INK } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 
 const MAX_SIDE = 64;
@@ -50,7 +50,7 @@ function cellNode(i: number, j: number, scene: Scene): VNode {
       ? []
       : [
           monoText(
-            { x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle", fill: "#141a21" },
+            { x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle", fill: TEXT_INK },
             formatNumber(ctx.evalExpr(expr, { i, j }), ctx.lang),
           ),
         ];
