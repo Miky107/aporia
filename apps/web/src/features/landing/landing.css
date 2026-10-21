@@ -1,0 +1,312 @@
+/*
+ * The signed-out home page. Same language as the auth pages (auth.css): editorial type, hairlines, the orbit of the
+ * mark and one teal glow. Mobile first; everything comes from the shared tokens, so both schemes follow.
+ */
+
+.landing {
+  --landing-glow: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  --landing-gutter: clamp(1.25rem, 5vw, 4.5rem);
+  /* The orbit (auth.css) reads these two. */
+  --auth-glow: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --auth-ring: color-mix(in oklab, var(--color-accent) 30%, var(--color-line));
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background:
+    radial-gradient(70% 45% at 85% 8%, var(--landing-glow), transparent 70%), var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Bar ------------------------------------------------------------------- */
+
+.landing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding: var(--space-5) var(--landing-gutter);
+}
+
+.landing-top__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.landing-top__link {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.landing-top__link:hover {
+  color: var(--color-accent-text);
+}
+
+.button.landing-top__cta {
+  display: none;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+}
+
+/* Hero ------------------------------------------------------------------ */
+
+.landing-main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3rem, 8vw, 6rem);
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding: var(--space-6) var(--landing-gutter) clamp(3rem, 8vw, 6rem);
+}
+
+.landing-hero {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+}
+
+.landing-hero__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: landing-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.landing-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+
+.landing-hero__title {
+  max-width: 15ch;
+  margin: 0;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+  font-weight: 550;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.landing-hero__lead {
+  max-width: 34rem;
+  margin: 0;
+  font-size: clamp(var(--text-lg), 0.9rem + 0.4vw, var(--text-xl));
+  line-height: var(--leading-prose);
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.landing-calls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.button.landing-cta {
+  min-height: 44px;
+  padding-inline: var(--space-5);
+  font-size: var(--text-base);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-fast);
+}
+
+.button.button--primary.landing-cta:hover {
+  background: var(--color-accent);
+}
+
+.landing-cta:active {
+  transform: translateY(1px);
+}
+
+.landing-hero__figure {
+  display: none;
+}
+
+/* Sections -------------------------------------------------------------- */
+
+.landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-line);
+}
+
+.landing-section__title {
+  margin: 0;
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.landing-section__body {
+  max-width: 40rem;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-prose);
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.landing-steps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.landing-step__index {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent-text);
+}
+
+.landing-step__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+}
+
+.landing-step__body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+}
+
+.landing-closing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  border: 1px solid color-mix(in oklab, var(--color-accent) 30%, var(--color-line));
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(80% 120% at 100% 100%, var(--landing-glow), transparent 70%),
+    var(--color-surface);
+}
+
+.landing-closing__title {
+  max-width: 22ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 1.15rem + 1.2vw, 2.125rem);
+  font-weight: 550;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.landing-foot {
+  width: min(100%, 76rem);
+  margin: auto auto 0;
+  padding: var(--space-5) var(--landing-gutter) var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  color: var(--color-muted);
+}
+
+.landing-foot p {
+  margin: 0;
+}
+
+.landing a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Wider screens --------------------------------------------------------- */
+
+@media (min-width: 640px) {
+  .button.landing-top__cta {
+    display: inline-flex;
+  }
+
+  .landing-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .landing-hero__figure {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    animation: landing-fade 900ms 120ms ease-out both;
+  }
+
+  .landing-hero__figure .auth-orbit {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    translate: none;
+  }
+
+  .landing-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .landing-yours {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-6);
+  }
+}
+
+/* Motion ---------------------------------------------------------------- */
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero__copy,
+  .landing-hero__figure {
+    animation: none;
+  }
+}
