@@ -1,0 +1,467 @@
+/*
+ * Signed-out pages. Wide screens: a brand half (one line about Aporia over a slow orbit of the mark) beside the
+ * task. Narrow screens: a compact brand header above the task. Everything comes from the shared tokens.
+ */
+
+.auth {
+  --auth-glow: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --auth-ring: color-mix(in oklab, var(--color-accent) 30%, var(--color-line));
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* Brand ---------------------------------------------------------------- */
+
+.auth-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) 0;
+  overflow: hidden;
+}
+
+.auth-brand__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.auth-brand__link .brand-mark {
+  width: 24px;
+  height: 24px;
+}
+
+.auth-brand__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth-brand__line {
+  max-width: 30ch;
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+}
+
+.auth-brand__definition {
+  display: none;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  color: var(--color-dim);
+}
+
+.auth-orbit {
+  display: none;
+}
+
+/* Task ----------------------------------------------------------------- */
+
+.auth-main {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-6) var(--space-5) calc(var(--space-6) * 1.5);
+}
+
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 23rem);
+  animation: auth-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.auth-panel__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.auth-panel__lead {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+  text-wrap: pretty;
+}
+
+.auth-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.auth-panel__text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  color: var(--color-ink);
+}
+
+.auth-panel__text--quiet {
+  font-size: var(--text-md);
+  color: var(--color-muted);
+}
+
+.auth-panel__footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--text-md);
+  color: var(--color-muted);
+}
+
+.auth-panel__footer p {
+  margin: 0;
+}
+
+.auth a:not(.button, .auth-brand__link) {
+  color: var(--color-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  border-radius: 2px;
+  transition: text-decoration-color var(--motion-fast);
+}
+
+.auth a:not(.button, .auth-brand__link):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Forms ---------------------------------------------------------------- */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-form--inline {
+  gap: var(--space-3);
+}
+
+.auth-form__aside {
+  align-self: flex-end;
+  margin-top: calc(var(--space-2) * -1);
+  font-size: var(--text-md);
+}
+
+.button.auth-submit,
+.button.auth-cta {
+  min-height: 44px;
+  font-size: var(--text-base);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    transform var(--motion-fast);
+}
+
+.auth-submit {
+  margin-top: var(--space-1);
+}
+
+.button.auth-submit:not(:disabled):hover,
+.button.auth-cta:hover {
+  background: var(--color-accent);
+}
+
+.auth-submit:not(:disabled):active,
+.auth-cta:active {
+  transform: translateY(1px);
+}
+
+.button.auth-secondary {
+  align-self: flex-start;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+  white-space: normal;
+  text-align: start;
+}
+
+.auth-reveal {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-dim);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast),
+    background-color var(--motion-fast);
+}
+
+.auth-reveal:hover,
+.auth-reveal[aria-pressed="true"] {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+
+.auth-reveal svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Notes ---------------------------------------------------------------- */
+
+.auth-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid transparent;
+  border-inline-start-width: 3px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  animation: auth-fade var(--motion-base) ease-out both;
+}
+
+.auth-note p {
+  margin: 0;
+}
+
+.auth-note--alert {
+  border-color: color-mix(in oklab, var(--color-tension) 35%, transparent);
+  border-inline-start-color: var(--color-tension);
+  background: var(--color-tension-soft);
+  color: var(--color-tension-text);
+}
+
+.auth-note--done {
+  flex-direction: row;
+  align-items: flex-start;
+  border-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  border-inline-start-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.auth-note__icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--color-accent-text);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-note--alert .button.auth-secondary {
+  border-color: color-mix(in oklab, var(--color-tension) 45%, transparent);
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+.auth-note--alert .auth-form {
+  gap: var(--space-2);
+}
+
+.auth-pending {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+}
+
+.auth-pending::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--auth-ring);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: auth-spin 900ms linear infinite;
+}
+
+/* Gate ------------------------------------------------------------------ */
+
+.auth-checking {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: var(--text-md);
+}
+
+.auth-checking .brand-mark {
+  width: 28px;
+  height: 28px;
+  color: var(--color-ink);
+  animation: auth-breathe 1.8s ease-in-out infinite;
+}
+
+/* Wide screens ---------------------------------------------------------- */
+
+@media (min-width: 960px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .auth-brand {
+    position: sticky;
+    top: 0;
+    justify-content: space-between;
+    height: 100dvh;
+    padding: var(--space-6) clamp(2rem, 5vw, 4.5rem) clamp(2rem, 6vh, 4rem);
+    border-inline-end: 1px solid var(--color-line);
+    background:
+      radial-gradient(60% 55% at 78% 62%, var(--auth-glow), transparent 70%),
+      linear-gradient(180deg, var(--color-surface), var(--color-bg));
+  }
+
+  .auth-brand__copy {
+    position: relative;
+    z-index: 1;
+    gap: var(--space-4);
+  }
+
+  .auth-brand__line {
+    max-width: 16ch;
+    font-size: clamp(1.875rem, 1rem + 1.8vw, 2.5rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .auth-brand__definition {
+    display: block;
+  }
+
+  .auth-orbit {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: -14%;
+    display: block;
+    width: min(78%, 34rem);
+    translate: 0 -58%;
+    pointer-events: none;
+  }
+
+  .auth-main {
+    align-items: center;
+    padding: var(--space-6) clamp(2rem, 5vw, 4rem);
+  }
+}
+
+/* The orbit ------------------------------------------------------------- */
+
+.auth-orbit__ring {
+  fill: none;
+  stroke: var(--auth-ring);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.auth-orbit__ring--dashed {
+  stroke-dasharray: 2 7;
+}
+
+.auth-orbit__ring--faint {
+  stroke: var(--color-line);
+}
+
+.auth-orbit__halo {
+  fill: var(--auth-glow);
+  animation: auth-breathe 6s ease-in-out infinite;
+  transform-origin: 200px 200px;
+}
+
+.auth-orbit__core {
+  fill: var(--color-accent);
+}
+
+.auth-orbit__moon {
+  fill: var(--color-accent-strong);
+}
+
+.auth-orbit__moon--dim {
+  fill: var(--color-muted);
+}
+
+.auth-orbit__spin {
+  transform-origin: 200px 200px;
+  animation: auth-spin 48s linear infinite;
+}
+
+.auth-orbit__spin--slow {
+  animation-duration: 90s;
+  animation-direction: reverse;
+}
+
+/* Motion ---------------------------------------------------------------- */
+
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes auth-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes auth-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes auth-breathe {
+  50% {
+    opacity: 0.55;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-panel,
+  .auth-note,
+  .auth-orbit__halo,
+  .auth-orbit__spin,
+  .auth-checking .brand-mark,
+  .auth-pending::before {
+    animation: none;
+  }
+}
