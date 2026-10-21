@@ -15,7 +15,6 @@ const names = (o: TurnOutcome): string[] => o.events.map((e) => e.event);
 const planSaying = (say: string[], over: object = {}): { json: unknown } => ({
   json: { ...planOf(over), say },
 });
-const words = (s: string): number => s.split(/\s+/).filter(Boolean).length;
 const turn = (h: Harness, text = "What is an integral?"): Promise<TurnOutcome> => h.turn(text);
 
 describe("streaming say", () => {
@@ -64,7 +63,7 @@ describe("streaming say", () => {
 });
 
 describe("streaming say: splitting and cutoff", () => {
-  it("splits a sentence over the word cap without dropping words", async () => {
+  it("releases a sentence over the word cap whole, as written, never split or re-punctuated", async () => {
     const long =
       "Think of each rectangle as a piece of a puzzle that settles under the curve, and watch how the pieces cover almost all of the space available between the axis and the line";
     const h = createHarness({
@@ -73,11 +72,8 @@ describe("streaming say: splitting and cutoff", () => {
         plan_turn: [planSaying([long, "What do you see?"])],
       },
     });
-    const spoken = deltas(await turn(h));
-    for (const text of spoken) expect(words(text)).toBeLessThanOrEqual(18);
-    expect(spoken.length).toBeGreaterThan(2);
-    expect(spoken.join(" ").replace(/[.,]/g, "")).toContain("puzzle");
-    expect(words(spoken.join(" "))).toBe(words(long) + words("What do you see?"));
+    const spoken = deltas(await turn(h)).map((s) => s.trim());
+    expect(spoken).toEqual([`${long}.`, "What do you see?"]);
   });
 
   it("drops verdict sentences and cuts everything after the first question", async () => {

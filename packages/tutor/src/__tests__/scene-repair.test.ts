@@ -76,6 +76,42 @@ describe("verifyScene reports every failure with its path", () => {
   });
 });
 
+describe("verifyScene holds a figure to the display gate", () => {
+  it("rejects a figure that verifies but would show a raw id to the learner", () => {
+    const spec = functionSpec();
+    const leaky: SceneSpec = {
+      ...spec,
+      primitives: [
+        ...spec.primitives,
+        { type: "point", id: "p_1", on: "ax", at: { x: 1, y: 1 }, label: "p_1" },
+      ],
+    };
+    const checked = verifyScene(leaky, TABLE);
+    expect(checked.ok).toBe(false);
+    if (checked.ok) return;
+    expect(checked.errors.some((e) => e.startsWith("display "))).toBe(true);
+  });
+
+  it("points at a primitive the runtime would replace, and says why it failed", () => {
+    const spec = functionSpec();
+    const broken: SceneSpec = {
+      ...spec,
+      primitives: spec.primitives.map((p) => (p.id === "riemann" ? { ...p, n: "!$n" } : p)),
+    };
+    const checked = verifyScene(broken, TABLE);
+    expect(checked.ok).toBe(false);
+    if (checked.ok) return;
+    expect(checked.paths).toEqual(["primitives[2]"]);
+    expect(checked.errors.join(" ")).toContain(
+      "riemann: area -> curve: area.n must be a finite number",
+    );
+  });
+
+  it("accepts the figure the gate passes", () => {
+    expect(verifyScene(functionSpec(), FIRST).ok).toBe(true);
+  });
+});
+
 describe("degradeSpec drops only what the verifier points at", () => {
   it("drops a failing check and keeps the verified model", () => {
     const degraded = degradeSpec(withChecks([passing, failing]), ["model.checks[1]"]);

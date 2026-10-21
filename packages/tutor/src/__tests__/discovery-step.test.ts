@@ -25,6 +25,7 @@ const facts: Facts = {
   pending: false,
   hasResponse: false,
   stuckCounter: 0,
+  gapStreak: 0,
   ladderRung: 0,
   clarified: false,
 };
@@ -68,6 +69,7 @@ describe("engineStep", () => {
           allowedMoves: ["teach", "answer", "close"],
           ladderRung: 0,
           stuckCounter: 0,
+          gapStreak: 0,
           truthHidden: false,
         },
       },
@@ -85,7 +87,13 @@ describe("engineStep", () => {
     const explain: Decision = {
       kind: "explain",
       facts,
-      constraints: { allowedMoves: ["hint"], ladderRung: 4, stuckCounter: 2, truthHidden: false },
+      constraints: {
+        allowedMoves: ["hint"],
+        ladderRung: 4,
+        stuckCounter: 2,
+        gapStreak: 0,
+        truthHidden: false,
+      },
     };
     expect(engineStep(input, explain, at("explore")).decision).toEqual(explain);
   });
