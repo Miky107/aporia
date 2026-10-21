@@ -1,0 +1,29 @@
+# Graph of one function over [a, b]: axes sized to the function and its curve. The point check pins the reading at the
+# midpoint, so a regression in the evaluator shows up as a failed check rather than a silently wrong figure.
+id: function-curve
+version: 1
+title: Graph of a function over an interval
+description: Axes sized to the function on [a, b] and the curve of the model.
+modelKind: function
+holes:
+  expr: { type: expression, description: "Function of x, parsed and evaluated by core" }
+  a: { type: number, description: Lower bound of the domain }
+  b: { type: number, description: "Upper bound, greater than a" }
+spec:
+  version: "2"
+  model:
+    kind: function
+    expr: "{{expr}}"
+    domain: ["{{a}}", "{{b}}"]
+    checks:
+      - at: { x: "{{mid}}" }
+        expect: { y: "{{midY}}" }
+        tol: "{{tol}}"
+  primitives:
+    - {
+        type: axes,
+        id: ax,
+        x: { range: ["{{a}}", "{{b}}"], label: x },
+        y: { range: "{{yRange}}", label: "f(x)" },
+      }
+    - { type: curve, id: f, of: model, on: ax }

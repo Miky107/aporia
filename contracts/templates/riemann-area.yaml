@@ -1,0 +1,41 @@
+# Riemann sum of one function over [a, b] with n slices. The check holds the telescoping identity between the left and
+# right sums for the template's own n, a, b: left - right = (f(a) - f(b)) (b - a) / n. It is true for any f, so a failed
+# check means the expression could not be evaluated, not that the sum is wrong.
+id: riemann-area
+version: 1
+title: Riemann sum of a function over an interval
+description: Rectangles under the curve on [a, b] with n slices by a left, right or mid rule.
+modelKind: function
+holes:
+  expr: { type: expression, description: "Function of x, parsed and evaluated by core" }
+  a: { type: number, description: Lower bound of the domain }
+  b: { type: number, description: "Upper bound, greater than a" }
+  n: { type: integer, range: [1, 512], description: Number of slices }
+  method: { type: string, enum: [left, right, mid], description: Height rule of each rectangle }
+spec:
+  version: "2"
+  model:
+    kind: function
+    expr: "{{expr}}"
+    domain: ["{{a}}", "{{b}}"]
+    checks:
+      - invariant: "riemann_left({{n}}) - riemann_right({{n}}) == (model({{a}}) - model({{b}})) * ({{b}} - {{a}}) / {{n}}"
+        tol: "{{tol}}"
+  primitives:
+    - {
+        type: axes,
+        id: ax,
+        x: { range: ["{{a}}", "{{b}}"], label: x },
+        y: { range: "{{yRange}}", label: "f(x)" },
+      }
+    - { type: curve, id: f, of: model, on: ax }
+    - {
+        type: area,
+        id: r,
+        under: f,
+        method: "{{method}}",
+        n: "{{n}}",
+        interval: ["{{a}}", "{{b}}"],
+        on: ax,
+        tone: accent,
+      }

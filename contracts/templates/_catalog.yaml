@@ -1,0 +1,13 @@
+# Fast-path template catalog (R-05 §5). Each listed template is one file in this folder; core expands them into a SceneSpec
+# (packages/core/src/templates) and the tutor uses them only when the scene policy in contracts/policies.yaml allows it.
+version: 1
+limits:
+  maxExpressionChars: 160 # longest expression hole, in characters
+  maxSlices: 512 # ceiling for an integer hole's range (the slice count n)
+# Filled by the expander from the expanded function. Templates reference them as {{name}} and never declare them as holes.
+derivedHoles:
+  mid: domain midpoint (a + b) / 2
+  midY: function value at the midpoint
+  yRange: vertical axis range covering 0 and the function on [a, b], padded
+  tol: absolute tolerance scaled to the magnitude of the function
+templates: [function-curve, riemann-area]
