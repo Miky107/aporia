@@ -1,8 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { ProviderCredential } from "../../ports/credential-vault.js";
-import { credentialAad, openCredentialEnvelope, sealCredential } from "./credential-seal.js";
-import { sealEnvelope } from "./envelope.js";
+import {
+  credentialAad,
+  openCredentialEnvelope,
+  openCredentialRecord,
+  sealCredential,
+} from "./credential-seal.js";
+import { openEnvelope, sealEnvelope } from "./envelope.js";
 import type { Keyring } from "./keyring.js";
 
 const keyring: Keyring = { activeKeyId: "k1", keys: new Map([["k1", randomBytes(32)]]) };
@@ -16,7 +21,10 @@ const credential: ProviderCredential = {
 describe("sealCredential and openCredentialEnvelope", () => {
   it("round-trips the API key and the base URL", () => {
     const sealed = sealCredential(keyring, OWNER, credential);
-    expect(openCredentialEnvelope(keyring, OWNER, "openai", sealed)).toEqual(credential);
+    expect(openCredentialEnvelope(keyring, OWNER, "openai", sealed)).toEqual({
+      ...credential,
+      auth: "api_key",
+    });
   });
 
   it("round-trips a credential without a base URL", () => {
@@ -72,5 +80,79 @@ describe("sealCredential and openCredentialEnvelope", () => {
 describe("credentialAad", () => {
   it("separates owner and provider unambiguously", () => {
     expect(credentialAad("a:b", "c").equals(credentialAad("a", "b:c"))).toBe(false);
+  });
+});
+
+describe("openCredentialRecord", () => {
+  it("round-trips the auth method, the status and the model picks", () => {
+    const sealed = sealCredential(
+      keyring,
+      OWNER,
+      { ...credential, auth: "oauth_pkce" },
+      { status: "ok", models: { advanced: "anthropic/claude-opus" } },
+    );
+    expect(openCredentialRecord(keyring, OWNER, "openai", sealed)).toEqual({
+      credential: { ...credential, auth: "oauth_pkce" },
+      meta: { status: "ok", models: { advanced: "anthropic/claude-opus" } },
+    });
+  });
+
+  it("gives an envelope written before the settings existed the defaults", () => {
+    const legacy = sealEnvelope(
+      keyring,
+      credentialAad(OWNER, "openai"),
+      Buffer.from(JSON.stringify({ apiKey: "sk-legacy", baseUrl: null })),
+    );
+    expect(openCredentialRecord(keyring, OWNER, "openai", legacy)).toEqual({
+      credential: {
+        provider: "openai",
+        apiKey: "sk-legacy",
+        baseUrl: undefined,
+        auth: "api_key",
+      },
+      meta: { status: "untested", models: {} },
+    });
+  });
+});
+
+describe("legacy connection payloads", () => {
+  const sealLegacy = (payload: Record<string, unknown>): string =>
+    sealEnvelope(
+      keyring,
+      credentialAad(OWNER, "openai"),
+      Buffer.from(JSON.stringify({ apiKey: "sk-legacy-0001", baseUrl: null, ...payload })),
+    );
+  const authOfLegacy = (payload: Record<string, unknown>) =>
+    openCredentialRecord(keyring, OWNER, "openai", sealLegacy(payload)).credential.auth;
+
+  it("reads a connection of api_key as the api_key auth method", () => {
+    expect(authOfLegacy({ connection: "api_key" })).toBe("api_key");
+  });
+
+  it("reads a connection of oauth_openrouter as the oauth_pkce auth method", () => {
+    expect(authOfLegacy({ connection: "oauth_openrouter" })).toBe("oauth_pkce");
+  });
+
+  it("prefers auth to a connection that is still present", () => {
+    expect(authOfLegacy({ auth: { method: "none" }, connection: "oauth_openrouter" })).toBe("none");
+  });
+
+  it("writes auth and drops connection when the credential is sealed again", () => {
+    const opened = openCredentialRecord(
+      keyring,
+      OWNER,
+      "openai",
+      sealLegacy({ connection: "oauth_openrouter" }),
+    );
+    const resealed = sealCredential(keyring, OWNER, opened.credential, opened.meta);
+    const payload = JSON.parse(
+      openEnvelope(keyring, credentialAad(OWNER, "openai"), resealed).toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(payload).toMatchObject({ auth: { method: "oauth_pkce" } });
+    expect(payload).not.toHaveProperty("connection");
+  });
+
+  it("rejects an auth method the registry does not know", () => {
+    expect(() => authOfLegacy({ auth: { method: "magic" } })).toThrow(/unexpected shape/);
   });
 });
