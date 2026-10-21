@@ -95,16 +95,18 @@ describe("answerReview", () => {
 
 describe("getReviewSummary", () => {
   it("gets the due count and the next due time", async () => {
-    const { fetchImpl, sent } = fetchSpy(jsonResponse(200, { dueCount: 3, nextDueAt: null }));
+    const body = { dueCount: 3, challengeDueCount: 1, nextDueAt: null };
+    const { fetchImpl, sent } = fetchSpy(jsonResponse(200, body));
     const summary = await getReviewSummary(fetchImpl);
-    expect(summary).toEqual({ dueCount: 3, nextDueAt: null });
+    expect(summary).toEqual(body);
     expect(sent).toEqual([
       { url: "/api/v1/review/summary", method: "GET", body: undefined, credentials: "include" },
     ]);
   });
 
   it("rejects a negative due count", async () => {
-    const { fetchImpl } = fetchSpy(jsonResponse(200, { dueCount: -1, nextDueAt: null }));
+    const body = { dueCount: -1, challengeDueCount: 0, nextDueAt: null };
+    const { fetchImpl } = fetchSpy(jsonResponse(200, body));
     await expect(getReviewSummary(fetchImpl)).rejects.toThrow();
   });
 });

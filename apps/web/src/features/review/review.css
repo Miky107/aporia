@@ -234,3 +234,15 @@
     transition: none;
   }
 }
+
+/* A challenge: the problem reads as prose under its short lead line. */
+.review-challenge__problem {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.page-section.review-challenge > .review-focus__prompt {
+  margin-bottom: var(--space-2);
+}

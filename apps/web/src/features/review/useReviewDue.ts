@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { getReviewSummary } from "./api/review";
 
 /**
- * How many review prompts are due now, or null until known or when the summary cannot be read.
+ * How many review prompts and challenges are due now, or null until known or when the summary cannot be read.
  * Refreshed when the page becomes visible again; a failure stays silent, the count is only a hint.
  */
 export function useReviewDue(): number | null {
@@ -14,7 +14,7 @@ export function useReviewDue(): number | null {
       try {
         const summary = await getReviewSummary();
         if (alive) {
-          setDue(summary.dueCount);
+          setDue(summary.dueCount + summary.challengeDueCount);
         }
       } catch {
         if (alive) {
