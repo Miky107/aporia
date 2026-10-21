@@ -1,4 +1,4 @@
-import type { RunContext } from "../domain/context.js";
+import type { BudgetView, RunContext } from "../domain/context.js";
 import type { PromptContract } from "../domain/contract.js";
 import type { TaskOutput } from "../registry/tasks.js";
 import type { RuntimeSpan } from "../ports/tracer.js";
@@ -16,6 +16,8 @@ export interface Invocation<O> {
   readonly output: TaskOutput<O>;
   readonly source: RequestSource;
   readonly ctx: RunContext;
+  /** The session's limit with the cost already spent before this invocation started (ledger, read once). */
+  readonly budget: BudgetView;
   readonly keys: InvocationKeys;
   readonly deadline: Deadline;
   readonly span: RuntimeSpan;
@@ -23,7 +25,11 @@ export interface Invocation<O> {
   readonly validatePartial: (c: ClosedValue) => boolean;
 }
 
-export const recordInput = <O>(inv: Invocation<O>, cached: boolean, output?: unknown): RecordInput => ({
+export const recordInput = <O>(
+  inv: Invocation<O>,
+  cached: boolean,
+  output?: unknown,
+): RecordInput => ({
   keys: inv.keys,
   contract: inv.contract,
   ctx: inv.ctx,

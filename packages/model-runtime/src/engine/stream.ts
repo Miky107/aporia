@@ -45,7 +45,10 @@ function failWith<I, O>(run: Run<I, O>, kind: "no_route", cause: RuntimeError): 
   return { type: "done", result: failureResult(run.base, kind, false) };
 }
 
-function templateFor(memo: EngineMemo, task: TaskDefinition<unknown, unknown>): PromptTemplate | string {
+function templateFor(
+  memo: EngineMemo,
+  task: TaskDefinition<unknown, unknown>,
+): PromptTemplate | string {
   const { taskId, templateHash } = task.contract;
   const key = `${taskId}@${templateHash}`;
   const cached = memo.templates.get(key);
@@ -56,7 +59,11 @@ function templateFor(memo: EngineMemo, task: TaskDefinition<unknown, unknown>): 
   return compiled.value;
 }
 
-async function findStored(deps: ResolvedDeps, keys: RecordInput["keys"], ctx: RunContext): Promise<StoredInvocation | undefined> {
+async function findStored(
+  deps: ResolvedDeps,
+  keys: RecordInput["keys"],
+  ctx: RunContext,
+): Promise<StoredInvocation | undefined> {
   const byKey = await deps.invocations.findByIdempotencyKey(keys.idempotencyKey);
   if (byKey) return byKey;
   return ctx.aiMode === "recorded" ? deps.invocations.findByInputHash(keys.inputHash) : undefined;
@@ -67,7 +74,13 @@ async function* replayStored<I, O>(run: Run<I, O>): AsyncGenerator<RuntimeEvent<
   const reused = stored ? reuseOutput(run.task.output, stored.output) : undefined;
   if (!stored || !reused) return false;
   yield* stored.events;
-  const result: TaskResult<O> = { ok: true, output: reused.value, invocation: stored.record, degraded: stored.record.degraded, cached: stored.record.cached };
+  const result: TaskResult<O> = {
+    ok: true,
+    output: reused.value,
+    invocation: stored.record,
+    degraded: stored.record.degraded,
+    cached: stored.record.cached,
+  };
   yield { type: "done", result };
   return true;
 }
@@ -76,12 +89,20 @@ async function* body<I, O>(run: Run<I, O>): AsyncGenerator<RuntimeEvent<O>> {
   const { deps, task, ctx } = run;
   const parsed = task.input.safeParse(run.rawInput);
   if (!parsed.success) {
-    yield failWith(run, "no_route", runtimeError("invalid_request", `input rejected by the task schema: ${parsed.error.message}`));
+    yield failWith(
+      run,
+      "no_route",
+      runtimeError("invalid_request", `input rejected by the task schema: ${parsed.error.message}`),
+    );
     return;
   }
   const template = templateFor(run.memo, task as TaskDefinition<unknown, unknown>);
   if (typeof template === "string") {
-    yield failWith(run, "no_route", runtimeError("invalid_request", `template rejected: ${template}`));
+    yield failWith(
+      run,
+      "no_route",
+      runtimeError("invalid_request", `template rejected: ${template}`),
+    );
     return;
   }
   if (yield* replayStored(run)) return;
@@ -99,36 +120,75 @@ async function* body<I, O>(run: Run<I, O>): AsyncGenerator<RuntimeEvent<O>> {
     ctx,
     strategies: run.memo.strategies,
   };
+  // Read before any attempt of this invocation is recorded, so the attempts' own cost is not counted twice.
+  const budget = {
+    ...ctx.tenancy.budget,
+    spentMicroUsd: await deps.ledger.spentMicroUsd(ctx.sessionId),
+  };
   const inv: Invocation<O> = {
     deps,
     contract: task.contract,
     output: task.output,
     source,
     ctx,
+    budget,
     keys: run.base.keys,
-    deadline: createDeadline(deps.clock, scaleTimeout(task.contract.timeoutMs, timeoutScaleOf(deps.registry.catalog))),
+    deadline: createDeadline(
+      deps.clock,
+      scaleTimeout(task.contract.timeoutMs, timeoutScaleOf(deps.registry.catalog)),
+    ),
     span: run.span,
     progress: run.progress,
-    validatePartial: createPartialValidator(task.output.kind === "object" ? task.output.streamSchemas : undefined),
+    validatePartial: createPartialValidator(
+      task.output.kind === "object" ? task.output.streamSchemas : undefined,
+    ),
   };
   yield* walkLadder(inv);
 }
 
-interface Env { readonly deps: ResolvedDeps; readonly memo: EngineMemo }
+interface Env {
+  readonly deps: ResolvedDeps;
+  readonly memo: EngineMemo;
+}
 
-function makeRun<I, O>(env: Env, task: TaskDefinition<I, O>, rawInput: unknown, ctx: RunContext): Run<I, O> {
+function makeRun<I, O>(
+  env: Env,
+  task: TaskDefinition<I, O>,
+  rawInput: unknown,
+  ctx: RunContext,
+): Run<I, O> {
   const { deps, memo } = env;
   const parsed = task.input.safeParse(rawInput);
-  const inputHash: Sha256Hex = computeInputHash(task.contract, parsed.success ? parsed.data : rawInput, ctx.assembled);
+  const inputHash: Sha256Hex = computeInputHash(
+    task.contract,
+    parsed.success ? parsed.data : rawInput,
+    ctx.assembled,
+  );
   const keys = {
     taskId: task.contract.taskId,
     invocationId: deps.newId(),
     inputHash,
-    idempotencyKey: computeIdempotencyKey(ctx.sessionId, ctx.turnId, task.contract.taskId, inputHash),
+    idempotencyKey: computeIdempotencyKey(
+      ctx.sessionId,
+      ctx.turnId,
+      task.contract.taskId,
+      inputHash,
+    ),
   };
   const progress = newProgress(deps.clock.now(), deps.policy.repairMaxAttempts);
-  const span = deps.tracer.startSpan(`ai.task.${task.contract.taskId}`, { "aporia.prompt_version": task.contract.promptVersion }, ctx.traceparent);
-  const base: RecordInput = { keys, contract: task.contract, ctx, progress, now: deps.clock.now(), cached: false };
+  const span = deps.tracer.startSpan(
+    `ai.task.${task.contract.taskId}`,
+    { "aporia.prompt_version": task.contract.promptVersion },
+    ctx.traceparent,
+  );
+  const base: RecordInput = {
+    keys,
+    contract: task.contract,
+    ctx,
+    progress,
+    now: deps.clock.now(),
+    cached: false,
+  };
   return { deps, memo, task, rawInput, ctx, progress, base, span };
 }
 
@@ -166,7 +226,11 @@ export async function* streamTask<I, O>(
   } catch (e) {
     if (finished) return;
     run.progress.causes.push(runtimeError("server", `internal error: ${message(e)}`));
-    const result = failureResult({ ...run.base, now: deps.clock.now() }, "provider_unavailable", false);
+    const result = failureResult(
+      { ...run.base, now: deps.clock.now() },
+      "provider_unavailable",
+      false,
+    );
     endSpan(run, result);
     yield { type: "done", result };
   }

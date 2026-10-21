@@ -13,6 +13,8 @@ import { pullWithin, type Deadline } from "./deadline.js";
 export interface AttemptArgs {
   readonly provider: ModelProvider;
   readonly request: ModelRequest;
+  /** Conversation the attempt belongs to; forwarded to providers that keep per-thread state. */
+  readonly sessionId: string;
   /** Present for structured output; `undefined` means plain text. */
   readonly streamPaths: readonly JsonPointerPattern[] | undefined;
   readonly validatePartial: (c: ClosedValue) => boolean;
@@ -46,7 +48,8 @@ function endError(s: AttemptState): RuntimeError | undefined {
   if (s.error) return s.error;
   if (s.finish === undefined) return runtimeError("network", "stream ended without a finish event");
   if (s.finish === "aborted") return abortedError();
-  if (s.finish === "refusal" || s.finish === "content-filter") return runtimeError("refusal", `model finished with ${s.finish}`);
+  if (s.finish === "refusal" || s.finish === "content-filter")
+    return runtimeError("refusal", `model finished with ${s.finish}`);
   return undefined;
 }
 
@@ -54,17 +57,28 @@ function endError(s: AttemptState): RuntimeError | undefined {
  * One provider call, reduced pull by pull. Stall and deadline are enforced per pull; the generator yields only
  * visible runtime events and returns the outcome (never throws for provider failures).
  */
-export async function* runAttempt(a: AttemptArgs): AsyncGenerator<RuntimeEvent<never>, AttemptOutcome> {
+export async function* runAttempt(
+  a: AttemptArgs,
+): AsyncGenerator<RuntimeEvent<never>, AttemptOutcome> {
   const stop = new AbortController();
   const signal = AbortSignal.any([a.ctxSignal, stop.signal]);
   const startedAt = a.clock.now();
   const s = newAttemptState(a.streamPaths);
   const cfg = { now: () => a.clock.now(), startedAt, validatePartial: a.validatePartial };
-  const it = a.provider.stream(a.request, signal)[Symbol.asyncIterator]();
+  const stream = a.provider.stream(a.request, signal, { sessionId: a.sessionId });
+  const it = stream[Symbol.asyncIterator]();
   while (s.finish === undefined && s.error === undefined) {
-    const pulled = await pullWithin(it, Math.min(a.stallMs, a.deadline.remaining()), a.clock, signal);
+    const pulled = await pullWithin(
+      it,
+      Math.min(a.stallMs, a.deadline.remaining()),
+      a.clock,
+      signal,
+    );
     if (pulled.kind === "timeout") {
-      s.error = a.deadline.remaining() <= 0 ? runtimeError("timeout", "deadline reached") : runtimeError("stall", `no data for ${String(a.stallMs)} ms`);
+      s.error =
+        a.deadline.remaining() <= 0
+          ? runtimeError("timeout", "deadline reached")
+          : runtimeError("stall", `no data for ${String(a.stallMs)} ms`);
     } else if (pulled.kind === "aborted") {
       s.error = abortedError();
     } else if (pulled.result.done) {

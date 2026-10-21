@@ -16,20 +16,45 @@ import { totalInputTokens, totalOutputTokens } from "../domain/usage.js";
 
 export type Judged<O> =
   | { readonly kind: "ok"; readonly output: O; readonly outcome: AttemptOutcome }
-  | { readonly kind: "invalid"; readonly issues: readonly string[]; readonly repairable: boolean; readonly outcome: AttemptOutcome }
+  | {
+      readonly kind: "invalid";
+      readonly issues: readonly string[];
+      readonly repairable: boolean;
+      readonly outcome: AttemptOutcome;
+    }
   | { readonly kind: "error"; readonly error: RuntimeError; readonly outcome: AttemptOutcome };
 
 function judge<O>(inv: Invocation<O>, outcome: AttemptOutcome): Judged<O> {
   if (outcome.error) return { kind: "error", error: outcome.error, outcome };
   if (inv.output.kind === "text") return { kind: "ok", output: outcome.text as O, outcome };
   if (outcome.finish === "length") {
-    return { kind: "invalid", issues: ["(root): output truncated (finish: length)"], repairable: false, outcome };
+    return {
+      kind: "invalid",
+      issues: ["(root): output truncated (finish: length)"],
+      repairable: false,
+      outcome,
+    };
   }
   const checked = validateOutput(inv.output.schema, outcome.text, inv.deps.policy.maxRepairIssues);
-  return checked.ok ? { kind: "ok", output: checked.value, outcome } : { kind: "invalid", issues: checked.error, repairable: true, outcome };
+  return checked.ok
+    ? { kind: "ok", output: checked.value, outcome }
+    : { kind: "invalid", issues: checked.error, repairable: true, outcome };
 }
 
-const labelOf = <O>(j: Judged<O>): AttemptRecord["outcome"] => (j.kind === "ok" ? "ok" : j.kind === "error" ? j.error.kind : "invalid_output");
+const labelOf = <O>(j: Judged<O>): AttemptRecord["outcome"] =>
+  j.kind === "ok" ? "ok" : j.kind === "error" ? j.error.kind : "invalid_output";
+
+/**
+ * Silence tolerated before failing over. The policy value suits hosted APIs; a model that declares a slow first token
+ * (a coding agent starting its CLI) gets a multiple of that latency instead, so its normal start is not a stall.
+ */
+const STALL_FIRST_TOKEN_FACTOR = 3;
+
+const stallMsFor = (inv: Invocation<unknown>, entry: ModelEntry): number =>
+  Math.max(
+    inv.deps.policy.stallFailoverMs,
+    entry.features.p50FirstTokenMs * STALL_FIRST_TOKEN_FACTOR,
+  );
 
 export interface AttemptTarget {
   readonly entry: ModelEntry;
@@ -39,7 +64,10 @@ export interface AttemptTarget {
 }
 
 /** Runs one provider attempt end to end: events, cost, ledger, span, record. */
-export async function* attemptOnce<O>(inv: Invocation<O>, t: AttemptTarget): AsyncGenerator<RuntimeEvent<O>, Judged<O>> {
+export async function* attemptOnce<O>(
+  inv: Invocation<O>,
+  t: AttemptTarget,
+): AsyncGenerator<RuntimeEvent<O>, Judged<O>> {
   const { deps, progress } = inv;
   const n = progress.attempts.length + 1;
   const startedAt = deps.clock.now();
@@ -48,15 +76,20 @@ export async function* attemptOnce<O>(inv: Invocation<O>, t: AttemptTarget): Asy
   const outcome = yield* runAttempt({
     provider: t.provider,
     request: t.request,
+    sessionId: inv.ctx.sessionId,
     streamPaths: inv.output.kind === "object" ? inv.output.streamPaths : undefined,
     validatePartial: inv.validatePartial,
     clock: deps.clock,
     ctxSignal: inv.ctx.signal,
     deadline: inv.deadline,
-    stallMs: deps.policy.stallFailoverMs,
+    stallMs: stallMsFor(inv, t.entry),
   });
   const judged = judge(inv, outcome);
-  const costMicroUsd = computeCostMicroUsd(t.entry.pricing, outcome.usage, outcome.reportedCostMicroUsd);
+  const costMicroUsd = computeCostMicroUsd(
+    t.entry.pricing,
+    outcome.usage,
+    outcome.reportedCostMicroUsd,
+  );
   addAttempt(progress, {
     n,
     modelId: t.entry.id,
@@ -67,7 +100,8 @@ export async function* attemptOnce<O>(inv: Invocation<O>, t: AttemptTarget): Asy
     latencyMs: outcome.latencyMs,
     committed: outcome.committed,
   });
-  if (outcome.firstTokenMs !== undefined) progress.firstTokenMs ??= startedAt - progress.startedAt + outcome.firstTokenMs;
+  if (outcome.firstTokenMs !== undefined)
+    progress.firstTokenMs ??= startedAt - progress.startedAt + outcome.firstTokenMs;
   progress.last = {
     modelId: t.entry.id,
     adapter: `${t.provider.adapter.kind}:${t.provider.adapter.version}`,
@@ -75,13 +109,25 @@ export async function* attemptOnce<O>(inv: Invocation<O>, t: AttemptTarget): Asy
     requestHash: t.built.requestHash,
     ...(outcome.modelVersion === undefined ? {} : { modelVersion: outcome.modelVersion }),
   };
-  await deps.ledger.record({ invocationId: inv.keys.invocationId, attemptN: n, modelId: t.entry.id, usage: outcome.usage, costMicroUsd });
+  await deps.ledger.record({
+    invocationId: inv.keys.invocationId,
+    sessionId: inv.ctx.sessionId,
+    attemptN: n,
+    modelId: t.entry.id,
+    usage: outcome.usage,
+    costMicroUsd,
+  });
   endAttemptSpan(span, t, judged, costMicroUsd);
   yield { type: "usage", usage: outcome.usage, costMicroUsd };
   return judged;
 }
 
-function endAttemptSpan<O>(span: RuntimeSpan, t: AttemptTarget, j: Judged<O>, costMicroUsd: number): void {
+function endAttemptSpan<O>(
+  span: RuntimeSpan,
+  t: AttemptTarget,
+  j: Judged<O>,
+  costMicroUsd: number,
+): void {
   const u = j.outcome.usage;
   span.setAttributes(
     attemptAttributes({
@@ -90,6 +136,7 @@ function endAttemptSpan<O>(span: RuntimeSpan, t: AttemptTarget, j: Judged<O>, co
       inputTokens: totalInputTokens(u),
       outputTokens: totalOutputTokens(u),
       cacheReadTokens: u.input.cacheRead,
+      cacheWriteTokens: u.input.cacheWrite,
       finish: j.outcome.finish ?? "error",
       strategy: t.built.strategy,
       costMicroUsd,

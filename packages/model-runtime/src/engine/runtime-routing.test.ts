@@ -2,10 +2,20 @@ import { describe, expect, it } from "vitest";
 import { errorOf, failAttempt, textAttempt, type AttemptScript } from "../testing/index.js";
 import { makeEntry } from "../registry/test-fixtures.js";
 import type { ModelProvider } from "../ports/model-provider.js";
-import { block, createHarness, ctxOf, docTask, expectSingleFinalDone, textTask, typesOf } from "./test-fixtures.js";
+import {
+  block,
+  createHarness,
+  ctxOf,
+  docTask,
+  expectSingleFinalDone,
+  textTask,
+  typesOf,
+} from "./test-fixtures.js";
 
 const OK = textAttempt(["fine"]);
-const fail = (kind: Parameters<typeof errorOf>[0]): readonly AttemptScript[] => [failAttempt(errorOf(kind))];
+const fail = (kind: Parameters<typeof errorOf>[0]): readonly AttemptScript[] => [
+  failAttempt(errorOf(kind)),
+];
 
 describe("fallback ladder", () => {
   it("walks same-tier then tier-down candidates (give-up ends the default ladder), emitting fallback events and the degraded flag", async () => {
@@ -24,8 +34,15 @@ describe("fallback ladder", () => {
   });
 
   it("reaches the economy tier with a ladder that tiers down twice", async () => {
-    const ladder = [{ kind: "same-tier", providers: "untried" }, { kind: "tier-down", degraded: true }, { kind: "tier-down", degraded: true }] as const;
-    const h = createHarness({ scripts: { pa: fail("auth"), pb: fail("auth"), pc: fail("auth"), pd: [OK] }, policy: { ladder } });
+    const ladder = [
+      { kind: "same-tier", providers: "untried" },
+      { kind: "tier-down", degraded: true },
+      { kind: "tier-down", degraded: true },
+    ] as const;
+    const h = createHarness({
+      scripts: { pa: fail("auth"), pb: fail("auth"), pc: fail("auth"), pd: [OK] },
+      policy: { ladder },
+    });
     const result = await h.run(textTask());
     expect(result.invocation.modelId).toBe("E1");
     expect(result.ok && result.degraded).toBe(true);
@@ -47,17 +64,27 @@ describe("fallback ladder", () => {
 
   it("skips models without an allowed structured strategy", async () => {
     const bare = makeEntry("x").features;
-    const features = { ...bare, structuredOutput: { jsonSchema: "none", jsonObject: false }, tools: { calling: false, forcedChoice: false } } as const;
+    const features = {
+      ...bare,
+      structuredOutput: { jsonSchema: "none", jsonObject: false },
+      tools: { calling: false, forcedChoice: false },
+    } as const;
     const h = createHarness({ entry: { features } });
     const result = await h.run(docTask());
     expect(!result.ok && result.error.kind).toBe("provider_unavailable");
-    expect(!result.ok && result.error.causes.map((c) => c.kind)).toEqual(["invalid_request", "invalid_request", "invalid_request"]);
+    expect(!result.ok && result.error.causes.map((c) => c.kind)).toEqual([
+      "invalid_request",
+      "invalid_request",
+      "invalid_request",
+    ]);
   });
 });
 
 describe("exhaustion classification", () => {
   it("provider_unavailable when every candidate fails", async () => {
-    const h = createHarness({ scripts: { pa: fail("auth"), pb: fail("auth"), pc: fail("auth"), pd: fail("auth") } });
+    const h = createHarness({
+      scripts: { pa: fail("auth"), pb: fail("auth"), pc: fail("auth"), pd: fail("auth") },
+    });
     const result = await h.run(textTask());
     expect(!result.ok && result.error.kind).toBe("provider_unavailable");
     expect(!result.ok && result.error.causes).toHaveLength(3);
@@ -66,7 +93,12 @@ describe("exhaustion classification", () => {
 
   it("context_overflow when every cause is context_overflow", async () => {
     const h = createHarness({
-      scripts: { pa: fail("context_overflow"), pb: fail("context_overflow"), pc: fail("context_overflow"), pd: fail("context_overflow") },
+      scripts: {
+        pa: fail("context_overflow"),
+        pb: fail("context_overflow"),
+        pc: fail("context_overflow"),
+        pd: fail("context_overflow"),
+      },
     });
     const result = await h.run(textTask());
     expect(!result.ok && result.error.kind).toBe("context_overflow");
@@ -82,7 +114,13 @@ describe("exhaustion classification", () => {
 
   it("budget_exhausted when the cloud budget blocks every candidate before any attempt", async () => {
     const h = createHarness({ scripts: { pa: [OK] } });
-    const ctx = ctxOf({ tenancy: { mode: "cloud", privacy: "cloud", budget: { limitMicroUsd: 1, spentMicroUsd: 0, reservedMicroUsd: 0 } } });
+    const ctx = ctxOf({
+      tenancy: {
+        mode: "cloud",
+        privacy: "cloud",
+        budget: { limitMicroUsd: 1, spentMicroUsd: 0, reservedMicroUsd: 0 },
+      },
+    });
     const events = await h.events(textTask(), ctx);
     const result = expectSingleFinalDone(events);
     expect(!result.ok && result.error.kind).toBe("budget_exhausted");
@@ -92,7 +130,13 @@ describe("exhaustion classification", () => {
 
   it("does not enforce budgets for byok tenancy", async () => {
     const h = createHarness({ scripts: { pa: [OK] } });
-    const ctx = ctxOf({ tenancy: { mode: "byok", privacy: "cloud", budget: { limitMicroUsd: 1, spentMicroUsd: 5, reservedMicroUsd: 0 } } });
+    const ctx = ctxOf({
+      tenancy: {
+        mode: "byok",
+        privacy: "cloud",
+        budget: { limitMicroUsd: 1, spentMicroUsd: 5, reservedMicroUsd: 0 },
+      },
+    });
     expect((await h.run(textTask(), ctx)).ok).toBe(true);
   });
 });
@@ -166,24 +210,26 @@ describe("response cache", () => {
     await h.run(cached());
     const hit = await h.run(cached(), ctxOf({ aiMode: "cache-only", turnId: "t2" }));
     expect(hit.ok && hit.cached).toBe(true);
-    const miss = await h.run(cached(), ctxOf({ aiMode: "cache-only", turnId: "t3" }), { q: "unseen" });
+    const miss = await h.run(cached(), ctxOf({ aiMode: "cache-only", turnId: "t3" }), {
+      q: "unseen",
+    });
     expect(!miss.ok && miss.error.kind).toBe("no_route");
     expect(h.providers.pa.calls).toBe(1);
   });
 });
 
 describe("context fitting and input validation", () => {
-  it("trims the lowest-priority blocks when the estimate overflows the window", async () => {
+  it("trims the highest-priority-number blocks first when the estimate overflows the window", async () => {
     const features = { ...makeEntry("x").features, maxOutputTokens: 200 };
     const h = createHarness({ entry: { contextWindow: 400, features }, scripts: { pa: [OK] } });
     const assembled = { blocks: [block("b1", 1, 600), block("b2", 5, 600), block("b3", 9, 10)] };
     const result = await h.run(textTask(), ctxOf({ assembled }));
     expect(result.ok).toBe(true);
-    expect(result.invocation.trimmedBlocks).toEqual(["b1"]);
+    expect(result.invocation.trimmedBlocks).toEqual(["b3", "b2"]);
     const sent = h.providers.pa.requests[0]?.system[0]?.text ?? "";
-    expect(sent).not.toContain("b1:");
-    expect(sent).toContain("b2:");
-    expect(sent).toContain("b3:");
+    expect(sent).toContain("b1:");
+    expect(sent).not.toContain("b2:");
+    expect(sent).not.toContain("b3:");
   });
 
   it("keeps all blocks when they fit", async () => {
@@ -209,7 +255,10 @@ describe("context fitting and input validation", () => {
   });
 
   it("encodes untrusted template variables with the injected encoder", async () => {
-    const h = createHarness({ scripts: { pa: [OK] }, deps: { encodeUntrusted: (t) => `<<${t}>>` } });
+    const h = createHarness({
+      scripts: { pa: [OK] },
+      deps: { encodeUntrusted: (t) => `<<${t}>>` },
+    });
     await h.run(textTask());
     expect(h.providers.pa.requests[0]?.messages[0]?.text).toBe("<<hello>>");
   });
@@ -221,7 +270,11 @@ describe("unexpected exceptions", () => {
   };
 
   it("turns a throwing provider into a single final done", async () => {
-    const throwing: ModelProvider = { id: "pa", adapter: { kind: "native", version: "1" }, stream: boom };
+    const throwing: ModelProvider = {
+      id: "pa",
+      adapter: { kind: "native", version: "1" },
+      stream: boom,
+    };
     const wrapped = createHarness({ deps: { providers: new Map([["pa", throwing]]) } });
     const events = await wrapped.events(textTask());
     const result = expectSingleFinalDone(events);
@@ -247,7 +300,10 @@ describe("unexpected exceptions", () => {
       findByInputHash: () => Promise.resolve(undefined),
       save: () => Promise.reject(new Error("write failed")),
     };
-    const h = createHarness({ scripts: { pa: [textAttempt(["a"])] }, deps: { invocations: store } });
+    const h = createHarness({
+      scripts: { pa: [textAttempt(["a"])] },
+      deps: { invocations: store },
+    });
     const events = await h.events(textTask());
     expect(typesOf(events)).toEqual(["attempt", "text", "usage", "done"]);
     expect(expectSingleFinalDone(events).ok).toBe(false);

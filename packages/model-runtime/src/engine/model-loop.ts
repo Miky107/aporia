@@ -14,6 +14,8 @@ import { decideRetry } from "./retry.js";
 import { buildRequest, type BuiltRequest } from "./request-builder.js";
 import type { ModelProvider } from "../ports/model-provider.js";
 import type { ModelRequest } from "../domain/request.js";
+import type { PromptContract } from "../domain/contract.js";
+import type { ResponseKey } from "../ports/stores.js";
 
 /** `done`: terminal result for the invocation. `next`: try the next ladder candidate (reason feeds the `fallback` event). */
 export type ModelStep<O> =
@@ -27,24 +29,40 @@ type Verdict =
 
 const done = <O>(result: TaskResult<O>): ModelStep<O> => ({ kind: "done", result });
 
-function stopFailure<O>(inv: Invocation<O>, kind: Parameters<typeof failureResult>[1], committed: boolean): Verdict {
+function stopFailure<O>(
+  inv: Invocation<O>,
+  kind: Parameters<typeof failureResult>[1],
+  committed: boolean,
+): Verdict {
   return { kind: "stop", step: done(failureResult(recordInput(inv, false), kind, committed)) };
 }
 
-function invalidVerdict<O>(inv: Invocation<O>, built: BuiltRequest, j: Extract<Judged<O>, { kind: "invalid" }>): Verdict {
+function invalidVerdict<O>(
+  inv: Invocation<O>,
+  built: BuiltRequest,
+  j: Extract<Judged<O>, { kind: "invalid" }>,
+): Verdict {
   const { progress } = inv;
-  if (j.outcome.committed || !j.repairable || progress.repairsLeft <= 0) return stopFailure(inv, "invalid_output", j.outcome.committed);
+  if (j.outcome.committed || !j.repairable || progress.repairsLeft <= 0)
+    return stopFailure(inv, "invalid_output", j.outcome.committed);
   progress.repairsLeft -= 1;
   return { kind: "repair", request: withRepair(built.request, j.issues) };
 }
 
-interface Failure { readonly entry: ModelEntry; readonly error: RuntimeError; readonly committed: boolean; readonly retries: number }
+interface Failure {
+  readonly entry: ModelEntry;
+  readonly error: RuntimeError;
+  readonly committed: boolean;
+  readonly retries: number;
+}
 
 function errorVerdict<O>(inv: Invocation<O>, f: Failure): Verdict {
   const { entry, error, committed, retries } = f;
   inv.progress.causes.push(error);
-  if (error.kind === "aborted" || inv.ctx.signal.aborted) return stopFailure(inv, "aborted", committed);
-  if (error.kind === "timeout" && inv.deadline.remaining() <= 0) return stopFailure(inv, "deadline", committed);
+  if (error.kind === "aborted" || inv.ctx.signal.aborted)
+    return stopFailure(inv, "aborted", committed);
+  if (error.kind === "timeout" && inv.deadline.remaining() <= 0)
+    return stopFailure(inv, "deadline", committed);
   if (committed) return stopFailure(inv, "provider_unavailable", true);
   const decision = decideRetry({
     error,
@@ -53,33 +71,74 @@ function errorVerdict<O>(inv: Invocation<O>, f: Failure): Verdict {
     p50FirstTokenMs: entry.features.p50FirstTokenMs,
     defaultBackoffMs: inv.deps.policy.retryBackoffMs,
   });
-  return decision.retry ? { kind: "retry", delayMs: decision.delayMs, reason: error.kind } : { kind: "stop", step: { kind: "next", reason: error.kind } };
+  return decision.retry
+    ? { kind: "retry", delayMs: decision.delayMs, reason: error.kind }
+    : { kind: "stop", step: { kind: "next", reason: error.kind } };
 }
 
-async function finishOk<O>(inv: Invocation<O>, built: BuiltRequest, j: Extract<Judged<O>, { kind: "ok" }>): Promise<TaskResult<O>> {
+/** The cache identity of a rendered request on one model. Sampled requests (temperature above 0) are not deterministic. */
+const responseKeyOf = (
+  contract: PromptContract,
+  requestHash: string,
+  model: string,
+): ResponseKey => ({
+  taskId: contract.taskId,
+  promptVersion: contract.promptVersion,
+  templateHash: contract.templateHash,
+  requestHash,
+  model,
+  deterministic: contract.temperature === 0,
+});
+
+async function finishOk<O>(
+  inv: Invocation<O>,
+  built: BuiltRequest,
+  j: Extract<Judged<O>, { kind: "ok" }>,
+): Promise<TaskResult<O>> {
   const result = successResult(recordInput(inv, false, j.output), j.output);
-  await inv.deps.invocations.save({ record: result.invocation, output: j.output, events: j.outcome.replay });
+  await inv.deps.invocations.save({
+    record: result.invocation,
+    output: j.output,
+    events: j.outcome.replay,
+  });
   if (inv.contract.cache === "by-hash") {
-    await inv.deps.cache.set(built.requestHash, {
-      output: j.output,
-      events: j.outcome.replay,
-      ...(j.outcome.modelVersion === undefined ? {} : { modelVersion: j.outcome.modelVersion }),
-    });
+    await inv.deps.cache.set(
+      responseKeyOf(inv.contract, built.requestHash, result.invocation.modelId),
+      {
+        output: j.output,
+        events: j.outcome.replay,
+        ...(j.outcome.modelVersion === undefined ? {} : { modelVersion: j.outcome.modelVersion }),
+      },
+    );
   }
   return result;
 }
 
-interface Target { readonly entry: ModelEntry; readonly provider: ModelProvider; readonly built: BuiltRequest }
+interface Target {
+  readonly entry: ModelEntry;
+  readonly provider: ModelProvider;
+  readonly built: BuiltRequest;
+}
 
 /** Attempts on one model: transport retry (once), repair (once per invocation), and terminal verdicts. */
-async function* attemptLoop<O>(inv: Invocation<O>, t: Target): AsyncGenerator<RuntimeEvent<O>, ModelStep<O>> {
+async function* attemptLoop<O>(
+  inv: Invocation<O>,
+  t: Target,
+): AsyncGenerator<RuntimeEvent<O>, ModelStep<O>> {
   let request = t.built.request;
   let retries = 0;
   for (;;) {
     const j = yield* attemptOnce(inv, { ...t, request });
     if (j.kind === "ok") return done(await finishOk(inv, t.built, j));
     const verdict =
-      j.kind === "invalid" ? invalidVerdict(inv, t.built, j) : errorVerdict(inv, { entry: t.entry, error: j.error, committed: j.outcome.committed, retries });
+      j.kind === "invalid"
+        ? invalidVerdict(inv, t.built, j)
+        : errorVerdict(inv, {
+            entry: t.entry,
+            error: j.error,
+            committed: j.outcome.committed,
+            retries,
+          });
     if (verdict.kind === "stop") return verdict.step;
     if (verdict.kind === "repair") {
       yield { type: "repair", reason: "invalid_output" };
@@ -87,7 +146,8 @@ async function* attemptLoop<O>(inv: Invocation<O>, t: Target): AsyncGenerator<Ru
       continue;
     }
     yield { type: "retry", reason: verdict.reason };
-    if ((await inv.deps.clock.sleep(verdict.delayMs, inv.ctx.signal)) === "aborted") return stopAfterAbort(inv);
+    if ((await inv.deps.clock.sleep(verdict.delayMs, inv.ctx.signal)) === "aborted")
+      return stopAfterAbort(inv);
     retries += 1;
   }
 }
@@ -98,8 +158,13 @@ function stopAfterAbort<O>(inv: Invocation<O>): ModelStep<O> {
 }
 
 /** Cache hit: replays the recorded visible events and returns the stored output as a cached result. */
-async function* fromCache<O>(inv: Invocation<O>, t: Target): AsyncGenerator<RuntimeEvent<O>, ModelStep<O> | undefined> {
-  const hit = await inv.deps.cache.get(t.built.requestHash);
+async function* fromCache<O>(
+  inv: Invocation<O>,
+  t: Target,
+): AsyncGenerator<RuntimeEvent<O>, ModelStep<O> | undefined> {
+  const hit = await inv.deps.cache.get(
+    responseKeyOf(inv.contract, t.built.requestHash, t.entry.id),
+  );
   const reused = hit ? reuseOutput(inv.output, hit.output) : undefined;
   if (!hit || !reused) return undefined;
   yield* hit.events;
@@ -119,7 +184,9 @@ function resolveTarget<O>(inv: Invocation<O>, entry: ModelEntry): Target | Model
   progress.candidatesSeen += 1;
   const provider = deps.providers.get(entry.provider);
   if (!provider) {
-    progress.causes.push(runtimeError("invalid_request", `no provider wired for ${entry.provider}`));
+    progress.causes.push(
+      runtimeError("invalid_request", `no provider wired for ${entry.provider}`),
+    );
     return { kind: "next", reason: "invalid_request" };
   }
   const built = buildRequest(inv.source, entry);
@@ -128,9 +195,13 @@ function resolveTarget<O>(inv: Invocation<O>, entry: ModelEntry): Target | Model
     return { kind: "next", reason: "invalid_request" };
   }
   for (const id of built.value.trimmed) progress.trimmed.add(id);
-  const estimate = estimateCostMicroUsd(entry.pricing, built.value.estimatedInputTokens, built.value.request.maxOutputTokens);
+  const estimate = estimateCostMicroUsd(
+    entry.pricing,
+    built.value.estimatedInputTokens,
+    built.value.request.maxOutputTokens,
+  );
   const affordable = withinBudget({
-    view: inv.ctx.tenancy.budget,
+    view: inv.budget,
     invocationSpentMicroUsd: progress.costMicroUsd,
     estimateMicroUsd: estimate,
     hardStopAt: deps.policy.hardStopAt,
@@ -145,7 +216,10 @@ function resolveTarget<O>(inv: Invocation<O>, entry: ModelEntry): Target | Model
 
 const isStep = <O>(x: Target | ModelStep<O>): x is ModelStep<O> => "kind" in x;
 
-export async function* tryModel<O>(inv: Invocation<O>, pick: LadderPick): AsyncGenerator<RuntimeEvent<O>, ModelStep<O>> {
+export async function* tryModel<O>(
+  inv: Invocation<O>,
+  pick: LadderPick,
+): AsyncGenerator<RuntimeEvent<O>, ModelStep<O>> {
   const target = resolveTarget(inv, pick.model);
   if (isStep(target)) return target;
   inv.progress.degraded = pick.degraded;
