@@ -24,19 +24,28 @@ export interface Assembly {
 function bodyOf({ graph, pieces, frames, annotations }: Assembly): VNode[] {
   const ordered = graph.order.filter((index) => index < pieces.length);
   const nodesOf = (owner: string | undefined): VNode[] =>
-    ordered.filter((index) => owner === ROOT_OWNER || frames.ownerOf(index) === owner).flatMap((index) => pieces[index]?.nodes ?? []);
-  if (frames.regions.length === 0) return [...nodesOf(ROOT_OWNER), ...(annotations.get(ROOT_OWNER) ?? [])];
+    ordered
+      .filter((index) => owner === ROOT_OWNER || frames.ownerOf(index) === owner)
+      .flatMap((index) => pieces[index]?.nodes ?? []);
+  if (frames.regions.length === 0)
+    return [...nodesOf(ROOT_OWNER), ...(annotations.get(ROOT_OWNER) ?? [])];
   return frames.regions.map((region) =>
-    h("g", { "data-key": `region:${region.id}`, transform: region.transform }, [...nodesOf(region.id), ...(annotations.get(region.id) ?? [])]),
+    h("g", { "data-key": `region:${region.id}`, transform: region.transform }, [
+      ...nodesOf(region.id),
+      ...(annotations.get(region.id) ?? []),
+    ]),
   );
 }
 
-const present = <T>(items: readonly (T | undefined)[]): T[] => items.filter((item): item is T => item !== undefined);
+const present = <T>(items: readonly (T | undefined)[]): T[] =>
+  items.filter((item): item is T => item !== undefined);
 
 /** Result of one paint from the pieces of every primitive. O(primitives + nodes). */
 export function assemble(a: Assembly): RenderResult {
   const { pieces, props, ctx, settings } = a;
-  const withheld = new Set(props.flatMap((p, i) => (pieces[i]?.withheld ? [asString(p["id"], "")] : [])));
+  const withheld = new Set(
+    props.flatMap((p, i) => (pieces[i]?.withheld ? [asString(p["id"], "")] : [])),
+  );
   const replaced = present(pieces.map((p) => p.replaced));
   const painted = {
     nodes: bodyOf(a),
@@ -45,6 +54,10 @@ export function assemble(a: Assembly): RenderResult {
     live: present(pieces.map((p) => p.live)),
     replaced,
   };
-  const degradation = replaced.length === 0 ? NONE : { rung: "primitive" as const, reasons: ["primitive could not be drawn"], replaced };
+  const reasons = pieces.flatMap((p) =>
+    p.replaced ? [`${p.replaced}: ${p.failure ?? "primitive could not be drawn"}`] : [],
+  );
+  const degradation =
+    replaced.length === 0 ? NONE : { rung: "primitive" as const, reasons, replaced };
   return finish(painted, settings, degradation);
 }
