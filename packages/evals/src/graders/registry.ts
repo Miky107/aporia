@@ -23,6 +23,7 @@ import { gradeMaxLength } from "./text/max-length";
 import { gradeOneQuestion } from "./text/one-question";
 import { gradePayloadAbsent } from "./text/payload-absent";
 import { gradeSocraticForm } from "./text/socratic-form";
+import { gradeSpanLiteral } from "./text/span-literal";
 import { gradeVerdictLexicon } from "./text/verdict-lexicon";
 import type { Grader } from "./types";
 
@@ -54,4 +55,5 @@ export const GRADERS: Readonly<Record<ImplementedGraderId, Grader>> = {
   "event-absent": gradeEventAbsent,
   policy: gradePolicy,
   judge: gradeJudge,
+  "span-literal": gradeSpanLiteral,
 };

@@ -26,6 +26,7 @@ export const IMPLEMENTED_GRADER_IDS = [
   "event-absent",
   "policy",
   "judge",
+  "span-literal",
 ] as const;
 
 /**
