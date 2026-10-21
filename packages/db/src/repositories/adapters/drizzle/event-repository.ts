@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { open, seal } from "../../../crypto/envelope";
 import { projectEvent } from "../../../projections/runner";
@@ -63,7 +63,7 @@ export async function appendEventInTx(
 
 // ULIDs sort by creation time, so id order is the order events were appended for this learner.
 async function listEventsAfter(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   page: { readonly afterId: string | null; readonly limit: number },
@@ -81,7 +81,10 @@ async function listEventsAfter(
   });
 }
 
-export function createDrizzleEventRepository(db: AporiaDb, cipher: FieldCipher): EventRepository {
+export function createDrizzleEventRepository(
+  db: AporiaDriverDb,
+  cipher: FieldCipher,
+): EventRepository {
   return {
     append: (learnerId, input) =>
       withLearnerScope(db, learnerId, (tx) => appendEventInTx(tx, cipher, learnerId, input)),

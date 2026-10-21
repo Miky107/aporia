@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { erasures } from "../../../schema/security/privacy";
 import type { AporiaTx } from "../../_shared/scope";
@@ -128,7 +128,7 @@ async function runAccountPurge(
 // Erases one account. The learner's key is shredded after commit, as in eraseLearner: a failure after commit leaves
 // key material behind but no rows, and the job's rerun is a no-op because the audit row is already completed.
 export async function eraseAccountRows(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   input: AccountErasureInput,
 ): Promise<AccountErasureOutcome> {

@@ -1,5 +1,5 @@
 import { desc, eq } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { CONSENT_PURPOSES, consentEvents } from "../../../schema/security/privacy";
 import { requireRow } from "../../_shared/rows";
 import { withUserScope } from "../../_shared/scope";
@@ -29,7 +29,7 @@ function toRecord(row: ConsentEventRow): ConsentEventRecord {
 }
 
 /** Standalone (not in Repositories): the policy port in apps/api is the only consumer. Every call runs under app.user_id. */
-export function createDrizzleConsentEventRepository(db: AporiaDb): ConsentEventRepository {
+export function createDrizzleConsentEventRepository(db: AporiaDriverDb): ConsentEventRepository {
   return {
     append: (userId, event: NewConsentEvent) =>
       withUserScope(db, userId, async (tx) => {

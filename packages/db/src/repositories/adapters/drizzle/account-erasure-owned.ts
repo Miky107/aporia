@@ -11,6 +11,7 @@ import {
   userProjects,
   userSpans,
 } from "./account-erasure-steps";
+import { executeRows } from "../../../driver/result";
 
 const byUser = (userId: string): SQL => sql`user_id = ${userId}`;
 const ofProjects = (userId: string): SQL => sql`project_id IN (${userProjects(userId)})`;
@@ -24,7 +25,8 @@ const UNHANDLED_APPEND_ONLY: readonly AppendOnlyBlocker[] = [];
 
 export async function assertNoAppendOnlyRows(tx: AporiaTx, userId: string): Promise<void> {
   for (const [table, where] of UNHANDLED_APPEND_ONLY) {
-    const rows = await tx.execute<{ n: number }>(
+    const rows = await executeRows<{ n: number }>(
+      tx,
       sql`SELECT count(*)::int AS n FROM ${sql.raw(table)} WHERE ${where(userId)}`,
     );
     if (requireRow(rows, "append-only guard").n > 0) {
@@ -41,7 +43,8 @@ export async function eraseProjectAppendOnly(
   userId: string,
   counts: Record<string, number>,
 ): Promise<void> {
-  const rows = await tx.execute<{ artifact_versions: number; protocol_snapshots: number }>(
+  const rows = await executeRows<{ artifact_versions: number; protocol_snapshots: number }>(
+    tx,
     sql`SELECT artifact_versions::int AS artifact_versions, protocol_snapshots::int AS protocol_snapshots FROM security.erase_user_project_append_only(${userId}::uuid)`,
   );
   const removed = requireRow(rows, "project append-only erasure");
@@ -51,7 +54,8 @@ export async function eraseProjectAppendOnly(
 
 // Blob keys of the account's export bundles, read before data_exports is deleted. The caller removes the blobs.
 export async function dataExportBlobKeys(tx: AporiaTx, userId: string): Promise<string[]> {
-  const rows = await tx.execute<{ blob_key: string }>(
+  const rows = await executeRows<{ blob_key: string }>(
+    tx,
     sql`SELECT blob_key FROM security.data_exports WHERE user_id = ${userId} AND blob_key IS NOT NULL`,
   );
   return rows.map((row) => row.blob_key);

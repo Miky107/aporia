@@ -1,11 +1,18 @@
 import { type SQL, and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { open } from "../../../crypto/envelope";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { learnerNodes } from "../../../schema/graph/nodes";
 import { firstOrNull } from "../../_shared/rows";
 import { withLearnerScope } from "../../_shared/scope";
-import type { GraphRepository, LearnerEdge, LearnerNode, NodePage, NodeQuery } from "../../ports/graph-repository";
+import type {
+  GraphRepository,
+  LearnerEdge,
+  LearnerNode,
+  NodePage,
+  NodeQuery,
+} from "../../ports/graph-repository";
+import { executeRows } from "../../../driver/result";
 
 type NodeRow = typeof learnerNodes.$inferSelect;
 
@@ -82,7 +89,10 @@ function neighborsQuery({ learnerId, nodeId, depth, kinds, limit }: WalkSpec): S
   const kindFilter =
     kinds === undefined || kinds.length === 0
       ? sql`TRUE`
-      : sql`e.kind IN (${sql.join(kinds.map((kind) => sql`${kind}`), sql`, `)})`;
+      : sql`e.kind IN (${sql.join(
+          kinds.map((kind) => sql`${kind}`),
+          sql`, `,
+        )})`;
   return sql`
     WITH RECURSIVE walk(id, kind, from_id, to_id, to_kn_id, weight, polarity, depth, path) AS (
       SELECT e.id, e.kind, e.from_id, e.to_id, e.to_kn_id, e.weight, e.polarity, 1, ARRAY[e.from_id, e.to_id]
@@ -98,7 +108,10 @@ function neighborsQuery({ learnerId, nodeId, depth, kinds, limit }: WalkSpec): S
     SELECT id, kind, from_id, to_id, to_kn_id, weight, polarity, depth FROM walk ORDER BY depth, id LIMIT ${limit}`;
 }
 
-export function createDrizzleGraphRepository(db: AporiaDb, cipher: FieldCipher): GraphRepository {
+export function createDrizzleGraphRepository(
+  db: AporiaDriverDb,
+  cipher: FieldCipher,
+): GraphRepository {
   return {
     findNode: (learnerId, nodeId) =>
       withLearnerScope(db, learnerId, async (tx) => {
@@ -124,7 +137,10 @@ export function createDrizzleGraphRepository(db: AporiaDb, cipher: FieldCipher):
         const last = page.at(-1);
         return {
           items: await Promise.all(page.map((row) => toNode(row, cipher))),
-          next: rows.length > limit && last !== undefined ? { recordedAt: last.recordedAt, id: last.id } : null,
+          next:
+            rows.length > limit && last !== undefined
+              ? { recordedAt: last.recordedAt, id: last.id }
+              : null,
         };
       }),
 
@@ -132,7 +148,10 @@ export function createDrizzleGraphRepository(db: AporiaDb, cipher: FieldCipher):
       withLearnerScope(db, learnerId, async (tx): Promise<LearnerEdge[]> => {
         const depth = clamp(query.depth, DEFAULT_DEPTH, MAX_DEPTH);
         const limit = clamp(query.limit, DEFAULT_EDGES, MAX_EDGES);
-        const rows = await tx.execute<EdgeRow>(neighborsQuery({ learnerId, nodeId: query.nodeId, depth, kinds: query.kinds, limit }));
+        const rows = await executeRows<EdgeRow>(
+          tx,
+          neighborsQuery({ learnerId, nodeId: query.nodeId, depth, kinds: query.kinds, limit }),
+        );
         return rows.map((row) => ({
           id: row.id,
           kind: row.kind,

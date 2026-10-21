@@ -1,6 +1,6 @@
 import { type SQL, eq } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { invocations } from "../../../schema/ai/invocations";
 import { learnerEdges } from "../../../schema/graph/edges";
@@ -8,6 +8,7 @@ import { projectionCursor } from "../../../schema/graph/cursor";
 import { graphFrontier } from "../../../schema/graph/frontier";
 import { graphMastery } from "../../../schema/graph/mastery";
 import { learnerNodes } from "../../../schema/graph/nodes";
+import { challenges } from "../../../schema/interaction/challenges";
 import { momentPins } from "../../../schema/interaction/moment_pins";
 import { notebookCursors } from "../../../schema/interaction/notebook_cursors";
 import { notebookEntries } from "../../../schema/interaction/notebook_entries";
@@ -26,6 +27,7 @@ import { eraseAccountRows } from "./account-erasure";
 import { eraseAuthAccountRows } from "./auth-erasure-rows";
 import { findLearnerId } from "./learner-lookup";
 import { eraseThreadRows, purgeThread } from "./thread-erasure-purge";
+import { rowCountOf } from "../../../driver/result";
 
 export interface Target {
   readonly name: string;
@@ -56,6 +58,7 @@ export const TARGETS: readonly Target[] = [
     learnerId: threadSummaries.learnerId,
   },
   { name: "interaction.review_items", table: reviewItems, learnerId: reviewItems.learnerId },
+  { name: "interaction.challenges", table: challenges, learnerId: challenges.learnerId },
   { name: "interaction.moment_pins", table: momentPins, learnerId: momentPins.learnerId },
   {
     name: "learner.assessment_evidence",
@@ -73,7 +76,7 @@ export const TARGETS: readonly Target[] = [
 async function deleteFrom(tx: AporiaTx, target: Target, learnerId: string): Promise<number> {
   const where: SQL = eq(target.learnerId, learnerId);
   const result = await tx.delete(target.table).where(where);
-  return result.count;
+  return rowCountOf(result);
 }
 
 // Review answers are append-only; eraseReviewAnswers goes through the eraser function and runs before review_items.
@@ -88,12 +91,12 @@ async function eraseAll(tx: AporiaTx, learnerId: string): Promise<Record<string,
     .update(graphNodes)
     .set({ embedding: null })
     .where(eq(graphNodes.learnerId, learnerId));
-  deleted["project.graph_nodes.embedding"] = cleared.count;
+  deleted["project.graph_nodes.embedding"] = rowCountOf(cleared);
   return deleted;
 }
 
 async function eraseLearnerRows(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
 ): Promise<ErasureReport> {
@@ -103,7 +106,7 @@ async function eraseLearnerRows(
 }
 
 export function createDrizzleErasureRepository(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
 ): ErasureRepository {
   return {

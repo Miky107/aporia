@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import type { AporiaTx } from "../../_shared/scope";
+import { rowCountOf } from "../../../driver/result";
 
 // One statement of the account purge and the report key its affected-row count is filed under.
 export interface Step {
@@ -43,6 +44,6 @@ export async function runSteps(
 ): Promise<void> {
   for (const step of steps) {
     const result = await tx.execute(step.query);
-    counts[step.label] = (counts[step.label] ?? 0) + result.count;
+    counts[step.label] = (counts[step.label] ?? 0) + rowCountOf(result);
   }
 }

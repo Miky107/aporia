@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import type { FieldCipher } from "../../../crypto/field-cipher";
 import { open, seal } from "../../../crypto/envelope";
 import { moments } from "../../../schema/interaction/moments";
@@ -118,7 +118,7 @@ async function fetchMomentPage(
 }
 
 async function listMomentPage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   query: MomentPageQuery,
@@ -136,7 +136,7 @@ async function listMomentPage(
 }
 
 async function findLatestMoment(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   cipher: FieldCipher,
   learnerId: string,
   threadId: string,
@@ -155,7 +155,7 @@ async function findLatestMoment(
 
 // One query for many titles. Titles are not sealed, so no cipher is involved.
 async function listMomentTitles(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   learnerId: string,
   momentIds: readonly string[],
 ): Promise<MomentTitle[]> {
@@ -168,7 +168,10 @@ async function listMomentTitles(
   );
 }
 
-export function createDrizzleMomentRepository(db: AporiaDb, cipher: FieldCipher): MomentRepository {
+export function createDrizzleMomentRepository(
+  db: AporiaDriverDb,
+  cipher: FieldCipher,
+): MomentRepository {
   return {
     append: (learnerId, input) =>
       withLearnerScope(db, learnerId, (tx) => appendMoment(tx, cipher, learnerId, input)),

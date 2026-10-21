@@ -1,13 +1,14 @@
 import { and, asc, desc, eq } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { curriculumVersions } from "../../../schema/knowledge/curriculum_versions";
 import { prereqClosure } from "../../../schema/knowledge/prereq_closure";
 import { LIMITS } from "../../_shared/validation";
 import type { ClosureEntry, ClosureRepository } from "../../ports/closure-repository";
 
-const cap = (limit: number | undefined): number => Math.min(LIMITS.listPage, Math.max(1, Math.trunc(limit ?? LIMITS.listPage)));
+const cap = (limit: number | undefined): number =>
+  Math.min(LIMITS.listPage, Math.max(1, Math.trunc(limit ?? LIMITS.listPage)));
 
-export function createDrizzleClosureRepository(db: AporiaDb): ClosureRepository {
+export function createDrizzleClosureRepository(db: AporiaDriverDb): ClosureRepository {
   return {
     currentVersion: async () => {
       const rows = await db

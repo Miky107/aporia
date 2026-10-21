@@ -1,5 +1,5 @@
 import { and, desc, eq, lt } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { invocations } from "../../../schema/ai/invocations";
 import { requireRow } from "../../_shared/rows";
 import { withLearnerScope } from "../../_shared/scope";
@@ -13,7 +13,7 @@ export function toInvocation(row: InvocationRow): Invocation {
   return { ...rest, id, learnerId, createdAt };
 }
 
-export function createDrizzleAiInvocationRepository(db: AporiaDb): AiInvocationRepository {
+export function createDrizzleAiInvocationRepository(db: AporiaDriverDb): AiInvocationRepository {
   return {
     record: (learnerId, input) =>
       withLearnerScope(db, learnerId, async (tx) => {

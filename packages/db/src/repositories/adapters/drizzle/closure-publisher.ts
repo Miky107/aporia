@@ -1,9 +1,10 @@
 import { eq, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { contractScope } from "../../../schema/knowledge/contract_scope";
 import { curriculumVersions } from "../../../schema/knowledge/curriculum_versions";
 import type { AporiaTx } from "../../_shared/scope";
 import { requireRow } from "../../_shared/rows";
+import { rowCountOf } from "../../../driver/result";
 
 export interface ScopeSpec {
   readonly contractId: string;
@@ -44,7 +45,7 @@ async function rebuildClosure(tx: AporiaTx, version: number): Promise<number> {
       WHERE c.depth < ${MAX_CLOSURE_DEPTH} AND NOT e.to_id = ANY(c.path)
     )
     SELECT descendant, ancestor, min(depth)::smallint, ${version} FROM c GROUP BY descendant, ancestor`);
-  return rows.count;
+  return rowCountOf(rows);
 }
 
 async function writeScope(tx: AporiaTx, scope: ScopeSpec, version: number): Promise<void> {
@@ -72,7 +73,7 @@ async function writeScope(tx: AporiaTx, scope: ScopeSpec, version: number): Prom
 
 const CLOSURE_LOCK_KEY = 7_310_001;
 
-export function createClosurePublisher(admin: AporiaDb): ClosurePublisher {
+export function createClosurePublisher(admin: AporiaDriverDb): ClosurePublisher {
   return {
     publish: (request = {}) =>
       admin.transaction(async (tx) => {

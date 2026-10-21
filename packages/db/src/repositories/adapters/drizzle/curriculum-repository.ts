@@ -1,5 +1,5 @@
 import { and, desc, eq, max, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { threadCurriculumVersions } from "../../../schema/learner/thread_curriculum_versions";
 import { firstOrNull } from "../../_shared/rows";
 import { type AporiaTx, withLearnerScope } from "../../_shared/scope";
@@ -85,7 +85,7 @@ async function insertInTx(tx: AporiaTx, learnerId: string, input: NewCurriculumV
   return { version: toVersion(row), created: true };
 }
 
-export function createDrizzleCurriculumRepository(db: AporiaDb): CurriculumRepository {
+export function createDrizzleCurriculumRepository(db: AporiaDriverDb): CurriculumRepository {
   return {
     insertVersion: (learnerId, input) =>
       withLearnerScope(db, learnerId, (tx) => insertInTx(tx, learnerId, input)),

@@ -8,6 +8,7 @@ import {
   learnerSessions,
   runSteps,
 } from "./account-erasure-steps";
+import { executeRows } from "../../../driver/result";
 
 const byLearner = (learnerId: string): SQL => sql`learner_id = ${learnerId}`;
 
@@ -17,7 +18,8 @@ export async function eraseReviewAnswers(
   learnerId: string,
   counts: Record<string, number>,
 ): Promise<void> {
-  const rows = await tx.execute<{ removed: number }>(
+  const rows = await executeRows<{ removed: number }>(
+    tx,
     sql`SELECT security.erase_learner_review_answers(${learnerId}::uuid)::int AS removed`,
   );
   counts["interaction.review_answers"] = requireRow(rows, "review answer erasure").removed;
@@ -47,6 +49,8 @@ export function beforeAppendOnlySteps(learnerId: string): readonly Step[] {
     deleteWhere("interaction.activities", sql`session_id IN (${sessions})`),
     deleteWhere("interaction.notebook_entries", byLearner(learnerId)),
     deleteWhere("interaction.review_items", byLearner(learnerId)),
+    deleteWhere("interaction.challenges", byLearner(learnerId)),
+    deleteWhere("interaction.slow_layers", byLearner(learnerId)),
     deleteWhere("interaction.thread_summaries", byLearner(learnerId)),
     deleteWhere("learner.thread_curriculum_versions", byLearner(learnerId)),
     deleteWhere("interaction.notebook_cursors", byLearner(learnerId)),
@@ -63,7 +67,8 @@ export async function eraseAppendOnly(
   learnerId: string,
   counts: Record<string, number>,
 ): Promise<void> {
-  const rows = await tx.execute<{ removed: number }>(
+  const rows = await executeRows<{ removed: number }>(
+    tx,
     sql`SELECT security.erase_learner_append_only(${learnerId}::uuid)::int AS removed`,
   );
   counts["interaction.events_and_moments"] = requireRow(rows, "append-only erasure").removed;

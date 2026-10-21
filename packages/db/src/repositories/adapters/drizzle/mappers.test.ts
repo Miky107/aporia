@@ -63,6 +63,7 @@ describe("row mappers", () => {
       id: "t1",
       title: "Derivatives",
       mode: "learn",
+      modeSource: "pending",
       state: "active",
       contractId: null,
       rootGoalNodeId: null,
@@ -72,6 +73,14 @@ describe("row mappers", () => {
       createdAt: now,
       updatedAt: now,
     });
+  });
+
+  it("reads who set the mode from the stance in the engine JSON", () => {
+    const engine = { state: "orient", stance: { mode: "debug", source: "person", streak: 0 } };
+    expect(toThread({ ...threadRow(), mode: "debug", engine }).modeSource).toBe("person");
+    expect(toThread({ ...threadRow(), engine: { stance: { source: "nope" } } }).modeSource).toBe(
+      "pending",
+    );
   });
 
   it("renames turn_event_id to turnId on moments", async () => {

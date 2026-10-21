@@ -1,5 +1,5 @@
 import { type SQL, and, desc, eq, inArray, isNull, gt, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import {
   dataExports,
   EXPORT_STATUSES,
@@ -52,7 +52,7 @@ export function toExportRecord(row: ExportRow): ExportRecord {
 
 /** Partial update of one row, scoped to the owner. Missing or foreign rows raise EntityNotFoundError. */
 function updateExport(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   exportId: string,
   values: Partial<typeof dataExports.$inferInsert>,
@@ -82,7 +82,7 @@ type CreateOpenInput = Parameters<ExportRepository["createOpen"]>[0];
 
 // Inserts the open export, or returns the one already open for this owner (partial unique index).
 function createOpenExport(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   { ownerId, id, now }: CreateOpenInput,
 ): ReturnType<ExportRepository["createOpen"]> {
   return withUserScope(db, ownerId, async (tx) => {
@@ -102,7 +102,7 @@ function createOpenExport(
 
 // Single-use token: consumed only while the export is ready, unexpired and not yet used.
 function consumeExportToken(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   input: { ownerId: string; exportId: string; tokenHash: string; now: Date },
 ): Promise<boolean> {
   const { ownerId, exportId, tokenHash, now } = input;
@@ -126,7 +126,7 @@ function consumeExportToken(
 }
 
 function listExportPage(
-  db: AporiaDb,
+  db: AporiaDriverDb,
   ownerId: string,
   after: ExportPosition | null,
   limit: number,
@@ -142,7 +142,7 @@ function listExportPage(
   });
 }
 
-export function createDrizzleExportRepository(db: AporiaDb): ExportRepository {
+export function createDrizzleExportRepository(db: AporiaDriverDb): ExportRepository {
   return {
     createOpen: (input) => createOpenExport(db, input),
 

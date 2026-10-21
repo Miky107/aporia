@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { consents } from "../../../schema/security/consents";
 import { requireRow } from "../../_shared/rows";
 import { withLearnerScope } from "../../_shared/scope";
@@ -18,7 +18,7 @@ export function toConsent(row: ConsentRow): Consent {
   };
 }
 
-export function createDrizzleConsentRepository(db: AporiaDb): ConsentRepository {
+export function createDrizzleConsentRepository(db: AporiaDriverDb): ConsentRepository {
   return {
     grant: (learnerId, input) =>
       withLearnerScope(db, learnerId, async (tx) => {

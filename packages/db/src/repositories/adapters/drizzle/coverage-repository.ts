@@ -5,7 +5,7 @@ import {
   type CoverageMarkSummary,
   coverageMarksOf,
 } from "@aporia/graph";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { coverageMarks } from "../../../schema/learner/coverage_marks";
 import { type AporiaTx, withLearnerScope } from "../../_shared/scope";
 import type { CoverageRepository } from "../../ports/coverage-repository";
@@ -36,7 +36,7 @@ export async function recordCoverageInTx(
 }
 
 // One row per (concept, mark), so the read is bounded by the concepts of the thread, not by its events.
-export function createDrizzleCoverageRepository(db: AporiaDb): CoverageRepository {
+export function createDrizzleCoverageRepository(db: AporiaDriverDb): CoverageRepository {
   return {
     listForThread: (learnerId, threadId) =>
       withLearnerScope(db, learnerId, async (tx): Promise<CoverageMarkSummary[]> => {

@@ -7,9 +7,10 @@ import {
   authSessions,
   authUsers,
 } from "../../../schema/auth";
-import type { AporiaDb } from "../../../client";
+import type { AporiaDriverDb } from "../../../client";
 import { type AporiaTx, withUserScope } from "../../_shared/scope";
 import type { AuthErasureReport } from "../../ports/erasure-repository";
+import { rowCountOf } from "../../../driver/result";
 
 // Children before the account row; the counts are the rows each DELETE actually removed. Runs inside the caller's
 // transaction, which must already carry the account's user scope (app.user_id).
@@ -29,16 +30,19 @@ export async function eraseAuthRows(tx: AporiaTx, userId: string): Promise<AuthE
     .where(eq(authPasswordCredentials.userId, userId));
   const account = await tx.delete(authUsers).where(eq(authUsers.id, userId));
   return {
-    sessions: sessions.count,
-    personalTokens: personalTokens.count,
-    oneTimeTokens: oneTimeTokens.count,
-    oauthIdentities: oauthIdentities.count,
-    credentials: credentials.count,
-    account: account.count,
+    sessions: rowCountOf(sessions),
+    personalTokens: rowCountOf(personalTokens),
+    oneTimeTokens: rowCountOf(oneTimeTokens),
+    oauthIdentities: rowCountOf(oauthIdentities),
+    credentials: rowCountOf(credentials),
+    account: rowCountOf(account),
   };
 }
 
 // Erases every auth.* row of one account in its own user-scoped transaction.
-export function eraseAuthAccountRows(db: AporiaDb, userId: string): Promise<AuthErasureReport> {
+export function eraseAuthAccountRows(
+  db: AporiaDriverDb,
+  userId: string,
+): Promise<AuthErasureReport> {
   return withUserScope(db, userId, (tx) => eraseAuthRows(tx, userId));
 }
