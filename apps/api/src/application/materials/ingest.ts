@@ -18,6 +18,7 @@ import type {
 } from "../../ports/materials-store.js";
 import type { MaterialKind, MaterialOutline, MaterialOutliner } from "../../ports/materials.js";
 import { DEFAULT_MAX_ATTEMPTS } from "../jobs/queue.js";
+import { promptCharBudget } from "../prompt-budget.js";
 import { INGEST_EMBED_BATCH, MATERIAL_MAX_BYTES } from "./limits.js";
 import { originalAad, OriginalUnreadable, type OriginalCipher } from "./originals.js";
 import { sealVector, type SealCipher } from "./vectors.js";
@@ -255,15 +256,37 @@ async function outlineOf(
   document: ParsedDocument,
 ): Promise<MaterialOutline> {
   const text = document.blocks.map(blockText).join("\n\n");
-  const headings = document.blocks.filter((block) => block.kind === "heading").map(headingLine);
   try {
     return await deps.outliner.outline(
-      { title: record.title, kind: record.kind, headings, excerpt: text.slice(0, EXCERPT_CHARS) },
+      {
+        title: record.title,
+        kind: record.kind,
+        headings: headingsOf(document),
+        excerpt: text.slice(0, EXCERPT_CHARS),
+      },
       ctx.signal,
     );
   } catch {
     return { summary: null, outline: [] };
   }
+}
+
+/**
+ * The document's headings in order, cut where the outliner's input budget runs out (the excerpt takes its share first),
+ * so a long document cannot overflow `material.outline`. The outline then covers the start of the document.
+ */
+function headingsOf(document: ParsedDocument): string[] {
+  const budget = promptCharBudget("material.outline") - EXCERPT_CHARS;
+  const lines: string[] = [];
+  let chars = 0;
+  for (const block of document.blocks) {
+    if (block.kind !== "heading") continue;
+    const line = headingLine(block);
+    if (chars + line.length > budget) break;
+    lines.push(line);
+    chars += line.length;
+  }
+  return lines;
 }
 
 /** Headings are rendered as markdown-style lines so their depth reaches the outliner through the flat `headings` list. */
