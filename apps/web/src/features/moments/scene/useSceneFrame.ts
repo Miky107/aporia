@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useState } from "react";
 
 import { advanceFrame, renderFrame } from "./runtime-adapter";
 import type { SceneFrame, SceneParams } from "./runtime-adapter";
@@ -13,19 +13,35 @@ export interface SceneFrameInput {
   readonly reducedMotion: boolean;
 }
 
+interface ShownFrame {
+  readonly momentId: string;
+  readonly frame: SceneFrame;
+}
+
 /**
- * The frame for a moment, recomputed only when its id, patchSeq, params, width or motion
- * preference change. Consecutive frames of one moment share unchanged subtrees.
+ * The frame for a moment, or undefined until its first render resolves. Renders are asynchronous because the runtime
+ * loads its renderers on demand. A frame is recomputed only when the id, patchSeq, params, width or motion preference
+ * change, and the previous frame stays on screen until its replacement lands. Consecutive frames of one moment share
+ * unchanged subtrees. A frame of another moment is never returned.
  */
-export function useSceneFrame(input: SceneFrameInput): SceneFrame {
+export function useSceneFrame(input: SceneFrameInput): SceneFrame | undefined {
   const { momentId, patchSeq, spec, params, width, reducedMotion } = input;
-  const last = useRef<{ readonly momentId: string; readonly frame: SceneFrame } | null>(null);
-  return useMemo(() => {
-    const next = renderFrame(spec, { params, width, reducedMotion });
-    const previous = last.current?.momentId === momentId ? last.current.frame : undefined;
-    const frame = advanceFrame(previous, next);
-    last.current = { momentId, frame };
-    return frame;
+  const [shown, setShown] = useState<ShownFrame | undefined>(undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    void renderFrame(spec, { params, width, reducedMotion }).then((next) => {
+      if (cancelled) return;
+      setShown((previous) => {
+        const before = previous?.momentId === momentId ? previous.frame : undefined;
+        return { momentId, frame: advanceFrame(before, next) };
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
     // spec is determined by (momentId, patchSeq); listing it too keeps standalone use correct.
   }, [momentId, patchSeq, spec, params, width, reducedMotion]);
+
+  return shown?.momentId === momentId ? shown.frame : undefined;
 }
