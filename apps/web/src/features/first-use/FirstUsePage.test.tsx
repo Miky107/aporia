@@ -1,42 +1,33 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ExamplePrompts } from "./ExamplePrompts";
 import { FirstUsePage } from "./FirstUsePage";
 
 describe("FirstUsePage", () => {
-  it("shows the product name as the page heading", () => {
-    render(<FirstUsePage onSubmit={vi.fn<(text: string) => void>()} status="idle" />);
+  it("shows the product heading and the opening question", () => {
+    render(<FirstUsePage />);
+
     expect(screen.getByRole("heading", { level: 1, name: "Aporia" })).toBeInTheDocument();
+    expect(screen.getByText("What do you really want to understand?")).toBeInTheDocument();
+  });
+});
+
+describe("ExamplePrompts", () => {
+  it("offers three example prompts in a labelled list", () => {
+    render(<ExamplePrompts onPick={vi.fn<(text: string) => void>()} />);
+
+    const list = screen.getByRole("list", { name: "Examples you can say or type" });
+    expect(screen.getAllByRole("button", { name: /.+/ })).toHaveLength(3);
+    expect(list.querySelectorAll("li")).toHaveLength(3);
   });
 
-  it("lists the examples as plain text, without buttons", () => {
-    render(<FirstUsePage onSubmit={vi.fn<(text: string) => void>()} status="idle" />);
-    const examples = screen.getByRole("list", { name: "Examples you can say or type" });
+  it("sends the chosen example as the message", () => {
+    const onPick = vi.fn<(text: string) => void>();
+    render(<ExamplePrompts onPick={onPick} />);
 
-    expect(within(examples).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(examples).queryAllByRole("button")).toHaveLength(0);
-  });
+    fireEvent.click(screen.getByRole("button", { name: "integrals" }));
 
-  it("sends the first message through onSubmit", async () => {
-    const user = userEvent.setup();
-    const onSubmit = vi.fn<(text: string) => void>();
-    render(<FirstUsePage onSubmit={onSubmit} status="idle" />);
-
-    await user.type(screen.getByRole("textbox", { name: "Message for the tutor" }), "integrals{Enter}");
-
-    expect(onSubmit).toHaveBeenCalledWith("integrals");
-  });
-
-  it("shows an alert only when the last submit failed", () => {
-    const { rerender } = render(
-      <FirstUsePage onSubmit={vi.fn<(text: string) => void>()} status="idle" />,
-    );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-
-    rerender(<FirstUsePage onSubmit={vi.fn<(text: string) => void>()} status="error" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Your message could not be sent. Please try again.",
-    );
+    expect(onPick).toHaveBeenCalledWith("integrals");
   });
 });
