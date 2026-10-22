@@ -42,11 +42,17 @@ export { RenderError } from "./props/read.js";
 export {
   type SceneControl,
   createInteractionRuntime,
-  interactionsFromSpec,
   InteractionError,
-  type EvidenceEvent,
+  type InteractionEvent,
   type InteractionRuntime,
 } from "./interaction/index.js";
+export {
+  EXTERNAL_TYPES,
+  isExternalType,
+  type ExternalSlot,
+  type ExternalType,
+} from "./scene/externals.js";
+export { MESSAGES, type MessageKey } from "./i18n/messages.js";
 export {
   runSimulation,
   sampleAt,

@@ -3,12 +3,15 @@ import { tableFallback as annotatedTextTable } from "../primitives/annotated-tex
 import { tableFallback as argumentMapTable } from "../primitives/argument-map/degrade.js";
 import { tableFallback as barTable } from "../primitives/bar/degrade.js";
 import { tableFallback as matrixHeatTable } from "../primitives/matrix-heat/degrade.js";
-import { tableFallback as causalLinkTable } from "../primitives/causal-link/degrade.js";
-import { tableFallback as citationStripTable } from "../primitives/citation-strip/degrade.js";
 import { tableFallback as scatterTable } from "../primitives/scatter/degrade.js";
 import { tableFallback as graphNodesTable } from "../primitives/graph-nodes/degrade.js";
 import { tableFallback as partsMapTable } from "../primitives/parts-map/degrade.js";
 import { tableFallback as assemblyTable } from "../primitives/assembly/degrade.js";
+import { toTextFrame as codeText } from "../primitives/code/degrade.js";
+import { tableFallback as illustrationTable } from "../primitives/illustration/degrade.js";
+import { toHighlight as predictionHighlight } from "../primitives/prediction-overlay/degrade.js";
+import { toTextFrame as sandboxText } from "../primitives/sandbox/degrade.js";
+import { tableFallback as space3dTable } from "../primitives/space3d/degrade.js";
 import { toGraphNodes as stateMachineToGraph } from "../primitives/state-machine/degrade.js";
 import { tableFallback as timelineTable } from "../primitives/timeline/degrade.js";
 import { toGraphNodes } from "../primitives/tree/degrade.js";
@@ -30,8 +33,6 @@ const FALLBACK_PROPS: Readonly<Record<string, PropsMap>> = {
   "timeline>table": timelineTable,
   "annotated-text>table": annotatedTextTable,
   "argument-map>table": argumentMapTable,
-  "citation-strip>table": citationStripTable,
-  "causal-link>table": causalLinkTable,
   "bar>table": barTable,
   "matrix-heat>table": matrixHeatTable,
   "scatter>table": scatterTable,
@@ -41,17 +42,19 @@ const FALLBACK_PROPS: Readonly<Record<string, PropsMap>> = {
   "parts-map>table": partsMapTable,
   "assembly>table": assemblyTable,
   "state-machine>graph-nodes": stateMachineToGraph,
+  "code>text-frame": codeText,
+  "sandbox>text-frame": sandboxText,
+  "space3d>table": space3dTable,
+  "illustration>table": illustrationTable,
+  "prediction-overlay>highlight": predictionHighlight,
 };
 
 /**
  * Local ladder entries (degradation = fewer primitives, then text). The contract says `tree` for argument-map, which has
- * no renderer, so it lands on the table; citation-strip and causal-link are not in the contract yet.
- * TODO(R-11 §7): drop the entries the contracts agent covers.
+ * no renderer, so it lands on the table.
  */
 const LOCAL_DEGRADES_TO: Readonly<Record<string, string>> = {
   "argument-map": "table",
-  "citation-strip": "table",
-  "causal-link": "table",
 };
 
 export interface Fallback {
