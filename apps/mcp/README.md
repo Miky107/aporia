@@ -87,7 +87,10 @@ codex plugin add aporia@aporia
 
 Para actualizar Codex a mano: `codex plugin marketplace upgrade aporia`. Claude refresca sus marketplaces solo.
 
-Mientras el repositorio sea privado, cada máquina necesita acceso de lectura a GitHub (SSH o `gh auth login`), y
+Mientras el repositorio sea privado, Codex clona por HTTPS sin credenciales y falla; usa la dirección SSH:
+`codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace` (comprobado). Claude sí instala
+con `miguelcsx/aporia` en una máquina con acceso a GitHub (comprobado con Claude Code). En general cada máquina necesita
+acceso de lectura a GitHub (SSH o `gh auth login`), y
 claude.ai puede no ver el repositorio si tu cuenta de GitHub no está conectada (sin comprobar). Con el repositorio
 público no hace falta nada.
 

@@ -51,9 +51,12 @@ const FIXTURES: readonly {
   },
 ];
 
+/** 40 random runs of up to 8 full renders each: ~2 s locally, 6–7 s on a CI runner, past vitest's 5 s default. */
+const PROPERTY_TIMEOUT_MS = 30_000;
+
 describe("incremental update equals a full render", () => {
   for (const { name, spec, params } of FIXTURES) {
-    it(`${name}: random parameter sequences`, () => {
+    it(`${name}: random parameter sequences`, { timeout: PROPERTY_TIMEOUT_MS }, () => {
       fc.assert(
         fc.property(
           fc.array(params, { minLength: 1, maxLength: 8 }),
