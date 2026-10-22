@@ -8,10 +8,50 @@ renderer: svg
 frame: self
 tags: [spatial, discrete]
 props:
-  rows: { type: integer, minimum: 1, maximum: 64 }
-  cols: { type: integer, minimum: 1, maximum: 64 }
+  rows:
+    {
+      type: [integer, string],
+      minimum: 1,
+      maximum: 64,
+      description: "1 to 64, or an expression over the params (rounded)",
+    }
+  cols:
+    {
+      type: [integer, string],
+      minimum: 1,
+      maximum: 64,
+      description: "1 to 64, or an expression over the params (rounded)",
+    }
   cellLabel: { type: string, description: "Expression over (i, j)" }
-bindable: [rows, cols]
+  cellFill:
+    {
+      type: string,
+      description: 'Expression over (i, j); cells where it is nonzero are filled in tone, their label in the surface colour. Lights cells without axes, e.g. "i == $r && j == $c"',
+    }
+  tone:
+    {
+      type: string,
+      enum: [accent, tension, muted, ink],
+      default: accent,
+      description: "fill of the cells cellFill lights",
+    }
+  xTitle: { type: string, maxLength: 40, description: "title under the grid" }
+  yTitle: { type: string, maxLength: 40, description: "title turned up on the left of the grid" }
+  ticks:
+    {
+      type: boolean,
+      default: false,
+      description: "print column indices under the grid and row indices on its left",
+    }
+  tickStart: { type: integer, enum: [0, 1], default: 0, description: "first index the ticks print" }
+  origin:
+    {
+      type: string,
+      enum: [top, bottom],
+      default: top,
+      description: "bottom counts row i from the bottom (y up); highlight cells and matrix-heat follow",
+    }
+bindable: [rows, cols, cellFill]
 derived: []
 a11y:
   describe: "Grid of {rows} by {cols}"
@@ -19,3 +59,14 @@ a11y:
 degradesTo: null
 examples:
   - { type: grid, id: g, rows: 8, cols: 8 }
+  - {
+      type: grid,
+      id: px,
+      rows: "$n",
+      cols: "$n",
+      cellFill: "i == $r && j == $c",
+      ticks: true,
+      xTitle: column,
+      yTitle: row,
+      origin: bottom,
+    }

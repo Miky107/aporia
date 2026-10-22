@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createContext } from "../../context.js";
+import { h, toSvgString } from "../../vdom/index.js";
 import { draw, outOfBounds } from "../text-structure.harness.js";
 import { grid } from "./index.js";
 
@@ -43,5 +45,48 @@ describe("grid", () => {
   it("refuses a canvas too short for the cells", () => {
     const huge = { ...board, rows: 64, cols: 64 };
     expect(() => draw(grid, [huge], 0, { width: 480, height: 60 })).toThrow(/too small/);
+  });
+});
+
+describe("grid params, fills and titles", () => {
+  it("reads its sides from params", () => {
+    const props = { ...board, rows: "$n", cols: "$n + 1" };
+    const ctx = createContext({
+      model: { kind: "custom", params: { n: { init: 2, range: [1, 8], step: 1 } }, checks: [] },
+      props: [props],
+      params: { n: 2 },
+      ...SIZE,
+      reducedMotion: false,
+    });
+    const svg = toSvgString(h("g", {}, grid.render(props, ctx)));
+    expect(svg.match(/data-cell=/g)).toHaveLength(6);
+  });
+
+  it("lights the cells where cellFill is nonzero, with its label in the surface colour", () => {
+    const lit = { ...board, cellFill: "i == 1 && j == 2", tone: "tension" };
+    const { svg } = draw(grid, [lit], 0, SIZE);
+    expect(svg.match(/data-state="lit"/g)).toHaveLength(1);
+    const cell = svg.slice(svg.indexOf('data-cell="1,2"'));
+    expect(cell.slice(0, cell.indexOf("</g>"))).toContain("--scene-tension");
+    expect(cell.slice(0, cell.indexOf("</g>"))).toContain("--scene-surface");
+  });
+
+  it("prints titles and indices, and counts rows from the bottom with origin bottom", () => {
+    const framed = {
+      ...board,
+      xTitle: "column",
+      yTitle: "row",
+      ticks: true,
+      tickStart: 1,
+      origin: "bottom",
+    };
+    const { svg, nodes } = draw(grid, [framed], 0, SIZE);
+    expect(svg).toContain(">column</text>");
+    expect(svg).toContain("rotate(-90");
+    expect(svg).toContain(">4</text>");
+    const y = (key: string): number =>
+      Number(new RegExp(`data-cell="${key}"><rect x="[-\\d.]+" y="([-\\d.]+)"`).exec(svg)?.[1]);
+    expect(y("0,0")).toBeGreaterThan(y("2,0"));
+    expect(nodes.flatMap((n) => outOfBounds(n, SIZE.width, SIZE.height))).toEqual([]);
   });
 });
