@@ -10,8 +10,22 @@ tags: [continuous, spatial]
 props:
   on: { type: string }
   at: { type: object, additionalProperties: { type: [number, string] } }
-  label: { type: string }
-  tone: { type: string, enum: [ink, accent, tension], default: ink }
+  label:
+    { type: string, description: "{x} and {y} print the coordinates in the axis number format" }
+  tone: { type: string, enum: [ink, accent, tension, muted], default: ink }
+  anchor:
+    {
+      type: string,
+      enum: [auto, n, ne, e, se, s, sw, w, nw],
+      default: auto,
+      description: "side of the point for the label; auto moves it off the lines of the figure",
+    }
+  offset:
+    {
+      type: object,
+      properties: { dx: { type: number }, dy: { type: number } },
+      description: "extra pixel nudge of the label",
+    }
 bindable: [at]
 derived: []
 a11y:
@@ -20,3 +34,4 @@ a11y:
 degradesTo: null
 examples:
   - { type: point, id: p, at: { x: 1, y: 1 }, label: P, on: ax }
+  - { type: point, id: q, at: { x: 2, y: "$k" }, label: "q = {y}", anchor: s, on: ax }

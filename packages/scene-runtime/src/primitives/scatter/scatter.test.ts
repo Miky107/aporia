@@ -50,18 +50,22 @@ function paint(props: readonly Props[], target: Props): { nodes: VNode[]; svg: s
 function circles(nodes: readonly VNode[]): VNode[] {
   return nodes
     .flatMap((n) => n.children.filter((c): c is VNode => typeof c !== "string"))
+    .flatMap((g) => g.children.filter((c): c is VNode => typeof c !== "string"))
     .filter((c) => c.tag === "circle");
 }
 
 describe("scatter derive", () => {
   it("derives a zero count and no slope when there are no points", () => {
-    expect(scatter.derive({ ...cloud, points: [] }, ctx)).toEqual({ count: 0 });
-    expect(scatter.derive({ type: "scatter", id: "sc", on: "ax" }, ctx)).toEqual({ count: 0 });
+    expect(scatter.derive({ ...cloud, points: [] }, ctx)).toEqual({ count: 0, total: 0 });
+    expect(scatter.derive({ type: "scatter", id: "sc", on: "ax" }, ctx)).toEqual({
+      count: 0,
+      total: 0,
+    });
   });
 
   it("derives a count of one and no slope for a single point", () => {
     const derived = scatter.derive({ ...cloud, points: [[1, 2]] }, ctx);
-    expect(derived).toEqual({ count: 1 });
+    expect(derived).toEqual({ count: 1, total: 1 });
     expect(derived).not.toHaveProperty("slope");
   });
 
@@ -98,7 +102,7 @@ describe("scatter derive", () => {
       },
       ctx,
     );
-    expect(derived).toEqual({ count: 2 });
+    expect(derived).toEqual({ count: 2, total: 2 });
     expect(derived).not.toHaveProperty("slope");
   });
 
@@ -176,7 +180,8 @@ describe("scatter radius and tone", () => {
       color("tension"),
       color("tension"),
     ]);
-    expect(fills({ ...cloud, tone: "ink" })).toEqual([
+    expect(fills({ ...cloud, tone: "ink" })).toEqual([color("ink"), color("ink"), color("ink")]);
+    expect(fills({ ...cloud, tone: "gold" })).toEqual([
       color("accent"),
       color("accent"),
       color("accent"),

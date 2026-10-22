@@ -3,25 +3,51 @@ type: scatter
 version: 1
 status: experimental
 family: mark
-description: Points from observed (x, y) pairs on an axes frame.
+description: "Points from observed (x, y) pairs on an axes frame; object points carry a label, hover info and their own tone."
 renderer: svg
 frame: axes
 tags: [continuous, spatial, tabular]
 props:
   on: { type: string }
   points:
-    type: array
+    type: [array, string]
     maxItems: 500
+    description: "[x, y] pairs, or {x, y, label?, info?, tone?, toneWhen?} rows (x, y may be expressions; extra keys feed `where`), or a model.data key"
     items:
-      type: array
-      items: { type: number }
-      minItems: 2
-      maxItems: 2
-  tone: { type: string, enum: [accent, tension, muted], default: accent }
+      oneOf:
+        - { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        - type: object
+          required: [x, y]
+          additionalProperties: true
+          properties:
+            x: { type: [number, string] }
+            y: { type: [number, string] }
+            label: { type: string, maxLength: 40 }
+            info: { type: string, maxLength: 120 }
+            tone: { type: string, enum: [ink, accent, tension, muted] }
+            toneWhen:
+              type: object
+              additionalProperties: false
+              required: [when, then]
+              description: "the row's tone by value, as the primitive-level toneWhen"
+              properties:
+                when: { type: string, minLength: 1, maxLength: 400 }
+                then: { type: string, enum: [ink, accent, tension, muted] }
+                else: { type: string, enum: [ink, accent, tension, muted] }
+  tone: { type: string, enum: [ink, accent, tension, muted], default: accent }
+  where:
+    type: object
+    required: [key]
+    description: "fade the points whose row `key` falls outside [min, max]; bounds may be $params (a year slider)"
+    properties:
+      key: { type: string }
+      min: { type: [number, string] }
+      max: { type: [number, string] }
   radius: { type: [number, string], minimum: 1, maximum: 12, default: 3 }
-bindable: [radius]
+bindable: [radius, where.min, where.max]
 derived:
-  count: "number of well-formed points"
+  count: "number of well-formed points kept by `where`"
+  total: "number of well-formed points"
   slope: "least-squares slope over well-formed points"
 a11y:
   describe: "{derived.count} points"
@@ -36,4 +62,16 @@ examples:
       points: [[0.5, 4], [1.5, 2.5]],
       tone: tension,
       radius: "$r",
+    }
+  - {
+      type: scatter,
+      id: sc-rows,
+      on: ax,
+      tone: ink,
+      where: { key: year, max: "$year" },
+      points:
+        [
+          { x: 7, y: 2, year: 2022 },
+          { x: 70, y: 9, year: 2024, label: "B", info: "outlier", tone: tension },
+        ],
     }

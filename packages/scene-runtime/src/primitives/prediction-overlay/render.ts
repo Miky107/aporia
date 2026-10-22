@@ -2,85 +2,109 @@ import { requireFrame, type Frame } from "../../frame/index.js";
 import { isFiniteNumber, type Props } from "../../props/read.js";
 import { formatNumber } from "../../format/number.js";
 import { message } from "../../a11y/template.js";
-import type { MessageKey } from "../../i18n/messages.js";
 import { h, type VNode } from "../../vdom/index.js";
 import type { Derived, RenderCtx } from "../types.js";
 import { linePath } from "../shared/path.js";
 import { monoText } from "../shared/text.js";
-import { color } from "../shared/tones.js";
+import { color, type Tone } from "../shared/tones.js";
 import { derivedNumber } from "../shared/value.js";
 import { comparesToCurve, derivePrediction } from "./derive.js";
+import { ghostOf, type Ghost } from "./geometry.js";
 import { polylineOf } from "./polyline.js";
 
 const DASH = "5 4";
-/** Space kept between the verdict's baseline and the plot's top edge. */
-const VERDICT_TOP = 14;
+/** Space kept between the caption's baseline and the plot's top edge. */
+const CAPTION_TOP = 14;
+/** Gap between a vertical ghost and its caption. */
+const SIDE_GAP = 5;
 
-/** Where the verdict sits and the two sentences it chooses from. */
-interface Verdict {
-  readonly differs: MessageKey;
-  readonly matches: MessageKey;
-  readonly value: string;
+/** Where the caption sits: its anchor point and which way the text runs from it. */
+interface Spot {
+  readonly x: number;
   readonly y: number;
+  readonly anchor: "start" | "end";
 }
-const NUMBER = { differs: "prediction.differs", matches: "prediction.matches" } as const;
-const SHAPE = { differs: "prediction.shapeDiffers", matches: "prediction.shapeMatches" } as const;
 
-function ghost(props: Props, frame: Frame): VNode[] {
-  const stroke = {
-    stroke: color("tension"),
+/** The neutral grey dashed ghost: the person's guess is not yet right or wrong, so it never takes a verdict colour. */
+const ghostNode = (ghost: Ghost): VNode =>
+  h("path", {
+    d: linePath(ghost.points),
+    stroke: color("muted"),
     fill: "none",
     "stroke-width": 1.5,
     "stroke-dasharray": DASH,
-  };
-  const value = props["value"];
-  const line = polylineOf(props["polyline"]);
-  if (line.length > 1) {
-    return [
-      h("path", {
-        d: linePath(line.map((p) => ({ x: frame.px(p.x), y: frame.py(p.y) }))),
-        ...stroke,
-      }),
-    ];
+  });
+
+/** Height of one readout line in a corner's stack. */
+const READOUT_LINE = 16;
+
+/** O(P) Room the readouts stacked in the top corners take, so the caption starts below them. */
+function topReadouts(ctx: RenderCtx): number {
+  const count = (corner: string): number =>
+    ctx.primitives.filter((p) => p["type"] === "label-readout" && p["corner"] === corner).length;
+  return Math.max(count("top-left"), count("top-right")) * READOUT_LINE;
+}
+
+/** O(P) Beside a vertical ghost (flipped past the middle), else at the right end above the ghost; below top readouts. */
+function spotOf(ghost: Ghost, frame: Frame, ctx: RenderCtx): Spot {
+  const { plot } = frame;
+  const top = frame.line ? plot.top - 4 : plot.top + CAPTION_TOP + topReadouts(ctx);
+  if (ghost.axis === "x") {
+    const x = ghost.points[0]?.x ?? plot.left;
+    const flip = x > (plot.left + plot.right) / 2;
+    return { x: flip ? x - SIDE_GAP : x + SIDE_GAP, y: top, anchor: flip ? "end" : "start" };
   }
-  if (!isFiniteNumber(value)) return [];
-  const y = frame.py(value);
-  return [h("line", { x1: frame.plot.left, y1: y, x2: frame.plot.right, y2: y, ...stroke })];
+  const last = ghost.points.at(-1)?.y ?? plot.top;
+  return { x: plot.right - 8, y: Math.max(last - 6, top), anchor: "end" };
 }
 
-/** The verdict for a number at its height, or for a drawing compared with a curve at the end of the stroke. O(points). */
-function verdictAt(props: Props, frame: Frame, ctx: RenderCtx): Verdict | undefined {
-  const value = props["value"];
-  if (isFiniteNumber(value))
-    return { ...NUMBER, value: formatNumber(value, ctx.locale), y: frame.py(value) };
-  const last = polylineOf(props["polyline"]).at(-1);
-  if (!last || !comparesToCurve(props["compareTo"], ctx)) return undefined;
-  return { ...SHAPE, value: "", y: frame.py(last.y) };
-}
-
-/**
- * Tension is never colour alone (ADR-029 §9): coral, dashed stroke and the word for "differs" or "matches". The verdict
- * is the answer, so it waits until derived values are no longer masked.
- */
-function verdict(props: Props, derived: Derived, frame: Frame, ctx: RenderCtx): VNode[] {
-  const at = verdictAt(props, frame, ctx);
-  if (ctx.masked || !at || !Number.isFinite(at.y)) return [];
+/** The verdict once revealed, in tension when it differs; null while masked or without a reference. */
+function verdictOf(props: Props, derived: Derived, ctx: RenderCtx): [string, Tone] | null {
+  if (ctx.masked) return null;
   const delta = formatNumber(derivedNumber(derived, "delta", 0), ctx.locale);
-  const text = message(
-    derived["differs"] === 1 ? at.differs : at.matches,
-    { value: at.value, delta },
-    ctx.locale,
-  );
-  const y = Math.max(at.y - 6, frame.plot.top + VERDICT_TOP);
+  const differs = derived["differs"] === 1;
+  const tone: Tone = differs ? "tension" : "ink";
+  const value = props["value"];
+  if (isFiniteNumber(value) && Number.isFinite(derivedNumber(derived, "truth", Number.NaN))) {
+    const key = differs ? "prediction.differs" : "prediction.matches";
+    return [message(key, { value: formatNumber(value, ctx.locale), delta }, ctx.locale), tone];
+  }
+  if (!comparesToCurve(props["compareTo"], ctx) || polylineOf(props["polyline"]).length < 2)
+    return null;
+  const key = differs ? "prediction.shapeDiffers" : "prediction.shapeMatches";
+  return [message(key, { value: "", delta }, ctx.locale), tone];
+}
+
+/** Before the reveal a number is captioned as the person's own ("your prediction 3"), never judged. */
+function captionOf(props: Props, derived: Derived, ctx: RenderCtx): [string, Tone] | null {
+  const verdict = verdictOf(props, derived, ctx);
+  if (verdict) return verdict;
+  const value = props["value"];
+  if (!isFiniteNumber(value)) return null;
   return [
-    monoText({ x: frame.plot.right - 8, y, "text-anchor": "end", fill: color("tension") }, text),
+    message("prediction.yours", { value: formatNumber(value, ctx.locale) }, ctx.locale),
+    "muted",
   ];
 }
 
+/**
+ * Tension is never colour alone (ADR-029 §9): the verdict says "differs" or "matches" in words. The ghost stays grey
+ * and dashed; the verdict waits until derived values are no longer masked.
+ */
 export function renderPrediction(props: Props, ctx: RenderCtx): VNode[] {
   const frame = requireFrame(ctx.frame, "prediction-overlay");
-  const derived = derivePrediction(props, ctx);
-  const children = [...ghost(props, frame), ...verdict(props, derived, frame, ctx)];
+  const ghost = ghostOf(props, frame);
+  const children: VNode[] = [];
+  if (ghost) {
+    children.push(ghostNode(ghost));
+    const caption = captionOf(props, derivePrediction(props, ctx), ctx);
+    const spot = spotOf(ghost, frame, ctx);
+    if (caption && Number.isFinite(spot.y)) {
+      const [text, tone] = caption;
+      const attrs = { x: spot.x, y: spot.y, "text-anchor": spot.anchor, fill: color(tone) };
+      children.push(monoText(attrs, text));
+    }
+  }
   return [
     h(
       "g",

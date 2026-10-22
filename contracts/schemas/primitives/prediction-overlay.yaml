@@ -3,7 +3,7 @@ type: prediction-overlay
 version: 1
 status: experimental
 family: annotation
-description: The reader's prediction drawn as a ghost against the truth; tension uses coral, dashed stroke and the word 'differs' (ADR-029 §9).
+description: "The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs' (ADR-029 §9). Drawn after every other primitive."
 renderer: svg
 frame: axes|number-line|table
 tags: [annotation]
@@ -14,6 +14,12 @@ props:
   polyline:
     { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } }
   compareTo: { type: string, description: primitive id or derived ref }
+  axis:
+    {
+      type: string,
+      enum: [x, y],
+      description: "axis a value prediction marks: x draws a vertical line; default x on a number line, y on axes",
+    }
 bindable: [value, polyline]
 derived: { differs: "prediction vs truth beyond tolerance", delta: "signed difference" }
 a11y:
@@ -22,3 +28,12 @@ a11y:
 degradesTo: highlight
 examples:
   - { type: prediction-overlay, id: po, on: ax, kind: value, value: 2.5, compareTo: r.value }
+  - {
+      type: prediction-overlay,
+      id: po-x,
+      on: ax,
+      kind: value,
+      axis: x,
+      value: 3,
+      compareTo: r.value,
+    }

@@ -8,7 +8,11 @@ renderer: svg
 frame: any
 tags: [annotation]
 props:
-  target: { type: string, description: "primitiveId, or primitiveId.nodeId or primitiveId.spanId" }
+  target:
+    {
+      type: string,
+      description: "primitiveId, or primitiveId.nodeId / .spanId; a bar by index or category (bars.2, bars.gain), a scatter point by index, a grid cell (g.1,2)",
+    }
   interval: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
   tone: { type: string, enum: [accent, tension], default: accent }
   ttlMs: { type: integer, description: auto-fade; omit for persistent }
@@ -20,3 +24,4 @@ a11y:
 degradesTo: null
 examples:
   - { type: highlight, id: h1, target: f, interval: [1, 2] }
+  - { type: highlight, id: h2, target: b.2, tone: tension }

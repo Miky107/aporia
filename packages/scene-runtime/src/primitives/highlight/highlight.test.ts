@@ -62,7 +62,7 @@ describe("highlight", () => {
   it("boxes one span of an annotated-text by its text line", () => {
     const svg = paint([tf, at, { type: "highlight", id: "h", target: "at.s1" }], 2);
     expect(svg).toContain('data-target="at.s1"');
-    expect(svg).toContain('x="12" y="12" width="50.4" height="20"');
+    expect(svg).toContain('x="10.5" y="14" width="51.86" height="19"');
   });
 
   it("refuses a hidden span, a node of a primitive without spans and an unknown primitive", () => {

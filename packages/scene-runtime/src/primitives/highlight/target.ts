@@ -4,9 +4,10 @@ import { asString, RenderError, type Props } from "../../props/read.js";
 import { spanRects } from "../annotated-text/geometry.js";
 import { spansOf, targetOf } from "../annotated-text/spans.js";
 import type { Box } from "../shared/boxes.js";
+import { chartNodeBox, hasChartNodes } from "./chart-nodes.js";
 import { resolvePoint } from "../shared/value.js";
-import { layoutText, LINE_H, PAD, type TextLayout } from "../text-frame/layout.js";
-import { textOf } from "../text-frame/source.js";
+import { frameText } from "../text-frame/frame.js";
+import { LINE_H, PAD, type TextLayout } from "../text-frame/layout.js";
 import type { RenderCtx } from "../types.js";
 import { arrowOf } from "../vector/points.js";
 
@@ -49,10 +50,7 @@ function boundsOf(points: readonly Sample[], frame: Frame): Box {
 /** The text area of a text-frame or annotated-text: full width, as many lines as the text has. */
 function layoutOf(p: Props, ctx: RenderCtx): TextLayout {
   if (p["type"] === "annotated-text") return targetOf(p, ctx).layout;
-  const text = textOf(p, ctx);
-  return ctx.memo(`text-layout:${String(p["id"])}:${String(ctx.width)}`, () =>
-    layoutText(text, ctx.width),
-  );
+  return frameText(p, ctx).layout;
 }
 
 function textBox(p: Props, ctx: RenderCtx): Box {
@@ -74,16 +72,17 @@ function wholeBox(p: Props, ctx: RenderCtx): Box {
   return { x: plot.left, y: plot.top, w: plot.right - plot.left, h: plot.bottom - plot.top };
 }
 
-/** One rectangle per visible line of a span of an annotated-text; hidden or off-canvas spans are errors. */
+/** One rectangle per visible line of a span of an annotated-text, or the box of a bar, dot or grid cell; unknown parts are errors. */
 function nodeBoxes(p: Props, node: string, ctx: RenderCtx): Box[] {
   const label = `${asString(p["id"], "")}.${node}`;
+  if (hasChartNodes(p["type"])) return [chartNodeBox(p, node, ctx)];
   if (p["type"] !== "annotated-text")
     throw new RenderError(`highlight.target ${label} has no node geometry`);
-  const { text, layout } = targetOf(p, ctx);
-  const span = spansOf(p, text).find((s) => s.id === node);
+  const target = targetOf(p, ctx);
+  const span = spansOf(p, target.text).find((s) => s.id === node);
   if (!span || span.hidden)
     throw new RenderError(`highlight.target names no visible span "${node}"`);
-  const rects = spanRects(span, layout, ctx.width, ctx.height);
+  const rects = spanRects(span, target, ctx.width - target.gutter, ctx.height);
   if (rects.length === 0)
     throw new RenderError(`highlight.target ${label} lies outside the canvas`);
   return rects;
