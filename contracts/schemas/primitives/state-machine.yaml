@@ -9,8 +9,48 @@ frame: self
 tags: [relational, temporal, discrete]
 factual: [states]
 props:
-  states: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, accepting: { type: boolean } } } }
-  transitions: { type: array, items: { type: object, required: [from, to, on], properties: { from: { type: string }, to: { type: string }, on: { type: string } } } }
+  states:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [id],
+          properties:
+            { id: { type: string }, label: { type: string }, accepting: { type: boolean } },
+        },
+    }
+  transitions:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [from, to, on],
+          properties:
+            {
+              from: { type: string },
+              to: { type: string },
+              on:
+                {
+                  type: string,
+                  description: "symbol consumed (several characters allowed), or the label of a class given in match",
+                },
+              match:
+                {
+                  type: string,
+                  enum: [letter, digit, alnum, space, any],
+                  description: "consume one character of this class instead of the literal on; a literal of the same length wins",
+                },
+              tone: { type: string, description: "ink | accent | tension | muted" },
+              dashed:
+                {
+                  type: boolean,
+                  description: "dashed: a missing or proposed transition, drawn but never taken",
+                },
+            },
+        },
+    }
   current: { type: [string], description: state id or $param }
   input: { type: string, description: input string being consumed }
 bindable: [current, input]
@@ -20,4 +60,10 @@ a11y:
   verifiedWith: []
 degradesTo: graph-nodes
 examples:
-  - { type: state-machine, id: sm, states: [{ id: q0 }, { id: q1, accepting: true }], transitions: [{ from: q0, to: q1, on: a }], current: q0 }
+  - {
+      type: state-machine,
+      id: sm,
+      states: [{ id: q0 }, { id: q1, accepting: true }],
+      transitions: [{ from: q0, to: q1, on: a }],
+      current: q0,
+    }

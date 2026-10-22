@@ -14,7 +14,14 @@ export interface Sized {
   readonly w: number;
   readonly h: number;
   readonly lines: readonly string[];
+  /** The quieter subtitle lines under the label. */
+  readonly sub?: readonly string[];
 }
+
+/** Line height and average advance of the 10.5px subtitle text; it wraps to at most two lines. */
+export const SUB_LINE_H = 13;
+const SUB_CHAR_W = 6.2;
+const MAX_SUB_LINES = 2;
 
 export const ZERO_SIZE: Sized = { w: 0, h: 0, lines: [] };
 /** Crossing points of long edges: invisible, but they hold their place in a layer. */
@@ -25,16 +32,29 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v
 /** Lines a node label may wrap to before its last line is ellipsized (a last resort, at phone width). */
 export const MAX_LABEL_LINES = 3;
 
-/** O(n) Size of a node label in a box at most `maxW` wide: wrapped to up to three lines, ellipsized only past them. */
-export function measureLabel(label: string, maxW: number = NODE_MAX_W): Sized {
+/** O(n) The subtitle wrapped to the box, and the width it needs. */
+function measureSub(sub: string, maxW: number): { readonly lines: string[]; readonly w: number } {
+  if (sub === "") return { lines: [], w: 0 };
+  const lines = wrapLines(sub, charsFitting(maxW - 2 * TEXT_PAD_X, SUB_CHAR_W), MAX_SUB_LINES);
+  const longest = Math.max(0, ...lines.map((line) => line.length));
+  return { lines, w: longest * SUB_CHAR_W + 2 * TEXT_PAD_X };
+}
+
+/**
+ * O(n) Size of a node label (and its subtitle) in a box at most `maxW` wide: the label wrapped to up to three lines,
+ * ellipsized only past them, the subtitle to two smaller lines under it.
+ */
+export function measureLabel(label: string, maxW: number = NODE_MAX_W, sub = ""): Sized {
   const maxChars = charsFitting(maxW - 2 * TEXT_PAD_X, CHAR_W);
   const wrapped = wrapLines(label, maxChars, MAX_LABEL_LINES);
   const lines = wrapped.length === 0 ? [""] : wrapped;
   const longest = Math.max(...lines.map((line) => line.length));
+  const below = measureSub(sub, maxW);
   return {
-    w: clamp(longest * CHAR_W + 2 * TEXT_PAD_X, NODE_MIN_W, maxW),
-    h: lines.length * LINE_H + 2 * TEXT_PAD_Y,
+    w: clamp(Math.max(longest * CHAR_W + 2 * TEXT_PAD_X, below.w), NODE_MIN_W, maxW),
+    h: lines.length * LINE_H + below.lines.length * SUB_LINE_H + 2 * TEXT_PAD_Y,
     lines,
+    ...(below.lines.length > 0 ? { sub: below.lines } : {}),
   };
 }
 

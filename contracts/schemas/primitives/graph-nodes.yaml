@@ -3,7 +3,7 @@ type: graph-nodes
 version: 1
 status: experimental
 family: structure
-description: Nodes and edges with automatic layout; selection highlights a node and its neighbors; a bound step walks a process stage by stage.
+description: Nodes and edges with automatic layout (or given x/y); selection highlights a node and its neighbors, or one edge; a bound step walks a process stage by stage; a tap on a node or an edge is reported as the reader's selection.
 renderer: svg
 frame: self
 tags: [relational, discrete]
@@ -20,7 +20,32 @@ props:
             {
               id: { type: string },
               label: { type: string },
-              tone: { type: string },
+              sub:
+                {
+                  type: string,
+                  maxLength: 60,
+                  description: "second, quieter line under the label inside the node",
+                },
+              tone:
+                {
+                  type: string,
+                  description: "ink | accent | tension | muted; accent and tension also tint the fill",
+                },
+              accept: { type: boolean, description: "double outline, as an accepting state" },
+              x:
+                {
+                  type: number,
+                  minimum: 0,
+                  maximum: 1,
+                  description: "given position, a share of the width; set x and y on every node to keep the authored arrangement",
+                },
+              y:
+                {
+                  type: number,
+                  minimum: 0,
+                  maximum: 1,
+                  description: "given position, a share of the height (0 top)",
+                },
               stage:
                 {
                   type: integer,
@@ -40,16 +65,36 @@ props:
           required: [from, to],
           properties:
             {
+              id:
+                {
+                  type: string,
+                  description: "name for selected, callouts and taps; default <from>-<to>",
+                },
               from: { type: string },
               to: { type: string },
               label: { type: string },
               directed: { type: boolean },
+              tone: { type: string, description: "ink | accent | tension | muted" },
+              dashed:
+                {
+                  type: boolean,
+                  description: "dashed line: a missing, proposed or uncertain link",
+                },
+              reversed:
+                {
+                  type: [boolean, number, string],
+                  description: "draw the edge to -> from; true, a nonzero number or a $param (a toggle flips it)",
+                },
               stage: { type: integer, minimum: 0 },
             },
         },
     }
   layout: { type: string, enum: [force, layered, circular], default: layered }
-  selected: { type: string }
+  selected:
+    {
+      type: string,
+      description: "node id, or an edge id (<from>-<to> by default) to accent one edge",
+    }
   step:
     {
       type: [number, string],

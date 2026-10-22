@@ -184,9 +184,10 @@ describe("graph-nodes — derivation, malformed input and arrowheads", () => {
   it("omits the arrowhead on an undirected edge", () => {
     const nodes = renderOf({ ...example, edges: [{ from: "a", to: "b", directed: false }] });
     const edge = findKeyed(nodes, "edge:a>b");
-    expect(edge ? childrenOf(edge) : []).toHaveLength(1);
-    const directed = findKeyed(renderOf(example), "edge:a>b");
-    expect(directed ? childrenOf(directed) : []).toHaveLength(2);
+    const drawn = (n: VNode | undefined): VNode[] =>
+      n ? childrenOf(n).filter((c) => !("data-hit" in c.attrs)) : [];
+    expect(drawn(edge)).toHaveLength(1);
+    expect(drawn(findKeyed(renderOf(example), "edge:a>b"))).toHaveLength(2);
   });
 });
 
@@ -309,7 +310,7 @@ describe("graph-nodes step-through", () => {
 
   it("dims edges whose stage has not come", () => {
     expect(draw(graphNodes, [{ ...process, step: 0 }], 0).svg).toContain(
-      'data-key="edge:q&gt;s" data-state="pending" opacity="0.55"',
+      'data-key="edge:q&gt;s" data-edge="q-s" data-state="pending" opacity="0.55"',
     );
   });
 });

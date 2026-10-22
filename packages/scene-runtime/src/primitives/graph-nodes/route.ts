@@ -18,6 +18,10 @@ export interface Route {
   readonly head: string;
   /** Where the label is centred. */
   readonly at: Pt;
+  /** Unit normal of the line at `at`, pointing to the side a label prefers (outside a bow or a loop, else up or right). */
+  readonly normal: Pt;
+  /** The line as a polyline, close enough for keeping labels off it. */
+  readonly line: readonly Pt[];
 }
 
 /** Depth of a self-loop on the back side of its node; the layout keeps this much room clear. */
@@ -33,6 +37,28 @@ interface Shape {
   readonly tip: Pt;
   readonly end: Pt;
   readonly at: Pt;
+  readonly normal: Pt;
+  readonly line: readonly Pt[];
+}
+
+/** O(1) The unit normal of the direction `a -> b`, turned to point up (or right on a vertical line). */
+export function upNormal(a: Pt, b: Pt): Pt {
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const n = { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
+  const flip = n.y > 1e-6 || (Math.abs(n.y) <= 1e-6 && n.x < 0);
+  return flip ? { x: -n.x, y: -n.y } : n;
+}
+
+/** O(k) Points of the quadratic `p0 c p1` at k + 1 even steps. */
+function quadPoints(p0: Pt, c: Pt, p1: Pt, k = 8): Pt[] {
+  return Array.from({ length: k + 1 }, (_, i) => {
+    const t = i / k;
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x,
+      y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y,
+    };
+  });
 }
 
 interface Geometry {
@@ -85,11 +111,21 @@ function splineShape(pts: readonly Pt[]): Shape {
     d += `C${pt(c1)} ${pt(c2)} ${pt(at(i + 1))}`;
     tip = c2;
   }
-  return { d, tip, end: at(pts.length - 1), at: at(Math.floor((pts.length - 1) / 2)) };
+  const mid = Math.floor((pts.length - 1) / 2);
+  const normal = upNormal(at(mid - 1), at(mid + 1));
+  return { d, tip, end: at(pts.length - 1), at: at(mid), normal, line: pts };
 }
 
 function straightShape(p0: Pt, p1: Pt): Shape {
-  return { d: `M${pt(p0)}L${pt(p1)}`, tip: p0, end: p1, at: midOf(p0, p1) };
+  const line = [p0, p1];
+  return {
+    d: `M${pt(p0)}L${pt(p1)}`,
+    tip: p0,
+    end: p1,
+    at: midOf(p0, p1),
+    normal: upNormal(p0, p1),
+    line,
+  };
 }
 
 /** O(1) A gentle quadratic bow for one direction of a two-way pair; the normal of from->to puts the two directions on opposite sides. */
@@ -98,9 +134,17 @@ function bowShape(p0: Pt, p1: Pt): Shape {
   const dy = p1.y - p0.y;
   const len = Math.hypot(dx, dy) || 1;
   const m = midOf(p0, p1);
-  const c = { x: m.x - (dy / len) * BEND, y: m.y + (dx / len) * BEND };
+  const normal = { x: -dy / len, y: dx / len };
+  const c = { x: m.x + normal.x * BEND, y: m.y + normal.y * BEND };
   const at = { x: (p0.x + 2 * c.x + p1.x) / 4, y: (p0.y + 2 * c.y + p1.y) / 4 };
-  return { d: `M${pt(p0)}Q${pt(c)} ${pt(p1)}`, tip: c, end: p1, at };
+  return {
+    d: `M${pt(p0)}Q${pt(c)} ${pt(p1)}`,
+    tip: c,
+    end: p1,
+    at,
+    normal,
+    line: quadPoints(p0, c, p1),
+  };
 }
 
 /**
@@ -136,7 +180,15 @@ function loopPoints(b: Box, tb: boolean): readonly [Pt, Pt, Pt, Pt, Pt] {
 
 function loopShape(b: Box, tb: boolean): Shape {
   const [s, e, c1, c2, at] = loopPoints(b, tb);
-  return { d: `M${pt(s)}C${pt(c1)} ${pt(c2)} ${pt(e)}`, tip: c2, end: e, at };
+  const normal = tb ? { x: 0, y: -1 } : { x: -1, y: 0 };
+  return {
+    d: `M${pt(s)}C${pt(c1)} ${pt(c2)} ${pt(e)}`,
+    tip: c2,
+    end: e,
+    at,
+    normal,
+    line: [s, c1, c2, e],
+  };
 }
 
 /** O(V) Path between two boxes through the crossing points between them. */
@@ -167,6 +219,8 @@ function routeOf(edge: GEdge, chain: Chain, geo: Geometry, bent: boolean): Route
     d: shape.d,
     head: edge.directed ? headOf(shape.tip, shape.end) : "",
     at: shape.at,
+    normal: shape.normal,
+    line: shape.line,
   };
 }
 

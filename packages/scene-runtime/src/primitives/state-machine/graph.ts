@@ -14,6 +14,8 @@ export function automatonGraph(a: Automaton): Graph {
     to: t.to,
     label: t.on,
     directed: true,
+    ...(t.tone ? { tone: t.tone } : {}),
+    ...(t.dashed ? { dashed: true } : {}),
   }));
   return makeGraph(nodes, edges, a.current);
 }

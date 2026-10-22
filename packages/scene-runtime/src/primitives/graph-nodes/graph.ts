@@ -18,11 +18,22 @@ export interface NodeInput {
   readonly label: string;
   readonly tone: Tone;
   readonly ring: boolean;
+  /** Second, quieter line under the label. */
+  readonly sub?: string | undefined;
+  /** Given position as shares of the frame (0..1, y down); kept only when every node has one. */
+  readonly at?: { readonly x: number; readonly y: number } | undefined;
   /** Stage of a process at which the node becomes current; compared with the graph's `step`. */
   readonly stage?: number | undefined;
 }
 
-export interface EdgeInput {
+/** How an edge is drawn beyond its ends: its tone, a dashed line, and the name selection and callouts use. */
+export interface EdgeLook {
+  readonly id?: string | undefined;
+  readonly tone?: Tone | undefined;
+  readonly dashed?: boolean | undefined;
+}
+
+export interface EdgeInput extends EdgeLook {
   readonly from: string;
   readonly to: string;
   readonly label: string;
@@ -31,7 +42,7 @@ export interface EdgeInput {
 }
 
 /** One edge per ordered pair: parallel edges merged, their labels joined. */
-export interface GEdge {
+export interface GEdge extends EdgeLook {
   readonly from: string;
   readonly to: string;
   readonly label: string;
@@ -49,7 +60,7 @@ export interface Graph {
   readonly step?: number | undefined;
 }
 
-interface Merged {
+interface Merged extends EdgeLook {
   readonly from: string;
   readonly to: string;
   readonly labels: string[];
@@ -68,6 +79,9 @@ function mergeEdges(edges: readonly EdgeInput[]): GEdge[] {
       labels: [],
       directed: false,
       stage: undefined,
+      id: e.id,
+      tone: e.tone,
+      dashed: e.dashed,
     };
     if (e.label !== "" && !entry.labels.includes(e.label)) entry.labels.push(e.label);
     entry.directed = entry.directed || e.directed;
@@ -80,6 +94,7 @@ function mergeEdges(edges: readonly EdgeInput[]): GEdge[] {
     label: e.labels.join(", "),
     directed: e.directed,
     stage: e.stage,
+    ...lookOf(e),
   }));
 }
 
@@ -110,27 +125,70 @@ export function recordList(value: unknown, what: string): Props[] {
   return value as Props[];
 }
 
+/** O(1) The optional look of an edge, without keys left undefined. */
+function lookOf(e: EdgeLook): EdgeLook {
+  return {
+    ...(e.id !== undefined && e.id !== "" ? { id: e.id } : {}),
+    ...(e.tone !== undefined ? { tone: e.tone } : {}),
+    ...(e.dashed === true ? { dashed: true } : {}),
+  };
+}
+
+/** The name of an edge in `selected`, callouts and taps: its own id, else `<from>-<to>`. */
+export const edgeName = (e: {
+  readonly from: string;
+  readonly to: string;
+  readonly id?: string | undefined;
+}): string => e.id ?? `${e.from}-${e.to}`;
+
 const stageOf = (raw: Props): number | undefined =>
   isFiniteNumber(raw["stage"]) ? raw["stage"] : undefined;
 
+const unit = (v: unknown): number | undefined =>
+  isFiniteNumber(v) ? Math.min(Math.max(v, 0), 1) : undefined;
+
+/** O(1) A given position when both shares are numbers. */
+function atOf(raw: Props): NodeInput["at"] {
+  const x = unit(raw["x"]);
+  const y = unit(raw["y"]);
+  return x === undefined || y === undefined ? undefined : { x, y };
+}
+
 const nodeInput = (raw: Props): NodeInput => {
   const id = asString(raw["id"], "");
+  const sub = asString(raw["sub"], "");
+  const at = atOf(raw);
   return {
     id,
     label: asString(raw["label"], id),
     tone: oneOf<Tone>(raw["tone"], TONE_NAMES, "ink"),
-    ring: false,
+    ring: asBoolean(raw["accept"], false),
+    ...(sub === "" ? {} : { sub }),
+    ...(at ? { at } : {}),
     stage: stageOf(raw),
   };
 };
 
-const edgeInput = (raw: Props): EdgeInput => ({
-  from: asString(raw["from"], ""),
-  to: asString(raw["to"], ""),
-  label: asString(raw["label"], ""),
-  directed: asBoolean(raw["directed"], true),
-  stage: stageOf(raw),
-});
+/** O(1) True when `reversed` is true or a nonzero number (a bound toggle). */
+const isReversed = (v: unknown): boolean => v === true || (isFiniteNumber(v) && v !== 0);
+
+const edgeInput = (raw: Props): EdgeInput => {
+  const flip = isReversed(raw["reversed"]);
+  const a = asString(raw["from"], "");
+  const b = asString(raw["to"], "");
+  return {
+    from: flip ? b : a,
+    to: flip ? a : b,
+    label: asString(raw["label"], ""),
+    directed: asBoolean(raw["directed"], true),
+    stage: stageOf(raw),
+    ...lookOf({
+      id: asString(raw["id"], "") || (flip ? `${a}-${b}` : undefined),
+      tone: raw["tone"] === undefined ? undefined : oneOf<Tone>(raw["tone"], TONE_NAMES, "ink"),
+      dashed: asBoolean(raw["dashed"], false),
+    }),
+  };
+};
 
 /**
  * O(V+E) A step-through with no stage on any node or edge walks the nodes in the order given: node k is stage k and an
