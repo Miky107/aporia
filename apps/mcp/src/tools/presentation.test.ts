@@ -130,6 +130,8 @@ test("reopens the final state of an older version without replaying transitions"
   });
   const latest = await state();
   expect(latest.structuredContent?.presentation).toBe("whole");
+  const source = await invoke(projectTool(deps), { project, figure: 1, version: 1 });
+  expect(source.structuredContent?.live).toMatchObject({ presentation: "detail" });
 });
 
 test("drops opaque sandbox parts when the program defining them changes", async () => {

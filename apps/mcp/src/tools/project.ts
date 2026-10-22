@@ -45,6 +45,7 @@ async function projectResult(deps: ToolDeps, input: Input): Promise<ToolResult> 
     const number = input.version ?? entry.latest;
     const saved = await deps.store.loadFigure(project.slug, input.figure, number);
     if (saved === undefined) throw new ToolFailure("no such saved figure version");
+    const live = number === entry.latest ? entry.live : saved.live;
     return textResult(
       `Fig. ${String(saved.figure)} · v${String(saved.version)} · ${saved.title}. Source for editing; preview the revised spec, then apply aporia_update patch.`,
       {
@@ -55,7 +56,7 @@ async function projectResult(deps: ToolDeps, input: Input): Promise<ToolResult> 
           spec: saved.spec,
           trail: saved.trail,
           revealed: saved.revealed,
-          ...(number === entry.latest ? { live: entry.live } : {}),
+          ...(live === undefined ? {} : { live }),
         },
       },
     );
