@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SceneSpec } from "../contracts.js";
 import { RULES, validateScene } from "./index.js";
+import { FAILING_FIGURES } from "./testing/figure-fixtures.js";
 import { catalog, riemannSpec } from "./testing/fixtures.js";
 import { FACTS, FAILING_V2, SOURCES, timelineSpec } from "./testing/grounded-fixtures.js";
 
@@ -64,6 +65,7 @@ const FAILING: Readonly<Record<string, SceneSpec>> = {
   }),
   "probe-valid": withQuestion({ order: "events", bogus: 1 } as unknown as Probe),
   ...FAILING_V2,
+  ...FAILING_FIGURES,
 };
 
 describe("validateScene", () => {

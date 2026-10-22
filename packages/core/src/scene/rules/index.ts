@@ -1,4 +1,5 @@
 import type { Rule } from "../violation.js";
+import { codeLinesInRange, sandboxRunnable, space3dObjectsValid } from "./blocks.js";
 import { bindingParamIsControl, bindingPropBindable, bindingTargetExists } from "./bindings.js";
 import { modelExprParses, paramsDeclared, propExprParses } from "./expressions.js";
 import { simulationBounded, simulationStepComplete } from "./engines.js";
@@ -15,6 +16,11 @@ import {
   interactionResolvesToParam,
   layoutRegionsResolve,
 } from "./interactions.js";
+import {
+  calloutTargetsResolve,
+  illustrationRigResolves,
+  illustrationWithinLimits,
+} from "./figures.js";
 import { strictPrimitiveProps } from "./props.js";
 import { frameCompatible, markNeedsFrame, oneFrame, onReferencesFrame } from "./frames.js";
 import { knownPrimitiveType, uniqueIds } from "./identity.js";
@@ -63,4 +69,10 @@ export const RULES: readonly Rule[] = [
   citationQuoteInSpan,
   generalBudget,
   probeNotInterpretive,
+  illustrationRigResolves,
+  illustrationWithinLimits,
+  calloutTargetsResolve,
+  codeLinesInRange,
+  sandboxRunnable,
+  space3dObjectsValid,
 ];
