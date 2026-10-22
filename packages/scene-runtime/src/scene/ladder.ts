@@ -5,7 +5,7 @@ import { messageOf, tableProps, text, type Degradation } from "../degrade/index.
 import { paintPrimitives, type Painted } from "../paint.js";
 import { RenderError, type Props } from "../props/read.js";
 import { SceneSpecSchema } from "../catalog/index.js";
-import { messagesOf } from "../i18n/messages.js";
+import { templateOf } from "../i18n/locale.js";
 import { rootSvg } from "../svg.js";
 import { h } from "../vdom/index.js";
 import { TEXT_INK } from "../primitives/shared/tones.js";
@@ -31,11 +31,18 @@ export function finish(
   const tree = rootSvg({
     ...size(settings),
     a11yText,
-    title: messagesOf(settings.lang).figure,
-    lang: settings.lang,
+    title: templateOf(settings.locale, "figure.title"),
+    lang: settings.locale.tag,
     children: painted.nodes,
   });
-  return { tree, derived: painted.derived, a11yText, degradation, live: painted.live };
+  return {
+    tree,
+    derived: painted.derived,
+    a11yText,
+    degradation,
+    live: painted.live,
+    externals: [],
+  };
 }
 
 function wrap(sentence: string): string[] {
@@ -48,7 +55,7 @@ function wrap(sentence: string): string[] {
 }
 
 /**
- * Last rung: a neutral line for the learner in place of the figure; it cannot fail. The reasons go to
+ * Last rung: a neutral line for the reader in place of the figure; it cannot fail. The reasons go to
  * `degradation.reasons` only, never to the drawing or the alt text. O(text).
  */
 export function textRung(
@@ -56,22 +63,23 @@ export function textRung(
   reasons: readonly string[],
   settings: Settings,
 ): RenderResult {
-  const a11yText = text(raw, settings.lang);
-  const lines = wrap(messagesOf(settings.lang).unavailable).map((line, i) =>
+  const a11yText = text(raw, settings.locale);
+  const lines = wrap(templateOf(settings.locale, "figure.unavailable")).map((line, i) =>
     h("text", { x: 16, y: 32 + i * 20, "font-size": 14, fill: TEXT_INK }, [line]),
   );
   return {
     tree: rootSvg({
       ...size(settings),
       a11yText,
-      title: messagesOf(settings.lang).figure,
-      lang: settings.lang,
+      title: templateOf(settings.locale, "figure.title"),
+      lang: settings.locale.tag,
       children: lines,
     }),
     derived: {},
     a11yText,
     degradation: { rung: "text", reasons, replaced: [] },
     live: [],
+    externals: [],
   };
 }
 
@@ -93,14 +101,14 @@ export function tableRung(
       width: settings.width,
       height: settings.height,
       reducedMotion: settings.reducedMotion,
-      lang: settings.lang,
+      locale: settings.locale,
     });
     const painted = paintPrimitives(ctx, settings.renderers, undefined);
     return finish(
       painted,
       settings,
       { rung: "table", reasons, replaced: [] },
-      messagesOf(settings.lang).tableIntro,
+      `${templateOf(settings.locale, "figure.tableIntro")} `,
     );
   } catch (error) {
     return textRung(raw, [...reasons, messageOf(error)], settings);

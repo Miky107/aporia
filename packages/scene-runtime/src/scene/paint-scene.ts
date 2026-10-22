@@ -1,14 +1,16 @@
-import { bindingTargets, bindOne } from "../bindings/index.js";
+import { bindingTargets, bindOne, bindPrimitives, resolveParams } from "../bindings/index.js";
 import { createContext } from "../context.js";
 import { dirtyNodes } from "../graph/index.js";
 import { createEvaluator, derivedOrder, type Params } from "../model/index.js";
 import { paintNode, type Piece } from "../paint.js";
 import type { RenderCtx } from "../primitives/types.js";
 import { asString, type Props } from "../props/read.js";
+import { isMasking } from "../reveal.js";
 import { paintAnnotations } from "./annotate.js";
 import { assemble } from "./assemble.js";
 import type { Compiled } from "./compiled.js";
 import { buildFrames } from "./frames.js";
+import { rescoped, scopeOf, slotsOf } from "./slots.js";
 import { numbersOf, type Snapshot } from "./snapshot.js";
 
 /** The inputs of one paint. */
@@ -34,7 +36,9 @@ function dirtyOf(
   if (!prev) return { dirty: [...c.graph.order], names: [] };
   const names = changedParams(prev.params, next.params);
   const revealed = !sameSet(prev.revealed, next.revealed);
-  return { dirty: dirtyNodes(c.graph, { params: names, revealed }), names };
+  const { maskDerived } = c.settings;
+  const remasked = isMasking(maskDerived, prev.revealed) !== isMasking(maskDerived, next.revealed);
+  return { dirty: dirtyNodes(c.graph, { params: names, revealed, remasked }), names };
 }
 
 const modelTouched = (c: Compiled, names: readonly string[]): boolean =>
@@ -78,9 +82,11 @@ function contextOf(c: Compiled, props: Props[], inputs: Inputs, { prev, clean }:
     width: settings.width,
     height: settings.height,
     reducedMotion: settings.reducedMotion,
-    lang: settings.lang,
+    locale: settings.locale,
     ext,
     revealed: inputs.revealed,
+    maskDerived: settings.maskDerived,
+    initialProps: () => bindPrimitives(spec, withDerivedParams(c, resolveParams(ext))),
     ...(trajectory ? { sim: trajectory } : {}),
     ...(clean && prev ? { derivedVars: prev.modelDerived } : {}),
   });
@@ -124,6 +130,12 @@ function withDerivedParams(c: Compiled, params: Params): Params {
   }, params);
 }
 
+/** O(slots) An update that repaints nothing still hands the externals the new params. */
+function unchanged(prev: Snapshot, inputs: Inputs): Snapshot {
+  const externals = rescoped(prev.result.externals, scopeOf(inputs.params, prev.modelDerived));
+  return { ...prev, ...inputs, result: { ...prev.result, externals } };
+}
+
 /**
  * Paints the scene: only the dirty primitives are derived, rendered and described again; every clean one keeps the
  * piece (and so the node references) of the previous paint. Cost: O(dirty subgraph + its samples + nodes assembled).
@@ -132,7 +144,7 @@ function withDerivedParams(c: Compiled, params: Params): Params {
 export function paintScene(c: Compiled, prev: Snapshot | undefined, given: Inputs): Snapshot {
   const inputs: Inputs = { ...given, params: withDerivedParams(c, given.params) };
   const { dirty, names } = dirtyOf(c, prev, inputs);
-  if (prev && dirty.length === 0) return { ...prev, ...inputs };
+  if (prev && dirty.length === 0) return unchanged(prev, inputs);
   const dirtySet = new Set(dirty);
   const props = propsOf(c, prev, dirtySet, inputs.params);
   const ctx = contextOf(c, props, inputs, {
@@ -142,23 +154,26 @@ export function paintScene(c: Compiled, prev: Snapshot | undefined, given: Input
   const reused = props.map((_, index) => (dirtySet.has(index) ? undefined : prev?.pieces[index]));
   seed(ctx, props, reused);
   const frames = buildFrames(c.ext.layout, props, c.settings.width, c.settings.height);
-  const pieces: Piece[] = [];
   const painted = new Map<number, Piece>();
   for (const index of dirty) {
     const primitive = props[index];
     if (primitive)
       painted.set(index, paintNode(primitive, frames.ctxFor(ctx, index), c.settings.renderers));
   }
-  props.forEach((_, index) => {
-    const piece = painted.get(index) ?? reused[index];
-    if (piece) pieces.push(piece);
-  });
+  const byIndex = props.map((_, index) => painted.get(index) ?? reused[index]);
+  const pieces = byIndex.filter((piece): piece is Piece => piece !== undefined);
   const annotationsIndex = props.length;
   const annotations =
     prev && !dirtySet.has(annotationsIndex)
       ? prev.annotations
       : paintAnnotations(c.spec.annotations, frames, ctx);
-  const result = assemble({
+  const modelDerived = numbersOf(ctx.derived.get("model"));
+  const canvas = { x: 0, y: 0, width: c.settings.width, height: c.settings.height };
+  const externals = slotsOf(
+    { props, pieces: byIndex, frames, canvas },
+    scopeOf(inputs.params, modelDerived),
+  );
+  const assembled = assemble({
     graph: c.graph,
     pieces,
     props,
@@ -173,7 +188,7 @@ export function paintScene(c: Compiled, prev: Snapshot | undefined, given: Input
     pieces,
     annotations,
     trajectory: ctx.sim,
-    modelDerived: numbersOf(ctx.derived.get("model")),
-    result,
+    modelDerived,
+    result: { ...assembled, externals },
   };
 }

@@ -1,7 +1,7 @@
 import type { SceneSpec } from "@aporia/core";
 import { SceneSpecSchema } from "../catalog/index.js";
-import { resolveParamsV2 } from "../bindings/index.js";
-import { interactionsFromSpec, paramsRead } from "../interaction/index.js";
+import { resolveParams } from "../bindings/index.js";
+import { paramsRead } from "../interaction/index.js";
 import { splitSpec } from "../spec/index.js";
 import type { SpecExtensions } from "../spec-extensions.js";
 import type { VNode } from "../vdom/index.js";
@@ -19,7 +19,8 @@ export interface DisplayCheckOptions {
   /** Canvas the figure is checked at; the web's default figure is 640x400. */
   readonly width?: number;
   readonly height?: number;
-  readonly lang?: string;
+  readonly locale?: string;
+  readonly messages?: Readonly<Record<string, string>>;
 }
 
 const WIDTH = 640;
@@ -48,11 +49,9 @@ function idsIn(value: unknown, out: Set<string> = new Set()): Set<string> {
 
 /** O(params + refs) Params something reads or an interaction sets that nothing declares. */
 function unboundParams(spec: SceneSpec, ext: SpecExtensions): DisplayProblem[] {
-  const known = new Set([...Object.keys(resolveParamsV2(spec, ext)), ...Object.keys(ext.derived)]);
+  const known = new Set([...Object.keys(resolveParams(ext)), ...Object.keys(ext.derived)]);
   if (ext.simulation !== undefined) known.add("t");
-  const setters = interactionsFromSpec(ext, spec.control ?? undefined).flatMap((i) =>
-    i.sets === undefined ? [] : [i.sets],
-  );
+  const setters = ext.interaction.flatMap((i) => (i.sets === undefined ? [] : [i.sets]));
   const missing = [...new Set([...paramsRead(spec, ext), ...setters])].filter((p) => !known.has(p));
   return missing.map((p) => ({
     code: "unbound_param",
@@ -145,7 +144,7 @@ export interface DisplayReport {
 }
 
 /**
- * O(render + texts^2 + controls * repaint) The display gate: every reason a figure must not reach the learner, with the
+ * O(render + texts^2 + controls * repaint) The display gate: every reason a figure must not reach the reader, with the
  * sweep of its controls. No problem means it may be shown. A figure the runtime could only draw in part (a primitive
  * replaced by its fallback table, the table or text rung) is a failure here, not a display mode. Never throws.
  */
@@ -156,7 +155,8 @@ export function displayReport(input: unknown, options: DisplayCheckOptions = {})
     width,
     height,
     reducedMotion: true,
-    ...(options.lang ? { lang: options.lang } : {}),
+    ...(options.locale === undefined ? {} : { locale: options.locale }),
+    ...(options.messages === undefined ? {} : { messages: options.messages }),
   };
   const { tree, degradation } = createSceneInstance(input, settings);
   const invalid = (reasons: readonly string[]): DisplayReport => ({

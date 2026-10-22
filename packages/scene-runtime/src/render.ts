@@ -17,8 +17,11 @@ export type { RenderOptions, RenderResult } from "./scene/index.js";
  * It is the first paint of a `SceneInstance`, so it costs O(primitives + samples).
  */
 export function renderScene(input: unknown, options: RenderOptions = {}): RenderResult {
-  const { tree, derived, a11yText, degradation, live } = createSceneInstance(input, options);
-  return { tree, derived, a11yText, degradation, live };
+  const { tree, derived, a11yText, degradation, live, externals } = createSceneInstance(
+    input,
+    options,
+  );
+  return { tree, derived, a11yText, degradation, live, externals };
 }
 
 /** The primitive types a spec names, read before validation. Unknown types are ignored by the loader. O(primitives). */

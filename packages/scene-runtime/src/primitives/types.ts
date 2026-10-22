@@ -1,5 +1,5 @@
 import type { Frame } from "../frame/index.js";
-import type { Lang } from "../i18n/lang.js";
+import type { Locale } from "../i18n/locale.js";
 import type { ExpressionEvaluator, Fn, Params, SceneModel } from "../model/index.js";
 import type { Props } from "../props/read.js";
 import type { Trajectory } from "../simulation/types.js";
@@ -16,16 +16,20 @@ export interface RenderCtx {
   readonly height: number;
   readonly params: Params;
   readonly reducedMotion: boolean;
-  /** Language of the static text (`en` or `es`). */
-  readonly lang: Lang;
+  /** Language of the text the runtime writes (alt text, fallback headers, number format). */
+  readonly locale: Locale;
   readonly model: SceneModel;
-  /** Present when the scene has an `axes` primitive; tables are self-framed. */
+  /** Present when the scene has an `axes` or a `number-line` primitive; tables are self-framed. */
   readonly frame: Frame | undefined;
   /** Resolved props (bindings and `$param` applied) of every primitive, in scene order. */
   readonly primitives: readonly Props[];
   /** Derived values by primitive id, filled in phase order while the scene renders. */
   readonly derived: Map<string, Derived>;
   readonly evalExpr: ExpressionEvaluator;
+  /** Evaluates at the declared params' initial values (reference poses such as an illustration's ghost); built on first use. */
+  readonly evalInitial: ExpressionEvaluator;
+  /** Props of the primitive `id` bound at the initial params (an illustration's ghost); built on first use. */
+  initialPropsOf(id: string): Props | undefined;
   /** The function drawn by the curve with this id (NaN where undefined). */
   fnOf(curveId: string): Fn;
   memo<T>(key: string, make: () => T): T;
@@ -37,6 +41,8 @@ export interface RenderCtx {
   readonly sim: Trajectory | undefined;
   /** Stages already passed (`prediction`, `answer`); readouts with a later `revealAfter` are withheld. */
   readonly revealed: ReadonlySet<string>;
+  /** Derived values are hidden from every text (alt text, readouts, verdicts) until the person has predicted. */
+  readonly masked: boolean;
   /** Id of the clipPath that clips marks to this primitive's plot rectangle. */
   readonly clipId: string;
   /** `transition` style for marks; empty under reduced motion. */
