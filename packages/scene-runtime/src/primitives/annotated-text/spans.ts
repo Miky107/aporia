@@ -99,7 +99,7 @@ export function spansOf(props: Props, text: string): Span[] {
   return out;
 }
 
-/** O(m) links as authored, with a Spanish-free label that may be empty. */
+/** O(m) links as authored, each with a label that may be empty. */
 export const linksOf = (props: Props): Link[] =>
   recordsOf(props["links"]).map((l) => ({
     from: asString(l["from"], ""),

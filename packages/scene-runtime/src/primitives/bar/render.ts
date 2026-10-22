@@ -1,5 +1,5 @@
 import { formatNumber } from "../../format/number.js";
-import type { Lang } from "../../i18n/lang.js";
+import type { Locale } from "../../i18n/locale.js";
 import { requireFrame, type Frame } from "../../frame/index.js";
 import { asString, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
@@ -23,7 +23,7 @@ interface Scene {
   /** Pixel row of value 0, clamped into the plot. */
   readonly baseline: number;
   readonly fill: string;
-  readonly lang: Lang;
+  readonly locale: Locale;
   readonly ctx: RenderCtx;
 }
 
@@ -31,12 +31,12 @@ const clamp = (value: number, lo: number, hi: number): number => Math.min(Math.m
 
 /** One bar, clipped to the plot with the primitive's clip and motion attributes. */
 function barNode(bar: Bar, index: number, scene: Scene): VNode {
-  const { frame, slot, baseline, fill, lang, ctx } = scene;
+  const { frame, slot, baseline, fill, locale, ctx } = scene;
   const center = frame.plot.left + (index + 0.5) * slot;
   const top = frame.py(bar.value);
   const width = Math.max(slot * BAR_SHARE, 1);
   return h("g", { "data-key": `bar${String(index)}` }, [
-    h("title", {}, [`${bar.label}: ${formatNumber(bar.value, lang)}`]),
+    h("title", {}, [`${bar.label}: ${formatNumber(bar.value, locale)}`]),
     h("rect", {
       x: center - width / 2,
       y: Math.min(top, baseline),
@@ -69,7 +69,7 @@ export function renderBar(props: Props, ctx: RenderCtx): VNode[] {
     slot: (plot.right - plot.left) / Math.max(bars.length, 1),
     baseline: clamp(frame.py(0), plot.top, plot.bottom),
     fill: toneColor(props["tone"], ["ink", "accent", "tension", "muted"], "ink"),
-    lang: ctx.lang,
+    locale: ctx.locale,
     ctx,
   };
   const id = asString(props["id"], "bar");

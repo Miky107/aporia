@@ -194,7 +194,7 @@ function probeAlive(
 }
 
 /**
- * O(controls * stops * repaint) Moves every control the learner is given through its range and reports what that changes:
+ * O(controls * stops * repaint) Moves every control the reader is given through its range and reports what that changes:
  * the text it touches, the controls that touch nothing, and each curve's spread at every stop. Never throws.
  */
 export function sweepFigure(

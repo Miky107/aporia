@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { createLocale } from "../../i18n/locale.js";
 import { RenderError, type Props } from "../../props/read.js";
 import { h, type VChild, type VNode } from "../../vdom/index.js";
 import { graphNodes } from "../graph-nodes/index.js";
@@ -239,8 +240,9 @@ describe("state-machine mapping and malformed input", () => {
       edges: [{ from: "q0", to: "q1", label: "a", directed: true }],
       selected: "q0",
     });
-    const spanish = toGraphNodes(example, { ...ctx, lang: "es" });
-    expect(spanish["nodes"]).toEqual([
+    const locale = createLocale("es", { "automaton.accepting": "{state} (aceptante)" });
+    const translated = toGraphNodes(example, { ...ctx, locale });
+    expect(translated["nodes"]).toEqual([
       { id: "q0", label: "q0" },
       { id: "q1", label: "q1 (aceptante)" },
     ]);

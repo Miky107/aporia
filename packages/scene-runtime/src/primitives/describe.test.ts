@@ -33,7 +33,6 @@ describe("descriptions per primitive", () => {
     const svg = toSvgString(renderScene(spec, { params: { n: 4 } }).tree);
     expect(svg).toContain("share = 0.50<");
   });
-
   it("point", () => {
     const spec = withPrimitives(sineSpec(), {
       type: "point",
@@ -57,6 +56,28 @@ describe("descriptions per primitive", () => {
     expect(result.degradation.rung).toBe("none");
     expect(result.derived["s"]).toMatchObject({ length: 5 });
     expect(result.a11yText).toMatch(/Segment from \(0, 0\) to \(3, 4\)/);
+  });
+});
+
+describe("descriptions per primitive — readout chips", () => {
+  it("label-readout lists a chip, approximate when its digits round the value", () => {
+    const readout = {
+      type: "label-readout",
+      label: "share",
+      unit: "°",
+      corner: "top-left",
+      chip: true,
+    };
+    const spec = withPrimitives(
+      riemannSpec(),
+      { ...readout, id: "third", value: "$n / 3" },
+      { ...readout, id: "half", value: "$n / 8", corner: "top-right" },
+    );
+    const result = renderScene(spec, { params: { n: 4 } });
+    expect(result.derived["third"]?.["chip"]).toBe("share ≈ 1.33 °");
+    expect(result.derived["half"]?.["chip"]).toBe("share = 0.50 °");
+    expect(toSvgString(result.tree)).toContain('data-chip="share ≈ 1.33 °"');
+    expect(result.derived["sum"]?.["chip"]).toBeUndefined();
   });
 });
 
@@ -129,7 +150,7 @@ describe("language of the runtime's own text", () => {
     expect(text).toContain("rising");
   });
 
-  it("writes Spanish numbers and words for lang es", () => {
+  it("formats numbers by locale and reads runtime words from the host's translations", () => {
     const base = withPrimitives(riemannSpec(), {
       type: "prediction-overlay",
       id: "pred",
@@ -137,10 +158,16 @@ describe("language of the runtime's own text", () => {
       compareTo: "r.value",
       on: "ax",
     });
-    const spanish = renderScene(base, { params: { n: 4 }, lang: "es" });
+    const messages = {
+      "trend.rising": "creciente",
+      "prediction.differs": "tu predicción {value} difiere (Δ {delta})",
+    };
+    const spanish = renderScene(base, { params: { n: 4 }, locale: "es", messages });
     expect(spanish.a11yText).toContain("0,219");
     expect(spanish.a11yText).toContain("creciente");
-    expect(toSvgString(spanish.tree)).toContain("difiere");
+    expect(toSvgString(spanish.tree)).toContain("tu predicción 0,5 difiere");
     expect(toSvgString(spanish.tree)).toContain('lang="es"');
+    const untranslated = renderScene(base, { params: { n: 4 }, locale: "es" });
+    expect(untranslated.a11yText).toContain("rising");
   });
 });

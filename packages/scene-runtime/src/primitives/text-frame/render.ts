@@ -45,7 +45,7 @@ export function renderTextFrame(props: Props, ctx: RenderCtx): VNode[] {
         "data-key": asString(props["id"], "text-frame"),
         "data-primitive": "text-frame",
         "data-id": asString(props["id"], ""),
-        lang: asString(props["lang"], ctx.lang),
+        lang: asString(props["lang"], ctx.locale.tag),
       },
       [frame, ...nodes],
     ),

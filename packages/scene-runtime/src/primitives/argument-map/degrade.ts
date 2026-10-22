@@ -1,4 +1,5 @@
-import type { Lang } from "../../i18n/lang.js";
+import { templateOf, type Locale } from "../../i18n/locale.js";
+import type { MessageKey } from "../../i18n/messages.js";
 import type { Props } from "../../props/read.js";
 import { buildGraph, type EdgeKind, type Role } from "./graph.js";
 import type { RenderCtx } from "../types.js";
@@ -12,34 +13,36 @@ export interface MapLabels {
   readonly columns: Readonly<Record<"id" | "text" | "role" | "relation", string>>;
 }
 
-const LABELS: Readonly<Record<Lang, MapLabels>> = {
-  en: {
-    relation: { support: "supports", rebut: "rebuts" },
-    role: { claim: "claim", ground: "ground", warrant: "warrant", rebuttal: "rebuttal" },
-    hiddenRow: "(hidden)",
-    hiddenMark: "?",
-    pending: "to complete",
-    columns: { id: "Id", text: "Text", role: "Role", relation: "Relation" },
-  },
-  es: {
-    relation: { support: "apoya", rebut: "refuta" },
-    role: { claim: "tesis", ground: "razón", warrant: "garantía", rebuttal: "objeción" },
-    hiddenRow: "(oculto)",
-    hiddenMark: "¿?",
-    pending: "por completar",
-    columns: { id: "Id", text: "Texto", role: "Rol", relation: "Relación" },
-  },
-};
-
-/** The static labels of the argument map in a language. O(1). */
-export const labelsOf = (lang: Lang): MapLabels => LABELS[lang];
+/** O(1) The static labels of the argument map in a locale. */
+export function labelsOf(locale: Locale): MapLabels {
+  const word = (key: MessageKey): string => templateOf(locale, key);
+  return {
+    relation: { support: word("argument.supports"), rebut: word("argument.rebuts") },
+    role: {
+      claim: word("argument.claim"),
+      ground: word("argument.ground"),
+      warrant: word("argument.warrant"),
+      rebuttal: word("argument.rebuttal"),
+    },
+    hiddenRow: word("argument.hiddenRow"),
+    hiddenMark: word("argument.hiddenMark"),
+    pending: word("argument.pending"),
+    columns: {
+      id: word("column.id"),
+      text: word("column.text"),
+      role: word("column.role"),
+      relation: word("column.relation"),
+    },
+  };
+}
 
 /** O(V+E) Table rung: one row per node (id, text, role, relation), relations listed as `supports → id`. */
 export function tableFallback(props: Props, ctx: RenderCtx): Props {
-  const labels = labelsOf(ctx.lang);
+  const labels = labelsOf(ctx.locale);
   const graph = buildGraph(props);
   const relations = new Map<string, string[]>();
-  for (const e of graph.edges) relations.set(e.from, [...(relations.get(e.from) ?? []), `${labels.relation[e.kind]} ${e.to}`]);
+  for (const e of graph.edges)
+    relations.set(e.from, [...(relations.get(e.from) ?? []), `${labels.relation[e.kind]} ${e.to}`]);
   return {
     type: "table",
     id: String(props["id"]),

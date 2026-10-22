@@ -2,15 +2,25 @@ import type { SceneSpec } from "@aporia/core";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createContext } from "../../context.js";
+import { createLocale } from "../../i18n/locale.js";
 import type { Props } from "../../props/read.js";
 import { ExtensionsSchema, withDefaults } from "../../spec-extensions.js";
 import { h, toSvgString } from "../../vdom/index.js";
 import { tableFallback } from "./degrade.js";
 import { argumentMap } from "./index.js";
 
-const ext = withDefaults(ExtensionsSchema.parse({
-  claims: [{ id: "k1", text: "Only a good will is good", kind: "quote", grounding: { mode: "inferred" } }],
-}));
+const ext = withDefaults(
+  ExtensionsSchema.parse({
+    claims: [
+      {
+        id: "k1",
+        text: "Only a good will is good",
+        kind: "quote",
+        grounding: { mode: "inferred" },
+      },
+    ],
+  }),
+);
 
 const props: Props = {
   type: "argument-map",
@@ -20,15 +30,26 @@ const props: Props = {
     { id: "G1", text: "Talents can be harmful" },
     { id: "G2", text: "Wealth breeds arrogance, and this is a deliberately long sentence" },
   ],
-  warrants: [{ id: "W", text: "Whatever is good without qualification always is", links: ["G1", "G2"] }],
+  warrants: [
+    { id: "W", text: "Whatever is good without qualification always is", links: ["G1", "G2"] },
+  ],
   rebuttals: [{ id: "R", text: "There are exceptions", against: "C" }],
   hidden: ["W"],
 };
 
 const ctxOf = (p: Props, width = 480, height = 300) =>
-  createContext({ model: { kind: "graph" } as unknown as SceneSpec["model"], props: [p], params: {}, width, height, reducedMotion: false, ext });
+  createContext({
+    model: { kind: "graph" } as unknown as SceneSpec["model"],
+    props: [p],
+    params: {},
+    width,
+    height,
+    reducedMotion: false,
+    ext,
+  });
 
-const svgOf = (p: Props, ctx = ctxOf(p)): string => toSvgString(h("g", {}, argumentMap.render(p, ctx)));
+const svgOf = (p: Props, ctx = ctxOf(p)): string =>
+  toSvgString(h("g", {}, argumentMap.render(p, ctx)));
 
 describe("argument-map", () => {
   it("matches the golden", async () => {
@@ -73,13 +94,24 @@ describe("argument-map", () => {
 
   it("tableFallback lists claims with id, text, role and relation", () => {
     const table = tableFallback(props, ctxOf(props));
-    expect(table).toMatchObject({ type: "table", id: "am", columns: [{ key: "id" }, { key: "text" }, { key: "role" }, { key: "relation" }] });
+    expect(table).toMatchObject({
+      type: "table",
+      id: "am",
+      columns: [{ key: "id" }, { key: "text" }, { key: "role" }, { key: "relation" }],
+    });
     const rows = table["rows"] as Record<string, unknown>[];
     expect(rows).toHaveLength(5);
     expect(rows[4]).toMatchObject({ id: "R", role: "rebuttal", relation: "rebuts C" });
     expect(rows[3]).toMatchObject({ id: "W", text: "(hidden)" });
-    const spanish = tableFallback(props, { ...ctxOf(props), lang: "es" });
-    expect((spanish["rows"] as Record<string, unknown>[])[4]).toMatchObject({ role: "objeción", relation: "refuta C" });
+    const locale = createLocale("es", {
+      "argument.rebuttal": "objeción",
+      "argument.rebuts": "refuta",
+    });
+    const translated = tableFallback(props, { ...ctxOf(props), locale });
+    expect((translated["rows"] as Record<string, unknown>[])[4]).toMatchObject({
+      role: "objeción",
+      relation: "refuta C",
+    });
   });
 });
 
@@ -88,7 +120,13 @@ describe("argument-map properties", () => {
     const warrantCount = 5;
     fc.assert(
       fc.property(
-        fc.array(fc.tuple(fc.integer({ min: 0, max: warrantCount - 1 }), fc.integer({ min: 0, max: warrantCount - 1 })), { maxLength: 20 }),
+        fc.array(
+          fc.tuple(
+            fc.integer({ min: 0, max: warrantCount - 1 }),
+            fc.integer({ min: 0, max: warrantCount - 1 }),
+          ),
+          { maxLength: 20 },
+        ),
         fc.integer({ min: 20, max: 900 }),
         fc.integer({ min: 20, max: 700 }),
         (pairs, w, hgt) => {
@@ -102,11 +140,19 @@ describe("argument-map properties", () => {
               text: "w".repeat(40),
               links: pairs.filter(([a]) => a === k).map(([, b]) => `w${String(b)}`),
             })),
-            rebuttals: pairs.map(([, b], i) => ({ id: `r${String(i)}`, text: "rebuttal", against: `w${String(b)}` })),
+            rebuttals: pairs.map(([, b], i) => ({
+              id: `r${String(i)}`,
+              text: "rebuttal",
+              against: `w${String(b)}`,
+            })),
           };
           const svg = svgOf(p, ctxOf(p, w, hgt));
           expect(svg).not.toMatch(/NaN|Infinity/);
-          const xs = [...svg.matchAll(/<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)];
+          const xs = [
+            ...svg.matchAll(
+              /<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/g,
+            ),
+          ];
           for (const [, x, y, rw, rh] of xs) {
             expect(Number(x)).toBeGreaterThanOrEqual(0);
             expect(Number(y)).toBeGreaterThanOrEqual(0);

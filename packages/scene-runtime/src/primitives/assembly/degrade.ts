@@ -1,16 +1,10 @@
-import type { Lang } from "../../i18n/lang.js";
+import { templateOf } from "../../i18n/locale.js";
 import { asString, type Props } from "../../props/read.js";
 import { recordsOf } from "../shared/records.js";
 import type { RenderCtx } from "../types.js";
 
-const COLUMNS: Readonly<Record<Lang, readonly [string, string]>> = {
-  en: ["#", "Part"],
-  es: ["#", "Parte"],
-};
-
 /** O(P + C) Table rung: one row per piece by label, numbered in callout order first so it matches the drawing. */
 export function tableFallback(props: Props, ctx: RenderCtx): Props {
-  const [n, part] = COLUMNS[ctx.lang];
   const pieces = recordsOf(props["pieces"]).filter((p) => p["material"] !== "ghost");
   const called = recordsOf(props["callouts"]).map((c) => asString(c["target"], ""));
   const ordered = [...pieces].sort((a, b) => rank(called, a) - rank(called, b));
@@ -18,8 +12,8 @@ export function tableFallback(props: Props, ctx: RenderCtx): Props {
     type: "table",
     id: asString(props["id"], ""),
     columns: [
-      { key: "n", label: n },
-      { key: "part", label: part },
+      { key: "n", label: templateOf(ctx.locale, "column.number") },
+      { key: "part", label: templateOf(ctx.locale, "column.part") },
     ],
     rows: ordered.map((p, i) => {
       const id = asString(p["id"], "");

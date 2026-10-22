@@ -40,7 +40,7 @@ describe("lazy renderers", () => {
     expect(renderScene(riemannSpec(), { params: { n: 4 } }).degradation.rung).toBe("none");
   });
 
-  it("degrades when a renderer chunk fails to load, without showing the error to the learner", async () => {
+  it("degrades when a renderer chunk fails to load, without showing the error to the reader", async () => {
     vi.resetModules();
     vi.doMock("./primitives/area/index.js", () => {
       throw new Error("chunk 404");

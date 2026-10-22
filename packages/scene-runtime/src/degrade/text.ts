@@ -1,16 +1,18 @@
 import { isRecord } from "../props/read.js";
-import type { Lang } from "../i18n/lang.js";
-import { messagesOf } from "../i18n/messages.js";
+import { message } from "../a11y/template.js";
+import { templateOf, type Locale } from "../i18n/locale.js";
 
 /** Sentence describing the model of a scene that cannot be drawn, whatever state the spec is in. */
-export function describeModel(spec: unknown, lang: Lang): string {
-  const words = messagesOf(lang);
+export function describeModel(spec: unknown, locale: Locale): string {
   const model = isRecord(spec) && isRecord(spec["model"]) ? spec["model"] : undefined;
-  const kind = typeof model?.["kind"] === "string" ? model["kind"] : words.unknownKind;
+  const kind =
+    typeof model?.["kind"] === "string" ? model["kind"] : templateOf(locale, "model.unknownKind");
   const expr = typeof model?.["expr"] === "string" ? model["expr"] : undefined;
-  return words.modelSentence(kind, expr);
+  return expr === undefined
+    ? message("model.sentence", { kind }, locale)
+    : message("model.sentenceWithExpr", { kind, expr }, locale);
 }
 
 /** O(1) Alt text of a figure that cannot be drawn: what failed and the model. The verifier reasons stay in `degradation.reasons`. */
-export const text = (spec: unknown, lang: Lang): string =>
-  `${messagesOf(lang).drawFailed} ${describeModel(spec, lang)}`;
+export const text = (spec: unknown, locale: Locale): string =>
+  `${templateOf(locale, "figure.drawFailed")} ${describeModel(spec, locale)}`;

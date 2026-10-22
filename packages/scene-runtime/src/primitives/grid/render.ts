@@ -51,7 +51,7 @@ function cellNode(i: number, j: number, scene: Scene): VNode {
       : [
           monoText(
             { x: x + cell / 2, y: y + cell / 2 + 4, "text-anchor": "middle", fill: TEXT_INK },
-            formatNumber(ctx.evalExpr(expr, { i, j }), ctx.lang),
+            formatNumber(ctx.evalExpr(expr, { i, j }), ctx.locale),
           ),
         ];
   return h("g", { "data-cell": `${String(i)},${String(j)}` }, [outline, ...label]);

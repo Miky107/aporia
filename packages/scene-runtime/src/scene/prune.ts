@@ -79,7 +79,7 @@ function readoutMoves(
 
 /**
  * O(P^2 + spec) Drops label-readouts whose value cannot change (`x = 0` beside a static curve): a readout binds to a
- * param the learner moves, or it does not appear. One that another part of the spec names by id is kept.
+ * param the reader moves, or it does not appear. One that another part of the spec names by id is kept.
  */
 export function pruneStaticReadouts(
   spec: SceneSpec,

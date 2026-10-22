@@ -1,6 +1,6 @@
 import { render as renderValue } from "../../a11y/template.js";
 import { requireFrame, type Frame } from "../../frame/index.js";
-import type { Lang } from "../../i18n/lang.js";
+import type { Locale } from "../../i18n/locale.js";
 import { asNumber, asString, type Pair, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { toneColor } from "../shared/tones.js";
@@ -16,7 +16,7 @@ interface Scene {
   readonly frame: Frame;
   readonly radius: number;
   readonly fill: string;
-  readonly lang: Lang;
+  readonly locale: Locale;
   readonly ctx: RenderCtx;
 }
 
@@ -26,7 +26,7 @@ const radiusOf = (props: Props): number =>
 
 /** One point as a circle with the primitive's clip and motion attributes; its tooltip reads "(x, y)". */
 function dotNode([x, y]: Pair, index: number, scene: Scene): VNode {
-  const { frame, radius, fill, lang, ctx } = scene;
+  const { frame, radius, fill, locale, ctx } = scene;
   return h(
     "circle",
     {
@@ -38,7 +38,7 @@ function dotNode([x, y]: Pair, index: number, scene: Scene): VNode {
       ...ctx.clip,
       ...ctx.motion,
     },
-    [h("title", {}, [renderValue({ x, y }, lang)])],
+    [h("title", {}, [renderValue({ x, y }, locale)])],
   );
 }
 
@@ -49,7 +49,7 @@ export function renderScatter(props: Props, ctx: RenderCtx): VNode[] {
     frame,
     radius: radiusOf(props),
     fill: toneColor(props["tone"], POINT_TONES, "accent"),
-    lang: ctx.lang,
+    locale: ctx.locale,
     ctx,
   };
   const id = asString(props["id"], "scatter");

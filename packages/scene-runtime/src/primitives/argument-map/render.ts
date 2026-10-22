@@ -105,7 +105,7 @@ function nodeNode(node: MapNode, box: Box, labels: MapLabels): VNode {
 /** O(V+E) Layered Toulmin/argument map: nodes as role-labelled boxes sized to their text, edges dashed and labelled by kind. */
 export function renderArgumentMap(props: Props, ctx: RenderCtx): VNode[] {
   const graph = buildGraph(props);
-  const labels = labelsOf(ctx.lang);
+  const labels = labelsOf(ctx.locale);
   const texts = new Map(
     graph.nodes.map((n) => [n.id, n.hidden ? labels.hiddenMark : n.text] as const),
   );

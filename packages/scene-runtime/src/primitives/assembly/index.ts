@@ -1,5 +1,4 @@
-import { fillDescribe } from "../../a11y/template.js";
-import { PRIMITIVES } from "../../catalog/index.js";
+import { message } from "../../a11y/template.js";
 import type { Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { recordsOf } from "../shared/records.js";
@@ -47,10 +46,10 @@ export function deriveAssembly(props: Props, ctx: RenderCtx): Derived {
 
 /** O(P+J) The contract's sentence over the piece and joint counts. Never throws. */
 export const describeAssembly = (props: Props, derived: Derived, ctx: RenderCtx): string =>
-  fillDescribe(
-    PRIMITIVES.assembly.a11y.describe,
+  message(
+    "describe.assembly",
     { pieces: recordsOf(props["pieces"]), joints: recordsOf(props["joints"]), derived },
-    ctx.lang,
+    ctx.locale,
   );
 
 /** Phase 2: a structure that is its own frame. */

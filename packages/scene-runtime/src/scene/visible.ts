@@ -5,7 +5,7 @@ import { splitSpec } from "../spec/index.js";
 import type { SpecExtensions } from "../spec-extensions.js";
 import { pruneEchoReadouts, pruneStaticReadouts } from "./prune.js";
 
-/** A spec as the learner sees it, the extensions that still describe it, and the controls drawn under it. */
+/** A spec as the reader sees it, the extensions that still describe it, and the controls drawn under it. */
 export interface VisibleSpec {
   readonly spec: SceneSpec;
   readonly ext: SpecExtensions;
@@ -29,7 +29,7 @@ function withoutDropped(ext: SpecExtensions, drawn: SceneSpec, shown: SceneSpec)
 }
 
 /**
- * O(P^2 + spec) What reaches the learner: readouts that repeat a control's value or cannot change are dropped, and only
+ * O(P^2 + spec) What reaches the reader: readouts that repeat a control's value or cannot change are dropped, and only
  * controls that still drive something are drawn (a param read only by a dropped readout gets no control).
  */
 export function visibleSpec(spec: SceneSpec, ext: SpecExtensions): VisibleSpec {

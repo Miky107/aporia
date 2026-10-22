@@ -1,5 +1,4 @@
-import { fillDescribe } from "../../a11y/template.js";
-import { PRIMITIVES } from "../../catalog/index.js";
+import { message } from "../../a11y/template.js";
 import { asString, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { recordsOf } from "../shared/records.js";
@@ -28,10 +27,10 @@ export const derivePartsMap = (props: Props): Derived => ({
 
 /** O(P+F) The contract's sentence over the part and flow counts. Never throws. */
 export const describePartsMap = (props: Props, derived: Derived, ctx: RenderCtx): string =>
-  fillDescribe(
-    PRIMITIVES["parts-map"].a11y.describe,
+  message(
+    "describe.parts-map",
     { regions: recordsOf(props["regions"]), flows: recordsOf(props["flows"]), derived },
-    ctx.lang,
+    ctx.locale,
   );
 
 /** Phase 2: a structure that is its own frame. */
