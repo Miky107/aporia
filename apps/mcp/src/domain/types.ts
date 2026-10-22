@@ -1,0 +1,178 @@
+// Shapes of the project files under APORIA_HOME (docs/DESIGN.md §5). The widget-facing views live in shared/types.ts.
+import type {
+  ConceptStatus,
+  CoverageMark,
+  ExpectsKind,
+  FigureState,
+  Mode,
+  NodeKind,
+  Prediction,
+  Provenance,
+  Readout,
+  TrailStep,
+} from "../shared/types.js";
+
+export type { CoverageMark, Mode };
+
+/** The mode names as a literal tuple, so the tool schemas can validate them; MODES is the same list typed for domain code. */
+export const MODE_NAMES = ["learn", "discover", "create", "build", "diagnose"] as const;
+export const MODES: readonly Mode[] = MODE_NAMES;
+
+export const CONCEPT_STATUSES = [
+  "seen",
+  "practiced",
+  "explained",
+  "consolidated",
+] as const satisfies readonly ConceptStatus[];
+
+export type EvidenceType = "interpret" | "solve" | "justify" | "transfer";
+export const EVIDENCE_TYPES = [
+  "interpret",
+  "solve",
+  "justify",
+  "transfer",
+] as const satisfies readonly EvidenceType[];
+
+export const COVERAGE_MARKS = [
+  "introduced",
+  "practiced",
+  "demonstrated",
+  "reviewed",
+] as const satisfies readonly CoverageMark[];
+
+export const NODE_KINDS = [
+  "concept",
+  "question",
+  "prediction",
+  "hypothesis",
+  "evidence",
+  "assumption",
+  "decision",
+  "objection",
+  "claim",
+  "source",
+  "figure",
+] as const satisfies readonly NodeKind[];
+
+export const PROVENANCES = [
+  "person",
+  "person-figure",
+  "measured",
+  "assumed",
+  "source",
+  "computed",
+  "aporia",
+] as const satisfies readonly Provenance[];
+
+/** One node of the project graph. Never rewritten: a correction is a new node and the old one gets `supersededBy`. */
+export interface StoredNode {
+  readonly id: string;
+  readonly kind: NodeKind;
+  readonly text: string;
+  readonly quote?: string;
+  readonly provenance: Provenance;
+  readonly status?: string;
+  readonly concept?: string;
+  readonly figure?: number;
+  readonly evidenceType?: EvidenceType;
+  readonly createdAt: string;
+  readonly supersededBy?: string;
+}
+
+export interface Edge {
+  readonly from: string;
+  readonly to: string;
+}
+
+export interface Misconception {
+  readonly id: string;
+  readonly text: string;
+  readonly quote?: string;
+  readonly open: boolean;
+  readonly openedAt: string;
+  readonly closedAt?: string;
+}
+
+export interface ConceptEvidence {
+  readonly type: EvidenceType;
+  readonly node: string;
+  readonly at: string;
+}
+
+/** A concept is the unit of level: no person-wide profile, no percentages. */
+export interface Concept {
+  readonly id: string;
+  readonly key: string;
+  readonly title: string;
+  readonly status: ConceptStatus;
+  readonly quote?: string;
+  readonly figure?: number;
+  readonly misconceptions: readonly Misconception[];
+  readonly evidence: readonly ConceptEvidence[];
+  /** Index into the review ladder (3, 7, 21, 60 days). */
+  readonly reviewStep: number;
+  readonly lastEvidenceAt?: string;
+  readonly dueAt?: string;
+}
+
+export interface FigureEntry {
+  readonly figure: number;
+  readonly title: string;
+  readonly latest: number;
+  readonly state: FigureState;
+  readonly library?: string;
+}
+
+export interface CoverageSection {
+  readonly section: string;
+  readonly marks: readonly CoverageMark[];
+}
+
+/** A cross-project link the person confirmed for one concept key. */
+export interface Bridge {
+  readonly concept: string;
+  readonly project: string;
+  readonly confirmedAt: string;
+}
+
+/** The person's language, stored once per project. `messages` holds the model-authored translations of the UI catalog. */
+export interface ProjectLocalization {
+  readonly locale: string;
+  readonly messages?: Readonly<Record<string, string>>;
+}
+
+export interface ProjectFile {
+  readonly schemaVersion: 1;
+  readonly slug: string;
+  readonly title: string;
+  readonly mode: Mode;
+  readonly goal: string;
+  readonly localization: ProjectLocalization;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly nodes: readonly StoredNode[];
+  readonly edges: readonly Edge[];
+  readonly concepts: readonly Concept[];
+  readonly figures: readonly FigureEntry[];
+  readonly coverage: readonly CoverageSection[];
+  readonly bridges: readonly Bridge[];
+  readonly seq: number;
+}
+
+/** figures/fig-N/vM.json: everything needed to reopen a version identically. */
+export interface FigureVersion {
+  readonly figure: number;
+  readonly version: number;
+  readonly title: string;
+  readonly spec: unknown;
+  readonly library?: string;
+  readonly createdAt: string;
+  readonly question?: string;
+  readonly expects?: ExpectsKind;
+  readonly prediction?: Prediction;
+  readonly revealed: boolean;
+  readonly trail: readonly TrailStep[];
+  readonly readouts: readonly Readout[];
+  readonly added: readonly string[];
+  readonly display: "inline" | "fullscreen";
+}
