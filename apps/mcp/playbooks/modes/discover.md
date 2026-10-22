@@ -9,7 +9,7 @@ Read shared/moves.md, shared/recording.md and shared/figures.md before the first
 
 ## Start
 
-Call aporia_begin with the goal in the person's words, mode "discover", and locale if they write in a language other than English. Read the project state: open hypotheses, claims, objections and sources. If the person brings a source, record it first (kind source, provenance source).
+Call aporia_begin with the goal in the person's words, mode "discover", and locale matching their preferred response language (including English). Read the project state: open hypotheses, claims, objections and sources. If the person brings a source, record it first (kind source, provenance source).
 
 ## Figures when the turn merits one
 

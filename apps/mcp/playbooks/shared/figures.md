@@ -160,6 +160,30 @@ There are no badges on the figure; the state shows in the drawing.
 
 ## Language
 
-Detect the person's language from their messages. Write every figure text in that language: questions, labels, descriptions, captions and notes. Ids, tool names and parameter names stay as the tools define them. The examples in these playbooks are in English; you write in the person's language.
+Follow the person's explicit response-language preference; otherwise use the
+language of their conversation. An English paper, code sample, identifier or
+quoted passage does not switch the conversation's language. For mixed messages,
+keep the established preference unless the person asks to change it.
 
-On the first aporia_begin call in a language other than English, pass locale (a BCP-47 tag, such as es-MX, pt or ja). The server picks the words the figure writes itself; there is nothing to translate.
+Pass the matching BCP-47 locale to aporia_begin when starting or reopening a
+project, including en for English, and explicitly to aporia_preview. Preview has
+no project from which to inherit it. If the preference changes, reopen the same
+project with the new locale before updating the figure. Retrieve and adapt the
+latest spec in place: setting locale does not translate existing authored text.
+
+Write labels, annotations, captions, units' prose, control labels, tooltips,
+selection names, fallbacks and accessible descriptions in that language. This
+includes text embedded in SVG, HTML, canvas/WebGL overlays and sandbox programs.
+Adapt examples instead of copying their English or Spanish UI strings. Preserve
+literal quotations, source/code identifiers, tool/schema keys and standard
+notation. Repository code and comments remain English; reader-facing text is
+localized content. Format authored numbers using the selected locale, and use
+appropriate text direction when the language requires it.
+
+The shell's catalog and authored content are separate. The server currently ships
+English and Spanish UI catalogs; other locales format numbers but use English
+for missing automatic messages. Do not promise complete shell translation for an
+unsupported locale or fabricate an API for supplying translations. Keep authored
+content in the requested language and report a material catalog limitation.
+Inspect visible and accessible text in the final host, including after a language
+change; internal tool/playbook prose is not text to paste untranslated.

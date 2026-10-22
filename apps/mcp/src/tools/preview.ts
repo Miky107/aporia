@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { renderScene, toSvgString } from "@aporia/scene-runtime";
+import { catalogFor } from "../scenes/catalogs.js";
 import { previewPng } from "../preview/png.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { checkedSpec, problemsText } from "../scenes/validate.js";
@@ -12,7 +13,12 @@ const shape = {
   scene: z.string().min(1).optional(),
   width: z.number().int().min(320).max(1600).default(640),
   height: z.number().int().min(240).max(1000).default(400),
-  locale: z.string().default("en"),
+  locale: z
+    .string()
+    .default("en")
+    .describe(
+      "Preferred response language as a BCP-47 tag. Pass explicitly; preview has no project locale to inherit.",
+    ),
   theme: z.enum(["light", "dark"]).default("light"),
   revealed: z.boolean().default(false),
   set: z.record(z.string(), z.number()).optional(),
@@ -47,6 +53,7 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         width: input.width,
         height: input.height,
         locale: input.locale,
+        messages: catalogFor(input.locale) ?? {},
         params: input.set ?? {},
         revealed: input.revealed ? ["prediction", "answer"] : [],
         reducedMotion: true,

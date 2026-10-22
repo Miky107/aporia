@@ -9,7 +9,7 @@ Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.m
 
 ## Start
 
-Call aporia_begin with the goal in the person's words, mode "learn", and locale if they write in a language other than English. Read what it returns: project state, open hypotheses, decisions, figures and due reviews. If a review is due and fits the current goal, offer one brief retrieval check; respect a request to continue directly.
+Call aporia_begin with the goal in the person's words, mode "learn", and locale matching their preferred response language (including English). Read what it returns: project state, open hypotheses, decisions, figures and due reviews. If a review is due and fits the current goal, offer one brief retrieval check; respect a request to continue directly.
 
 ## Figures when the turn merits one
 

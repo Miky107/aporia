@@ -9,7 +9,7 @@ Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.m
 
 ## Start
 
-Call aporia_begin with the goal in the person's words, mode "diagnose", and locale if they write in a language other than English. Read the project state: symptoms, hypotheses, decisions. If the situation involves a real risk to health or safety, stop and follow flows/urgency.md.
+Call aporia_begin with the goal in the person's words, mode "diagnose", and locale matching their preferred response language (including English). Read the project state: symptoms, hypotheses, decisions. If the situation involves a real risk to health or safety, stop and follow flows/urgency.md.
 
 ## Figures when the turn merits one
 

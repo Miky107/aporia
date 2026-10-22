@@ -15,7 +15,7 @@ export const OVERVIEW =
 const cueList = (): string => MODE_CUES.map((c) => `${c.mode} when ${c.cue}`).join("; ");
 
 export const START =
-  `Call \`${TOOL.begin}\` with the person's goal, \`locale\` when they write in another language, and \`mode\` inferred from the ` +
+  `Call \`${TOOL.begin}\` with the person's goal, \`locale\` matching their preferred response language (including English), and \`mode\` inferred from the ` +
   `goal: ${cueList()}. Then follow the playbook it returns. Without \`mode\` the server infers it from the goal's words ` +
   "and says which signal it used.";
 
@@ -80,7 +80,7 @@ export const RULES = [
   "Record meaningful predictions, justifications, misconceptions, sources, tests and decisions with their true provenance. Literal chat quotes belong to the person; gestures and computed results must not become invented quotes, measured data or automatic learning evidence. Give clear evidence-based feedback about the claim, without grading the person.",
   "When something is better seen, make the figure act; when words suffice or the person prefers them, answer in chat. This choice applies throughout the conversation. A new question may need an updated representation; a highlight alone is sufficient only when it shows the relation being asked about.",
   "Keep routine composition and validation details out of a lesson. Fix rejected paths or visual defects and retry within a reasonable limit (up to three repairs for one failed draft), then choose a faithful supported alternative. Explain a material limitation candidly. For a request to inspect or author the scene code itself, show that source as requested.",
-  "Reply in the person's language, including authored labels, captions, precise controls, fallbacks and accessible names. Preserve literal quotations, code and standard notation; explain new terminology in chat. Tool text is internal guidance, not text to paste untranslated to the person.",
+  "Follow the person's explicit language preference, otherwise their conversational language; do not infer it from quoted sources or code. Pass the matching locale when starting or reopening a project and to aporia_preview. If it changes, reopen the same project with the new locale and update affected figure text in place. Localize authored labels, captions, controls, tooltips, fallbacks and accessible names, including embedded SVG/HTML/canvas text. Preserve literal quotations, code and standard notation; explain new terminology in chat. Tool text is internal guidance, not text to paste untranslated to the person.",
 ];
 
 export const toolTable = (): string[] => [

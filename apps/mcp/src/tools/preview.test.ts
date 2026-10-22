@@ -2,7 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as pngPreview from "../preview/png.js";
 import { createFsStore } from "../adapters/fs-store.js";
 import { createPlaybooks } from "../guide/playbooks.js";
 import { loadLibrary } from "../scenes/library.js";
@@ -23,10 +24,36 @@ beforeEach(async () => {
   };
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   await rm(home, { recursive: true, force: true });
 });
 
 describe("draft preview", () => {
+  it.each([
+    ["es-CO", "Origen", "calculado"],
+    ["en", "Origin", "computed"],
+  ])("renders automatic table text in %s", async (locale, heading, provenance) => {
+    const rasterize = vi.spyOn(pngPreview, "previewPng");
+    const result = await invoke(previewTool(deps), {
+      locale,
+      revealed: true,
+      spec: {
+        primitives: [
+          {
+            type: "table",
+            id: "values",
+            columns: [{ key: "value", label: "V" }],
+            rows: [{ value: 4.5, _prov: "computed" }],
+          },
+        ],
+      },
+    });
+    expect(result.isError).not.toBe(true);
+    const svg = rasterize.mock.calls[0]?.[0];
+    expect(svg).toContain(`>${heading}</text>`);
+    expect(svg).toContain(provenance);
+    expect(svg).not.toContain(locale === "en" ? "calculado" : "computed");
+  });
   it.each(["light", "dark"] as const)(
     "returns a %s PNG without widget metadata or a project",
     async (theme) => {

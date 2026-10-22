@@ -13,6 +13,7 @@ import { loadLibrary } from "../scenes/library.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { beginTool } from "./begin.js";
 import { type ToolDeps, type ToolResult, invoke } from "./context.js";
+import { figureStateTool } from "./figure-state.js";
 import { projectTool } from "./project.js";
 import { updateTool } from "./update.js";
 import { showTool } from "./show.js";
@@ -121,6 +122,30 @@ describe("aporia_show with a minimal spec", () => {
 });
 
 describe("continuation in another conversation", () => {
+  it.each([
+    ["es-CO", "en", { locale: "en" }],
+    ["en", "es-MX", { locale: "es-MX", messages: { ...SPANISH_CATALOG } }],
+  ])(
+    "switches a saved figure from %s to %s without translating source labels",
+    async (initial, locale, expected) => {
+      const slug = await startProject(initial);
+      await invoke(showTool(deps), { project: slug, spec: PIPELINE });
+      const reopened = await invoke(beginTool(deps), { project: slug, locale });
+      expect(reopened.structuredContent).toMatchObject({ project: slug, created: false, locale });
+      const updated = await invoke(updateTool(deps), { project: slug, figure: 1, focus: ["a"] });
+      expect(updated.isError).not.toBe(true);
+      const view = await invoke(figureStateTool(deps), {
+        project: slug,
+        figure: 1,
+        version: 1,
+        follow: true,
+      });
+      expect(view.structuredContent?.localization).toEqual(expected);
+      const source = await invoke(projectTool(deps), { project: slug, figure: 1 });
+      expect(source.structuredContent?.version).toBe(1);
+      expect(source.structuredContent?.spec).toMatchObject(PIPELINE);
+    },
+  );
   it("recovers the exact source from a reopened store, patches it and retains the earlier version", async () => {
     const slug = await startProject();
     await invoke(showTool(deps), { project: slug, spec: PIPELINE });

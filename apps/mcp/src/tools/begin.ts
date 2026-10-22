@@ -49,7 +49,9 @@ const shape = {
     .min(2)
     .max(35)
     .optional()
-    .describe("BCP-47 tag of the person's language, such as es-MX, pt or ja. Default en."),
+    .describe(
+      "BCP-47 tag of the person's language, such as es-MX, pt or ja. New projects default to en; reopening preserves the stored locale unless provided.",
+    ),
 } satisfies z.ZodRawShape;
 
 const checkLocale = (locale: string | undefined): string => {
@@ -160,8 +162,8 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     title: "Begin or reopen a project",
     description:
       "Start an Aporia project for a goal, or reopen one with project. Returns the playbook for its mode, what is already known, " +
-      "and any reviews due. Call it first in any conversation about learning, deciding or building. Pass locale when the person " +
-      "writes in another language.",
+      "and any reviews due. Call it first in any conversation about learning, deciding or building. Pass locale matching the person's preferred response language, including English; " +
+      "reopen the same project with a new locale when that preference changes.",
     shape,
     handler: async (input) => {
       if (input.project !== undefined) return reopen(deps, input.project, input);

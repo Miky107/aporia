@@ -39,6 +39,9 @@ For the rendered review, inspect:
 - Every offered control: does its action change the phenomenon and its readings
   together? Check pointer and keyboard, focus after redraw, reset/backtracking,
   reduced motion when applicable and touch when the host supports testing it.
+- Language: match the requested locale in both preview and final host. Check
+  labels, tooltips, controls, embedded text and accessible names; distinguish
+  preserved source/code from accidentally copied example or fallback prose.
 - Withholding: labels, colors, accessible descriptions, tooltips and motion must
   not disclose the answer to an open prediction before the actual response.
 

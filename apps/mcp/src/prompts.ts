@@ -75,8 +75,8 @@ const goalOf = (goal: string | undefined): string =>
   goal === undefined || goal === "" ? "the goal the person states" : `"${goal}"`;
 
 const modeMessage = (mode: Mode, goal: string | undefined): string =>
-  `Use Aporia in ${mode} mode for ${goalOf(goal)}. Call ${TOOL.begin} with the goal and mode "${mode}", add the locale when the ` +
-  "person writes in another language, then follow the playbook it returns.";
+  `Use Aporia in ${mode} mode for ${goalOf(goal)}. Call ${TOOL.begin} with the goal and mode "${mode}", pass the locale matching the ` +
+  "person's preferred response language (including English), then follow the playbook it returns.";
 
 const flowMessage = (flow: Flow, goal: string | undefined): string =>
   flow === "urgency"

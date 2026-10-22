@@ -9,7 +9,7 @@ Read shared/moves.md, shared/recording.md and shared/figures.md before the first
 
 ## Start
 
-Call aporia_begin with the goal in the person's words, mode "create", and locale if they write in a language other than English. Read the project state: decisions, the open questions about the work, and the figures already made. Use the stated intention and audience. Ask about them only when missing information materially changes the work.
+Call aporia_begin with the goal in the person's words, mode "create", and locale matching their preferred response language (including English). Read the project state: decisions, the open questions about the work, and the figures already made. Use the stated intention and audience. Ask about them only when missing information materially changes the work.
 
 ## Steps
 

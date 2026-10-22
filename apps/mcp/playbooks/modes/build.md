@@ -9,7 +9,7 @@ Read shared/moves.md, shared/recording.md and shared/figures.md before the first
 
 ## Start
 
-Call aporia_begin with the goal in the person's words, mode "build", and locale if they write in a language other than English. Read the project state: requirements, decisions, the figures and their versions. Extract requirements already supplied. Ask only for a missing constraint that materially changes the design; make reversible progress with stated assumptions otherwise.
+Call aporia_begin with the goal in the person's words, mode "build", and locale matching their preferred response language (including English). Read the project state: requirements, decisions, the figures and their versions. Extract requirements already supplied. Ask only for a missing constraint that materially changes the design; make reversible progress with stated assumptions otherwise.
 
 ## Figures when the turn merits one
 
