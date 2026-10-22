@@ -21,7 +21,7 @@ props:
       properties:
         id: { type: string }
         label:
-          { type: string, maxLength: 28, description: "name of the part in the learner's language" }
+          { type: string, maxLength: 28, description: "name of the part in the reader's language" }
         material:
           {
             type: string,
@@ -300,7 +300,7 @@ props:
           {
             type: string,
             maxLength: 28,
-            description: "short name beside the tip in the learner's language",
+            description: "short name beside the tip in the reader's language",
           }
         variants:
           type: array

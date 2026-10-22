@@ -5,7 +5,7 @@
     "model": {
       "kind": "document",
       "params": {
-        "lengua": {
+        "language": {
           "init": 0,
           "range": [
             0,
@@ -168,12 +168,12 @@
         "kind": "toggle",
         "id": "i-l",
         "label": "Show the language of each word",
-        "sets": "lengua"
+        "sets": "language"
       }
     ],
     "bindings": [
       {
-        "param": "lengua",
+        "param": "language",
         "to": [
           "at.hidden"
         ]

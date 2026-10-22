@@ -217,7 +217,7 @@ examples:
           height: 3,
           position: [0, 1.5, 0],
           material: bone,
-          label: Fémur,
+          label: Femur,
         }
       - {
           id: tibia,
@@ -231,20 +231,20 @@ examples:
           label: Tibia,
         }
       - {
-          id: lca,
+          id: acl,
           shape: tube,
           path: [[-0.2, 0, 0], ["0.2 * cos($flexion*pi/180)", -0.4, 0]],
           radius: 0.05,
           material: accent,
-          label: LCA,
+          label: ACL,
         }
       - {
           id: f,
           shape: arrow,
           from: [0, 0, 0],
-          to: [0, "$fuerza", 0],
+          to: [0, "$force", 0],
           material: tension,
-          label: Fuerza,
+          label: Force,
         }
     pick: true
   - type: space3d
@@ -253,7 +253,7 @@ examples:
     objects:
       - id: h2o
         shape: molecule
-        label: Agua
+        label: Water
         atoms:
           [
             { el: O, pos: [0, 0, 0] },
@@ -269,5 +269,5 @@ examples:
           yRange: [-3, 3],
           resolution: 24,
           material: fluid,
-          label: Onda,
+          label: Wave,
         }

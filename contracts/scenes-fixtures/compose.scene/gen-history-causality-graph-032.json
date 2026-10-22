@@ -5,21 +5,21 @@
     "model": {
       "kind": "graph",
       "params": {
-        "foco": "deuda"
+        "focal": "debt"
       },
       "data": {
         "nodes": [
           {
-            "id": "deuda"
+            "id": "debt"
           },
           {
-            "id": "impuestos"
+            "id": "taxes"
           },
           {
-            "id": "privilegios"
+            "id": "privileges"
           },
           {
-            "id": "malestar"
+            "id": "unrest"
           },
           {
             "id": "crisis"
@@ -27,23 +27,23 @@
         ],
         "edges": [
           {
-            "from": "deuda",
-            "to": "impuestos"
+            "from": "debt",
+            "to": "taxes"
           },
           {
-            "from": "privilegios",
-            "to": "impuestos"
+            "from": "privileges",
+            "to": "taxes"
           },
           {
-            "from": "impuestos",
-            "to": "malestar"
+            "from": "taxes",
+            "to": "unrest"
           },
           {
-            "from": "malestar",
+            "from": "unrest",
             "to": "crisis"
           },
           {
-            "from": "deuda",
+            "from": "debt",
             "to": "crisis"
           }
         ]
@@ -62,22 +62,22 @@
         "type": "graph-nodes",
         "id": "g",
         "layout": "layered",
-        "selected": "$foco",
+        "selected": "$focal",
         "nodes": [
           {
-            "id": "deuda",
+            "id": "debt",
             "label": "Crown debt"
           },
           {
-            "id": "impuestos",
+            "id": "taxes",
             "label": "Tax burden"
           },
           {
-            "id": "privilegios",
+            "id": "privileges",
             "label": "Noble privileges"
           },
           {
-            "id": "malestar",
+            "id": "unrest",
             "label": "Social unrest"
           },
           {
@@ -87,27 +87,27 @@
         ],
         "edges": [
           {
-            "from": "deuda",
-            "to": "impuestos",
+            "from": "debt",
+            "to": "taxes",
             "directed": true
           },
           {
-            "from": "privilegios",
-            "to": "impuestos",
+            "from": "privileges",
+            "to": "taxes",
             "directed": true
           },
           {
-            "from": "impuestos",
-            "to": "malestar",
+            "from": "taxes",
+            "to": "unrest",
             "directed": true
           },
           {
-            "from": "malestar",
+            "from": "unrest",
             "to": "crisis",
             "directed": true
           },
           {
-            "from": "deuda",
+            "from": "debt",
             "to": "crisis",
             "directed": true
           }
@@ -116,7 +116,7 @@
       {
         "type": "label-readout",
         "id": "sel",
-        "value": "$foco",
+        "value": "$focal",
         "label": "selected cause",
         "corner": "top-left"
       },
@@ -132,20 +132,20 @@
     "interaction": [
       {
         "kind": "select",
-        "id": "i-foco",
+        "id": "i-focal",
         "label": "Cause you want to examine",
-        "sets": "foco",
+        "sets": "focal",
         "values": [
-          "deuda",
-          "impuestos",
-          "privilegios",
-          "malestar"
+          "debt",
+          "taxes",
+          "privileges",
+          "unrest"
         ]
       }
     ],
     "bindings": [
       {
-        "param": "foco",
+        "param": "focal",
         "to": [
           "g.selected",
           "sel.value"

@@ -5,57 +5,57 @@
     "model": {
       "kind": "graph",
       "params": {
-        "persona": 1
+        "person": 1
       },
       "derived": {},
       "data": {
         "nodes": [
           {
-            "id": "verbo"
+            "id": "verb"
           },
           {
-            "id": "yo"
+            "id": "sg1"
           },
           {
-            "id": "tú"
+            "id": "sg2"
           },
           {
-            "id": "él"
+            "id": "sg3"
           },
           {
-            "id": "nosotros"
+            "id": "pl1"
           },
           {
-            "id": "vosotros"
+            "id": "pl2"
           },
           {
-            "id": "ellos"
+            "id": "pl3"
           }
         ],
         "edges": [
           {
-            "from": "verbo",
-            "to": "yo"
+            "from": "verb",
+            "to": "sg1"
           },
           {
-            "from": "verbo",
-            "to": "tú"
+            "from": "verb",
+            "to": "sg2"
           },
           {
-            "from": "verbo",
-            "to": "él"
+            "from": "verb",
+            "to": "sg3"
           },
           {
-            "from": "verbo",
-            "to": "nosotros"
+            "from": "verb",
+            "to": "pl1"
           },
           {
-            "from": "verbo",
-            "to": "vosotros"
+            "from": "verb",
+            "to": "pl2"
           },
           {
-            "from": "verbo",
-            "to": "ellos"
+            "from": "verb",
+            "to": "pl3"
           }
         ]
       },
@@ -74,46 +74,46 @@
         "id": "tb",
         "columns": [
           {
-            "key": "persona",
+            "key": "person",
             "label": "Person"
           },
           {
-            "key": "forma",
+            "key": "form",
             "label": "Form"
           }
         ],
         "rows": [
           {
-            "persona": "yo",
-            "forma": "fui"
+            "person": "yo",
+            "form": "fui"
           },
           {
-            "persona": "tú",
-            "forma": "fuiste"
+            "person": "tú",
+            "form": "fuiste"
           },
           {
-            "persona": "él",
-            "forma": "fue"
+            "person": "él",
+            "form": "fue"
           },
           {
-            "persona": "nosotros",
-            "forma": "fuimos"
+            "person": "nosotros",
+            "form": "fuimos"
           },
           {
-            "persona": "vosotros",
-            "forma": "fuisteis"
+            "person": "vosotros",
+            "form": "fuisteis"
           },
           {
-            "persona": "ellos",
-            "forma": "fueron"
+            "person": "ellos",
+            "form": "fueron"
           }
         ],
-        "highlightRow": "$persona"
+        "highlightRow": "$person"
       },
       {
         "type": "label-readout",
         "id": "r",
-        "value": "$persona",
+        "value": "$person",
         "label": "selected row",
         "corner": "top-left"
       },
@@ -131,7 +131,7 @@
         "kind": "select",
         "id": "i-p",
         "label": "Person",
-        "sets": "persona",
+        "sets": "person",
         "values": [
           0,
           1,
@@ -144,7 +144,7 @@
     ],
     "bindings": [
       {
-        "param": "persona",
+        "param": "person",
         "to": [
           "tb.highlightRow",
           "r.value"

@@ -21,7 +21,7 @@
       },
       "derived": {
         "py": "$px^2/4",
-        "norma": "sqrt($px^2+($px^2/4)^2)"
+        "norm": "sqrt($px^2+($px^2/4)^2)"
       },
       "checks": [
         {
@@ -97,7 +97,7 @@
       {
         "type": "label-readout",
         "id": "nrm",
-        "value": "$norma",
+        "value": "$norm",
         "label": "longitud del vector",
         "corner": "top-right"
       }

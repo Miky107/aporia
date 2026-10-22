@@ -4,13 +4,14 @@ import type { Catalog } from "../catalog.js";
 
 export const catalog: Catalog = { rules: CATALOG_RULES.rules, primitives: PRIMITIVES };
 
-/** The Riemann example scene (formerly in the platform `moment` contract), as a valid SceneSpec. */
+/** A left-Riemann sum of x² with a rectangle-count slider, as a valid SceneSpec. */
 export const riemannSpec: SceneSpec = {
   version: "1",
   model: {
     kind: "function",
     expr: "x^2",
     domain: [0, 2],
+    params: { n: { range: [1, 64], step: 1, init: 1 } },
     checks: [
       { at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 },
       { invariant: "riemann_left(n) <= integral", tol: 1e-9 },
@@ -27,6 +28,6 @@ export const riemannSpec: SceneSpec = {
     { type: "area", id: "riemann", under: "f", method: "left", n: "$n", on: "ax", tone: "accent" },
     { type: "label-readout", id: "sum", value: "riemann_left($n)", unit: "", corner: "top-right" },
   ],
-  control: { type: "slider", param: "n", range: [1, 64], step: 1, label: "rectangles" },
+  interaction: [{ kind: "slider", sets: "n", label: "rectangles" }],
   bindings: [{ param: "n", to: ["riemann.n", "sum.value"] }],
 };

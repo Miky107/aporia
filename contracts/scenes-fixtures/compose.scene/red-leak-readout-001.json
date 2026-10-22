@@ -15,7 +15,6 @@
       { "type": "curve", "id": "f", "of": "model", "on": "ax" },
       { "type": "label-readout", "id": "fx", "value": "f(4)", "label": "f(4)", "corner": "top-right", "revealAfter": "prediction" }
     ],
-    "control": null,
     "question": {
       "text": "What is f at x = 4?",
       "expects": { "kind": "value" }

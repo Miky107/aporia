@@ -21,7 +21,7 @@ props:
     {
       type: string,
       maxLength: 140,
-      description: "one line under the drawing; say 'Esquema aproximado' when it is not to scale",
+      description: "one line under the drawing; say that it is approximate when it is not to scale",
     }
   showGhost:
     {
@@ -48,7 +48,7 @@ props:
           {
             type: string,
             maxLength: 40,
-            description: "name of the part in the learner's language (for selection, callouts and the description)",
+            description: "name of the part in the reader's language (for selection, callouts and the description)",
           }
         d:
           {
@@ -234,10 +234,10 @@ examples:
   - type: illustration
     id: hinge
     viewBox: [400, 300]
-    caption: "Bisagra de puerta vista desde arriba. Esquema aproximado."
+    caption: "Door hinge seen from above. Approximate sketch."
     parts:
-      - { id: frame, el: rect, x: 20, y: 120, width: 60, height: 40, material: wood, label: Marco }
-      - { id: pin, el: circle, cx: 90, cy: 140, r: 9, material: steel, label: Pasador }
+      - { id: frame, el: rect, x: 20, y: 120, width: 60, height: 40, material: wood, label: Frame }
+      - { id: pin, el: circle, cx: 90, cy: 140, r: 9, material: steel, label: Pin }
       - id: leaf
         el: group
         ghost: true
@@ -252,9 +252,9 @@ examples:
               height: 16,
               rx: 3,
               material: wood,
-              label: Hoja,
+              label: Leaf,
             }
-          - { id: handle, el: circle, cx: 330, cy: 140, r: 6, material: metal, label: Pomo }
+          - { id: handle, el: circle, cx: 330, cy: 140, r: 6, material: metal, label: Handle }
     anchors:
       - { id: closer_a, part: frame, at: [40, 125] }
       - { id: closer_b, part: door, at: [180, 134] }
@@ -271,13 +271,21 @@ examples:
   - type: illustration
     id: gear
     viewBox: [300, 300]
-    caption: "Plato y piñón de una bicicleta. Esquema aproximado."
+    caption: "Chainring and cog of a bicycle. Approximate sketch."
     parts:
       - id: ring
         el: group
         transform: { rotate: "$pedal", about: [100, 150] }
         children:
-          - { id: ring-body, el: circle, cx: 100, cy: 150, r: 70, material: steel, label: Plato }
+          - {
+              id: ring-body,
+              el: circle,
+              cx: 100,
+              cy: 150,
+              r: 70,
+              material: steel,
+              label: Chainring,
+            }
           - {
               id: crank,
               el: rect,
@@ -286,13 +294,13 @@ examples:
               width: 10,
               height: 90,
               material: metal,
-              label: Biela,
+              label: Crank,
             }
       - id: cog
         el: group
         transform: { rotate: "$pedal * 2.5", about: [240, 150] }
         children:
-          - { id: cog-body, el: circle, cx: 240, cy: 150, r: 28, material: steel, label: Piñón }
+          - { id: cog-body, el: circle, cx: 240, cy: 150, r: 28, material: steel, label: Cog }
       - {
           id: chain,
           el: path,
@@ -300,7 +308,7 @@ examples:
           material: wire,
           fill: false,
           strokeWidth: 3,
-          label: Cadena,
+          label: Chain,
         }
     anchors:
       - { id: pedal, part: crank, at: [100, 240] }

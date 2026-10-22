@@ -50,7 +50,7 @@ const FAILING: Readonly<Record<string, SceneSpec>> = {
   "params-declared": replaceAt(1, { type: "curve", id: "f", of: "$q * x", on: "ax" }),
   "control-range-ordered": {
     ...riemannSpec,
-    control: { type: "slider", param: "n", label: "n", range: [5, 1] },
+    interaction: [{ kind: "slider", sets: "n", label: "n", range: [5, 1] }],
   },
   "tour-focus-exists": {
     ...riemannSpec,

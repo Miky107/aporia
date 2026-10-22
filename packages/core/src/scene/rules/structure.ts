@@ -42,7 +42,6 @@ export const controlRangeOrdered: Rule = {
   id: "control-range-ordered",
   check(spec) {
     const ranges: { path: string; range: readonly number[] | undefined }[] = [
-      { path: "control.range", range: spec.control?.range },
       ...(spec.interaction ?? []).map((it, i) => ({
         path: `interaction[${String(i)}].range`,
         range: it.range,

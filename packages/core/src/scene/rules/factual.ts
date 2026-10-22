@@ -1,7 +1,7 @@
 import type { SceneSpec } from "../../contracts.js";
 import { primitiveInfo, type Catalog } from "../catalog.js";
 
-/** A learner-visible string that asserts something checkable, with the claim targets that may cover it. */
+/** A reader-visible string that asserts something checkable, with the claim targets that may cover it. */
 export interface FactualItem {
   readonly path: string;
   readonly text: string;

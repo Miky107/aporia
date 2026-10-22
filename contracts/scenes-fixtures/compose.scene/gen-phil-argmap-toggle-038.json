@@ -5,7 +5,7 @@
     "model": {
       "kind": "graph",
       "params": {
-        "ayuda": {
+        "hint": {
           "init": 0,
           "range": [
             0,
@@ -110,12 +110,12 @@
         "kind": "toggle",
         "id": "i-a",
         "label": "Show the warrant",
-        "sets": "ayuda"
+        "sets": "hint"
       }
     ],
     "bindings": [
       {
-        "param": "ayuda",
+        "param": "hint",
         "to": [
           "am.hidden"
         ]

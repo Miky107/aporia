@@ -5,7 +5,7 @@
     "model": {
       "kind": "state-machine",
       "params": {
-        "paso": {
+        "stage": {
           "init": 0,
           "range": [
             0,
@@ -17,37 +17,37 @@
       "data": {
         "nodes": [
           {
-            "id": "inicio"
+            "id": "start"
           },
           {
-            "id": "puntual"
+            "id": "punctual"
           },
           {
             "id": "habitual"
           },
           {
-            "id": "indefinido"
+            "id": "preterite"
           },
           {
-            "id": "imperfecto"
+            "id": "imperfect"
           }
         ],
         "edges": [
           {
-            "from": "inicio",
-            "to": "puntual"
+            "from": "start",
+            "to": "punctual"
           },
           {
-            "from": "inicio",
+            "from": "start",
             "to": "habitual"
           },
           {
-            "from": "puntual",
-            "to": "indefinido"
+            "from": "punctual",
+            "to": "preterite"
           },
           {
             "from": "habitual",
-            "to": "imperfecto"
+            "to": "imperfect"
           }
         ]
       },
@@ -64,15 +64,15 @@
       {
         "type": "state-machine",
         "id": "sm",
-        "current": "inicio",
+        "current": "start",
         "input": "acabó",
         "states": [
           {
-            "id": "inicio",
+            "id": "start",
             "label": "Past action"
           },
           {
-            "id": "puntual",
+            "id": "punctual",
             "label": "Completed"
           },
           {
@@ -80,35 +80,35 @@
             "label": "Repeated or background"
           },
           {
-            "id": "indefinido",
+            "id": "preterite",
             "label": "Preterite (indefinido)",
             "accepting": true
           },
           {
-            "id": "imperfecto",
+            "id": "imperfect",
             "label": "Imperfect (imperfecto)",
             "accepting": true
           }
         ],
         "transitions": [
           {
-            "from": "inicio",
-            "to": "puntual",
+            "from": "start",
+            "to": "punctual",
             "on": "acabó"
           },
           {
-            "from": "inicio",
+            "from": "start",
             "to": "habitual",
             "on": "solía"
           },
           {
-            "from": "puntual",
-            "to": "indefinido",
+            "from": "punctual",
+            "to": "preterite",
             "on": "fin"
           },
           {
             "from": "habitual",
-            "to": "imperfecto",
+            "to": "imperfect",
             "on": "fin"
           }
         ]
@@ -116,7 +116,7 @@
       {
         "type": "label-readout",
         "id": "p",
-        "value": "$paso",
+        "value": "$stage",
         "label": "step",
         "corner": "top-left"
       },
@@ -132,9 +132,9 @@
     "interaction": [
       {
         "kind": "stepper",
-        "id": "i-paso",
+        "id": "i-stage",
         "label": "Step",
-        "sets": "paso",
+        "sets": "stage",
         "range": [
           0,
           2
@@ -144,7 +144,7 @@
     ],
     "bindings": [
       {
-        "param": "paso",
+        "param": "stage",
         "to": [
           "p.value"
         ]

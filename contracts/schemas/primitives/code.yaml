@@ -56,7 +56,7 @@ props:
       type: array,
       maxItems: 40,
       items: { type: [integer, string] },
-      description: "lines to light (1-based); a string is an expression such as $paso",
+      description: "lines to light (1-based); a string is an expression such as $step",
     }
   dim:
     {
@@ -77,15 +77,15 @@ examples:
   - type: code
     id: bs
     lang: python
-    title: busqueda.py
-    text: "def buscar(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo"
+    title: search.py
+    text: "def search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo"
     spans:
-      - { id: mitad, line: 4, from: 8, to: 28, label: Punto medio }
-      - { id: bucle, line: 3 }
-    focus: ["$paso"]
+      - { id: middle, line: 4, from: 8, to: 28, label: Midpoint }
+      - { id: loop, line: 3 }
+    focus: ["$step"]
   - type: code
     id: q
     lang: sql
-    text: "SELECT pais, COUNT(*)\nFROM pedidos\nGROUP BY pais;"
-    spans: [{ id: grupo, line: 3 }]
+    text: "SELECT country, COUNT(*)\nFROM orders\nGROUP BY country;"
+    spans: [{ id: grouping, line: 3 }]
     dim: [1]

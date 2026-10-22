@@ -28,7 +28,7 @@
         }
       },
       "derived": {
-        "energia": "$omega^2/2 + 1 - cos($theta)"
+        "energy": "$omega^2/2 + 1 - cos($theta)"
       },
       "checks": [
         {
@@ -83,7 +83,7 @@
         "id": "p",
         "at": {
           "x": "$theta",
-          "y": "$energia"
+          "y": "$energy"
         },
         "label": "state",
         "on": "ax"
@@ -91,7 +91,7 @@
       {
         "type": "label-readout",
         "id": "en",
-        "value": "$energia",
+        "value": "$energy",
         "label": "energy",
         "corner": "top-right",
         "revealAfter": "prediction"

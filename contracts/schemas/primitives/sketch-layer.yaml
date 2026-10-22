@@ -3,18 +3,23 @@ type: sketch-layer
 version: 1
 status: experimental
 family: annotation
-description: Learner strokes as normalized polylines in model coordinates; input, not output.
+description: Reader strokes as normalized polylines in model coordinates; input, not output.
 renderer: svg
 frame: any
 tags: [annotation, spatial]
 props:
   on: { type: string }
-  strokes: { type: array, items: { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } } }
+  strokes:
+    {
+      type: array,
+      items:
+        { type: array, items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 } },
+    }
   tone: { type: string, default: tension }
 bindable: []
 derived: { bbox: "bounding box of strokes" }
 a11y:
-  describe: "{strokes.length} strokes by the learner"
+  describe: "{strokes.length} strokes by the reader"
   verifiedWith: []
 degradesTo: null
 examples:

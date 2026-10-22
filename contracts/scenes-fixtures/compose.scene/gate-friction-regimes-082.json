@@ -33,10 +33,10 @@
         "normal": "$m * $g * cos($theta * pi / 180)",
         "f_max": "$mu_s * $normal",
         "f_k": "$mu_k * $normal",
-        "peso_tang": "$m * $g * sin($theta * pi / 180)",
-        "neto": "$F - $peso_tang",
-        "desliza": "abs($neto) > $f_max",
-        "roz": "if(abs($neto) > $f_max, $f_k, abs($neto))"
+        "weight_along": "$m * $g * sin($theta * pi / 180)",
+        "net": "$F - $weight_along",
+        "slides": "abs($net) > $f_max",
+        "friction": "if(abs($net) > $f_max, $f_k, abs($net))"
       },
       "checks": [
         {
@@ -46,17 +46,17 @@
           "invariant": "$normal > 0"
         },
         {
-          "invariant": "$roz <= $f_max + 0.0001"
+          "invariant": "$friction <= $f_max + 0.0001"
         }
       ]
     },
     "primitives": [
       {
         "type": "assembly",
-        "id": "plano",
+        "id": "plane",
         "pieces": [
           {
-            "id": "rampa",
+            "id": "ramp",
             "label": "Plano inclinado",
             "material": "metal",
             "shape": "outline",
@@ -69,7 +69,7 @@
             ]
           },
           {
-            "id": "bloque",
+            "id": "block",
             "label": "Bloque",
             "material": "metal",
             "shape": "outline",
@@ -85,7 +85,7 @@
         ],
         "forces": [
           {
-            "at": "bloque",
+            "at": "block",
             "angle": -25,
             "magnitude": "$F * 0.3",
             "max": 36,
@@ -93,35 +93,35 @@
             "tone": "accent"
           },
           {
-            "at": "bloque",
+            "at": "block",
             "angle": 155,
-            "magnitude": "$peso_tang * 0.6",
+            "magnitude": "$weight_along * 0.6",
             "max": 24,
             "label": "Componente del peso",
             "tone": "tension"
           },
           {
-            "at": "bloque",
+            "at": "block",
             "angle": 155,
-            "magnitude": "$roz * 0.6",
+            "magnitude": "$friction * 0.6",
             "max": 24,
             "label": "Rozamiento",
             "tone": "tension",
-            "active": "$neto > 0",
+            "active": "$net > 0",
             "offset": [3, 5.5]
           },
           {
-            "at": "bloque",
+            "at": "block",
             "angle": -25,
-            "magnitude": "$roz * 0.6",
+            "magnitude": "$friction * 0.6",
             "max": 24,
             "label": "Rozamiento",
             "tone": "tension",
-            "active": "$neto <= 0",
+            "active": "$net <= 0",
             "offset": [3, 5.5]
           },
           {
-            "at": "bloque",
+            "at": "block",
             "angle": -115,
             "magnitude": "$normal * 0.6",
             "max": 30,
@@ -131,18 +131,18 @@
         ],
         "callouts": [
           {
-            "target": "rampa"
+            "target": "ramp"
           },
           {
-            "target": "bloque",
+            "target": "block",
             "variants": [
               {
                 "text": "Bloque deslizando",
-                "when": "$desliza"
+                "when": "$slides"
               },
               {
                 "text": "Bloque en reposo",
-                "when": "$f_max >= abs($neto)"
+                "when": "$f_max >= abs($net)"
               }
             ]
           }
@@ -150,10 +150,10 @@
       },
       {
         "type": "label-readout",
-        "id": "lectura",
+        "id": "reading",
         "corner": "top-right",
         "label": "Rozamiento",
-        "value": "$roz",
+        "value": "$friction",
         "unit": "N",
         "precision": 1
       }
@@ -161,7 +161,7 @@
     "interaction": [
       {
         "kind": "slider",
-        "id": "i-fuerza",
+        "id": "i-force",
         "label": "Fuerza aplicada",
         "sets": "F",
         "range": [0, 120],
@@ -173,7 +173,7 @@
       "regions": [
         {
           "id": "main",
-          "primitives": ["plano", "lectura"]
+          "primitives": ["plane", "reading"]
         }
       ]
     },

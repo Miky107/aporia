@@ -14,7 +14,7 @@ const only = (check: CheckSpec, extra: Partial<CheckableModel> = {}): CheckResul
 };
 
 describe("runChecks: the Riemann example", () => {
-  it("passes both checks of the moment example", () => {
+  it("passes both checks of the Riemann example", () => {
     const results = runChecks(riemannSpec.model);
     expect(results.map((r) => [r.kind, r.ok])).toEqual([
       ["point", true],

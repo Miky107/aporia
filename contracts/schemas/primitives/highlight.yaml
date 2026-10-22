@@ -3,7 +3,7 @@ type: highlight
 version: 1
 status: experimental
 family: annotation
-description: Emphasis on a primitive, node, span or interval; the tutor's declarative pointer.
+description: Emphasis on a primitive, node, span or interval; a declarative pointer.
 renderer: svg
 frame: any
 tags: [annotation]

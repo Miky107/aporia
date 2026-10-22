@@ -19,7 +19,7 @@ properties:
     items: { $ref: "./claim.schema.yaml" }
   model:
     type: object
-    description: Truth model the primitives read from and the learner's prediction is compared against
+    description: Truth model the primitives read from and the reader's prediction is compared against
     required: [kind, checks]
     properties:
       kind:
@@ -48,7 +48,7 @@ properties:
       params:
         type: object
         maxProperties: 12
-        description: "Named parameters referenced as $name in expressions: a plain constant, or a declaration (range, step, init) the learner can drive. Supersedes scene-runtime `ParamDeclSchema`."
+        description: "Named parameters referenced as $name in expressions: a plain constant, or a declaration (range, step, init) the reader can drive. Supersedes scene-runtime `ParamDeclSchema`."
         additionalProperties:
           oneOf:
             - { type: number }
@@ -141,26 +141,14 @@ properties:
         revealAfter:
           type: string
           enum: [never, prediction, answer]
-          description: "Guardrail OUT-09 (R-08): the primitive's value (typically a label-readout showing the truth the learner must predict) stays hidden until the learner's prediction is committed (prediction) or answered (answer). Lives on the primitive instance because that is what the renderer hides; required for readouts that show the question's target. Primitive props are strict (additionalProperties false per primitive, checked by core)."
+          description: "Guardrail OUT-09 (R-08): the primitive's value (typically a label-readout showing the truth the reader must predict) stays hidden until the reader's prediction is committed (prediction) or answered (answer). Lives on the primitive instance because that is what the renderer hides; required for readouts that show the question's target. Primitive props are strict (additionalProperties false per primitive, checked by core)."
       additionalProperties: true
   layout: { $ref: "./layout.schema.yaml" }
   interaction:
     type: array
     maxItems: 2
-    description: How the learner acts on the figure (slider, drag, select, order, draw...). Every `sets` resolves to model.params.
+    description: How the reader acts on the figure (slider, drag, select, order, draw...). Every `sets` resolves to model.params.
     items: { $ref: "./interaction.schema.yaml" }
-  control:
-    type: [object, "null"]
-    deprecated: true
-    description: Deprecated alias of interaction[0] with kind slider|stepper|toggle (ADR-018 §11); kept so version 1 specs validate. At most one per figure; also the keyboard control (ADR-029 §6)
-    required: [type, param, label]
-    properties:
-      type: { type: string, enum: [slider, stepper, toggle] }
-      param: { type: string }
-      range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
-      step: { type: number }
-      label: { type: string }
-      unit: { type: string }
   bindings:
     type: array
     items:
@@ -280,6 +268,7 @@ examples:
       kind: function
       expr: "x^2"
       domain: [-3, 3]
+      params: { x0: { range: [-3, 3], step: 0.1, init: 0 } }
       checks: [{ at: { x: 1 }, expect: { y: 1 }, tol: 1e-9 }]
     primitives:
       - {
@@ -290,7 +279,7 @@ examples:
         }
       - { type: curve, id: f, of: model, on: ax }
       - { type: label-readout, id: fx, value: "f($x0)", label: "f(x₀)", corner: top-right }
-    control: { type: slider, param: x0, range: [-3, 3], step: 0.1, label: "x₀" }
+    interaction: [{ kind: slider, sets: x0, label: "x₀" }]
     bindings: [{ param: x0, to: [fx.value] }]
   - version: "2"
     model:

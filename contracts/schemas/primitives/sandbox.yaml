@@ -54,13 +54,13 @@ examples:
     id: sim
     aspect: 1.5
     libs: []
-    code: "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('periodo', 2 * Math.PI * Math.sqrt(p.largo / 9.81))); }"
-    readouts: [{ key: periodo, label: Periodo, unit: s }]
-    fallback: "Un péndulo oscila; su periodo crece con la raíz de la longitud."
+    code: "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('period', 2 * Math.PI * Math.sqrt(p.length / 9.81))); }"
+    readouts: [{ key: period, label: Period, unit: s }]
+    fallback: "A pendulum swings; its period grows with the square root of its length."
   - type: sandbox
     id: life
     aspect: 1
     libs: [d3]
-    code: "export default function setup(ctx) { const g = ctx.lib.d3.select(ctx.root).append('svg'); ctx.setReadout('vivas', 0); }"
-    readouts: [{ key: vivas, label: Células vivas }]
-    fallback: "Un autómata celular: cada célula vive o muere según sus vecinas."
+    code: "export default function setup(ctx) { const g = ctx.lib.d3.select(ctx.root).append('svg'); ctx.setReadout('alive', 0); }"
+    readouts: [{ key: alive, label: Live cells }]
+    fallback: "A cellular automaton: each cell lives or dies by its neighbours."

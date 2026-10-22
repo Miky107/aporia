@@ -102,7 +102,6 @@ describe("params and interactions", () => {
   it("resolves $name references to model.params, derived values and state", () => {
     const spec: SceneSpec = {
       ...riemannSpec,
-      control: null,
       bindings: [{ param: "n", to: ["riemann.n"] }],
       interaction: [{ kind: "slider", label: "n", sets: "n", range: [1, 8] }],
       model: {
@@ -130,7 +129,7 @@ describe("params and interactions", () => {
     ).toHaveLength(2);
   });
 
-  it("counts the deprecated control and interactions once", () => {
+  it("counts each declared interaction once", () => {
     expect(
       rules({ ...riemannSpec, interaction: [{ kind: "slider", label: "n", sets: "n" }] }),
     ).not.toContain("max-controls");

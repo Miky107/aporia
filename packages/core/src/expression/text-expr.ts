@@ -1,6 +1,6 @@
 /**
  * Text expressions: a literal, or `<numeric condition> ? 'text' : <text expression>` (chained), as figures use for
- * states and tones (`"$flexion > 25 ? 'flojo' : 'tenso'"`). The condition is a plain scene expression; the branches
+ * states and tones (`"$flexion > 25 ? 'slack' : 'taut'"`). The condition is a plain scene expression; the branches
  * are quoted literals, so nothing but those literals can ever be shown.
  */
 export type TextExpr =

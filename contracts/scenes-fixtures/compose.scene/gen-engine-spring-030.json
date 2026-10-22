@@ -20,7 +20,7 @@
         }
       },
       "derived": {
-        "periodo": "6.2832/sqrt($k)"
+        "period": "6.2832/sqrt($k)"
       },
       "simulation": {
         "state": {
@@ -95,7 +95,7 @@
       {
         "type": "label-readout",
         "id": "per",
-        "value": "$periodo",
+        "value": "$period",
         "label": "period",
         "corner": "top-right",
         "revealAfter": "prediction"

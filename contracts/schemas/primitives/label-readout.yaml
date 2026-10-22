@@ -3,7 +3,7 @@ type: label-readout
 version: 1
 status: experimental
 family: annotation
-description: Monospace live value in a frame corner, bound to a param the learner moves (a readout that cannot change is dropped); ≤ 3 per scene; formatted by locale with unit.
+description: Monospace live value in a frame corner, bound to a param the reader moves (a readout that cannot change is dropped); ≤ 3 per scene; formatted by locale with unit.
 renderer: svg
 frame: any
 tags: [annotation]
@@ -27,7 +27,7 @@ props:
   chip:
     {
       type: boolean,
-      description: "also list the readout as a compact chip under the figure (e.g. 'flexión ≈ 30°')",
+      description: "also list the readout as a compact chip under the figure (e.g. 'flexion ≈ 30°')",
     }
 bindable: [value]
 derived: []
@@ -37,4 +37,4 @@ a11y:
 degradesTo: null
 examples:
   - { type: label-readout, id: sum, value: r.value, label: sum, corner: top-right }
-  - { type: label-readout, id: flex, value: "$flexion", label: flexión, unit: "°", chip: true }
+  - { type: label-readout, id: flex, value: "$flexion", label: flexion, unit: "°", chip: true }

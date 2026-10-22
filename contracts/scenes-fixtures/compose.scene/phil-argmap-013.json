@@ -2,7 +2,6 @@
   "title": "Descartes' cogito argument",
   "spec": {
     "version": "1",
-    "control": null,
     "model": {
       "kind": "graph",
       "data": {

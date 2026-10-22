@@ -17,10 +17,7 @@ const RESOLVES = "interaction-resolves-to-param";
 export const interactionResolvesToParam: Rule = {
   id: RESOLVES,
   check(spec) {
-    const params = new Set([
-      ...Object.keys(spec.model.params ?? {}),
-      ...(spec.control?.param ? [spec.control.param] : []),
-    ]);
+    const params = new Set(Object.keys(spec.model.params ?? {}));
     const ids = primitiveIds(spec);
     const eventIds = new Set(
       (spec.model.data?.events ?? []).flatMap((e) => (e.id === undefined ? [] : [e.id])),

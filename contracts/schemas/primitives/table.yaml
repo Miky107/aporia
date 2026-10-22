@@ -32,7 +32,7 @@ props:
         _prov:
           {
             type: string,
-            enum: [persona, persona-figura, medido, supuesto, fuente, calculado, aporia],
+            enum: [person, person-figure, measured, assumed, source, computed, aporia],
             description: "provenance seal: your word, your move on the figure, measured by you, your untested assumption, a source, computed, proposed by Aporia",
           }
   diffFrom:
@@ -58,10 +58,10 @@ examples:
       rows: [{ n: 4, s: 1.75 }],
     }
   - type: table
-    id: cuerda
-    columns: [{ key: magnitud, label: Magnitud }, { key: valor, label: Valor }]
+    id: string
+    columns: [{ key: quantity, label: Quantity }, { key: value, label: Value }]
     rows:
-      - { _id: largo, magnitud: Longitud, valor: "0,65 m", _prov: medido }
-      - { _id: tension, magnitud: Tensión, valor: "70 N", _prov: supuesto }
-      - { _id: nota, magnitud: Frecuencia, valor: "110 Hz", _prov: calculado }
-    diffFrom: [largo, tension]
+      - { _id: length, quantity: Length, value: "0.65 m", _prov: measured }
+      - { _id: tension, quantity: Tension, value: "70 N", _prov: assumed }
+      - { _id: pitch, quantity: Frequency, value: "110 Hz", _prov: computed }
+    diffFrom: [length, tension]

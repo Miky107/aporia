@@ -5,7 +5,7 @@
     "model": {
       "kind": "graph",
       "params": {
-        "ejemplo": ""
+        "example": ""
       },
       "data": {
         "nodes": [
@@ -68,7 +68,7 @@
       {
         "type": "label-readout",
         "id": "e",
-        "value": "$ejemplo",
+        "value": "$example",
         "label": "your example",
         "corner": "top-left"
       },
@@ -86,13 +86,13 @@
         "kind": "type",
         "id": "i-e",
         "label": "Write a case that contradicts the thesis",
-        "sets": "ejemplo",
+        "sets": "example",
         "maxLength": 120
       }
     ],
     "bindings": [
       {
-        "param": "ejemplo",
+        "param": "example",
         "to": [
           "e.value"
         ]
