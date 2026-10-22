@@ -22,6 +22,12 @@ props:
       maxItems: 80,
     }
   collapsedBelow: { type: [integer, string] }
+  orientation:
+    {
+      type: string,
+      enum: [vertical, horizontal],
+      description: "vertical (default) puts the root at the top; horizontal puts it at the left, for deep trees or long labels",
+    }
 bindable: [collapsedBelow]
 derived: { depth: "tree depth", leaves: "leaf count" }
 a11y:

@@ -1,124 +1,206 @@
 import { asString, type Props } from "../../props/read.js";
-import { h, type VNode } from "../../vdom/index.js";
-import { arrowPath, connect, haloText, type Box } from "../shared/boxes.js";
-import { ellipsize } from "../shared/ellipsis.js";
+import { h, round, type VNode } from "../../vdom/index.js";
+import { arrowPath, type Box, type Segment } from "../shared/boxes.js";
+import { charsFitting, ellipsize } from "../shared/ellipsis.js";
 import { monoText, uiText } from "../shared/text.js";
-import { color, SURFACE, type Tone } from "../shared/tones.js";
+import {
+  ACCENT_SOFT,
+  color,
+  GRID_LINE,
+  SURFACE,
+  TEXT_INK,
+  TEXT_MUTED,
+  themed,
+} from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { labelsOf, type MapLabels } from "./degrade.js";
-import { labelBox, edgeLabelAt, type Rect } from "./edge-labels.js";
-import { buildGraph, type EdgeKind, type MapEdge, type MapNode, type Role } from "./graph.js";
-import { bodyLines, FULL_MIN_H, innerChars, placeMap, TEXT_LINE, TEXT_TOP } from "./layout.js";
+import { buildGraph, type MapEdge, type MapNode, type Role } from "./graph.js";
+import { BODY_SIZE, INSET, lanesOf, placeMap, TEXT_LINE, TITLE_Y, type Placed } from "./layout.js";
+import { link, reversed } from "./links.js";
 
-interface EdgeStyle {
+interface Look {
+  readonly fill: string;
+  readonly stroke: string;
+  readonly width: number;
   readonly dash: string | undefined;
-  readonly tone: Tone;
 }
 
-/** Dash pattern and text label per edge kind, so the kind never relies on colour alone. */
-const EDGE_STYLE: Readonly<Record<EdgeKind, EdgeStyle>> = {
-  support: { dash: undefined, tone: "ink" },
-  rebut: { dash: "2 3", tone: "muted" },
+const SLOT_DASH = "5 4";
+/** Fill and outline per role, after the Toulmin figure: the claim tinted, the warrant on a soft ground, rebuttals dashed coral. */
+const ROLE_LOOK: Readonly<Record<Role, Look>> = {
+  claim: { fill: ACCENT_SOFT, stroke: color("accent"), width: 1.5, dash: undefined },
+  ground: { fill: SURFACE, stroke: GRID_LINE, width: 1.5, dash: undefined },
+  warrant: { fill: themed("surface-2", "#f3f5f7"), stroke: GRID_LINE, width: 1.5, dash: undefined },
+  rebuttal: { fill: SURFACE, stroke: color("tension"), width: 1.25, dash: SLOT_DASH },
 };
+/** Average advance of the 10.5px letter-spaced mono role title. */
+const TITLE_CHAR = 7.4;
+/** Distance between the first body baseline and the box top. */
+const BODY_TOP = 40;
 
-const ROLE_TONE: Readonly<Record<Role, Tone>> = {
-  claim: "accent",
-  ground: "ink",
-  warrant: "muted",
-  rebuttal: "tension",
-};
+/** An unwritten or hidden piece: an open dashed slot that keeps its role title. */
+const isOpen = (node: MapNode): boolean => node.hidden || node.text === "";
 
-/** O(E) Arrows with their relation labels; each label sits clear of every box and of the labels placed before it. */
+/** The text a node shows: its own, `?` while hidden, or the pending word when the spec leaves it unwritten. */
+const shownText = (node: MapNode, labels: MapLabels): string =>
+  node.hidden ? labels.hiddenMark : node.text === "" ? labels.pending : node.text;
+
+/** Stroke and dash per edge, so the relation never relies on colour alone: rebuttals dashed coral, warrants dashed grey. */
+function edgeLook(
+  edge: MapEdge,
+  roles: ReadonlyMap<string, Role>,
+): { stroke: string; dash: string | undefined } {
+  if (edge.kind === "rebut") return { stroke: color("tension"), dash: "4 3" };
+  return roles.get(edge.from) === "warrant"
+    ? { stroke: color("muted"), dash: "3 3" }
+    : { stroke: TEXT_MUTED, dash: undefined };
+}
+
+const lineOf = (s: Segment): string =>
+  `M${String(round(s.x1))} ${String(round(s.y1))}L${String(round(s.x2))} ${String(round(s.y2))}`;
+
+/** A solid arrowhead at the end of a connector, so a dashed line still ends in a whole head. */
+function headOf(s: Segment): string {
+  const len = Math.max(Math.hypot(s.x2 - s.x1, s.y2 - s.y1), 1);
+  const t = Math.min(1 / len, 1);
+  return arrowPath({
+    x1: s.x2 - (s.x2 - s.x1) * t,
+    y1: s.y2 - (s.y2 - s.y1) * t,
+    x2: s.x2,
+    y2: s.y2,
+  });
+}
+
+/** O(E) Arrows between the boxes; a pair of opposite edges is one connector with a head at each end. */
 function edgeNodes(
   edges: readonly MapEdge[],
-  boxes: ReadonlyMap<string, Box>,
+  placed: ReadonlyMap<string, Placed>,
+  roles: ReadonlyMap<string, Role>,
   labels: MapLabels,
 ): VNode[] {
-  const obstacles: Rect[] = [...boxes.values()];
+  const keys = new Set(edges.map((e) => `${e.from}>${e.to}`));
+  const drawn = new Set<string>();
   return edges.flatMap((edge) => {
-    const a = boxes.get(edge.from);
-    const b = boxes.get(edge.to);
-    if (!a || !b) return [];
-    const style = EDGE_STYLE[edge.kind];
-    const stroke = color(style.tone);
-    const segment = connect(a, b);
-    const text = labels.relation[edge.kind];
-    const at = edgeLabelAt(segment, text, obstacles);
-    obstacles.push(labelBox(at.x, at.y, text));
+    const a = placed.get(edge.from)?.box;
+    const b = placed.get(edge.to)?.box;
+    if (!a || !b || drawn.has(`${edge.to}>${edge.from}`) || drawn.has(`${edge.from}>${edge.to}`))
+      return [];
+    drawn.add(`${edge.from}>${edge.to}`);
+    const segment = link(a, b);
+    const both = keys.has(`${edge.to}>${edge.from}`);
+    const look = edgeLook(edge, roles);
     return [
-      h("g", { "data-key": `edge:${edge.from}>${edge.to}`, "data-kind": edge.kind }, [
-        h("path", {
-          d: arrowPath(segment),
-          fill: "none",
-          stroke,
-          "stroke-width": 1.5,
-          "stroke-dasharray": style.dash,
-        }),
-        haloText(at.x, at.y, text, stroke),
-      ]),
+      h(
+        "g",
+        {
+          "data-key": `edge:${edge.from}>${edge.to}`,
+          "data-kind": edge.kind,
+          "data-both": both ? "true" : undefined,
+        },
+        [
+          h("title", {}, [labels.relation[edge.kind]]),
+          h("path", {
+            d: lineOf(segment),
+            fill: "none",
+            stroke: look.stroke,
+            "stroke-width": 1.5,
+            "stroke-dasharray": look.dash,
+          }),
+          h("path", {
+            d: both ? `${headOf(segment)}${headOf(reversed(segment))}` : headOf(segment),
+            fill: "none",
+            stroke: look.stroke,
+            "stroke-width": 1.5,
+          }),
+        ],
+      ),
     ];
   });
 }
 
-/** O(1) Text inside a box: the role over its wrapped lines when the box is full, else one line of `role: text`. */
-function boxText(role: string, body: string, box: Box, tone: string): VNode[] {
-  if (box.h < FULL_MIN_H) {
-    return [
-      uiText(
-        { x: box.x + 6, y: box.y + box.h / 2 + 4, "font-size": 11 },
-        ellipsize(`${role}: ${body}`, innerChars(box.w)),
-      ),
-    ];
-  }
-  const lines = bodyLines(body, box.w, box.h).map((line, i) =>
-    uiText({ x: box.x + 6, y: box.y + TEXT_TOP + TEXT_LINE * i, "font-size": 11 }, line),
+/** Uppercase mono role title at the top left, and the wrapped body centred under it (muted in an open slot). */
+function boxText(node: MapNode, title: string, at: Placed): VNode[] {
+  const { box, lines } = at;
+  const heading = monoText(
+    {
+      x: box.x + INSET,
+      y: box.y + TITLE_Y,
+      "font-size": 10.5,
+      "font-weight": 600,
+      "letter-spacing": 1,
+      fill: node.role === "rebuttal" ? color("tension") : TEXT_MUTED,
+    },
+    ellipsize(title.toUpperCase(), charsFitting(box.w - 2 * INSET, TITLE_CHAR)),
   );
-  return [
-    monoText(
-      { x: box.x + 6, y: box.y + 12, "font-size": 9, fill: tone },
-      ellipsize(role, innerChars(box.w)),
+  const fill = isOpen(node) ? TEXT_MUTED : TEXT_INK;
+  const body = lines.map((line, i) =>
+    uiText(
+      {
+        x: box.x + box.w / 2,
+        y: box.y + BODY_TOP + TEXT_LINE * i,
+        "text-anchor": "middle",
+        "font-size": BODY_SIZE,
+        fill,
+      },
+      line,
     ),
-    ...lines,
-  ];
+  );
+  return [heading, ...body];
 }
 
-function nodeNode(node: MapNode, box: Box, labels: MapLabels): VNode {
-  const tone = color(ROLE_TONE[node.role]);
-  const role = node.hidden ? labels.pending : labels.role[node.role];
-  const body = node.hidden ? labels.hiddenMark : node.text;
-  return h("g", { "data-key": `node:${node.id}`, "data-role": node.role }, [
-    h("rect", {
-      x: box.x,
-      y: box.y,
-      width: box.w,
-      height: box.h,
-      rx: 4,
-      fill: SURFACE,
-      stroke: tone,
-      "stroke-width": node.role === "claim" ? 2.5 : 1.25,
-      "stroke-dasharray": node.hidden ? "4 3" : undefined,
-    }),
-    ...boxText(role, body, box, tone),
-  ]);
+function boxRect(node: MapNode, box: Box): VNode {
+  const look = ROLE_LOOK[node.role];
+  const open = isOpen(node);
+  return h("rect", {
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h,
+    rx: 8,
+    fill: open ? SURFACE : look.fill,
+    stroke: open && node.role !== "rebuttal" ? color("muted") : look.stroke,
+    "stroke-width": look.width,
+    "stroke-dasharray": open ? SLOT_DASH : look.dash,
+  });
 }
 
-/** O(V+E) Layered Toulmin/argument map: nodes as role-labelled boxes sized to their text, edges dashed and labelled by kind. */
+/** One piece: its box first (callouts anchor on it), the full text in the tooltip, then title and body. */
+function nodeNode(node: MapNode, at: Placed, labels: MapLabels): VNode {
+  return h(
+    "g",
+    {
+      "data-key": `node:${node.id}`,
+      "data-role": node.role,
+      "data-open": isOpen(node) ? "true" : undefined,
+    },
+    [
+      boxRect(node, at.box),
+      h("title", {}, [shownText(node, labels)]),
+      ...boxText(node, labels.role[node.role], at),
+    ],
+  );
+}
+
+/** O(V+E) Toulmin argument map: role-titled boxes that grow with their wrapped text, in lanes, with arrows by relation. */
 export function renderArgumentMap(props: Props, ctx: RenderCtx): VNode[] {
   const graph = buildGraph(props);
   const labels = labelsOf(ctx.locale);
-  const texts = new Map(
-    graph.nodes.map((n) => [n.id, n.hidden ? labels.hiddenMark : n.text] as const),
-  );
-  const boxes = placeMap(graph.layering, ctx.width, ctx.height, texts);
+  const texts = new Map(graph.nodes.map((n) => [n.id, shownText(n, labels)] as const));
+  const claim = graph.nodes.find((n) => n.role === "claim")?.id ?? "";
+  const placed = placeMap(lanesOf(graph.nodes, graph.edges), texts, {
+    width: ctx.width,
+    height: ctx.height,
+    claim,
+  });
+  const roles = new Map(graph.nodes.map((n) => [n.id, n.role] as const));
   const id = asString(props["id"], "");
-  const edges = edgeNodes(graph.edges, boxes, labels);
   const nodes = graph.nodes.flatMap((n) => {
-    const box = boxes.get(n.id);
-    return box ? [nodeNode(n, box, labels)] : [];
+    const at = placed.get(n.id);
+    return at ? [nodeNode(n, at, labels)] : [];
   });
   return [
     h("g", { "data-key": id, "data-primitive": "argument-map", "data-id": id }, [
-      h("g", {}, edges),
+      h("g", {}, edgeNodes(graph.edges, placed, roles, labels)),
       h("g", {}, nodes),
     ]),
   ];

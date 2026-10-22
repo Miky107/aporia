@@ -57,14 +57,69 @@ describe("argument-map", () => {
     await expect(svg).toMatchFileSnapshot("__golden__/argument-map.svg");
   });
 
-  it("styles edges by kind with dash and text, keys nodes by id", () => {
+  it("styles edges by kind with dash and a relation title, keys nodes by id", () => {
     const svg = svgOf(props);
-    expect(svg).toContain("rebuts");
-    expect(svg).toContain("supports");
-    expect(svg).toContain('stroke-dasharray="2 3"');
+    expect(svg).toContain("<title>rebuts</title>");
+    expect(svg).toContain("<title>supports</title>");
+    expect(svg).toContain('stroke-dasharray="4 3"');
     expect(svg).toContain('data-key="node:G1"');
-    expect(svg).toContain("to complete");
+    expect(svg).toContain(">WARRANT</text>");
+    expect(svg).toContain('data-open="true"');
     expect(svg).toContain("Only a good will");
+  });
+
+  it("wraps long text into a taller box instead of cutting it", () => {
+    const svg = svgOf(props, ctxOf(props, 900, 340));
+    expect(svg).not.toContain("…");
+    for (const word of ["Wealth", "deliberately", "sentence"]) expect(svg).toContain(word);
+  });
+
+  it("draws one arrow when a warrant lists the claim among its links", () => {
+    const toulmin: Props = {
+      type: "argument-map",
+      id: "am",
+      claim: { id: "C", text: "Claim" },
+      grounds: [{ id: "G", text: "Data" }],
+      warrants: [{ id: "W", text: "Warrant", links: ["C"] }],
+    };
+    const svg = svgOf(toulmin);
+    expect(svg).toContain('data-key="edge:W&gt;C"');
+    expect(svg).not.toContain('data-key="edge:C&gt;W"');
+    expect(svg).not.toContain('data-both="true"');
+  });
+
+  it("draws a rebuttal without text as an open dashed slot with its localized role title", () => {
+    const open: Props = {
+      type: "argument-map",
+      id: "am",
+      claim: { id: "C", text: "Claim" },
+      rebuttals: [{ id: "R", text: "", against: "C" }],
+    };
+    const locale = createLocale("es", {
+      "argument.rebuttal": "refutación",
+      "argument.pending": "por completar",
+    });
+    const svg = svgOf(open, { ...ctxOf(open), locale });
+    expect(svg).toMatch(/data-key="node:R"[^>]*data-open="true"><rect[^>]*stroke-dasharray="5 4"/);
+    expect(svg).toContain(">REFUTACIÓN</text>");
+    expect(svg).toContain(">por completar</text>");
+  });
+});
+
+describe("argument-map layout", () => {
+  it("lays grounds left, warrants under the claim and rebuttals right when wide; rows when narrow", () => {
+    const boxOf = (svg: string, id: string): { x: number; y: number } => {
+      const m = new RegExp(`node:${id}"[^>]*><rect x="([\\d.]+)" y="([\\d.]+)"`).exec(svg);
+      return { x: Number(m?.[1]), y: Number(m?.[2]) };
+    };
+    const wide = svgOf(props, ctxOf(props, 900, 340));
+    expect(boxOf(wide, "G1").x).toBeLessThan(boxOf(wide, "C").x);
+    expect(boxOf(wide, "R").x).toBeGreaterThan(boxOf(wide, "C").x);
+    expect(boxOf(wide, "W").x).toBe(boxOf(wide, "C").x);
+    expect(boxOf(wide, "W").y).toBeGreaterThan(boxOf(wide, "C").y);
+    const narrow = svgOf(props, ctxOf(props, 360, 520));
+    expect(boxOf(narrow, "G1").y).toBeLessThan(boxOf(narrow, "C").y);
+    expect(boxOf(narrow, "R").y).toBeGreaterThan(boxOf(narrow, "C").y);
   });
 
   it("counts the grounds that no warrant links as unsupported", () => {
@@ -89,9 +144,14 @@ describe("argument-map", () => {
     const ctx = ctxOf(cyclic);
     expect(argumentMap.derive(cyclic, ctx)).toMatchObject({ nodes: 3 });
     expect(argumentMap.derive(cyclic, ctx)["broken"]).toBeGreaterThan(0);
-    expect(svgOf(cyclic, ctx)).toContain('data-key="edge:w2&gt;w1"');
+    const svg = svgOf(cyclic, ctx);
+    expect(svg).toContain('data-key="edge:w2&gt;w1"');
+    expect(svg).not.toContain('data-key="edge:w1&gt;w2"');
+    expect(svg).toContain('data-both="true"');
   });
+});
 
+describe("argument-map fallback", () => {
   it("tableFallback lists claims with id, text, role and relation", () => {
     const table = tableFallback(props, ctxOf(props));
     expect(table).toMatchObject({
@@ -153,11 +213,12 @@ describe("argument-map properties", () => {
               /<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)"/g,
             ),
           ];
+          // x and width (y and height) are each rounded to 0.01, so their sum may overshoot by up to 0.01.
           for (const [, x, y, rw, rh] of xs) {
             expect(Number(x)).toBeGreaterThanOrEqual(0);
             expect(Number(y)).toBeGreaterThanOrEqual(0);
-            expect(Number(x) + Number(rw)).toBeLessThanOrEqual(Math.max(w, 6) + 0.01);
-            expect(Number(y) + Number(rh)).toBeLessThanOrEqual(Math.max(hgt, 6) + 0.01);
+            expect(Number(x) + Number(rw)).toBeLessThanOrEqual(Math.max(w, 6) + 0.02);
+            expect(Number(y) + Number(rh)).toBeLessThanOrEqual(Math.max(hgt, 6) + 0.02);
           }
         },
       ),

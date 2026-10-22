@@ -85,19 +85,62 @@ describe("tree", () => {
     expect(svg).not.toContain('data-key="D"');
     expect(svg).toContain('data-key="NP"');
   });
+});
 
-  it("truncates long labels to their box and keeps the full text in the tooltip", () => {
-    const label = "Subordinate clause with a very long name";
+describe("tree labels and orientation", () => {
+  it("wraps long labels inside a taller box and keeps the full text in the tooltip", () => {
+    const label = "Subordinate clause with a long name";
     const leaves = Array.from({ length: 4 }, (_, i) => ({
       id: `c${String(i)}`,
       label,
       parent: "R",
     }));
     const long = { type: "tree", id: "t", root: "R", nodes: [{ id: "R", label: "R" }, ...leaves] };
-    const { svg } = draw(tree, [long], 0, SIZE);
-    expect(svg).toContain("…");
+    const { svg, nodes } = draw(tree, [long], 0, SIZE);
+    expect(svg).not.toContain("…");
     expect(svg).toContain(`<title>${label}</title>`);
-    expect(svg).not.toContain(`>${label}</text>`);
+    expect(svg).toContain(">Subordinate</text>");
+    const boxes = nodes.flatMap(boxesOf);
+    expect(boxes.every((b) => b.h > 24)).toBe(true);
+    expect(nodes.flatMap((n) => outOfBounds(n, SIZE.width, SIZE.height))).toEqual([]);
+  });
+
+  it("lays the root at the left with depth growing rightwards when horizontal", () => {
+    const side = { ...sentence, orientation: "horizontal" };
+    const { nodes, svg } = draw(tree, [side], 0, SIZE);
+    const boxes = new Map(nodes.flatMap(boxesOf).map((b) => [b.id, b] as const));
+    const [root, np, cat] = ["S", "NP", "N"].map((id) => boxes.get(id));
+    expect(root && np && cat).toBeTruthy();
+    if (!root || !np || !cat) return;
+    expect(np.x).toBeGreaterThan(root.x + root.w);
+    expect(cat.x).toBeGreaterThan(np.x + np.w);
+    expect(svg).toContain('data-orientation="horizontal"');
+    const all = [...boxes.values()];
+    for (const [i, a] of all.entries()) {
+      for (const b of all.slice(i + 1)) expect(overlaps(a, b), `${a.id} vs ${b.id}`).toBe(false);
+    }
+    expect(nodes.flatMap((n) => outOfBounds(n, SIZE.width, SIZE.height))).toEqual([]);
+  });
+
+  it("puts the fold mark after the box when horizontal", () => {
+    const side = { ...sentence, orientation: "horizontal", collapsedBelow: 1 };
+    const { svg, nodes } = draw(tree, [side], 0, SIZE);
+    expect(svg).toContain("(+2)");
+    expect(nodes.flatMap((n) => outOfBounds(n, SIZE.width, SIZE.height))).toEqual([]);
+  });
+
+  it("fits a chain too deep for top-down once laid out horizontally", () => {
+    const chain = {
+      type: "tree",
+      id: "t",
+      root: "n0",
+      orientation: "horizontal",
+      nodes: Array.from({ length: 6 }, (_, i) => ({
+        id: `n${String(i)}`,
+        ...(i > 0 ? { parent: `n${String(i - 1)}` } : {}),
+      })),
+    };
+    expect(draw(tree, [chain], 0, SIZE).svg).toContain('data-key="n5"');
   });
 
   it("never prints NaN", () => {

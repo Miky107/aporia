@@ -52,6 +52,17 @@ describe("matrix-heat: values and text", () => {
     );
   });
 
+  it("evaluates a cell written as an expression", () => {
+    const expr = {
+      ...heat,
+      values: [
+        ["2 * 5", 5, 10],
+        ["0.5 * 5", "15 / 2", 20],
+      ],
+    };
+    expect(matrixHeat.derive(expr, contextFor([board, expr], W, H))).toEqual({ min: 2.5, max: 20 });
+  });
+
   it("derives the smallest and the largest value", () => {
     expect(matrixHeat.derive(heat, contextFor(scene, W, H))).toEqual({ min: 0, max: 10 });
   });
@@ -102,7 +113,18 @@ describe("matrix-heat: drawing", () => {
 });
 
 describe("matrix-heat: refusals", () => {
-  it("throws when a value is not a finite number, including an unresolved $param", () => {
+  it("throws when a value is neither a finite number nor an expression", () => {
+    const bad = {
+      ...heat,
+      values: [
+        [true, 1, 2],
+        [0, 1, 2],
+      ],
+    };
+    expect(() => draw(matrixHeat, [board, bad], 1, size)).toThrow(/finite number/);
+  });
+
+  it("throws on an expression naming an unresolved $param", () => {
     const bad = {
       ...heat,
       values: [
@@ -110,7 +132,7 @@ describe("matrix-heat: refusals", () => {
         [0, 1, 2],
       ],
     };
-    expect(() => draw(matrixHeat, [board, bad], 1, size)).toThrow(/finite number/);
+    expect(() => draw(matrixHeat, [board, bad], 1, size)).toThrow();
   });
 
   it("throws when the rows differ in length", () => {

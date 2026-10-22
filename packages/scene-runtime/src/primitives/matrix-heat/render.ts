@@ -4,12 +4,13 @@ import { asString, RenderError, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { toneColor } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
-import { gridSizeOf, latticeOf, type Lattice } from "./lattice.js";
+import { cellBoxOf, type GridGeometry } from "../grid/geometry.js";
+import { gridSizeOf } from "./lattice.js";
 import { shadeOf } from "./shade.js";
 import { extentOf, matrixOf, type Extent, type Matrix } from "./values.js";
 
 interface Scene {
-  readonly lattice: Lattice;
+  readonly lattice: GridGeometry;
   readonly extent: Extent;
   readonly tone: string;
   readonly locale: Locale;
@@ -17,11 +18,11 @@ interface Scene {
 
 /** One cell: its fill from the value, and the value as the tooltip. */
 function cellNode(value: number, i: number, j: number, scene: Scene): VNode {
-  const { cell, left, top } = scene.lattice;
+  const box = cellBoxOf(scene.lattice, i, j);
   const fill = shadeOf(value, scene.extent, scene.tone);
   return h("g", { "data-cell": `${String(i)},${String(j)}` }, [
     h("title", {}, [formatNumber(value, scene.locale)]),
-    h("rect", { x: left + j * cell, y: top + i * cell, width: cell, height: cell, fill }),
+    h("rect", { x: box.x, y: box.y, width: box.w, height: box.h, fill }),
   ]);
 }
 
@@ -36,7 +37,7 @@ function cellsOf(matrix: Matrix, props: Props, ctx: RenderCtx): VNode[] {
     );
   }
   const scene: Scene = {
-    lattice: latticeOf(rows, cols, ctx.width, ctx.height),
+    lattice: grid,
     extent: extentOf(matrix),
     tone: toneColor(props["tone"], ["accent", "tension", "muted"], "accent"),
     locale: ctx.locale,
@@ -47,7 +48,7 @@ function cellsOf(matrix: Matrix, props: Props, ctx: RenderCtx): VNode[] {
 /** O(cells) Cells shaded by value over the grid frame named by `on`, which must have the matrix's size. `scale` is linear only. */
 export function renderMatrixHeat(props: Props, ctx: RenderCtx): VNode[] {
   const id = asString(props["id"], "matrix-heat");
-  const matrix = matrixOf(props);
+  const matrix = matrixOf(props, ctx);
   const cells = matrix.length === 0 ? [] : cellsOf(matrix, props, ctx);
   return [h("g", { "data-key": id, "data-primitive": "matrix-heat", "data-id": id }, cells)];
 }

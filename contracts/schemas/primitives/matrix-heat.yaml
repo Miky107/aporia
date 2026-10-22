@@ -14,7 +14,7 @@ props:
       type: array,
       maxItems: 32,
       items: { type: array, maxItems: 32, items: { type: [number, string] } },
-      description: "rows of numbers with equal length; a cell may be a $param",
+      description: 'rows of numbers with equal length; a cell may be an expression in $params, e.g. "2 * $w"',
     }
   tone: { type: string, enum: [accent, tension, muted], default: accent }
   scale: { type: string, enum: [linear], default: linear }

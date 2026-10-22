@@ -8,6 +8,7 @@ export type EdgeKind = (typeof EDGE_KINDS)[number];
 
 export interface MapNode {
   readonly id: string;
+  /** Empty when the spec leaves the piece unwritten: it is drawn as an open slot. */
   readonly text: string;
   readonly role: Role;
   readonly hidden: boolean;
@@ -26,12 +27,14 @@ export interface ArgGraph {
 }
 
 const idOf = (value: unknown): string => (typeof value === "string" ? value : "");
-const idsOf = (value: unknown): string[] => (Array.isArray(value) ? (value as unknown[]).map(idOf) : []);
-const recordsOf = (value: unknown): Props[] => (Array.isArray(value) ? (value as unknown[]).filter(isRecord) : []);
+const idsOf = (value: unknown): string[] =>
+  Array.isArray(value) ? (value as unknown[]).map(idOf) : [];
+const recordsOf = (value: unknown): Props[] =>
+  Array.isArray(value) ? (value as unknown[]).filter(isRecord) : [];
 
 const nodeOf = (raw: Props, role: Role, hidden: ReadonlySet<string>): MapNode => {
   const id = idOf(raw["id"]);
-  return { id, text: asString(raw["text"], id), role, hidden: hidden.has(id) };
+  return { id, text: asString(raw["text"], "").trim(), role, hidden: hidden.has(id) };
 };
 
 const edgeOf = (from: string, to: string, kind: EdgeKind): MapEdge => ({ from, to, kind });
@@ -43,9 +46,13 @@ const uniqueNodes = (nodes: readonly MapNode[]): MapNode[] => {
 
 /**
  * The contract's Toulmin form: `claim`, `grounds`, `warrants` (each linking grounds to the claim) and `rebuttals`
- * (each against a node). A ground that no warrant links supports the claim directly.
+ * (each against a node). A ground that no warrant links supports the claim directly. A warrant that lists the claim
+ * among its links only backs the claim, so the claim never points back at its own warrant.
  */
-function fromToulmin(props: Props, hidden: ReadonlySet<string>): { nodes: MapNode[]; edges: MapEdge[] } {
+function fromToulmin(
+  props: Props,
+  hidden: ReadonlySet<string>,
+): { nodes: MapNode[]; edges: MapEdge[] } {
   const claim = isRecord(props["claim"]) ? [nodeOf(props["claim"], "claim", hidden)] : [];
   const target = claim[0]?.id ?? "";
   const grounds = recordsOf(props["grounds"]);
@@ -59,10 +66,17 @@ function fromToulmin(props: Props, hidden: ReadonlySet<string>): { nodes: MapNod
   ]);
   const linked = new Set(warrants.flatMap((w) => idsOf(w["links"])));
   const edges: MapEdge[] = [
-    ...grounds.map((g) => idOf(g["id"])).filter((id) => !linked.has(id)).map((id) => edgeOf(id, target, "support")),
+    ...grounds
+      .map((g) => idOf(g["id"]))
+      .filter((id) => !linked.has(id))
+      .map((id) => edgeOf(id, target, "support")),
     ...warrants.flatMap((w) => {
       const warrant = idOf(w["id"]);
-      return [...idsOf(w["links"]).map((g) => edgeOf(g, warrant, "support")), edgeOf(warrant, target, "support")];
+      const from = idsOf(w["links"]).filter((g) => g !== target);
+      return [
+        ...from.map((g) => edgeOf(g, warrant, "support")),
+        edgeOf(warrant, target, "support"),
+      ];
     }),
     ...rebuttals.map((r) => edgeOf(idOf(r["id"]), asString(r["against"], target), "rebut")),
   ];
@@ -73,7 +87,10 @@ function fromToulmin(props: Props, hidden: ReadonlySet<string>): { nodes: MapNod
 /** O(V+E) Nodes, edges and layering of the map, from the Toulmin props of the contract. */
 export function buildGraph(props: Props): ArgGraph {
   const { nodes, edges } = fromToulmin(props, new Set(idsOf(props["hidden"])));
-  const layering = layerGraph(nodes.map((n) => n.id), edges.map((e) => [e.from, e.to] as const));
+  const layering = layerGraph(
+    nodes.map((n) => n.id),
+    edges.map((e) => [e.from, e.to] as const),
+  );
   return { nodes, edges, layering };
 }
 
