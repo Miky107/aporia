@@ -16,7 +16,19 @@ props:
         {
           type: object,
           required: [key, label],
-          properties: { key: { type: string }, label: { type: string }, unit: { type: string } },
+          properties:
+            {
+              key: { type: string },
+              label: { type: string },
+              unit: { type: string },
+              width:
+                {
+                  type: number,
+                  exclusiveMinimum: 0,
+                  maximum: 10,
+                  description: "relative width (1 = an average column); absent, columns share the width by the length of their text, and long cells wrap",
+                },
+            },
         },
       maxItems: 8,
     }
@@ -35,6 +47,21 @@ props:
             enum: [person, person-figure, measured, assumed, source, computed, aporia],
             description: "provenance seal: your word, your move on the figure, measured by you, your untested assumption, a source, computed, proposed by Aporia",
           }
+        _tone:
+          {
+            type: string,
+            enum: [ink, accent, tension, muted],
+            description: "paint of the row's text: accent for what holds, tension for what fails or is pending, muted for what is set aside",
+          }
+        _toneWhen:
+          type: object
+          required: [when, then]
+          additionalProperties: false
+          description: "the row's tone by value, the shared toneWhen shape: `then` while the expression `when` is non-zero, else `else` (default `_tone`)"
+          properties:
+            when: { type: string, minLength: 1, maxLength: 400 }
+            then: { type: string, enum: [ink, accent, tension, muted] }
+            else: { type: string, enum: [ink, accent, tension, muted] }
   diffFrom:
     {
       type: array,
@@ -43,7 +70,8 @@ props:
       description: "row ids of the version this one is compared with; rows whose id is not listed are marked as new once",
     }
   sortBy: { type: string }
-  highlightRow: { type: [integer, string] }
+  highlightRow:
+    { type: [integer, string], description: "row to light: its index (after sorting) or its `_id`" }
 bindable: [highlightRow, sortBy]
 derived: []
 a11y:

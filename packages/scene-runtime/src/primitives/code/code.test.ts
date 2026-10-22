@@ -94,6 +94,23 @@ describe("code highlighter across languages", () => {
       "comment:# done",
     ]);
     expect(runs(highlight("if x then", "klingon")[0])).toEqual(["plain:if x then"]);
+    expect(
+      runs(
+        highlight('%mm = transform.match ops{["linalg.matmul"]} in %root : (!t) -> i32', "mlir")[0],
+      ),
+    ).toEqual([
+      "number:%mm",
+      "plain:=",
+      "keyword:transform.match",
+      "plain:ops{[",
+      'string:"linalg.matmul"',
+      "plain:]} in",
+      "number:%root",
+      "plain:: (",
+      "tag:!t",
+      "plain:) ->",
+      "tag:i32",
+    ]);
   });
 
   it("gives back the exact text in one linear pass, even on unterminated input", () => {
@@ -178,13 +195,45 @@ describe("code primitive in a small canvas", () => {
 
   it("boxes a printed line number or a span for callouts, and nothing scrolled away", () => {
     const ctx = contextFor([block], 480, 260);
-    const line = codeBoxOf(block, "4", ctx);
-    const span = codeBoxOf(block, "middle", ctx);
-    expect(line?.w).toBeGreaterThan(400);
-    expect(span?.y).toBeCloseTo((line?.y ?? 0) + 1);
-    expect(span?.w).toBeLessThan(line?.w ?? 0);
+    const none = { x: 0, y: 0, w: 0, h: 0 };
+    const line = codeBoxOf(block, "4", ctx) ?? none;
+    const span = codeBoxOf(block, "middle", ctx) ?? none;
+    expect(line.w).toBeGreaterThan(400);
+    expect(span.y).toBeCloseTo(line.y + 1);
+    expect(span.w).toBeLessThan(line.w);
+    expect(span.x + span.w).toBeCloseTo(line.x + line.w);
     expect(codeBoxOf(block, "40", ctx)).toBeUndefined();
     expect(codeBoxOf(block, "nothing", ctx)).toBeUndefined();
     expect(() => draw(code, [{ ...block, text: "" }], 0)).toThrow(/code.text/);
+  });
+});
+
+describe("code span labels", () => {
+  const pointed: Props = {
+    type: "callouts",
+    id: "c",
+    items: [{ n: 1, target: "bs.middle", label: "x" }],
+  };
+
+  it("labels a span at the right of its row, clear of the code, and guides a pointed span to it", () => {
+    const { nodes } = draw(code, [block, pointed], 0, { width: 480, height: 260 });
+    const root = nodes[0] as VNode;
+    const label = find(root, (n) => n.attrs["data-span-label"] !== undefined);
+    expect(label.map((n) => [n.attrs["data-span-label"], n.children[0]])).toEqual([
+      ["middle", "Midpoint"],
+    ]);
+    const guides = find(root, (n) => n.attrs["data-span-guide"] !== undefined);
+    expect(guides.map((n) => n.attrs["data-span-guide"])).toEqual(["middle"]);
+    expect(Number(guides[0]?.attrs["x2"])).toBeLessThan(Number(label[0]?.attrs["x"]));
+    expect(outOfBounds(root, 480, 260)).toEqual([]);
+  });
+
+  it("shortens or drops a label the row has no room for and draws no guide without a callout", () => {
+    const labels = (width: number): unknown[] =>
+      find(draw(code, [block], 0, { width, height: 260 }).nodes[0] as VNode, (n) =>
+        ["data-span-label", "data-span-guide"].some((k) => n.attrs[k] !== undefined),
+      ).map((n) => n.children[0]);
+    expect(labels(240)).toEqual(["Midpo…"]);
+    expect(labels(200)).toEqual([]);
   });
 });

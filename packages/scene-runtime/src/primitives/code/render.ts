@@ -4,9 +4,11 @@ import { h, type VNode } from "../../vdom/index.js";
 import { charsFitting, ellipsize } from "../shared/ellipsis.js";
 import { uiText } from "../shared/text.js";
 import { ACCENT_SOFT, color, TEXT_INK, TEXT_MUTED, themed } from "../shared/tones.js";
+import { calloutsAt } from "../callouts/items.js";
 import type { RenderCtx } from "../types.js";
 import type { TokenKind } from "./grammar.js";
 import { highlight, type Token } from "./highlight.js";
+import { spanLabels } from "./labels.js";
 import { columnsBox, isShown, lineBox, PAD, rowTop, type CodeLayout } from "./layout.js";
 import { placeCode, spanColumns } from "./place.js";
 import type { CodeSource, CodeSpan } from "./source.js";
@@ -130,7 +132,7 @@ function spanNode(span: CodeSpan, source: CodeSource, layout: CodeLayout): VNode
   ];
 }
 
-/** O(text) Title, spans and the visible window of numbered, coloured lines (`data-lines-cut` counts the hidden ones). */
+/** O(text) Title, spans, their labels and the visible window of numbered, coloured lines (`data-lines-cut` counts the hidden ones). */
 export function renderCode(props: Props, ctx: RenderCtx): VNode[] {
   const { source, layout } = placeCode(props, ctx);
   const tokens = highlight(source.lines.join("\n"), source.lang);
@@ -146,11 +148,12 @@ export function renderCode(props: Props, ctx: RenderCtx): VNode[] {
   const rows = shown.map((line) => row({ line, tokens: tokens[line] ?? [], source, layout }));
   const cut = source.lines.length - layout.rows;
   const id = asString(props["id"], "");
+  const targeted = new Set(calloutsAt(ctx.primitives, id).map((c) => c.piece));
   return [
     h(
       "g",
       { "data-primitive": "code", "data-id": id, "data-lines-cut": cut > 0 ? cut : undefined },
-      [...title, ...spans, ...rows],
+      [...title, ...spans, ...rows, ...spanLabels(source, layout, targeted)],
     ),
   ];
 }

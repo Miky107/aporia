@@ -1,10 +1,12 @@
 import { templateOf, type Locale } from "../../i18n/locale.js";
-import { asString, type Props } from "../../props/read.js";
+import type { ExpressionEvaluator } from "../../model/evaluator.js";
+import { resolveToneWhen, toneWhenOf } from "../../props/dynamic.js";
+import { asString, oneOf, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import type { Box } from "../shared/boxes.js";
 import { stringsOf } from "../shared/records.js";
 import { monoText } from "../shared/text.js";
-import { ACCENT_SOFT, color } from "../shared/tones.js";
+import { ACCENT_SOFT, color, type Tone } from "../shared/tones.js";
 
 export const PROVENANCE = [
   "person",
@@ -17,7 +19,8 @@ export const PROVENANCE = [
 ] as const;
 export type Provenance = (typeof PROVENANCE)[number];
 
-/** A shape per seal, so a row's origin never rests on colour; the word beside it carries the meaning. */
+/** A shape per seal, so a row's origin never rests on colour; the word beside it carries the meaning. All from Geometric
+ * Shapes, which the monospace face carries (a dingbat fell back to another font). */
 const GLYPHS: Readonly<Record<Provenance, string>> = {
   person: "●",
   "person-figure": "◐",
@@ -25,7 +28,7 @@ const GLYPHS: Readonly<Record<Provenance, string>> = {
   assumed: "◇",
   source: "■",
   computed: "▲",
-  aporia: "✦",
+  aporia: "○",
 };
 
 /** Key of the virtual column that shows the seal. */
@@ -88,4 +91,16 @@ export function newMark(id: string, band: Box, reducedMotion: boolean): VNode[] 
     ),
     monoText({ x: 2, y: band.y + 16, fill: color("accent"), "font-weight": 700 }, "+"),
   ];
+}
+
+const ROW_TONES: readonly Tone[] = ["ink", "accent", "tension", "muted"];
+
+/**
+ * O(expression) The tone of a row's text this frame: `_toneWhen` (the shared tone-by-value shape) over `_tone`; ink
+ * when neither is set. A condition that cannot be evaluated keeps `_tone`.
+ */
+export function rowTone(row: Props, evaluate: ExpressionEvaluator): Tone {
+  const own = oneOf(row["_tone"], ROW_TONES, "ink");
+  const rule = toneWhenOf(row["_toneWhen"]);
+  return rule === undefined ? own : oneOf(resolveToneWhen(rule, evaluate, own), ROW_TONES, own);
 }

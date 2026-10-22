@@ -37,6 +37,7 @@ export const CODE_LANGS = [
   "yaml",
   "html",
   "css",
+  "mlir",
 ] as const;
 export type CodeLang = (typeof CODE_LANGS)[number];
 
@@ -62,6 +63,15 @@ const HEX_COLOUR = rule("number", String.raw`#[\da-fA-F]{3,8}\b`);
 const PROPERTY = rule("tag", String.raw`[A-Za-z-][\w-]*(?=:)`);
 const KEY = rule("tag", String.raw`[A-Za-z_][\w.-]*(?=:(?:[ \t]|$))`);
 const SHELL_VAR = rule("number", String.raw`\$(?:\{[^}\n]*\}?|[A-Za-z_]\w*|[0-9@#?*$!-])`);
+
+/** MLIR: SSA values (`%x`), symbols (`@f`), types (`!t.x`, `i32`, `tensor`) and dotted op names (`linalg.matmul`). */
+const MLIR_VALUE = rule("number", String.raw`[%^][\w.$#]+`);
+const MLIR_SYMBOL = rule("string", String.raw`@[\w.$-]+`);
+const MLIR_TYPE = rule(
+  "tag",
+  String.raw`(?:![\w.]+|\b(?:[iuf]\d+|bf16|index|tensor|memref|vector|none)\b)`,
+);
+const MLIR_OP = rule("keyword", String.raw`[A-Za-z_]\w*(?:\.\w+)+`);
 
 const C_WORD = /[A-Za-z_$][\w$]*/y;
 const DASH_WORD = /[A-Za-z_-][\w-]*/y;
@@ -155,6 +165,11 @@ const SPECS: Readonly<Record<CodeLang, Spec>> = {
   },
   html: { rules: [MARKUP_COMMENT, MARKUP_TAG, DOUBLE, SINGLE], word: DASH_WORD },
   css: { rules: [BLOCK, AT_RULE, HEX_COLOUR, DOUBLE, SINGLE, PROPERTY, NUMBER], word: DASH_WORD },
+  mlir: {
+    rules: [SLASH_LINE, DOUBLE, MLIR_VALUE, MLIR_SYMBOL, MLIR_OP, MLIR_TYPE, NUMBER],
+    keywords: "func module return yield attributes to into ins outs",
+    literals: "true false unit",
+  },
 };
 
 const build = (spec: Spec): Grammar => ({

@@ -30,6 +30,7 @@ props:
           yaml,
           html,
           css,
+          mlir,
         ],
       default: plain,
     }
@@ -50,7 +51,12 @@ props:
         line: { type: integer, minimum: 1, description: "1-based line of the text" }
         from: { type: integer, minimum: 0 }
         to: { type: integer, minimum: 1 }
-        label: { type: string, maxLength: 40 }
+        label:
+          {
+            type: string,
+            maxLength: 40,
+            description: "short note drawn muted at the right end of the span's line when the line leaves room; a callout at the span lands there, beside the code",
+          }
   focus:
     {
       type: array,

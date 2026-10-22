@@ -5,7 +5,7 @@ import type { VNode } from "../../vdom/index.js";
 import { contextFor, draw, outOfBounds } from "../text-structure.harness.js";
 import { rowBoxOf } from "./geometry.js";
 import { table } from "./index.js";
-import { sealText } from "./marks.js";
+import { rowTone, sealText } from "./marks.js";
 
 const readings: Props = {
   type: "table",
@@ -76,5 +76,15 @@ describe("table provenance and diff", () => {
     expect(rowBoxOf(sorted, "r3", ctx)).toEqual({ x: 6, y: 48, w: 468, h: 22 });
     expect(rowBoxOf(sorted, "nothing", ctx)).toBeUndefined();
     expect(rowBoxOf(sorted, "r1", contextFor([sorted], 480, 80))).toBeUndefined();
+  });
+
+  it("paints a row by its tone, or by a condition on the params", () => {
+    const evaluate = (source: string): number => (source === "$loss < 0.5" ? 1 : Number.NaN);
+    expect(rowTone({}, evaluate)).toBe("ink");
+    expect(rowTone({ _tone: "tension" }, evaluate)).toBe("tension");
+    const passes = { _tone: "tension", _toneWhen: { when: "$loss < 0.5", then: "accent" } };
+    expect(rowTone(passes, evaluate)).toBe("accent");
+    const unreadable = { _tone: "tension", _toneWhen: { when: "$gone", then: "accent" } };
+    expect(rowTone(unreadable, evaluate)).toBe("tension");
   });
 });

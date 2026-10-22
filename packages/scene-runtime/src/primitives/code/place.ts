@@ -2,7 +2,7 @@ import { asString, type Props } from "../../props/read.js";
 import type { Box } from "../shared/boxes.js";
 import { rightGutter } from "../callouts/items.js";
 import type { RenderCtx } from "../types.js";
-import { columnsBox, layoutCode, lineBox, type CodeLayout } from "./layout.js";
+import { columnsBox, layoutCode, lineBox, PAD, type CodeLayout } from "./layout.js";
 import { codeOf, type CodeSource, type CodeSpan } from "./source.js";
 
 export interface PlacedCode {
@@ -44,7 +44,9 @@ const LINE_NAME = /^L?(\d+)$/;
 
 /**
  * O(text + spans) The box a callout points at: a span id first, else `<id>.<number>` or `<id>.L<number>` names a
- * printed line. Undefined when the line or span does not exist or is scrolled out of view.
+ * printed line. A span's box runs on to the frame's right edge, so a leader lands beside the code on that row (a
+ * dotted guide ties it back to the span) instead of crossing the code. Undefined when the line or span does not exist
+ * or is scrolled out of view.
  */
 export function codeBoxOf(props: Props, node: string, ctx: RenderCtx): Box | undefined {
   const { source, layout } = placeCode(props, ctx);
@@ -53,5 +55,6 @@ export function codeBoxOf(props: Props, node: string, ctx: RenderCtx): Box | und
   if (!span)
     return line === undefined ? undefined : lineBox(layout, Number(line) - source.startLine);
   const [from, to] = spanColumns(span, source);
-  return columnsBox(layout, span.line, from, to);
+  const box = columnsBox(layout, span.line, from, to);
+  return box && { ...box, w: layout.width - PAD / 2 - box.x };
 }
