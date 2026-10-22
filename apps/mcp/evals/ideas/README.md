@@ -3,6 +3,8 @@
 Review date: 2026-10-22. Scope: MCP server, figure widget, scene-runtime,
 scene-3d, shared guidance, examples, and the use cases in `idea/`.
 
+Additional reproductions: [linked photonics and progressive MLIR](LINKED-FIGURES.md).
+
 ## Findings and changes
 
 The original failure combined two independent views on one shared canvas.

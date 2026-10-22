@@ -12,6 +12,7 @@ import { EVIDENCE } from "../evals/ideas/evidence.js";
 import { COMPLEX } from "../evals/ideas/complex.js";
 import { PLOTS } from "../evals/ideas/plots.js";
 import { SPATIAL } from "../evals/ideas/spatial.js";
+import { LINKED } from "../evals/ideas/linked.js";
 
 const root = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 const out = resolve(process.argv[2] ?? join(root, ".tmp", "ideas-gallery"));
@@ -76,7 +77,7 @@ async function saveStates(
 const report: unknown[] = [];
 let failures = 0;
 try {
-  for (const item of [...PLOTS, ...DIAGRAMS, ...SPATIAL, ...COMPLEX, ...EVIDENCE]) {
+  for (const item of [...PLOTS, ...DIAGRAMS, ...SPATIAL, ...COMPLEX, ...EVIDENCE, ...LINKED]) {
     const begin = await client.callTool({
       name: "aporia_begin",
       arguments: { goal: `Galería de ideas: ${item.id}`, locale: "es-CO" },
