@@ -10,14 +10,11 @@ import { build } from "esbuild";
 import { packageRoot } from "../src/guide/playbooks.js";
 import { releaseVersion } from "./release-version.js";
 import { TOOLS } from "./guidance.js";
+import { CJS_SHIM } from "./bundle-runtime.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
 const STAGE = join(ROOT, "dist", "mcpb");
 const OUT = join(ROOT, "dist", "aporia.mcpb");
-
-/** The bundle is ESM; a dependency that still calls require() gets one built from import.meta.url. */
-const CJS_SHIM =
-  'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);';
 
 /**
  * zod stays outside the bundle. Bundled with the MCP SDK, zod 4 leaves ZodLazy undefined at module start ("ZodLazy is not
@@ -103,6 +100,12 @@ async function main(): Promise<void> {
     join(STAGE, "manifest.json"),
     `${JSON.stringify(manifestOf(version), null, 2)}\n`,
   );
+
+  // Execute the staged server before publishing archives: syntax checks miss missing dependencies.
+  execFileSync(process.execPath, [join(STAGE, "server", "main.js")], {
+    input: "",
+    timeout: 15_000,
+  });
 
   await rm(OUT, { force: true });
   execFileSync("zip", ["-qrX", OUT, "."], { cwd: STAGE });
