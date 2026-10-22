@@ -2,7 +2,7 @@
 // events: one per representation, on generic topics. examples.test.ts runs each through the gate aporia_show uses.
 import type { GuideExample } from "./examples.js";
 
-const STEP = { init: 0, range: [0, 3], step: 1 };
+const STEP = { init: 3 };
 
 const NOTICE =
   "Your account will be closed today. Click the link below and type your password to keep it.";
@@ -10,7 +10,7 @@ const NOTICE =
 export const TEXT_EXAMPLES: readonly GuideExample[] = [
   {
     representation: "structure",
-    topic: "What a web page request goes through",
+    topic: "Dependencies of a simplified web request with a database; not a latency diagnosis",
     spec: {
       model: { kind: "custom", params: { step: STEP } },
       primitives: [
@@ -32,18 +32,13 @@ export const TEXT_EXAMPLES: readonly GuideExample[] = [
           ],
         },
       ],
-      interaction: [{ kind: "stepper", label: "Stage", sets: "step" }],
-      question: {
-        text: "Which stage would you blame first if the page takes ten seconds to appear?",
-        expects: { kind: "choice_free" },
-      },
     },
   },
   {
     representation: "structure",
     topic: "How a parcel travels from the order to the door, with notes on the stages",
     spec: {
-      model: { kind: "custom", params: { step: { init: 0, range: [0, 4], step: 1 } } },
+      model: { kind: "custom", params: { step: { init: 4 } } },
       primitives: [
         {
           type: "graph-nodes",
@@ -72,28 +67,23 @@ export const TEXT_EXAMPLES: readonly GuideExample[] = [
               n: 1,
               target: "parcel.warehouse",
               label: "Packed",
-              sub: "a person or a robot finds the item on a shelf and boxes it",
+              sub: "Shelf → box",
             },
             {
               n: 2,
               target: "parcel.hub",
               label: "Sorted",
-              sub: "barcodes are scanned and parcels for one area go into one cage",
+              sub: "Barcode → destination",
             },
             {
               n: 3,
               target: "parcel.van",
               label: "Last mile",
-              sub: "one stop for every parcel on the route, door after door, in traffic",
+              sub: "Route → recipient",
             },
           ],
         },
       ],
-      interaction: [{ kind: "stepper", label: "Stage", sets: "step" }],
-      question: {
-        text: "Which stage do you think costs the most per parcel?",
-        expects: { kind: "choice_free" },
-      },
     },
   },
   {

@@ -68,3 +68,26 @@ The agent chooses the next representation after the person's reply. Retain stabl
 ids, units and visual roles, and retrieve the latest saved spec/live state before
 editing it in another conversation. Do not reuse a prediction as evidence for a
 new question, and do not infer understanding from a click.
+
+## Correspondence across geometry, numbers and notation
+
+Several representations are useful when they expose different properties of the
+same object. For example, bar height can show a probability's magnitude while a
+matrix locates its exact entry. Keep the data, selected indices, axis orientation,
+normalization and numerical precision consistent across both. A selected mark
+must identify the corresponding cell or term unambiguously; do not add a second
+view that merely repeats the first without revealing anything new.
+
+Assign colors to semantic roles for this explanation, then preserve those roles
+across objects, mathematical symbols, labels and relevant source/code spans.
+Use position, shape and labels as well, so color is not the only link. Introduce
+new roles progressively rather than showing a large unfamiliar legend at once.
+Do not hardcode a topic's palette into the engine.
+
+Equations and notation can themselves be the visual object: align corresponding
+terms, indices, weighted edges and outputs so the operation is visible. Use the
+engine's supported typography, legible subscripts and consistent spacing; do not
+paste unsupported typesetting commands as figure labels. Put long derivations or
+explanatory paragraphs in chat. A weighted computation diagram with explicit
+inputs and an actual sum can be clearer than a complex 3D object. Judge the
+information it makes visible, not whether it contains nodes or looks elaborate.
