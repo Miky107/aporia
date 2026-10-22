@@ -35,10 +35,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm contracts:build
-      # Main builds advance the patch; tagged releases retain the package version.
+      # Publish the declared package version for both main and tagged releases.
       - run: pnpm --dir apps/mcp release
-        env:
-          APORIA_BUILD: ${{ github.ref_type != 'tag' && github.run_number || '' }}
       - name: Verify generated Codex marketplace
         run: |
           test -f apps/mcp/dist/github-marketplace/.agents/plugins/marketplace.json
