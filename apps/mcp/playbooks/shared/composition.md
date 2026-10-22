@@ -6,6 +6,28 @@ that supports it, and the action that reveals it. Then choose the representation
 A library scene is useful only if its assumptions, evidence and interactions fit
 this request. A valid example is API documentation, not a design to reskin.
 
+## Translate a visual reference into an authored composition
+
+Before drawing, extract the reference's visual argument: what one mark means,
+which representations correspond, what receives emphasis and what the reader
+can change. Write a short working brief with the shared data/state, semantic
+roles, panel arrangement and intended interaction. Reproduce those relationships
+using supported primitives; copying the reference's colors alone is insufficient.
+Keep exploratory reproductions local unless the person requests shipping them.
+
+Resolve visual hierarchy with geometry, alignment, whitespace and selective
+emphasis. Use restrained surfaces and borders so the mathematical object carries
+the explanation. Inspect the rendered size of labels and indices, not just their
+font-size in an SVG viewBox. At narrow widths, recompose coordinates or stack
+linked views instead of scaling a desktop diagram until its notation is tiny.
+
+For linked numerical views, verify one selected case and a changed input against
+the same calculation, including signs, units and index direction. A weighted sum
+must change its numerical result when an input changes; selection alone only
+changes emphasis. Inspect both behaviors separately, including keyboard focus
+after redraw. A successful schema check does not establish this correspondence
+or visual quality; follow the inspection procedure before presenting the result.
+
 ## Linked apparatus and measurement
 
 For a resonator experiment, connect a recognizable device to its transmission
