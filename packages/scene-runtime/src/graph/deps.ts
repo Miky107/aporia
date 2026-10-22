@@ -19,7 +19,8 @@ export function stringLeaves(value: unknown): string[] {
 /** Names of the `$params` mentioned anywhere in a value (whole-string `$n` and `$n` inside expressions). O(size). */
 export function paramsIn(value: unknown): Set<string> {
   const names = new Set<string>();
-  for (const leaf of stringLeaves(value)) for (const m of leaf.matchAll(PARAM_TOKEN)) names.add(m[1] ?? "");
+  for (const leaf of stringLeaves(value))
+    for (const m of leaf.matchAll(PARAM_TOKEN)) names.add(m[1] ?? "");
   return names;
 }
 
@@ -28,4 +29,18 @@ export function wordsIn(value: unknown): Set<string> {
   const words = new Set<string>();
   for (const leaf of stringLeaves(value)) for (const m of leaf.matchAll(WORD)) words.add(m[0]);
   return words;
+}
+
+/** Whether any record of a value asks to stay hidden until the answer (`reveal: true`). O(size). */
+export function hasRevealItems(value: unknown): boolean {
+  const stack: unknown[] = [value];
+  while (stack.length > 0) {
+    const item = stack.pop();
+    if (Array.isArray(item)) stack.push(...(item as unknown[]));
+    else if (isRecord(item)) {
+      if (item["reveal"] === true) return true;
+      stack.push(...Object.values(item));
+    }
+  }
+  return false;
 }

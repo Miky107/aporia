@@ -1,11 +1,12 @@
 import { fallbackFor } from "./degrade/index.js";
+import { hidingDerived } from "./i18n/locale.js";
 import type { Derived, PrimitiveDef, RenderCtx, RendererMap } from "./primitives/types.js";
 import { renderAnnotations } from "./annotations/index.js";
 import { asString, RenderError, type Props } from "./props/read.js";
 import { isWithheld } from "./reveal.js";
 import { h, type VNode } from "./vdom/index.js";
 
-/** Hint for assistive tech: a readout whose text changes while the learner moves the control. */
+/** Hint for assistive tech: a readout whose text changes while the reader moves the control. */
 export interface LiveRegion {
   readonly id: string;
   readonly politeness: "polite";
@@ -61,7 +62,11 @@ function paintWith(def: PrimitiveDef, { id, props, ctx }: Painter): Omit<Piece, 
   const withheld = isWithheld(props, ctx.revealed);
   if (withheld) return { nodes: [], sentence: "", live: undefined, derived, withheld };
   const nodes = keyed(id, def.render(props, ctx));
-  const sentence = def.describe(props, derived, ctx);
+  const sentence = def.describe(
+    props,
+    derived,
+    ctx.masked ? { ...ctx, locale: hidingDerived(ctx.locale) } : ctx,
+  );
   return {
     nodes,
     sentence,
@@ -98,12 +103,18 @@ export function paintNode(props: Props, ctx: RenderCtx, renderers: RendererMap):
 const phaseOf = (props: Props, renderers: RendererMap): number =>
   renderers[asString(props["type"], "")]?.phase ?? 0;
 
-/** Public derived values: those of every primitive that is not withheld, plus the model's. */
+const MODEL_ID = "model";
+
+/**
+ * Public derived values: those of every primitive that is not withheld, plus the model's; while derived values are
+ * masked only the model's, since the primitives' are the answer. O(primitives).
+ */
 export function publicDerived(
   ctx: RenderCtx,
   withheld: ReadonlySet<string>,
 ): Record<string, Derived> {
-  return Object.fromEntries([...ctx.derived].filter(([id]) => !withheld.has(id)));
+  const shown = (id: string): boolean => !withheld.has(id) && (!ctx.masked || id === MODEL_ID);
+  return Object.fromEntries([...ctx.derived].filter(([id]) => shown(id)));
 }
 
 /** Derives, renders and describes every primitive in phase order, then lays annotations on top (full render). */

@@ -7,7 +7,7 @@ import { deriveReadout } from "./derive.js";
 import { readoutUnit, readoutValueText } from "./describe.js";
 import { readoutPosition } from "./position.js";
 
-/** Monospace `label = value unit` in a corner of the frame. */
+/** Monospace `label = value unit` in a corner of the frame; a chipped readout carries its chip text in `data-chip`. */
 export function renderReadout(props: Props, ctx: RenderCtx): VNode[] {
   const derived = deriveReadout(props, ctx);
   const label = asString(props["label"], "");
@@ -25,5 +25,12 @@ export function renderReadout(props: Props, ctx: RenderCtx): VNode[] {
     { x, y, "text-anchor": anchor, fill: color("ink"), "font-size": 11.5, ...halo },
     label === "" ? value : `${label} = ${value}`,
   );
-  return [h("g", { "data-primitive": "label-readout", "data-id": String(props["id"]) }, [text])];
+  const chip = typeof derived["chip"] === "string" ? derived["chip"] : undefined;
+  return [
+    h(
+      "g",
+      { "data-primitive": "label-readout", "data-id": String(props["id"]), "data-chip": chip },
+      [text],
+    ),
+  ];
 }

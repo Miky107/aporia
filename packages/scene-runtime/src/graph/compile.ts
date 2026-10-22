@@ -1,8 +1,9 @@
 import type { SceneSpec } from "@aporia/core";
+import { isFrameType } from "../frame/index.js";
 import type { RendererMap } from "../primitives/types.js";
 import type { SpecExtensions } from "../spec-extensions.js";
 import { isGated } from "../reveal.js";
-import { paramsIn, wordsIn } from "./deps.js";
+import { hasRevealItems, paramsIn, wordsIn } from "./deps.js";
 
 /** Id of the pseudo node that paints annotations on top of the figure. */
 export const ANNOTATIONS_ID = "@annotations";
@@ -10,12 +11,11 @@ export const ANNOTATIONS_ID = "@annotations";
 /** Primitives that draw from their own props and `model.data`; they do not read the sampled model. */
 const STRUCTURAL: ReadonlySet<string> = new Set([
   "axes",
+  "number-line",
   "text-frame",
   "timeline",
   "annotated-text",
   "argument-map",
-  "citation-strip",
-  "causal-link",
 ]);
 
 export interface GraphNode {
@@ -28,7 +28,7 @@ export interface GraphNode {
   readonly primDeps: readonly number[];
   /** Reads the model samples, the simulation trajectory or `model.derived`. */
   readonly usesModel: boolean;
-  /** Has `revealAfter`: its output depends on the stages already passed. */
+  /** Has `revealAfter` or `reveal: true` items: its output depends on the stages already passed. */
   readonly gated: boolean;
 }
 
@@ -78,21 +78,36 @@ function rawNodes(spec: SceneSpec): Raw[] {
   const bound = bindingParams(spec.bindings ?? []);
   const primitives = spec.primitives.map((p) => {
     const record = p as Record<string, unknown>;
-    return { id: p.id, type: p.type, body: withoutIdentity(record), extraParams: bound.get(p.id) ?? [] };
+    return {
+      id: p.id,
+      type: p.type,
+      body: withoutIdentity(record),
+      extraParams: bound.get(p.id) ?? [],
+    };
   });
-  return [...primitives, { id: ANNOTATIONS_ID, type: ANNOTATIONS_ID, body: spec.annotations ?? [], extraParams: [] }];
+  return [
+    ...primitives,
+    { id: ANNOTATIONS_ID, type: ANNOTATIONS_ID, body: spec.annotations ?? [], extraParams: [] },
+  ];
 }
 
 function modelParamsOf(spec: SceneSpec, ext: SpecExtensions): ReadonlySet<string> {
-  return new Set([...paramsIn(spec.model), ...paramsIn(ext.derived), ...paramsIn(ext.simulation ?? {})]);
+  return new Set([
+    ...paramsIn(spec.model),
+    ...paramsIn(ext.derived),
+    ...paramsIn(ext.simulation ?? {}),
+  ]);
 }
 
 /** Order: phase, then scene index; annotations come after everything. */
 function paintOrder(nodes: readonly GraphNode[]): number[] {
-  return nodes.map((n) => n.index).sort((a, b) => (nodes[a]?.phase ?? 0) - (nodes[b]?.phase ?? 0) || a - b);
+  return nodes
+    .map((n) => n.index)
+    .sort((a, b) => (nodes[a]?.phase ?? 0) - (nodes[b]?.phase ?? 0) || a - b);
 }
 
-const isNamed = (ctx: BuildCtx, word: string, self: number): boolean => ctx.ids.has(word) && ctx.ids.get(word) !== self;
+const isNamed = (ctx: BuildCtx, word: string, self: number): boolean =>
+  ctx.ids.has(word) && ctx.ids.get(word) !== self;
 
 function readsModel(raw: Raw, words: ReadonlySet<string>, ctx: BuildCtx): boolean {
   if (ctx.modelParams.size === 0) return false;
@@ -103,23 +118,28 @@ function readsModel(raw: Raw, words: ReadonlySet<string>, ctx: BuildCtx): boolea
 function buildNode(raw: Raw, index: number, ctx: BuildCtx): GraphNode {
   const words = wordsIn(raw.body);
   const isAnnotations = raw.id === ANNOTATIONS_ID;
-  const frames = raw.type === "axes" ? [] : ctx.axes;
+  const frames = isFrameType(raw.type) ? [] : ctx.frames;
   const named = [...words].filter((w) => isNamed(ctx, w, index)).map((w) => ctx.ids.get(w) ?? 0);
   return {
     id: raw.id,
     index,
     type: raw.type,
     phase: isAnnotations ? Number.MAX_SAFE_INTEGER : (ctx.renderers[raw.type]?.phase ?? 0),
-    paramDeps: new Set([...paramsIn(raw.body), ...raw.extraParams, ...(words.has("sim") ? ["t"] : [])]),
+    paramDeps: new Set([
+      ...paramsIn(raw.body),
+      ...raw.extraParams,
+      ...(words.has("sim") ? ["t"] : []),
+    ]),
     primDeps: [...new Set([...named, ...frames])],
     usesModel: readsModel(raw, words, ctx),
-    gated: !isAnnotations && isGated(ctx.gates.get(raw.id)),
+    gated: !isAnnotations && (isGated(ctx.gates.get(raw.id)) || hasRevealItems(raw.body)),
   };
 }
 
 interface BuildCtx {
   readonly ids: ReadonlyMap<string, number>;
-  readonly axes: readonly number[];
+  /** Indices of the frame primitives (axes, number-line): every other node may read their frame. */
+  readonly frames: readonly number[];
   readonly derivedNames: ReadonlySet<string>;
   readonly modelParams: ReadonlySet<string>;
   readonly renderers: RendererMap;
@@ -154,11 +174,13 @@ export function compileGraph(spec: SceneSpec, ext: SpecExtensions, renderers: Re
   const ids = new Map(raws.map((r, i) => [r.id, i] as const));
   const ctx: BuildCtx = {
     ids,
-    axes: raws.flatMap((r, i) => (r.type === "axes" ? [i] : [])),
+    frames: raws.flatMap((r, i) => (isFrameType(r.type) ? [i] : [])),
     derivedNames: new Set(Object.keys(ext.derived)),
     modelParams: modelParamsOf(spec, ext),
     renderers,
-    gates: new Map(spec.primitives.map((p) => [p.id, (p as Record<string, unknown>)["revealAfter"]] as const)),
+    gates: new Map(
+      spec.primitives.map((p) => [p.id, (p as Record<string, unknown>)["revealAfter"]] as const),
+    ),
   };
   const nodes = raws.map((raw, i) => buildNode(raw, i, ctx));
   const order = paintOrder(nodes);
