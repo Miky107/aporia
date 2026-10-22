@@ -12,6 +12,7 @@ import { applyLocale, localizationOf, textFor, type Text } from "../shared/i18n.
 import { figureStateOf, showStructuredOf, type ToolResultLike } from "../shared/tool-result.js";
 import { figureContext } from "./context/figure-context.js";
 import { DisplayFlow } from "./display.js";
+import { MAX_CONTENT_HEIGHT } from "./engines/sandbox/protocol.js";
 import { buildLayout, type Layout } from "./layout.js";
 import { SelectionFlow } from "./selection.js";
 import { assetsOf, openSession, type FigureSession } from "./session.js";
@@ -281,7 +282,7 @@ export class FigureShell {
       width,
       height: this.height,
       onHeight: (height) => {
-        this.height = Math.max(180, Math.min(1200, height));
+        this.height = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
         stage.setHeight(this.height);
         this.session?.resize(stage.width(), this.height);
       },

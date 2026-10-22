@@ -84,6 +84,7 @@ it("accepts finite gesture params and rejects malformed input", () => {
 
 it("bounds content height messages", () => {
   expect(readFromSandbox({ type: "height", value: 275 })).toEqual({ type: "height", value: 275 });
+  expect(readFromSandbox({ type: "height", value: 1800 })).toEqual({ type: "height", value: 1800 });
   for (const value of [-1, 0, NaN, Infinity, 4001, "275"])
     expect(readFromSandbox({ type: "height", value })).toBeUndefined();
 });

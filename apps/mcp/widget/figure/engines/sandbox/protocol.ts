@@ -45,6 +45,9 @@ export const STARTUP_MS = 2000;
 /** Largest program accepted (docs/SCENES.md §5). */
 export const MAX_CODE_BYTES = 30 * 1024;
 
+/** Shared ceiling for measured content and the figure shell's canvas. */
+export const MAX_CONTENT_HEIGHT = 4000;
+
 /** Longest readout key or string value kept; longer ones are cut. */
 const MAX_TEXT = 200;
 
@@ -63,7 +66,7 @@ const READERS: Readonly<Record<FromSandbox["type"], (d: Rec) => FromSandbox | un
     typeof d["value"] === "number" &&
     Number.isFinite(d["value"]) &&
     d["value"] >= 1 &&
-    d["value"] <= 4000
+    d["value"] <= MAX_CONTENT_HEIGHT
       ? { type: "height", value: d["value"] }
       : undefined,
   readout: (d) =>
