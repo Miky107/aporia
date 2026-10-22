@@ -4,7 +4,7 @@ Record through aporia_record as the work happens. Record what matters: a predict
 
 ## What to record
 
-- Predictions and explanations: a prediction entry, and an evidence entry with its evidenceType.
+- Actual learner predictions: a prediction entry linked to its figure. A learner explanation may support an evidence entry with its evidenceType; an assistant explanation does not establish learner evidence.
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
 - The state of a concept: status seen, practiced, explained or consolidated.
@@ -20,11 +20,11 @@ Provenance values:
 - person: said in chat (typed or spoken). The only provenance a prediction takes.
 - measured: a value the person measured or pasted.
 - assumed: taken as given, not checked.
-- source: from a text, paper or document they name.
+- source: supported by a text, paper or document actually inspected. A named URL alone is a source pointer, not a verified finding.
 - computed: calculated by a figure or a tool.
 - aporia: your own explanation or teaching.
 
-Every prediction is made in chat and recorded with provenance person, its figure number and quote with the person's literal words; aporia_record refuses one without figure or quote, and the reveal waits for it. Suggestions you make are recorded as aporia only when the person adopts them.
+Every prediction is made in chat and recorded with provenance person, its figure number and quote with the person's literal words; aporia_record refuses one without figure or quote, and the reveal waits for it. Record assistant proposals as aporia, not as the person's decisions. Adoption requires their actual response. Gestures are interaction events, not literal chat quotes or proof of understanding.
 
 ## Entry fields
 

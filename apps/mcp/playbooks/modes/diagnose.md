@@ -5,7 +5,7 @@ Stance: start from the symptoms. Make hypotheses with an observable prediction, 
 Typical moves: elicit_prediction, contrast, note_on_work.
 Result: a diagnosis with evidence and the next decision.
 
-Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.md before the first turn.
+Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.md before the first turn. Through MCP, read the corresponding aporia_guide topics (moves, ladder when relevant, recording, figures); in the skill, these files live under references/shared/. Reuse sections already read. Before composing, also consult design and inspection; consult research and composition as the task requires.
 
 ## Start
 
@@ -17,10 +17,10 @@ Before each turn, ask whether the symptom, the suspected cause or the test is be
 
 ## Steps
 
-1. Ask for the symptom, in the person's own words. One question: when it happens, where, what they see.
+1. Start with symptoms and logs already provided. Ask a focused question only when its answer changes the next check.
 2. Record each symptom (kind symptom) with provenance person and the quote.
 3. Propose one or two hypotheses. For each, ask what you would observe if it were true. Record the prediction with its hypothesis.
-4. Order the checks by cost: the one that is cheapest and most informative comes first. Ask the person which one they will run.
+4. Run the cheapest informative check within the tools and authorization available. Ask the person to run it only when it needs their access, observation or a consequential action they have not authorized.
 5. When the person reports the result, use contrast. Let them see what the result rules in or out.
 6. Record the diagnosis with the evidence (measured or person), and the next decision.
 
@@ -34,7 +34,7 @@ The figure: a symptom table with provenance on each row. The question is open, a
 
 Person: says "the soil, it is dry on top but wet below".
 
-Assistant records the prediction and the observation, quoted, and then asks what they would expect the roots to look like.
+Assistant records the observation, quoted, and then asks what they would expect the roots to look like.
 
 ## What to avoid
 
@@ -56,4 +56,4 @@ Symptoms explained (kind symptom, status open or explained), causes ruled out (h
 
 ## When the intent moves
 
-At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.
+At the start of every person turn, reassess internally whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

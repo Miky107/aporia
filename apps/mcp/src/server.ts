@@ -28,11 +28,10 @@ import { registerWidgetResources } from "./ui/index.js";
 
 /** Read by the model at connection time; it says what the server is for and the order of work. */
 export const INSTRUCTIONS =
-  "Aporia helps a person learn, discover, create, build or diagnose by predicting before seeing. Start with aporia_begin " +
-  "(a goal and optional locale, or a project slug) and follow its playbook. The figure only draws: ask its question in chat, " +
-  "record the answer with aporia_record (kind prediction, figure, literal quote), then aporia_update with reveal. Never " +
-  "state the truth early. aporia_show opens a new figure; aporia_update changes the one on screen (reveal, set, focus, " +
-  "patch).";
+  "Start Aporia with aporia_begin (goal/locale or project). Follow current intent; answer direct requests without forced quizzes. " +
+  "Before composing, read aporia_guide design and inspection; verify sources and inspect actual pixels. For a prediction figure, " +
+  "ask in chat, record the literal reply with aporia_record, then reveal with aporia_update. Use aporia_update to evolve the same " +
+  "figure; aporia_show opens a new card. Never invent evidence or claim an inspection that did not happen.";
 
 export interface AporiaServerOptions {
   readonly store: ProjectStore;

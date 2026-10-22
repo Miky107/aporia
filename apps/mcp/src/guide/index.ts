@@ -3,7 +3,7 @@ import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
 import { examplesOf } from "./examples.js";
 import { scenesOverview } from "./overview.js";
-import { FLOWS, type Playbooks } from "./playbooks.js";
+import { FLOWS, SHARED, type Playbooks } from "./playbooks.js";
 import { REPRESENTATIONS, representationOf, type Representation } from "./representations.js";
 
 /** Alternative names for a topic. The device and 3D representations are also called by their layer names. */
@@ -14,8 +14,7 @@ const ALIASES: Readonly<Record<string, string>> = {
 
 export const GUIDE_TOPICS: readonly string[] = [
   "scenes",
-  "design",
-  "research",
+  ...SHARED,
   ...REPRESENTATIONS.map((rep) => `scenes.${rep.id}`),
   ...FLOWS,
   ...Object.keys(ALIASES),
@@ -40,7 +39,7 @@ const libraryOf = (rep: Representation, library: ReadonlyMap<string, LibraryScen
 /** The complete examples of a representation, as specs aporia_show accepts as they are. */
 const examplesText = (rep: Representation): string[] =>
   examplesOf(rep.id).flatMap((example) => [
-    `Complete example (${example.topic}); aporia_show spec= accepts it as is:`,
+    `API example (${example.topic}); accepted as written. Adapt its composition to the current evidence, not just its labels:`,
     "",
     "```json",
     JSON.stringify(example.spec),
@@ -68,8 +67,8 @@ const representationText = (
 /** The guide text for a topic, or undefined when there is no such topic. */
 export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
   const name = ALIASES[topic] ?? topic;
-  if (name === "research") return deps.playbooks.shared("research");
-  if (name === "design") return deps.playbooks.shared("design");
+  const shared = SHARED.find((section) => section === name);
+  if (shared !== undefined) return deps.playbooks.shared(shared);
   if (name === "scenes") return scenesOverview(deps.library);
   const scene = /^scenes\.(.+)$/.exec(name)?.[1];
   if (scene !== undefined) {

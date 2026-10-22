@@ -1,0 +1,53 @@
+# Inspect the explanation before delivery
+
+Use this for a new composition, a structural patch or a newly introduced state
+outside the inspected range. Reuse inspection evidence for unchanged geometry;
+do not render identical screenshots every conversational turn.
+
+## Choose an inspection route that exists
+
+- Native SVG: call aporia_preview with the draft spec or library scene. Inspect
+  the returned pixels, not just its description. Preview is private and saves
+  nothing. Test initial/revealed states using the preview tool's `revealed` option.
+- WebGL or sandbox: aporia_preview cannot render these engines. Use the host's
+  actual browser or artifact preview. In a development checkout, the repository
+  dev host is one option; an installed plugin does not imply that host exists.
+  Load the same scene and parameters the final figure will use.
+- If the host cannot render the required engine privately, do not fabricate an
+  inspection or repeatedly call an unsupported preview. Prefer an inspectable,
+  faithful representation for the current question. If that cannot show the
+  mechanism, explain the concrete limitation and offer a sourced visual or
+  simpler supported view. Never call an unrendered draft visually verified.
+
+## Check meaning separately from appearance
+
+Before polishing, identify what the person already knows, what is new in this
+state, and what inference they should be able to make from the picture. Reject a
+view that only names the steps or requires several unfamiliar notations at once.
+Compare against the inspected source and the actual numerical model. Separate
+illustration, measured data, simulation and real execution.
+
+For the rendered review, inspect:
+
+- The first state, the reveal and meaningful intermediate/extreme parameter
+  values; all newly introduced representations and a return to an earlier state.
+- Desktop and a narrow inline width around 320–390 px, plus light/dark themes.
+  Read labels at actual size. Check the bottom of tall stacked scenes as well
+  as the top; controls must follow the entire drawing without clipping it.
+- Occlusion, attachment points, reference alignment, color roles and line
+  crossings. For 3D, inspect useful alternate angles and moving contacts.
+- Every offered control: does its action change the phenomenon and its readings
+  together? Check pointer and keyboard, focus after redraw, reset/backtracking,
+  reduced motion when applicable and touch when the host supports testing it.
+- Withholding: labels, colors, accessible descriptions, tooltips and motion must
+  not disclose the answer to an open prediction before the actual response.
+
+Repair the model, composition or renderer responsible for a defect; then inspect
+again. Do not hide defects with fixture-specific offsets or polish colors around
+a wrong representation. A schema pass proves accepted structure, not explanatory
+quality. A successful tool update does not prove the browser interaction works.
+
+Keep a concise internal record of states viewed, interactions exercised and
+remaining limits. Do not tell the person a touch or WebGL inspection happened
+unless it did. If asked about a defect, answer candidly; the instruction to avoid
+routine preparation chatter is not permission to conceal a limitation.

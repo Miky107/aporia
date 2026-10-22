@@ -34,7 +34,7 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.preview,
     title: "Inspect a figure draft",
     description:
-      "Render a draft as a PNG for your visual inspection BEFORE aporia_show or an aporia_update patch. Saves nothing and opens no figure card. Inspect hierarchy, spacing, labels and whether the mechanism is visible. Preview the initial state and revealed state, and representative set values. External 3D/sandbox engines require the browser dev host instead.",
+      "Render a draft as a PNG for your visual inspection BEFORE aporia_show or an aporia_update patch. Saves nothing and opens no figure card. Inspect hierarchy, spacing, labels and whether the mechanism is visible. Preview the initial state and revealed state, and representative set values. External 3D/sandbox engines require actual browser inspection; consult aporia_guide inspection for host capabilities.",
     shape,
     handler: async (input) => {
       const draft = draftOf(deps, input);
@@ -52,7 +52,9 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         reducedMotion: true,
       });
       if (rendered.externals.length > 0)
-        throw new ToolFailure("use the browser dev host to inspect external 3D/sandbox engines");
+        throw new ToolFailure(
+          "external 3D/sandbox engines require actual browser inspection; consult aporia_guide inspection",
+        );
       if (rendered.degradation.rung !== "none")
         throw new ToolFailure("preview degraded; repair the draft before showing it");
       const png = await previewPng(toSvgString(rendered.tree), input.theme);

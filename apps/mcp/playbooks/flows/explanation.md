@@ -8,12 +8,12 @@ Served by aporia_guide with topic "explanation".
 1. Answer first, in a few short sentences. Do not open with a question when the person has asked for the answer.
 2. Mark the explanation with its provenance: aporia, since it is your explanation.
 3. Record that the explanation was asked for: kind question, text in the person's language, provenance person, and their words as the quote.
-4. If the person is an expert and only needs a fact, stop there. Do not add a figure.
+4. For a simple fact, stop there. If a requested visual or mechanism helps, show it without attaching a prediction question by default.
 5. If the person wants to check their understanding, offer one question to apply the answer to a new case. Only one.
 
 ## Rules
 
-- No figure for a definition the person asked for (shared/figures.md). Give the definition in text.
+- Default to text for a simple definition. Honor an explicit request for a diagram, including from an expert.
 - Keep the answer to what was asked. Add the next step only when it helps the person decide.
 - An explanation is not evidence. Do not record it as the person's evidence of learning.
 - If the person later explains the idea back, record that as evidence, with their quote.

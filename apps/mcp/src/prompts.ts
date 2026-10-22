@@ -49,7 +49,7 @@ const FLOW_TEXT: Record<Flow, PromptText> = {
   },
   review: {
     title: "Aporia review flow",
-    description: "Recall the concepts that are due, with a question and no figure.",
+    description: "Recall a relevant due concept, using a visual scaffold if requested.",
   },
   defense: {
     title: "Aporia defense flow",
@@ -79,8 +79,10 @@ const modeMessage = (mode: Mode, goal: string | undefined): string =>
   "person writes in another language, then follow the playbook it returns.";
 
 const flowMessage = (flow: Flow, goal: string | undefined): string =>
-  `Apply the Aporia ${flow} flow for ${goalOf(goal)}. Call ${TOOL.begin} with the goal, keeping the mode the project already has, ` +
-  `then call ${TOOL.guide} with topic "${flow}" and follow it.`;
+  flow === "urgency"
+    ? `Give immediate protective guidance first; do not delay for tools, predictions or project setup. Consult ${TOOL.guide} topic "urgency" when it does not delay help. Record nothing during the emergency.`
+    : `Apply the Aporia ${flow} flow for ${goalOf(goal)}. Call ${TOOL.begin} with the goal, keeping the mode the project already has, ` +
+      `then call ${TOOL.guide} with topic "${flow}" and follow it.`;
 
 interface PromptSpec extends PromptText {
   readonly name: string;

@@ -10,7 +10,16 @@ export type Flow = (typeof FLOWS)[number];
 const isFlow = (value: string): value is Flow => FLOWS.some((flow) => flow === value);
 
 /** Shared rules every mode relies on, in reading order. */
-export const SHARED = ["moves", "ladder", "recording", "figures", "design", "research"] as const;
+export const SHARED = [
+  "moves",
+  "ladder",
+  "recording",
+  "figures",
+  "design",
+  "research",
+  "composition",
+  "inspection",
+] as const;
 
 export interface Playbooks {
   mode(mode: Mode): string;

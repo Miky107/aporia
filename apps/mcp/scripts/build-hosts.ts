@@ -3,7 +3,7 @@
 // The server path is a placeholder to replace with the absolute path of dist/main.js on the machine. The instructions come
 // from guidance.ts, the same text the Skill uses. Run with `pnpm --dir apps/mcp hosts`.
 import { rm, mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageRoot } from "../src/guide/playbooks.js";
 import { DESCRIPTION, OVERVIEW, RULES, START, toolTable } from "./guidance.js";
@@ -19,8 +19,8 @@ interface HostFile {
 }
 
 /** Writes a file, creating its directory first. */
-async function write(file: HostFile): Promise<void> {
-  const path = join(OUT, file.path);
+async function write(file: HostFile, out: string): Promise<void> {
+  const path = join(out, file.path);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, file.body.endsWith("\n") ? file.body : `${file.body}\n`);
 }
@@ -129,16 +129,17 @@ function configFiles(): HostFile[] {
   ];
 }
 
-async function main(): Promise<void> {
-  await rm(OUT, { recursive: true, force: true });
+export async function buildHosts(out = OUT): Promise<void> {
+  await rm(out, { recursive: true, force: true });
   const files = [...instructionFiles(), ...configFiles()];
-  for (const file of files) await write(file);
+  for (const file of files) await write(file, out);
   console.log(
-    `host files written to ${OUT}: ${String(files.length)} files, server path ${SERVER_PATH}`,
+    `host files written to ${out}: ${String(files.length)} files, server path ${SERVER_PATH}`,
   );
 }
 
-main().catch((error: unknown) => {
-  console.error(`build-hosts failed: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  buildHosts().catch((error: unknown) => {
+    console.error(`build-hosts failed: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });

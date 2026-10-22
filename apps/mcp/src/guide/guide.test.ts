@@ -40,12 +40,14 @@ describe("guide topics", () => {
 
   it("shows prop item shapes, never a bare array, and no empty-example fallback", () => {
     const structure = guideTopic("scenes.structure", deps) ?? "";
-    expect(structure).toContain("nodes: [{id, label?, stage?, tone?}]");
+    expect(structure).toContain(
+      "nodes: [{id, accept?, label?, stage?, sub?: string ≤60, tone?, x?, y?}]",
+    );
     expect(structure).toContain("edges: [{from, to,");
     for (const rep of REPRESENTATIONS) {
       const text = guideTopic(`scenes.${rep.id}`, deps) ?? "";
       expect(text).not.toContain("none yet");
-      expect(text).toContain("Complete example");
+      expect(text).toContain("API example");
     }
   });
 

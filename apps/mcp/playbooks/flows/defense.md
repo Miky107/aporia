@@ -7,7 +7,7 @@ The aim is to test the work against its constraints and its evidence before it i
 
 ## Steps
 
-1. Ask what "done" means for them: what the work must do and for whom. One question.
+1. Use the agreed completion criteria and audience. Ask only if those criteria are missing; otherwise inspect the work against them.
 2. Read the project state with aporia_project: claims, decisions and objections. Pick the claim the person is most sure of.
 3. Raise one objection at a time. Tie each objection to a constraint or to a piece of evidence in the project, not to a general doubt. Ask the person to answer it.
 4. Record the answer: kind evidence (or decision), the quote, provenance person, and supersedes set to the objection's id. The new node replaces the objection, which stays in the record. This closes the objection.
@@ -19,8 +19,8 @@ The aim is to test the work against its constraints and its evidence before it i
 
 - One objection per turn, with one question.
 - Do not invent objections the work does not support. Use the constraints the person stated.
-- Never say the work is correct or wrong. Show what the answer changes.
-- Do not write the answer for the person.
+- State which criteria pass, which fail and what evidence supports the assessment. Critique the work, not the person.
+- When asked to fix a defect, make the fix and verify it within the authorized scope.
 
 ## Example turn
 

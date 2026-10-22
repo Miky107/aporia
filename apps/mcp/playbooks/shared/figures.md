@@ -4,7 +4,7 @@
 
 Use a figure when a mechanism, a relation, a shape, a process or a set of data is easier to understand seen, and above all when there is something to predict. Show one when the person asks to see it.
 
-No figure for: a definition the person asked for, an emergency, talk about organizing the work, a review, or a person who prefers to talk.
+Use words for a simple definition, organizing work, or a person who prefers to talk. An explicit request to see a visual takes precedence over those defaults. Emergencies need immediate help, not a figure or a prediction exercise.
 
 The representation comes from the problem, not from the topic.
 
@@ -14,16 +14,16 @@ Before each turn, ask: does this question or this answer involve something bette
 
 This holds for the whole session, not only at the start. The first figure does not cover later turns: a new sub-question about how something works merits its own figure act.
 
-| The turn                                                                | Figure act?                                                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| "Why does the loop get slower when the array doubles?"                  | Yes: a quantity changing with another. A curve of time against size.                                   |
-| "What does 'lowering' mean in MLIR?"                                    | No: a definition. Say it in two sentences.                                                             |
-| "So where does the matmul turn into loops?"                             | Yes: a stage in a process. aporia_update focus on that stage of the pipeline on screen.                |
-| "OK, let's do tiling next."                                             | No: organizing the work.                                                                               |
-| "I think the knee bends because the muscle pulls the back of the bone." | Yes: their answer names a mechanism. Show it, or step the figure to that state, and ask them to check. |
-| "I'm tired, can we stop?"                                               | No. Close in words.                                                                                    |
+| The turn                                                                | Figure act?                                                                                                                          |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| "Why does the loop get slower when the array doubles?"                  | Yes: a quantity changing with another. A curve of time against size.                                                                 |
+| "What does 'lowering' mean in MLIR?"                                    | No: a definition. Say it in two sentences.                                                                                           |
+| "So where does the matmul turn into loops?"                             | Yes: show the operation changing into actual loop IR and its iteration geometry; highlighting a pipeline node alone is insufficient. |
+| "OK, let's do tiling next."                                             | No: organizing the work.                                                                                                             |
+| "I think the knee bends because the muscle pulls the back of the bone." | Yes: their answer names a mechanism. Show it, or step the figure to that state, and ask them to check.                               |
+| "I'm tired, can we stop?"                                               | No. Close in words.                                                                                                                  |
 
-No figure act either for a yes or no, a review question, an urgency, or a person who prefers to talk. In create mode the person leads; show only what they ask to see.
+No figure act either for a yes or no, a review question, an urgency, or a person who prefers to talk. In creative work, support the person's stated intention; propose a visual when it would help and produce requested drafts or alternatives.
 
 Record every answer that carries understanding with aporia_record (a concept, evidence, a misconception), and add figure when it is about one: that links the concept to the figure.
 
@@ -32,7 +32,7 @@ The tool results end with "Next, if it fits: …" when the project leaves someth
 ## Composing a figure
 
 1. Read aporia_guide with topic "scenes": the spec anatomy, the representations and the library. If a library scene fits, call aporia_show with scene=<id>; there is nothing to compose, but it still needs visual inspection for this use.
-2. Otherwise read aporia_guide with topic "scenes.<representation>" and start from its complete example: change the labels, values and question to the person's case, and keep the rest. The simplest spec that shows the mechanism is the right one; version and model may be left out when there is no math.
+2. Otherwise read aporia_guide with topic "scenes.<representation>" and start from its complete example: use it to learn the API, then rebuild the composition around the evidence the person needs. Adapt the model, geometry, layout, controls and reveal behavior together; do not merely rename an unrelated example. The simplest spec that shows the mechanism is the right one; version and model may be left out when there is no math.
 3. If aporia_show refuses, it lists every problem with its path and the minimal shape of the primitives involved. Fix those paths and call again, up to 3 times, before you fall back to words.
 4. Compose in silence. Never narrate the figure's preparation, your retries, the validator's errors or the spec's details ("preparing the figure", "the validator asked for…", "third attempt"). The person sees only the figure and your normal turn.
 5. If every retry fails, say in one sentence that the figure could not be shown, and go on in words.
@@ -40,7 +40,7 @@ The tool results end with "Next, if it fits: …" when the project leaves someth
 
 ## Visual quality before publication
 
-Before aporia_show or an aporia_update patch, call aporia_preview with the draft spec (or library scene) and inspect the returned PNG. It does not save or publish a figure. Check light and dark themes, the initial and revealed states, a narrow width (320), and meaningful control values. Repair and preview again when labels collide, objects obscure each other, whitespace dominates, or the mechanism cannot be seen. External 3D/sandbox engines need inspection in the browser dev host; the SVG preview cannot capture them. Never claim to have visually inspected a figure from its JSON or accessibility text alone.
+Before aporia_show or an aporia_update patch, call aporia_preview with the draft spec (or library scene) and inspect the returned PNG. It does not save or publish a figure. Check light and dark themes, the initial and revealed states, a narrow width (320), and meaningful control values. Repair and preview again when labels collide, objects obscure each other, whitespace dominates, or the mechanism cannot be seen. External 3D/sandbox engines need an actual browser inspection; the SVG preview cannot capture them. Read aporia_guide topic "inspection" for the host-dependent inspection route and what to do when it is unavailable. Never claim to have visually inspected a figure from its JSON or accessibility text alone.
 
 Aim for the explanatory craft of 3Blue1Brown: show mathematical objects, preserve their identity through consistent colors, and make the relation or transformation visible one step at a time. A table of products is supporting evidence, not a visual explanation of matrix multiplication. For diagonal matrices, show a vector or basis arrows being scaled by B and then A; connect the two transformations to the resulting diagonal entries. Do not substitute a decorative heatmap for this mechanism.
 
@@ -57,7 +57,23 @@ Representation ids and layers:
 - Layer 2, articulated illustration: device (parts that move with parameters).
 - Layer 3, sandboxed code: sandbox (rules that none of the others fit).
 
-Use the simplest layer that shows the mechanism. The real object comes before a metaphor. Keep one control and at most three readings.
+Use the simplest layer that shows the mechanism. The real object comes before a metaphor. Use only the controls and readings needed to expose the current relation. Zero controls is valid; two linked inputs are appropriate when both drive the phenomenon. The engine budget is a ceiling, not a target.
+
+## Matching the figure to the learning step
+
+The step of the learning decides what the figure must let the person do. Read aporia_guide "scenes.<id>" for the exact props.
+
+| Step                              | What the figure should offer                                                                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predict                           | The question open, nothing that answers it. Value or direction: a prediction-overlay that draws their answer on the axis after the reveal. Order or choice: numbered callouts to name. |
+| Reveal and contrast               | The prediction drawn as a neutral ghost next to the truth. A tone that flips with the value (toneWhen) so the criterion that passed or failed is seen, not said.                       |
+| Justify                           | Text that follows the state: a `{{expr}}` template in a label or callout shows the number the person must explain. Anchor your question on one callout or span.                        |
+| Explore (after the reveal)        | Two to six controls, 2D drag (setsY) or several draggable points when the idea has more than one variable. Hover info on scatter points and bars for the exact value.                  |
+| Compare cases                     | Bars by category (horizontal when names are long) with a tone per row, or a scatter filtered by a control such as year or size.                                                        |
+| Read a source (text, code, table) | annotated-text, code or table with fragments marked by role; use a table only as evidence next to the drawing, in its own region.                                                      |
+| Transfer                          | The same structure with new values, a new prediction and a harder dimension (shared/ladder.md); keep ids and colors so the person sees it is the same idea.                            |
+
+Keep the figure honest: when a template, tone or readout would show the answer, it stays hidden until the reveal like any other reading, and a figure with several controls still shows one idea at a time. Run aporia_preview and check labels that touch a line, long table cells and the narrow width before publishing.
 
 ## The figure only draws
 
@@ -106,7 +122,7 @@ A spec may carry tour steps (set, focus, caption). The figure draws no step card
 
 ## What the person can do on the figure
 
-Once revealed (or at once, when it has no question), the person can play with it: drag a point along its curve, tap a node to light its neighbours and its callout (a staged graph steps to that node), hover a part or a row for its value, play or step a process, rotate a 3D model. You learn what they did as context, and it is saved in the figure's trail: comment on it when it helps.
+Once revealed (or at once, when it has no question), the person can play with it: drag a point along its curve, tap a node to light its neighbours and its callout (a graph may expose a process stage when the task is to inspect that process; do not use taps to advance a pedagogical lesson), hover a part or a row for its value, play or step a process, rotate a 3D model. You learn what they did as context, and it is saved in the figure's trail: comment on it when it helps.
 
 ## Progress in words
 

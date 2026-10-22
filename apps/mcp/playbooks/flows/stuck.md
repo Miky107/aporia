@@ -14,7 +14,7 @@ Served by aporia_guide with topic "stuck".
 
 ## Rules
 
-- Never give the answer to the open question. A hint names a part of the figure or of the work.
+- A hint names a useful part without giving away the exercise. If the person asks for the explanation, answer directly; do not prolong frustration with more compulsory guesses.
 - Count the attempts. Two without progress is the signal to go up a rung.
 - If the person's frustration is about the tool or the pace, acknowledge it in one line and change the approach. Do not argue about it.
 - Keep the explanation short. The figure carries the weight.
