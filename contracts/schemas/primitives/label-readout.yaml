@@ -3,7 +3,7 @@ type: label-readout
 version: 1
 status: experimental
 family: annotation
-description: Monospace live value in a frame corner, bound to a param the reader moves (a readout that cannot change is dropped); ≤ 3 per scene; formatted by locale with unit.
+description: "Monospace value in a frame corner, `label = value` for a symbol and `label: value` for a word (or a `format` template), number by locale or text by condition; ≤ 5 per scene. A bare value no control moves, or one that only repeats a control's param, is dropped unless it has a unit, format or chip."
 renderer: svg
 frame: any
 tags: [annotation]
@@ -12,10 +12,20 @@ props:
   value:
     {
       type: string,
-      description: "expression in x and $params, e.g. riemann_left($n); or derived ref <primitiveId>.<derived>, e.g. riemann.value",
+      description: 'expression in x and $params, e.g. riemann_left($n); a text expression, e.g. "$v > 25 ? ''slack'' : ''taut''"; or derived ref <primitiveId>.<derived>, e.g. riemann.value',
     }
   label: { type: string }
-  unit: { type: string }
+  unit:
+    {
+      type: string,
+      description: "printed after the value; '/10', '%' and '°' attach without a space",
+    }
+  format:
+    {
+      type: string,
+      maxLength: 60,
+      description: "line template with {label}, {value} and {unit}, e.g. 'scene {value} of 6'",
+    }
   corner:
     { type: string, enum: [top-left, top-right, bottom-left, bottom-right], default: bottom-right }
   precision:
@@ -24,10 +34,17 @@ props:
       default: 2,
       description: "decimals of a non-integer value, kept fixed while the value moves",
     }
+  tone:
+    {
+      type: string,
+      enum: [ink, accent, tension, muted],
+      default: ink,
+      description: "colour of the value; with toneWhen it follows the value, e.g. tension once $load passes a limit",
+    }
   chip:
     {
       type: boolean,
-      description: "also list the readout as a compact chip under the figure (e.g. 'flexion ≈ 30°')",
+      description: "draw the readout as a compact chip in its corner and list it to the host (e.g. 'flexion ≈ 30°')",
     }
 bindable: [value]
 derived: []
@@ -38,3 +55,6 @@ degradesTo: null
 examples:
   - { type: label-readout, id: sum, value: r.value, label: sum, corner: top-right }
   - { type: label-readout, id: flex, value: "$flexion", label: flexion, unit: "°", chip: true }
+  - { type: label-readout, id: phase, value: "$v > 25 ? 'cruise' : 'climb'", label: phase }
+  - { type: label-readout, id: score, value: "$s", label: score, unit: /10, corner: top-right }
+  - { type: label-readout, id: load, value: "$load", label: load, unit: kN, tone: tension }
