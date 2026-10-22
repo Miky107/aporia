@@ -11,6 +11,8 @@ export interface Series {
   readonly curves: readonly string[];
   /** True when something else is plotted (points, bars, areas), so a flat curve may be a reference line. */
   readonly hasData: boolean;
+  /** Ids of the curves whose `of` never names `x`. */
+  readonly withoutX?: readonly string[];
 }
 
 const isFlat = (spreads: readonly number[]): boolean =>
@@ -26,7 +28,9 @@ function flatSeries(sweep: Sweep, series: Series): DisplayProblem[] {
   if (someVaries) return [];
   return flat.map((id) => ({
     code: "flat_series",
-    message: `curve ${id} is a flat line across its axis; write it as a function of x, the quantity along the horizontal axis, so it varies, and let a $param only shift or reshape it`,
+    message: series.withoutX?.includes(id)
+      ? `curve ${id}: its \`of\` never uses x, so it draws the same height everywhere; write it in terms of x, the quantity along the horizontal axis (e.g. "$a * x^2"), and let a $param only shift or reshape it`
+      : `curve ${id} is a flat line across its axis; write it as a function of x, the quantity along the horizontal axis, so it varies, and let a $param only shift or reshape it`,
   }));
 }
 

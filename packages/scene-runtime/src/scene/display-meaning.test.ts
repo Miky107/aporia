@@ -42,7 +42,7 @@ describe("a plot that shows no variation", () => {
   it("rejects a curve that is constant across its axis, whatever the param", () => {
     const found = displayProblems(plot("$a", 30));
     expect(found.map((p) => p.code)).toContain("flat_series");
-    expect(found.find((p) => p.code === "flat_series")?.message).toContain("function of x");
+    expect(found.find((p) => p.code === "flat_series")?.message).toContain("never uses x");
   });
 
   it("passes a curve the param only reshapes, and one that starts flat but varies once the control moves", () => {

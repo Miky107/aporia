@@ -12,7 +12,7 @@ export function compositionProblems(
   height: number,
 ): DisplayProblem[] {
   const props = spec.primitives as unknown as readonly Props[];
-  const frames = buildFrames(layout, props, width, height);
+  const frames = buildFrames(layout, props, { width, height });
   return spec.primitives.flatMap((table, index) => {
     if (table.type !== "table") return [];
     return spec.primitives.flatMap((other, j): DisplayProblem[] => {

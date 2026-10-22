@@ -1,4 +1,4 @@
-import type { SceneSpec } from "@aporia/core";
+import { freeVariables, parse, type SceneSpec } from "@aporia/core";
 import { SceneSpecSchema } from "../catalog/index.js";
 import { resolveParams } from "../bindings/index.js";
 import { paramsRead } from "../interaction/index.js";
@@ -13,6 +13,7 @@ import { createSceneInstance } from "./instance.js";
 import type { RenderOptions } from "./settings.js";
 import { sweepFigure, type Sweep } from "./sweep.js";
 import { sharedArea, textBoxes, type TextBox } from "./text-boxes.js";
+import { textOverLines } from "./display-lines.js";
 
 export type { DisplayProblem, DisplayProblemCode } from "./display-types.js";
 
@@ -113,7 +114,7 @@ function overlaps(boxes: readonly TextBox[]): DisplayProblem[] {
   return found;
 }
 
-/** O(nodes) What the painted tree shows wrongly: raw ids, text off the canvas, text over text. */
+/** O(nodes) What the painted tree shows wrongly: raw ids, text off the canvas, text over text or over a line. */
 export function paintedProblems(
   tree: VNode,
   ids: ReadonlySet<string>,
@@ -121,15 +122,31 @@ export function paintedProblems(
   height: number,
 ): DisplayProblem[] {
   const boxes = textBoxes(tree);
-  return [...rawIds(boxes, ids), ...outside(boxes, width, height), ...overlaps(boxes)];
+  return [
+    ...rawIds(boxes, ids),
+    ...outside(boxes, width, height),
+    ...overlaps(boxes),
+    ...textOverLines(tree),
+  ];
 }
 
 const DATA_SERIES: ReadonlySet<string> = new Set(["scatter", "bar", "area"]);
+
+/** O(|of|) True unless `of` (or the model's expression, for `of: "model"`) never names `x`; other aliases count as reading it. */
+function readsX(of: unknown, model: SceneSpec["model"]): boolean {
+  const source = of === "model" && typeof model.expr === "string" ? model.expr : of;
+  if (typeof source !== "string") return true;
+  const parsed = parse(source);
+  return !parsed.ok || parsed.value.kind === "ident" || freeVariables(parsed.value).includes("x");
+}
 
 /** O(primitives) The curves of a scene, and whether something else is plotted beside them. */
 const seriesOf = (spec: SceneSpec): Series => ({
   curves: spec.primitives.filter((p) => p.type === "curve").map((p) => p.id),
   hasData: spec.primitives.some((p) => DATA_SERIES.has(p.type)),
+  withoutX: spec.primitives
+    .filter((p) => p.type === "curve" && !readsX(p["of"], spec.model))
+    .map((p) => p.id),
 });
 
 /** What the display gate found, and what moving the figure's controls does to it (undefined when it could not be painted). */

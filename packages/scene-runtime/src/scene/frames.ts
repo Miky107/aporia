@@ -1,6 +1,8 @@
 import { clipOf } from "../context.js";
 import { frameOf, isFrameType, type Frame } from "../frame/index.js";
+import type { Natural } from "../layout/content.js";
 import { computeRegions, regionTransform, type Box } from "../layout/index.js";
+import { itemsOf } from "../primitives/callouts/items.js";
 import { plotGutter } from "../primitives/callouts/plot.js";
 import type { RenderCtx } from "../primitives/types.js";
 import { asString, type Props } from "../props/read.js";
@@ -40,7 +42,11 @@ interface Area {
 /** O(primitives + callouts) A region and its frame, narrowed by the column the frame's callouts need on its right. */
 function regionOf({ id, framing, box }: Area, first: boolean, props: readonly Props[]): Region {
   const clipId = first ? FIRST_CLIP : `${FIRST_CLIP}-${id}`;
-  const frame = frameOf(framing, box.width - plotGutter(framing, props, box.width), box.height);
+  const frame = frameOf(
+    framing,
+    box.width - plotGutter(framing, props, box.width, box.height),
+    box.height,
+  );
   return { id, box, frame, clipId, transform: regionTransform(box) };
 }
 
@@ -54,18 +60,32 @@ const inRegion = (region: Region, base: RenderCtx): RenderCtx => ({
 });
 
 /**
- * One area per layout region at the size of its box; a region's frame is the first frame primitive it lists. O(primitives +
+ * O(items) The region of what a callouts primitive no region lists points at (its first target), so its columns sit in
+ * that region and never spill into a neighbour; undefined for any other primitive.
+ */
+function targetRegion(
+  p: Props | undefined,
+  owner: ReadonlyMap<string, string>,
+): string | undefined {
+  if (p?.["type"] !== "callouts") return undefined;
+  return itemsOf(p)
+    .map((it) => owner.get(it.owner))
+    .find((id) => id !== undefined);
+}
+
+/**
+ * One area per layout region at the size of its box (stacked regions of text and tables as tall as `natural` says
+ * their content is); a region's frame is the first frame primitive it lists. O(primitives +
  * regions) plus the layout solve (at most MAX_REGIONS regions); `NONE` without a layout.
  */
 export function buildFrames(
   layout: LayoutSpec | undefined,
   props: readonly Props[],
-  width: number,
-  height: number,
+  size: { readonly width: number; readonly height: number; readonly natural?: Natural },
 ): FrameSet {
   if (!layout) return NONE;
   const byId = new Map(props.map((p) => [asString(p["id"], ""), p] as const));
-  const boxes = computeRegions(layout, width, height);
+  const boxes = computeRegions(layout, size.width, size.height, size.natural);
   const laid = layout.regions ?? [];
   const owner = new Map<string, string>();
   for (const region of laid) for (const id of region.primitives) owner.set(id, region.id);
@@ -81,7 +101,8 @@ export function buildFrames(
   const firstId = regions[0]?.id ?? "";
   const byRegion = new Map(regions.map((r) => [r.id, r] as const));
   const ownerOfIndex = (primitive: number): string => {
-    const named = owner.get(asString(props[primitive]?.["id"], ""));
+    const p = props[primitive];
+    const named = owner.get(asString(p?.["id"], "")) ?? targetRegion(p, owner);
     return named !== undefined && byRegion.has(named) ? named : firstId;
   };
   return {

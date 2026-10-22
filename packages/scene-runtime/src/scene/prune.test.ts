@@ -66,3 +66,29 @@ describe("static readouts", () => {
     expect(svgOf(spec)).toContain("twice = 2");
   });
 });
+
+describe("authored readouts", () => {
+  it("keeps a constant readout whose unit says what it reads", () => {
+    const spec = withPrimitives(riemannSpec(), {
+      type: "label-readout",
+      id: "g",
+      value: "9.81",
+      label: "g",
+      unit: "m/s²",
+      corner: "bottom-left",
+    });
+    expect(svgOf(spec)).toContain("g = 9.81 m/s²");
+  });
+
+  it("keeps an echo of the controlled param that adds a unit", () => {
+    const spec = withPrimitives(riemannSpec(), {
+      type: "label-readout",
+      id: "count",
+      value: "$n",
+      label: "count",
+      unit: "/64",
+      corner: "bottom-left",
+    });
+    expect(svgOf(spec)).toContain("count = 1/64");
+  });
+});

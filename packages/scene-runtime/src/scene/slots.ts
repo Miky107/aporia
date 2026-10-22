@@ -24,6 +24,7 @@ function boxOf(frames: FrameSet, index: number, canvas: Box, props: readonly Pro
   const gutter = rightGutter(asString(props[index]?.["id"], ""), {
     primitives: props,
     width: box.width,
+    height: box.height,
   });
   return gutter === 0 ? box : { ...box, width: box.width - gutter };
 }

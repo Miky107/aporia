@@ -13,7 +13,7 @@ const DESCENT = 0.22;
 const DEFAULT_SIZE = 12;
 const TRANSLATE = /^\s*translate\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+))?\s*\)\s*$/;
 
-interface Offset {
+export interface Offset {
   readonly dx: number;
   readonly dy: number;
 }
@@ -24,7 +24,7 @@ const num = (value: unknown): number | undefined => {
 };
 
 /** O(1) The offset a group's transform adds, or undefined when it is anything but a translation (rotated axis titles). */
-function offsetOf(node: VNode, at: Offset): Offset | undefined {
+export function offsetOf(node: VNode, at: Offset): Offset | undefined {
   const t = node.attrs["transform"];
   if (t === undefined) return at;
   const m = TRANSLATE.exec(String(t));
@@ -47,7 +47,8 @@ function boxOf(node: VNode, at: Offset): TextBox | undefined {
   const text = contentOf(node).trim();
   if (x === undefined || y === undefined || text === "") return undefined;
   const size = num(node.attrs["font-size"]) ?? DEFAULT_SIZE;
-  const w = text.length * size * ADVANCE;
+  // A run drawn with textLength (measured prose) occupies exactly that width.
+  const w = num(node.attrs["textLength"]) ?? text.length * size * ADVANCE;
   const anchor = node.attrs["text-anchor"];
   const left = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
   return { text, x: left + at.dx, y: y - size * ASCENT + at.dy, w, h: size * (ASCENT + DESCENT) };

@@ -18,10 +18,12 @@ export interface Assembly {
   readonly annotations: AnnotationNodes;
   readonly ctx: RenderCtx;
   readonly settings: Settings;
+  /** Nodes drawn over the whole canvas after every region (the model's chips). */
+  readonly overlay?: readonly VNode[];
 }
 
 /** Figure nodes: in painting order, grouped under one translated `<g>` per region when there is a layout. O(nodes). */
-function bodyOf({ graph, pieces, frames, annotations }: Assembly): VNode[] {
+function regionsOf({ graph, pieces, frames, annotations }: Assembly): VNode[] {
   const ordered = graph.order.filter((index) => index < pieces.length);
   const nodesOf = (owner: string | undefined): VNode[] =>
     ordered
@@ -36,6 +38,9 @@ function bodyOf({ graph, pieces, frames, annotations }: Assembly): VNode[] {
     ]),
   );
 }
+
+/** Figure nodes, then the overlay drawn over the whole canvas. O(nodes). */
+const bodyOf = (a: Assembly): VNode[] => [...regionsOf(a), ...(a.overlay ?? [])];
 
 const present = <T>(items: readonly (T | undefined)[]): T[] =>
   items.filter((item): item is T => item !== undefined);

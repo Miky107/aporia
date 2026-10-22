@@ -7,6 +7,7 @@ export type DisplayProblemCode =
   | "raw_id_label"
   | "text_outside"
   | "text_overlap"
+  | "text_over_line"
   | "flat_series"
   | "view_overlap"
   | "table_cut"

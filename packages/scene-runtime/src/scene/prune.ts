@@ -78,8 +78,22 @@ function readoutMoves(
 }
 
 /**
- * O(P^2 + spec) Drops label-readouts whose value cannot change (`x = 0` beside a static curve): a readout binds to a
- * param the reader moves, or it does not appear. One that another part of the spec names by id is kept.
+ * O(1) A readout the author meant even though no control moves it: it names a quantity (`$k`, a constant of the
+ * model), picks a text (`'cruise'`), or carries a unit or a format that says what it reads.
+ */
+const authored = (p: Primitive): boolean => {
+  const fields = p as Record<string, unknown>;
+  const value = fields["value"];
+  return (
+    (typeof value === "string" && (value.includes("$") || value.includes("'"))) ||
+    typeof fields["unit"] === "string" ||
+    typeof fields["format"] === "string"
+  );
+};
+
+/**
+ * O(P^2 + spec) Drops label-readouts whose bare value cannot change (`x = 0` beside a static curve). One that moves
+ * with a control, that another part of the spec names by id, or that the author gave meaning (`authored`) is kept.
  */
 export function pruneStaticReadouts(
   spec: SceneSpec,
@@ -97,6 +111,7 @@ export function pruneStaticReadouts(
     p.type !== "label-readout" ||
     named(p.id) ||
     changing.has(p.id) ||
+    authored(p) ||
     readoutMoves((p as Record<string, unknown>)["value"], changing, ids, live);
   const primitives = spec.primitives.filter(keep);
   return primitives.length === spec.primitives.length ? spec : { ...spec, primitives };
@@ -104,11 +119,18 @@ export function pruneStaticReadouts(
 
 const BARE_PARAM = /^\s*\$([A-Za-z_]\w*)\s*$/;
 
-/** O(1) A readout that only repeats a param a control sets: the control already shows that value, so it adds nothing. */
+/**
+ * O(1) A readout that only repeats a param a control sets: the control already shows that value, so it adds nothing.
+ * One with a unit, a format or a chip reads the param in the figure's own terms (`48%`, `scene 3 of 6`) and stays.
+ */
 const echoes = (p: Primitive, controlled: ReadonlySet<string>): boolean => {
-  const value = (p as Record<string, unknown>)["value"];
+  const fields = p as Record<string, unknown>;
+  const value = fields["value"];
   return (
     p.type === "label-readout" &&
+    fields["unit"] === undefined &&
+    fields["format"] === undefined &&
+    fields["chip"] !== true &&
     typeof value === "string" &&
     controlled.has(BARE_PARAM.exec(value)?.[1] ?? "")
   );

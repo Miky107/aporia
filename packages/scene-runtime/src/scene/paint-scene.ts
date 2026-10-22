@@ -8,8 +8,10 @@ import { asString, type Props } from "../props/read.js";
 import { isMasking } from "../reveal.js";
 import { paintAnnotations } from "./annotate.js";
 import { assemble } from "./assemble.js";
+import { modelChipNodes } from "./chips.js";
 import type { Compiled } from "./compiled.js";
 import { buildFrames } from "./frames.js";
+import { naturalOf } from "./natural.js";
 import { rescoped, scopeOf, slotsOf } from "./slots.js";
 import { numbersOf, type Snapshot } from "./snapshot.js";
 
@@ -153,7 +155,12 @@ export function paintScene(c: Compiled, prev: Snapshot | undefined, given: Input
   });
   const reused = props.map((_, index) => (dirtySet.has(index) ? undefined : prev?.pieces[index]));
   seed(ctx, props, reused);
-  const frames = buildFrames(c.ext.layout, props, c.settings.width, c.settings.height);
+  const { width, height } = c.settings;
+  const frames = buildFrames(c.ext.layout, props, {
+    width,
+    height,
+    natural: naturalOf(c.ext.layout, props, ctx),
+  });
   const painted = new Map<number, Piece>();
   for (const index of dirty) {
     const primitive = props[index];
@@ -181,6 +188,7 @@ export function paintScene(c: Compiled, prev: Snapshot | undefined, given: Input
     annotations,
     ctx,
     settings: c.settings,
+    overlay: modelChipNodes(c.ext.chips, modelDerived, c.settings),
   });
   return {
     ...inputs,

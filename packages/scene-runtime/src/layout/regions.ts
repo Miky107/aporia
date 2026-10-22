@@ -1,4 +1,5 @@
 import type { LayoutSpec } from "../spec-extensions.js";
+import { contentWeights, NARROW_SLICE, type Natural } from "./content.js";
 import { LayoutError, type Box } from "./types.js";
 
 export const GUTTER = 16;
@@ -37,24 +38,115 @@ function effectiveArrange(
   return { arrange: layout.arrange ?? "row", gutter: GUTTER };
 }
 
-/** Equal slices of the canvas along the arrangement's axis, one per region, `gutter` apart; `single` shares the canvas. */
-function baseBoxes(
-  count: number,
-  plan: { arrange: Arrange; gutter: number },
-  w: number,
-  h: number,
-): Mutable[] {
-  const { arrange, gutter } = plan;
-  if (count === 1 || arrange === "single")
-    return Array.from({ length: count }, () => ({ x: 0, y: 0, width: w, height: h }));
-  const row = arrange === "row";
-  const slice = ((row ? w : h) - gutter * (count - 1)) / count;
-  return Array.from({ length: count }, (_, i) => {
-    const at = i * (slice + gutter);
-    return row
-      ? { x: at, y: 0, width: slice, height: h }
-      : { x: 0, y: at, width: w, height: slice };
+type RegionSpec = NonNullable<LayoutSpec["regions"]>[number];
+
+/** A slice of the arrangement: one region, or the regions of a group that split it across. */
+interface Slot {
+  readonly ids: readonly string[];
+  readonly weights: readonly number[];
+}
+
+const weightOf = (r: RegionSpec | undefined): number =>
+  r?.weight !== undefined && r.weight > 0 ? r.weight : 1;
+
+/** O(V) The slots of the arrangement in region order: a group takes the slot of its first region and the largest weight. */
+function slotsOf(ids: readonly string[], regions: readonly RegionSpec[]): Slot[] {
+  const byId = new Map(regions.map((r) => [r.id, r] as const));
+  const slots: { ids: string[]; weights: number[]; group?: string }[] = [];
+  for (const id of ids) {
+    const r = byId.get(id);
+    const shared = r?.group === undefined ? undefined : slots.find((s) => s.group === r.group);
+    if (shared) {
+      shared.ids.push(id);
+      shared.weights.push(weightOf(r));
+    } else
+      slots.push({ ids: [id], weights: [weightOf(r)], ...(r?.group ? { group: r.group } : {}) });
+  }
+  return slots;
+}
+
+/** O(n) Lengths of `total` minus the gutters, split in proportion to `weights`. */
+function split(total: number, weights: readonly number[], gutter: number): number[] {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const free = total - gutter * (weights.length - 1);
+  return weights.map((w) => (free * w) / sum);
+}
+
+/** O(n) Boxes along one axis of `box`: in a row side by side, else stacked, each as long as its share. */
+function along(box: Mutable, row: boolean, weights: readonly number[], gutter: number): Mutable[] {
+  let at = row ? box.x : box.y;
+  return split(row ? box.width : box.height, weights, gutter).map((len) => {
+    const b = row ? { ...box, x: at, width: len } : { ...box, y: at, height: len };
+    at += len + gutter;
+    return b;
   });
+}
+
+/**
+ * O(V) Weights of stacked slices from the height their content needs, when no region has an authored weight and the
+ * caller can measure; undefined keeps the authored (or equal) split.
+ */
+function stackedWeights(
+  slots: readonly Slot[],
+  regions: readonly RegionSpec[],
+  plan: Plan,
+  size: Size,
+): number[] | undefined {
+  if (!plan.natural || regions.some((r) => r.weight !== undefined)) return undefined;
+  const measured = slots.map((s) => ({
+    ids: s.ids,
+    widths: split(size.w, s.weights, plan.gutter),
+  }));
+  return contentWeights(
+    measured,
+    plan.natural,
+    size.h - plan.gutter * (slots.length - 1),
+    MIN_SIZE,
+  );
+}
+
+/**
+ * O(V) Whether a row is too narrow for what it holds: its slices are under NARROW_SLICE and some region's content needs
+ * more height than the row has, so stacking the regions shows it; false when the caller cannot measure.
+ */
+function overflowsRow(slots: readonly Slot[], natural: Natural | undefined, size: Size): boolean {
+  if (!natural) return false;
+  const slice = (size.w - GUTTER * (slots.length - 1)) / slots.length;
+  if (slice >= NARROW_SLICE) return false;
+  return slots.some((s) => s.ids.some((id) => (natural(id, slice) ?? 0) > size.h));
+}
+
+interface Plan {
+  readonly arrange: Arrange;
+  readonly gutter: number;
+  readonly natural?: Natural | undefined;
+}
+type Size = { readonly w: number; readonly h: number };
+
+/**
+ * O(V) Slices of the canvas along the arrangement's axis, in proportion to their weights and `gutter` apart; the regions
+ * of a group split their slice the other way. `single` shares the canvas.
+ */
+function baseBoxes(
+  ids: readonly string[],
+  regions: readonly RegionSpec[],
+  plan: Plan,
+  size: Size,
+): Map<string, Mutable> {
+  const canvas = { x: 0, y: 0, width: size.w, height: size.h };
+  if (ids.length === 1 || plan.arrange === "single")
+    return new Map(ids.map((id) => [id, { ...canvas }]));
+  const row = plan.arrange === "row";
+  const slots = slotsOf(ids, regions);
+  const authored = slots.map((s) => Math.max(...s.weights));
+  const weights = row ? authored : (stackedWeights(slots, regions, plan, size) ?? authored);
+  const outer = along(canvas, row, weights, plan.gutter);
+  const boxes = new Map<string, Mutable>();
+  slots.forEach((slot, i) => {
+    const inner = along(outer[i] ?? canvas, !row, slot.weights, plan.gutter);
+    slot.ids.forEach((id, k) => boxes.set(id, inner[k] ?? canvas));
+  });
+  return boxes;
 }
 
 /** The pair a directional constraint orders: [region that comes first, region that comes after], undefined for an alignment. */
@@ -160,22 +252,28 @@ function usable(constraints: readonly Constraint[], ids: readonly string[]): Con
 /**
  * Boxes per region id inside [0,width]x[0,height], integer, at least 80x80 (or the bounds if smaller).
  * Regions and constraints are the contract's (`regions[].id`, `constraints[].a|b` name regions). A row or column splits
- * the canvas into one equal slice per region. O(V^2 * E + E) with V <= MAX_REGIONS regions and E <= 12 constraints;
+ * the canvas into one slice per region (or group), sized by weight; a row too narrow for its slices stacks, and stacked
+ * slices without authored weights take the height `natural` says their content needs. O(V^2 * E + E) with V <= MAX_REGIONS regions and E <= 12 constraints;
  * throws LayoutError on cycles or conflicts. Empty without a layout.
  */
 export function computeRegions(
   layout: LayoutSpec | undefined,
   width: number,
   height: number,
+  natural?: Natural,
 ): ReadonlyMap<string, Box> {
   const result = new Map<string, Box>();
   const regions = layout?.regions ?? [];
   if (!layout || regions.length === 0) return result;
   const constraints = layout.constraints ?? [];
   const ids = sortByDirection(regions.map((r) => r.id).slice(0, MAX_REGIONS), constraints);
-  const plan = effectiveArrange(layout, ids, constraints);
-  const base = baseBoxes(ids.length, plan, width, height);
-  const raw = new Map(ids.map((id, i) => [id, base[i] as Mutable]));
+  const arranged = effectiveArrange(layout, ids, constraints);
+  const narrow =
+    arranged.arrange === "row" &&
+    !constraints.some((c) => HORIZONTAL.has(c.rel)) &&
+    overflowsRow(slotsOf(ids, regions), natural, { w: width, h: height });
+  const plan = { ...arranged, arrange: narrow ? "column" : arranged.arrange, natural } as const;
+  const raw = baseBoxes(ids, regions, plan, { w: width, h: height });
   applyConstraints(ids, raw, usable(constraints, ids));
   for (const [id, b] of raw) result.set(id, clampBox(b, width, height));
   return result;
