@@ -1,0 +1,270 @@
+export default function setup(ctx) {
+function makeSDK() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const rad = d => d * Math.PI / 180;
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const mk = (tag, at, parent) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in at) n.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  };
+  const P = p => `${p[0].toFixed(2)} ${(-p[1]).toFixed(2)}`;
+  const joint = (O, th, lim = [-10, 120]) => {
+    const a = Math.min(Math.max(th, lim[0]), lim[1]), c = Math.cos(rad(a)), s = Math.sin(rad(a));
+    return p => {
+      const vx = p[0] - O[0], vy = p[1] - O[1];
+      return [O[0] + vx * c + vy * s, O[1] - vx * s + vy * c];
+    };
+  };
+  const organD = pts => {
+    const n = pts.length;
+    let d = `M${P(pts[0])}`;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${P(c1)} ${P(c2)} ${P(p2)}`;
+    }
+    return d + ' Z';
+  };
+  const bz = (a, c, b, t) => [0, 1].map(i => (1 - t) * (1 - t) * a[i] + 2 * (1 - t) * t * c[i] + t * t * b[i]);
+  const arcLen = (a, c, b) => {
+    let L = 0, prev = a;
+    for (let i = 1; i <= 32; i++) { const q = bz(a, c, b, i / 32); L += dist(prev, q); prev = q; }
+    return L;
+  };
+  const bbox = pts => {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const quad = (a, b, bend, n = 160) => {
+    const m = mid(a, b), c = [m[0] + bend, m[1]];
+    return Array.from({ length: n + 1 }, (_, i) => bz(a, c, b, i / n));
+  };
+  const track = pts => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i]));
+    const len = cum[cum.length - 1];
+    const at = s => {
+      s = Math.min(Math.max(s, 0), len);
+      let i = 1;
+      while (i < cum.length - 1 && cum[i] < s) i++;
+      const t = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+      return [0, 1].map(k => pts[i - 1][k] + t * (pts[i][k] - pts[i - 1][k]));
+    };
+    return { at, len };
+  };
+  const slideOnPath = (patellarTendon, pole, T, L, prev = 0) => {
+    const N = Math.ceil(patellarTendon.len / 0.2);
+    let best = 0, score = Infinity;
+    for (let i = 0; i <= N; i++) {
+      const s = i * patellarTendon.len / N;
+      const v = Math.abs(dist(pole(s), T) - L) + 0.002 * Math.abs(s - prev);
+      if (v < score) { score = v; best = s; }
+    }
+    return { s: best, err: Math.abs(dist(pole(best), T) - L) };
+  };
+
+  const figure = ({ el, view, font = 6.2 }) => {
+    const host = typeof el === 'string' ? document.querySelector(el) : el;
+    const svg = mk('svg', { viewBox: view.join(' '), role: 'group', 'aria-label': 'Corte sagital de la rodilla con la tibia móvil' }, host);
+    const defs = mk('defs', {}, svg);
+    const grad = (id, stops) => {
+      const g = mk('linearGradient', { id, x1: 0, y1: 0, x2: 1, y2: 0.3 }, defs);
+      stops.forEach(([o, c]) => mk('stop', { offset: o, 'stop-color': c }, g));
+    };
+    grad('g-bone', [[0, '#fffdf8'], [0.55, '#eee4d0'], [1, '#d2c3a4']]);
+    grad('g-lit', [[0, '#e6fbf6'], [0.45, '#5ccbb7'], [1, '#0c7a6a']]);
+    grad('g-meniscus', [[0, '#f4fbf9'], [1, '#b9dcd2']]);
+    grad('g-mus', [[0, '#f7dccf'], [1, '#c98470']]);
+    const sh = mk('filter', { id: 'sh', x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs);
+    mk('feDropShadow', { dx: 0.5, dy: 1, stdDeviation: 0.8, 'flood-color': '#1b2630', 'flood-opacity': 0.2 }, sh);
+    const gP = mk('g', { filter: 'url(#sh)' }, svg), gC = mk('g', {}, svg);
+    const frame = mk('rect', { class: 'frame' }, gC);
+    const F = { svg, font, pieces: [], callouts: [], rigs: [], readouts: [], notes: [], lit: null, target: 0, angle: 0, ghostOn: true, report: {}, raf: 0 };
+    const piece = (kind, id, layer, name) => {
+      const g = mk('g', { class: `piece ${kind}`, 'data-id': id }, gP);
+      const p = { id, layer, name, g, kind, pts: null, a: null, b: null, taut: false };
+      F.pieces.push(p);
+      return p;
+    };
+    F.organ = ({ id, layer = 0, tone = 'bone', name = id }) => {
+      const p = piece('organ', id, layer, name);
+      const shape = mk('path', { class: 'shape', fill: `url(#g-${tone})` }, p.g);
+      p.set = pts => { p.pts = pts; shape.setAttribute('d', organD(pts)); return p; };
+      p.box = () => bbox(p.pts);
+      return p;
+    };
+    F.ghost = ({ id, layer = 1 }) => {
+      const p = piece('ghost', id, layer, 'Referencia');
+      const shape = mk('path', { class: 'ghostline' }, p.g);
+      p.set = pts => { shape.setAttribute('d', organD(pts)); return p; };
+      return p;
+    };
+    F.band = ({ id, layer = 3, name = id, color = '#b9674f', w = 3.4, bow = 1, tensionable = false }) => {
+      const p = piece('band', id, layer, name);
+      if (tensionable) p.g.classList.add('tensionable');
+      const body = mk('path', { class: 'band-body', 'stroke-width': w, 'stroke-linecap': 'round', stroke: color }, p.g);
+      const fib = mk('path', { class: 'band-fibre', 'stroke-width': w * 0.2, 'stroke-linecap': 'round' }, p.g);
+      p.set = (a, b, rest) => {
+        const c = dist(a, b), m = mid(a, b);
+        p.a = a; p.b = b; p.taut = c >= rest;
+        p.g.classList.toggle('taut', p.taut);
+        let d = `M${P(a)} L${P(b)}`;
+        if (!p.taut) {
+          const t = [(b[0] - a[0]) / c, (b[1] - a[1]) / c], n = [-t[1] * bow, t[0] * bow];
+          const at = k => [m[0] + n[0] * k, m[1] + n[1] * k];
+          let lo = 0, hi = c;
+          while (arcLen(a, at(hi), b) < rest && hi < 4 * c) hi *= 1.4;
+          for (let i = 0; i < 40; i++) { const x = (lo + hi) / 2; if (arcLen(a, at(x), b) < rest) lo = x; else hi = x; }
+          d = `M${P(a)} Q${P(at((lo + hi) / 2))} ${P(b)}`;
+        }
+        body.setAttribute('d', d); fib.setAttribute('d', d);
+        return p;
+      };
+      p.box = () => bbox([p.a, p.b]);
+      return p;
+    };
+    F.sort = () => {
+      F.pieces.slice().sort((a, b) => a.layer - b.layer).forEach(p => gP.appendChild(p.g));
+      if (F.lit) gP.appendChild(F.lit.g);
+    };
+    F.light = id => {
+      F.lit = F.pieces.find(p => p.id === id) || null;
+      F.pieces.forEach(p => p.g.classList.toggle('lit', p === F.lit));
+      F.sort(); F.invalidate();
+    };
+    F.callout = ({ id, n, label, text, anchor }) => {
+      const g = mk('g', { class: 'callout', 'data-n': n }, gC);
+      const lead = mk('polyline', { class: 'leader' }, g);
+      const dot = mk('circle', { class: 'anchor' }, g);
+      const badge = mk('circle', { class: 'badge' }, g);
+      const num = mk('text', { class: 'badge-n', 'text-anchor': 'middle', 'font-family': 'Manrope, sans-serif', 'font-weight': 700 }, g);
+      num.textContent = n;
+      const t = mk('text', { class: 'lbl', 'font-family': 'Manrope, system-ui, sans-serif', 'font-weight': 600 }, g);
+      const c = { id, n, g, label, anchor };
+      c.draw = () => {
+        const f = F.font, sy = -label[1], A = c.anchor ? c.anchor(F.report) : [0, 0];
+        badge.setAttribute('cx', label[0]); badge.setAttribute('cy', sy); badge.setAttribute('r', f * 0.66);
+        num.setAttribute('x', label[0]); num.setAttribute('y', sy + f * 0.25); num.setAttribute('font-size', f * 0.72);
+        lead.setAttribute('points', `${label[0]},${sy} ${A[0].toFixed(2)},${(-A[1]).toFixed(2)}`);
+        dot.setAttribute('cx', A[0]); dot.setAttribute('cy', -A[1]); dot.setAttribute('r', f * 0.14);
+        t.setAttribute('x', label[0] + f * 0.9); t.setAttribute('y', sy + f * 0.36); t.setAttribute('font-size', f);
+        t.textContent = typeof text === 'function' ? text(F.report, F.compact) : text;
+      };
+      F.callouts.push(c);
+      return c;
+    };
+    F.hot = n => F.callouts.forEach(c => c.g.classList.toggle('hot', c.n === n));
+    const drawFrame = () => {
+      if (!F.lit) { frame.setAttribute('width', 0); frame.setAttribute('height', 0); return; }
+      const [x0, y0, x1, y1] = F.lit.box(), m = 5;
+      frame.setAttribute('x', x0 - m); frame.setAttribute('y', -y1 - m);
+      frame.setAttribute('width', x1 - x0 + 2 * m); frame.setAttribute('height', y1 - y0 + 2 * m);
+      frame.setAttribute('rx', 3);
+    };
+    F.label = ({ at, text, anchor = 'start' }) => {
+      const t = mk('text', { class: 'note', 'text-anchor': anchor }, gC);
+      t.textContent = text;
+      F.notes.push(() => {
+        t.setAttribute('x', at[0]); t.setAttribute('y', -at[1]);
+        t.style.display = F.compact ? 'none' : '';
+      });
+      return t;
+    };
+    F.rig = fn => { F.rigs.push(fn); return F; };
+    F.readout = fn => { F.readouts.push(fn); return F; };
+    F.draw = () => {
+      F.rigs.forEach(fn => fn({ angle: F.angle, ghost: F.ghostOn }));
+      F.callouts.forEach(c => c.draw());
+      F.notes.forEach(fn => fn());
+      drawFrame();
+      F.readouts.forEach(fn => fn(F.report));
+    };
+    F.tick = () => {
+      F.raf = 0;
+      const d = F.target - F.angle;
+      F.angle = Math.abs(d) < 0.05 || RM.matches ? F.target : F.angle + d * 0.18;
+      F.draw();
+      if (F.angle !== F.target) F.invalidate();
+    };
+    F.invalidate = () => { if (!F.raf) F.raf = requestAnimationFrame(F.tick); };
+    F.fit = () => {
+      F.compact = matchMedia('(max-width: 640px)').matches;
+      F.font = F.compact ? 8.2 : font;
+      F.invalidate();
+    };
+    addEventListener('resize', F.fit);
+    F.fit();
+    return F;
+  };
+
+  return { figure, joint, quad, track, slideOnPath };
+}
+
+ctx.root.innerHTML='<style>body{margin:0}#fig{padding:10px;max-width:660px;margin:auto}svg{width:100%;height:auto;display:block;max-height:510px}.shape{stroke:#8c8069;stroke-width:.5}.band-body{fill:none}.band-fibre{fill:none;stroke:rgba(255,255,255,.5)}.ghostline{fill:none;stroke:var(--muted);stroke-width:.5;stroke-dasharray:1.8 1.6;opacity:.6}.frame{fill:none;stroke:#159987;stroke-width:.6;stroke-dasharray:3 2}.leader{fill:none;stroke:var(--ink);stroke-width:.32}.anchor,.badge{fill:var(--ink)}.badge-n{fill:var(--surface)}.lbl{fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:1.8;stroke-linejoin:round}.note{fill:var(--muted);font:4.4px monospace}.piece{cursor:pointer}.piece.lit .shape{fill:url(#g-lit)}.piece.lit .band-body{stroke:#159987}#note{font:12px system-ui;color:var(--muted);padding:0 12px 8px}.piece:focus{outline:none}.piece:focus-visible .shape{stroke:#159987;stroke-width:1.2}</style><section id="fig"></section><div id="note">Corte sagital · esquema simplificado</div>';
+const SDK=makeSDK();
+  const F = SDK.figure({ el: ctx.root.querySelector('#fig'), view: [-125, -128, 226, 233], font: 6.2 });
+  const O = [-5.87, 7.63];
+  const FEM = { acl: [-14, 15.5], pcl: [4.5, 6] };
+  const TIB = { acl: [18.43, -8.07], pcl: [-8.23, -18.78], tub: [21.79, -29.31] };
+  const TROC = SDK.track(SDK.quad([38.21, 12.27], [-14.55, -25.79], 17.71));
+  const REST = { acl: 40.01, pcl: 34.85, pat: 46.38 };
+  const pole = s => { const q = TROC.at(s); return [q[0] + 14, q[1] - 6.57]; };
+  const PAT = [[0, 0], [7, 3], [11, 12], [13, 26], [11, 38], [0, 44], [-11, 38], [-13, 26], [-11, 12], [-7, 3]];
+  const FEMUR = [[-17, 118], [17, 118], [19, 96], [22, 60], [27, 36], [34, 18], [36, 6], [30, -3], [20, -8], [8, -8], [7, 4], [6, 20], [-2, 27], [-14, 26], [-15, 8], [-16, -8], [-26, -8], [-36, -2], [-38, 10], [-30, 24], [-17, 40]];
+  const TIBIA = [[24, -7], [22, -18], [24, -26], [23, -33], [17, -44], [16, -70], [16, -95], [-16, -95], [-16, -60], [-20, -40], [-22, -26], [-26, -16], [-8, -12.5], [8, -9.5]];
+  const MENISCUS = [[-24, -14], [-8, -13], [8, -10], [22, -7], [27, -6], [21, -9], [8, -12.5], [-8, -16.5], [-22, -19]];
+  const MUSCLE = [[18, 44], [30, 52], [36, 84], [37, 110], [34, 122], [24, 122], [18, 90]];
+  const ghost = F.ghost({ id: 'ref', layer: 1 });
+  const femur = F.organ({ id: 'fem', layer: 0, name: 'Fémur' }).set(FEMUR);
+  const quadriceps = F.organ({ id: 'quadriceps', layer: 2, tone: 'mus', name: 'Cuádriceps' }).set(MUSCLE);
+  const tibia = F.organ({ id: 'tib', layer: 1, name: 'Tibia' });
+  const meniscus = F.organ({ id: 'meniscus', layer: 2, tone: 'meniscus', name: 'Menisco' });
+  const patella = F.organ({ id: 'patella', layer: 6, name: 'Rótula' });
+  const acl = F.band({ id: 'acl', layer: 3, name: 'LCA', color: '#b9674f', bow: 1, tensionable: true });
+  const pcl = F.band({ id: 'pcl', layer: 3, name: 'LCP', color: '#a4604f', bow: -1, tensionable: true });
+  const patellarTendon = F.band({ id: 'patellarTendon', layer: 5, name: 'Tendón rotuliano', color: '#9b8762', w: 4.2 });
+  const quadricepsTendon = F.band({ id: 'quadricepsTendon', layer: 4, name: 'Tendón cuadricipital', color: '#9b8762', w: 4.4 });
+  F.label({ at: [-118, -100], text: '← posterior' });
+  F.label({ at: [98, -100], text: 'anterior →', anchor: 'end' });
+  F.callout({ id: 'c1', n: 1, label: [60, 74], text: 'Rótula', anchor: r => r.at.c1 });
+  F.callout({ id: 'c2', n: 2, label: [-110, 52], text: (r, k) => `LCA${k ? '' : ' · ' + (r.acl ? 'tenso' : 'flojo')}`, anchor: r => r.at.c2 });
+  F.callout({ id: 'c3', n: 3, label: [-110, 24], text: (r, k) => `LCP${k ? '' : ' · ' + (r.pcl ? 'tenso' : 'flojo')}`, anchor: r => r.at.c3 });
+  F.callout({ id: 'c4', n: 4, label: [58, -34], text: 'Menisco', anchor: r => r.at.c4 });
+  const mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+  let s = 0;
+  F.rig(G => {
+    const th = G.angle, T = SDK.joint(O, th, [0, 90]);
+    const tub = T(TIB.tub);
+    const sol = SDK.slideOnPath(TROC, pole, tub, REST.pat, s);
+    s = sol.s;
+    const p = pole(s);
+    tibia.set(TIBIA.map(T));
+    meniscus.set(MENISCUS.map(T));
+    ghost.set(TIBIA).g.style.display = G.ghost && th > 0.5 ? '' : 'none';
+    patella.set(PAT.map(q => [p[0] + q[0], p[1] + q[1]]));
+    const a = T(TIB.acl), pc = T(TIB.pcl);
+    acl.set(FEM.acl, a, REST.acl);
+    pcl.set(FEM.pcl, pc, REST.pcl);
+    patellarTendon.set(p, tub, REST.pat);
+    quadricepsTendon.set([p[0], p[1] + 44], [30, 52], 0);
+    const at = { c1: [p[0], p[1] + 22], c2: mid(FEM.acl, a), c3: mid(FEM.pcl, pc), c4: T([14, -9]) };
+    F.report = { ang: th, acl: acl.taut, pcl: pcl.taut, glide: s, err: sol.err, at };
+  });
+
+  function theme(){const dark=ctx.theme.mode==='dark';ctx.root.style.setProperty('--ink',dark?'#e8eef2':'#17212b');ctx.root.style.setProperty('--muted',dark?'#a5b0b9':'#687580');ctx.root.style.setProperty('--surface',dark?'#191e22':'#ffffff');}
+  function update(){F.target=F.angle=ctx.revealed?ctx.params.flexion:0;F.draw();if(ctx.revealed)ctx.setReadout('angle',F.angle);}
+  for(const part of F.pieces.filter(p=>p.kind!=='ghost')){part.g.setAttribute('role','button');part.g.setAttribute('tabindex','0');part.g.setAttribute('aria-label',part.name);part.g.addEventListener('click',()=>{F.light(part.id);ctx.select(part.name);});part.g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();F.light(part.id);ctx.select(part.name);}if(part.id==='tib'&&ctx.revealed&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();ctx.setParam('flexion',Math.max(0,Math.min(90,F.angle+(e.key==='ArrowRight'?1:-1))),true);}});}
+  let held=false,last=0;
+  const angle=e=>{const p=F.svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(F.svg.getScreenCTM().inverse());return Math.max(0,Math.min(90,Math.atan2(O[0]-q.x,q.y+O[1])*180/Math.PI));};
+  F.svg.style.touchAction='none';
+  F.svg.addEventListener('pointerdown',e=>{if(!ctx.revealed||!e.target.closest('[data-id="tib"]'))return;held=true;F.svg.setPointerCapture(e.pointerId);e.preventDefault();});
+  F.svg.addEventListener('pointermove',e=>{if(held){last=angle(e);ctx.setParam('flexion',last,false);}});
+  F.svg.addEventListener('pointerup',()=>{if(held)ctx.setParam('flexion',last,true);held=false;});
+  F.svg.addEventListener('pointercancel',()=>{held=false;});
+  ctx.onParams(update);ctx.onReveal(update);ctx.onTheme(()=>{theme();update();});ctx.onResize(()=>{F.fit();update();});theme();update();
+}

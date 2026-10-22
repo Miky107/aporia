@@ -7,11 +7,13 @@
 // (`stdio`: as MCP resource reads, `http`: by `<script src>` from assetsBase). URL-only: `chrome=0` hides the toolbar and
 // log (clean screenshots), `locale=<tag>` sets `hostContext.locale`. The view document gets the CSP a host gives it:
 // inline scripts and styles, the assets origin only under `http`, no connections and no frames.
+import { Galleries } from "./dev-host/gallery.js";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { catalogFor } from "../src/scenes/catalogs.js";
 import { setProblems } from "../src/scenes/display-state.js";
 import { ensureRenderers } from "../src/scenes/renderers.js";
 import { describeSpec, questionOf, withheldSpec } from "../src/scenes/truth.js";
@@ -49,6 +51,7 @@ import { pageHtml } from "./dev-host/page.js";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist", "widget");
 const PORT = Number(process.env["PORT"] ?? 5180);
+const galleries = new Galleries();
 const PAGE_FIXTURES = Object.fromEntries(
   Object.entries(FIXTURES).map(([id, f]) => [id, { label: f.label }]),
 );
@@ -82,7 +85,7 @@ const sameVersion = (e: FigureEntry, args: Json): boolean =>
   e.project === args["project"] && e.figure === args["figure"] && e.version === args["version"];
 /** A saved version: a fixture's, or one an update's patch saved. */
 function entryOf(args: Json): FigureEntry | undefined {
-  const fixture = FIGURES.find((e) => sameVersion(e, args));
+  const fixture = [...FIGURES, ...galleries.entries].find((e) => sameVersion(e, args));
   if (fixture) return fixture;
   const live = liveOf(String(args["project"]), Number(args["figure"]));
   return live.patched.find((e) => sameVersion(e, args));
@@ -93,7 +96,10 @@ const stateFor = (e: FigureEntry, revealed: unknown, live?: LiveFigure): FigureS
     ? "exploring"
     : "question";
 const localizationOf = (project: string): Localization =>
-  LOCALIZATIONS[project] ?? { locale: "en-US" };
+  LOCALIZATIONS[project] ??
+  (project === "gallery"
+    ? { locale: "es-CO", messages: { ...catalogFor("es-CO") } }
+    : { locale: "en-US" });
 
 /** The set a fixture narrates, without the values the server would refuse in this state (logged instead). */
 function allowedSet(e: FigureEntry, asked: Pick<Fixture, "set">, state: FigureState): Json {
@@ -211,7 +217,7 @@ function toolReply(body: unknown, origin: string): ToolReply {
 
 /** The tool input and result the host sends when the view opens: `aporia_show` of the toolbar's fixture. */
 function showReply(q: URLSearchParams, origin: string): { input: Json; result: ToolReply } {
-  const fixture = FIXTURES[q.get("fixture") ?? ""] ?? DEFAULT_FIXTURE;
+  const fixture = { ...FIXTURES, ...galleries.fixtures }[q.get("fixture") ?? ""] ?? DEFAULT_FIXTURE;
   const input = { project: fixture.project, figure: fixture.figure, version: fixture.version };
   const e = entryOf(input);
   if (!e) return { input, result: failure("No such figure.") };
@@ -294,8 +300,13 @@ const POSTS: Readonly<Record<string, (body: unknown, origin: string) => ToolRepl
 };
 
 async function route(req: IncomingMessage, url: URL, origin: string): Promise<Reply> {
-  if (url.pathname === "/")
-    return { type: "text/html; charset=utf-8", body: pageHtml(PAGE_FIXTURES) };
+  if (url.pathname === "/") {
+    galleries.open(url.searchParams.get("gallery"));
+    return {
+      type: "text/html; charset=utf-8",
+      body: pageHtml({ ...PAGE_FIXTURES, ...galleries.fixtures }),
+    };
+  }
   if (url.pathname === "/show") return json(showReply(url.searchParams, origin));
   const post = req.method === "POST" ? POSTS[url.pathname] : undefined;
   if (post) return json(post(await bodyOf(req), origin));
