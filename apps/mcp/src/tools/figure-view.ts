@@ -28,6 +28,12 @@ import {
   textResult,
 } from "./context.js";
 
+/** The display state one call asks the view for (aporia_show set and focus); never saved with the version. */
+export interface Shown {
+  readonly set?: Readonly<Record<string, number>>;
+  readonly focus?: readonly string[];
+}
+
 export interface FigureView {
   readonly text: string;
   readonly structured: ShowStructured;
@@ -112,22 +118,44 @@ function statusOf(version: FigureVersion, look: Look): string {
   const prediction =
     version.prediction === undefined ? undefined : sentence(version.prediction.label);
   if (look.state === "predicted")
-    return `Prediction committed: ${prediction ?? ""} Reveal when the person is ready.`;
+    return `Prediction recorded: ${prediction ?? ""} Reveal it with aporia_update (figure, reveal true).`;
   if (!version.revealed) return "State: exploring";
   return prediction === undefined
     ? "State: revealed."
     : `State: revealed. Prediction: ${prediction}`;
 }
 
-/** The lines the model reads about one version, in order: identity, description, status, readings, then the truth once revealed. */
-function linesOf(version: FigureVersion, look: Look): string[] {
-  const head = `Fig. ${String(version.figure)} · v${String(version.version)} · ${version.title}`;
+/** The state the view was asked to show, as one line; nothing when the call asked for none. */
+function shownLine(shown: Shown): string[] {
+  const set = Object.entries(shown.set ?? {}).map(([k, v]) => `${k} = ${String(v)}`);
+  const parts = [
+    ...(set.length === 0 ? [] : [`set ${set.join(", ")}`]),
+    ...(shown.focus === undefined || shown.focus.length === 0
+      ? []
+      : [`focus ${shown.focus.join(", ")}`]),
+  ];
+  return parts.length === 0 ? [] : [`Shown with ${parts.join("; ")}.`];
+}
+
+/** The identity line of a version: `Fig. N · vM · title`. */
+const headOf = (version: FigureVersion): string =>
+  `Fig. ${String(version.figure)} · v${String(version.version)} · ${version.title}`;
+
+/** What the model reads after the identity and description: status, shown state, readings, then the truth once revealed. */
+function statusLines(version: FigureVersion, look: Look, shown: Shown): string[] {
   const readings =
     look.readouts === undefined || look.readouts.length === 0
       ? []
       : [`Readings: ${look.readouts.map(readingLine).join("; ")}`];
-  return [head, look.description, statusOf(version, look), ...readings, ...look.truth];
+  return [statusOf(version, look), ...shownLine(shown), ...readings, ...look.truth];
 }
+
+/** The lines the model reads about one version, in order: identity, description, status, readings, then the truth once revealed. */
+const linesOf = (version: FigureVersion, look: Look, shown: Shown): string[] => [
+  headOf(version),
+  look.description,
+  ...statusLines(version, look, shown),
+];
 
 /** The saved version after this one, when the figure has one: the person should be shown the latest. */
 function newerOf(project: ProjectFile, version: FigureVersion): number | undefined {
@@ -150,13 +178,14 @@ function structuredOf(project: ProjectFile, version: FigureVersion, look: Look):
   };
 }
 
-/** The widget's metadata: the spec (withheld until the reveal), the prediction, the trail and the language. */
+/** The widget's metadata: the spec (withheld until the reveal), the prediction, the trail, the language and the shown state. */
 function metaOf(
   deps: ToolDeps,
   project: ProjectFile,
   version: FigureVersion,
-  state: FigureState,
+  look: Pick<Look, "state"> & { readonly shown: Shown },
 ): ShowMeta {
+  const { state, shown } = look;
   return {
     project: project.slug,
     figure: version.figure,
@@ -168,8 +197,35 @@ function metaOf(
     added: [...version.added],
     display: version.display,
     localization: localizationOf(project),
+    rev: figureEntry(project, version.figure)?.live?.rev ?? 0,
     ...(deps.assetsBase === undefined ? {} : { assetsBase: deps.assetsBase }),
+    ...(shown.set === undefined ? {} : { set: { ...shown.set } }),
+    ...(shown.focus === undefined ? {} : { focus: [...shown.focus] }),
   };
+}
+
+/** What the person may see of a version now. */
+function lookOf(project: ProjectFile, version: FigureVersion): Look {
+  const state = stateOf(version);
+  const text = textOptionsOf(project);
+  const description = describeSpec(version.spec, state === "exploring", text);
+  const readouts = state === "exploring" ? readoutsOf(version.spec, {}, text) : undefined;
+  const truth = version.revealed ? truthLinesOf(version.spec, truthOf(version.spec, text)) : [];
+  return { state, description, readouts, truth };
+}
+
+/**
+ * The short text of a change to the figure on screen (aporia_update): what changed, then the status, the shown state,
+ * the readings and the truth once revealed. No description: the model already has it from aporia_show.
+ */
+export function updateText(
+  project: ProjectFile,
+  version: FigureVersion,
+  shown: Shown,
+  done: string,
+): string {
+  const look = lookOf(project, version);
+  return [`${headOf(version)}: ${done}`, ...statusLines(version, look, shown)].join("\n");
 }
 
 /** The view of one saved version. A question waits for its prediction and reveal, so no reading is shown until then. */
@@ -177,17 +233,14 @@ export function figureView(
   deps: ToolDeps,
   project: ProjectFile,
   version: FigureVersion,
+  shown: Shown = {},
 ): FigureView {
-  const state = stateOf(version);
-  const text = textOptionsOf(project);
-  const description = describeSpec(version.spec, state === "exploring", text);
-  const readouts = state === "exploring" ? readoutsOf(version.spec, {}, text) : undefined;
-  const truth = version.revealed ? truthLinesOf(version.spec, truthOf(version.spec, text)) : [];
-  const look: Look = { state, description, readouts, truth };
+  const look = lookOf(project, version);
+  const { state } = look;
   return {
-    text: linesOf(version, look).join("\n"),
+    text: linesOf(version, look, shown).join("\n"),
     structured: structuredOf(project, version, look),
-    meta: metaOf(deps, project, version, state),
+    meta: metaOf(deps, project, version, { state, shown }),
   };
 }
 
@@ -196,8 +249,9 @@ export function figureResult(
   deps: ToolDeps,
   project: ProjectFile,
   version: FigureVersion,
+  shown: Shown = {},
 ): ToolResult {
-  const view = figureView(deps, project, version);
+  const view = figureView(deps, project, version, shown);
   return textResult(view.text, {
     structuredContent: { ...view.structured },
     _meta: { ...view.meta },

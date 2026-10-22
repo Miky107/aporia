@@ -15,28 +15,28 @@ Every entry that comes from the person carries quote: their literal words, in th
 
 Provenance values:
 
-- person: said in chat.
-- person-figure: committed on the figure with the Commit control (the widget stores it).
+- person: said in chat (typed or spoken). The only provenance a prediction takes.
 - measured: a value the person measured or pasted.
 - assumed: taken as given, not checked.
 - source: from a text, paper or document they name.
 - computed: calculated by a figure or a tool.
 - aporia: your own explanation or teaching.
 
-A prediction made in chat is recorded with provenance person and its figure number. Suggestions you make are recorded as aporia only when the person adopts them.
+Every prediction is made in chat and recorded with provenance person, its figure number and quote with the person's literal words; aporia_record refuses one without figure or quote, and the reveal waits for it. Suggestions you make are recorded as aporia only when the person adopts them.
 
 ## Entry fields
 
 - kind: one of concept, evidence, prediction, misconception, coverage, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure.
 - text: required. The statement, in the person's language.
 - provenance: required. One of the values above.
-- quote: the person's literal words.
+- quote: the person's literal words. Required for a prediction.
 - concept: the concept's name. Creates the concept if it is new. Required for bridge.
 - status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. For coverage, the mark: introduced, practiced, demonstrated or reviewed.
 - evidenceType: interpret, solve, justify or transfer. Used with kind evidence.
 - tension: true when the evidence conflicts with a claim or a prediction.
 - links: ids of related nodes. For bridge, links[0] is the slug of the other project.
-- figure: figure number, for predictions and figure notes.
+- figure: figure number. Required for a prediction; also for figure notes.
+- value: for a prediction, the number the person said, when they said one. The figure draws it on the reveal.
 - supersedes: id of a node this one replaces. The old node is kept and marked as superseded. Use it to correct an earlier node, or to close an objection once it is answered.
 
 ## Example call

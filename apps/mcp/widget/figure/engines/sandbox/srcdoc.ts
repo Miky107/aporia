@@ -44,8 +44,10 @@ const STYLE =
 
 export function buildSrcdoc(input: SrcdocInput): string {
   return [
-    // Both schemes, like the shell's document: the frame then takes its owner's scheme and stays transparent over it.
-    '<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark">',
+    // One fixed scheme, the same one the frame element declares (styles.ts): a browser paints a frame opaque when its
+    // document's scheme differs from its element's, so both say light and the frame stays transparent in either theme.
+    // The program paints with the theme tokens it is given, never with the scheme's defaults.
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light">',
     `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(sandboxCsp(input.scriptOrigin))}">`,
     `<style>${STYLE}</style></head><body><div id="root"></div>`,
     ...input.libs.map(scriptTag),

@@ -10,10 +10,13 @@ import { validateSpec } from "./validate.js";
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // harvest-timeline is held in library/pending/ until the author supplies real ISO dates for its events.
 const IDS = [
+  "before-after-table",
   "code-search",
   "pendulum-sandbox",
+  "quantity-curve",
   "riemann-left",
   "samples-with-provenance",
+  "staged-pipeline",
   "water-molecule",
 ];
 // The control range is deliberate: any character outside ASCII is a failure.
@@ -29,7 +32,7 @@ describe("library scenes", () => {
     await loadAllRenderers();
   });
 
-  it("ships exactly the five English scenes that validate", () => {
+  it("ships exactly the English scenes that validate", () => {
     expect([...library.keys()].sort()).toEqual([...IDS].sort());
   });
 

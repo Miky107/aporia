@@ -1,4 +1,4 @@
-// The widget resources the server offers hosts (MCP Apps): the figure and project views as self-contained HTML built by
+// The widget resource the server offers hosts (MCP Apps): the figure view as self-contained HTML built by
 // scripts/build-widget.ts into dist/widget/, plus every engine chunk as `ui://aporia/assets/<file>` so a stdio host that
 // relays resource reads can load the 3D engine without any network origin. The server never imports widget code: it
 // only reads the built files.
@@ -22,6 +22,8 @@ export interface WidgetResourceOptions {
   readonly publicUrl?: string | undefined;
   /** Directory of the built widget; defaults to dist/widget next to the bundle or the package. */
   readonly widgetDir?: string | undefined;
+  /** Called on each read of a view or chunk, for the request log. */
+  readonly onRead?: ((uri: string) => void) | undefined;
 }
 
 const VIEWS = [
@@ -29,13 +31,7 @@ const VIEWS = [
     uri: RESOURCE.figure,
     file: "figure.html",
     name: "Aporia figure",
-    description: "An Aporia figure: predict, reveal, explore.",
-  },
-  {
-    uri: RESOURCE.project,
-    file: "project.html",
-    name: "Aporia project",
-    description: "The Aporia project: concepts, decisions, evidence.",
+    description: "An Aporia figure: the drawing alone; the conversation happens in chat.",
   },
 ] as const;
 
@@ -113,17 +109,22 @@ export function assetFiles(dir: string): string[] {
 }
 
 /** Registers each chunk as a text resource; read on demand, so a rebuild needs no restart. O(files). */
-function registerAssets(server: Server, dir: string): void {
+function registerAssets(server: Server, dir: string, onRead?: (uri: string) => void): void {
   for (const file of assetFiles(dir)) {
     const uri = `${ASSET_URI_PREFIX}${file}`;
-    server.registerResource(`Aporia engine ${file}`, uri, { mimeType: "text/javascript" }, () => ({
-      contents: [{ uri, mimeType: "text/javascript", text: readText(`${dir}assets/${file}`, "") }],
-    }));
+    server.registerResource(`Aporia engine ${file}`, uri, { mimeType: "text/javascript" }, () => {
+      onRead?.(uri);
+      return {
+        contents: [
+          { uri, mimeType: "text/javascript", text: readText(`${dir}assets/${file}`, "") },
+        ],
+      };
+    });
   }
 }
 
 /**
- * Registers `ui://aporia/figure` and `ui://aporia/project` (mime `text/html;profile=mcp-app`) and the engine chunks.
+ * Registers the versioned figure resource (mime `text/html;profile=mcp-app`) and the engine chunks.
  * The HTML is read from disk on each read, O(file size), so `build:widget` takes effect without restarting the server.
  * Pass `publicUrl` only for a remote connector: Claude rejects a `ui.domain` it cannot match to the connector URL.
  */
@@ -136,17 +137,20 @@ export function registerWidgetResources(server: Server, options: WidgetResourceO
       view.name,
       view.uri,
       { description: view.description, _meta: meta },
-      () => ({
-        contents: [
-          {
-            uri: view.uri,
-            mimeType: RESOURCE_MIME_TYPE,
-            text: readText(`${dir}${view.file}`, NOT_BUILT(view.file)),
-            _meta: meta,
-          },
-        ],
-      }),
+      () => {
+        options.onRead?.(view.uri);
+        return {
+          contents: [
+            {
+              uri: view.uri,
+              mimeType: RESOURCE_MIME_TYPE,
+              text: readText(`${dir}${view.file}`, NOT_BUILT(view.file)),
+              _meta: meta,
+            },
+          ],
+        };
+      },
     );
   }
-  registerAssets(server, dir);
+  registerAssets(server, dir, options.onRead);
 }

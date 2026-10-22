@@ -16,6 +16,14 @@ export type SceneToken =
   | "--scene-font"
   | "--scene-font-mono"
   | "--scene-radius"
+  | "--scene-radius-sm"
+  | "--scene-border-width"
+  | "--scene-text-size"
+  | "--scene-text-sm"
+  | "--scene-weight-strong"
+  | "--scene-shadow-sm"
+  | "--scene-surface-3"
+  | "--scene-line-strong"
   | "--scene-accent"
   | "--scene-accent-soft"
   | "--scene-tension"
@@ -33,6 +41,14 @@ export const HOST_TOKEN_MAP: Readonly<Partial<Record<SceneToken, McpUiStyleVaria
   "--scene-font": "--font-sans",
   "--scene-font-mono": "--font-mono",
   "--scene-radius": "--border-radius-lg",
+  "--scene-radius-sm": "--border-radius-md",
+  "--scene-border-width": "--border-width-regular",
+  "--scene-text-size": "--font-text-md-size",
+  "--scene-text-sm": "--font-text-sm-size",
+  "--scene-weight-strong": "--font-weight-semibold",
+  "--scene-shadow-sm": "--shadow-sm",
+  "--scene-surface-3": "--color-background-tertiary",
+  "--scene-line-strong": "--color-border-secondary",
 };
 
 type Palette = Readonly<Record<SceneToken, string>>;
@@ -41,6 +57,11 @@ const SHARED = {
   "--scene-font": "Manrope, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
   "--scene-font-mono": "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
   "--scene-radius": "12px",
+  "--scene-radius-sm": "8px",
+  "--scene-border-width": "1px",
+  "--scene-text-size": "15px",
+  "--scene-text-sm": "13px",
+  "--scene-weight-strong": "600",
 } as const;
 
 /** Fallbacks when the host sends no variables (mock tokens, docs/mockups/escenas-v2/shell.css). */
@@ -58,6 +79,9 @@ export const FALLBACK: Readonly<Record<McpUiTheme, Palette>> = {
     "--scene-tension": "#d85a3a",
     "--scene-tension-soft": "#fbe7e0",
     "--scene-shadow": "rgba(20, 26, 33, 0.08)",
+    "--scene-shadow-sm": "0 1px 2px rgba(20, 26, 33, 0.12)",
+    "--scene-surface-3": "#eef1f4",
+    "--scene-line-strong": "#c4cdd6",
   },
   dark: {
     ...SHARED,
@@ -72,6 +96,9 @@ export const FALLBACK: Readonly<Record<McpUiTheme, Palette>> = {
     "--scene-tension": "#f07a5a",
     "--scene-tension-soft": "#4a2a22",
     "--scene-shadow": "rgba(0, 0, 0, 0.35)",
+    "--scene-shadow-sm": "0 1px 2px rgba(0, 0, 0, 0.4)",
+    "--scene-surface-3": "#2a3038",
+    "--scene-line-strong": "#4a525c",
   },
 };
 

@@ -11,11 +11,15 @@ Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.m
 
 Call aporia_begin with the goal in the person's words, mode "learn", and locale if they write in a language other than English. Read what it returns: project state, open hypotheses, decisions, figures and due reviews. If reviews are due, follow flows/review.md before new material.
 
+## Figures when the turn merits one
+
+Before each turn, ask whether the question or the person's answer is better seen than said: how something works, its stages, a quantity that changes with another, a shape. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (patch, set, focus). Each new sub-question about how something works gets its own; the first figure does not cover the rest of the session. A definition, a review question or a person who prefers to talk get words.
+
 ## Steps
 
 1. Ask what the person already knows about the idea. One question.
 2. Choose the simplest representation that shows the mechanism (shared/figures.md). When there is something to predict, make a figure with an open question.
-3. Let the person predict. If the prediction comes in chat, record it first, then reveal.
+3. Ask the figure's question in the chat and let the person predict there. Record the prediction with their literal quote, then reveal.
 4. Contrast the prediction with the truth. Then use elicit_justification with a concrete anchor on the figure.
 5. If an error shows up, record it as a misconception. When there is no progress, go up the ladder (shared/ladder.md).
 6. Reapply the idea to a new case, with a new prediction. Record the evidence with its evidenceType and the concept's status: seen, practiced, explained or consolidated.
@@ -26,11 +30,11 @@ The example is in English. You write in the person's language.
 
 Assistant: "If you press the string at the middle, what happens to the note?"
 
-The figure: a vibrating string, a slide fret, and the frequency hidden. The question is open and prediction is on.
+The figure: a vibrating string and a fret, with the frequency hidden.
 
-Person: taps "up" and presses Commit.
+Person, in the chat: "it goes up".
 
-Assistant: reveals the figure, then says: "The note went up from 220 Hz to 440 Hz. What changed in the length of the part that vibrates?"
+Assistant: records the prediction (figure 1, quote "it goes up"), reveals the figure, then says: "The note went from 220 Hz to 440 Hz. Look at ② in Fig. 1: what changed in the length of the part that vibrates?"
 
 The assistant does not state the frequency before the reveal. The figure computes it.
 

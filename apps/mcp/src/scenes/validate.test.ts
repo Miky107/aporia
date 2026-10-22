@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SPEC_BYTES, problemsText, validateSpec } from "./validate.js";
+import { MAX_SPEC_BYTES, checkedSpec, problemsText, validateSpec } from "./validate.js";
 import { SLIDER_SUM } from "./fixture.js";
 
 describe("validateSpec", () => {
@@ -35,7 +35,33 @@ describe("validateSpec", () => {
   });
 });
 
+describe("checkedSpec", () => {
+  it("normalizes before the gate, so a spec of only primitives passes", () => {
+    const checked = checkedSpec({
+      primitives: [{ type: "graph-nodes", id: "g", nodes: [{ id: "a", label: "A" }], edges: [] }],
+    });
+    expect(checked.problems).toEqual([]);
+    expect(checked.spec).toMatchObject({ version: "2", model: { checks: [] } });
+  });
+
+  it("reports the primitives' problems with a broken top-level part, and drops the fallback's echo", () => {
+    const { problems } = checkedSpec({
+      primitives: [{ type: "table", id: "t", rows: 3 }],
+      question: { text: "Which?" },
+    });
+    expect(problems.map((p) => p.path)).toEqual(["question.expects", "primitives[0].rows"]);
+    expect(problems.some((p) => p.message.includes("cannot be sampled"))).toBe(false);
+  });
+});
+
 describe("problemsText", () => {
+  it("appends the minimal shape of the primitives involved when given the spec", () => {
+    const spec = { primitives: [{ type: "table", id: "t" }] };
+    const text = problemsText([{ code: "x", message: "bad", path: "primitives[0].rows" }], spec);
+    expect(text).toContain("Minimal valid shape:\n- table: {");
+    expect(problemsText([], spec)).toBe("");
+  });
+
   it("writes one line per problem, path first, with its code", () => {
     const text = problemsText([
       {

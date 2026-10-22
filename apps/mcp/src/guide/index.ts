@@ -1,13 +1,10 @@
 // aporia_guide: one topic per call, so the assistant reads only what the moment needs.
 import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
+import { examplesOf } from "./examples.js";
+import { scenesOverview } from "./overview.js";
 import { FLOWS, type Playbooks } from "./playbooks.js";
-import {
-  GENERAL_RULES,
-  REPRESENTATIONS,
-  representationOf,
-  type Representation,
-} from "./representations.js";
+import { REPRESENTATIONS, representationOf, type Representation } from "./representations.js";
 
 /** Alternative names for a topic. The device and 3D representations are also called by their layer names. */
 const ALIASES: Readonly<Record<string, string>> = {
@@ -27,32 +24,27 @@ export interface GuideDeps {
   readonly library: ReadonlyMap<string, LibraryScene>;
 }
 
-const scenesOverview = (): string =>
-  [
-    "# Scenes: how to choose the representation",
-    "",
-    "Choose by what must be understood, not by the topic. General rules:",
-    ...GENERAL_RULES.map((rule) => `- ${rule}`),
-    "",
-    "| Representation | Layer | When |",
-    "| --- | --- | --- |",
-    ...REPRESENTATIONS.map(
-      (rep) => `| \`${rep.id}\` ${rep.title} | ${String(rep.layer)} | ${rep.when} |`,
-    ),
-    "| — | — | Nothing visual helps: no figure. |",
-    "",
-    'Detail for one representation: aporia_guide(topic="scenes.<representation>").',
-  ].join("\n");
-
-const examplesOf = (rep: Representation, library: ReadonlyMap<string, LibraryScene>): string[] => {
+/** The library scenes of one representation, offered before composing. */
+const libraryOf = (rep: Representation, library: ReadonlyMap<string, LibraryScene>): string[] => {
   const found = [...library.values()].filter((scene) => scene.representation === rep.id);
-  if (found.length === 0)
-    return ["Validated examples: none yet; build the figure from the schema."];
+  if (found.length === 0) return [];
   return [
-    "Validated examples (scene=<id> in aporia_show):",
+    "Ready in the library (aporia_show scene=<id> shows it with no composing):",
     ...found.map((scene) => `- \`${scene.id}\`: ${scene.title}`),
+    "",
   ];
 };
+
+/** The complete examples of a representation, as specs aporia_show accepts as they are. */
+const examplesText = (rep: Representation): string[] =>
+  examplesOf(rep.id).flatMap((example) => [
+    `Complete example (${example.topic}); aporia_show spec= accepts it as is:`,
+    "",
+    "```json",
+    JSON.stringify(example.spec),
+    "```",
+    "",
+  ]);
 
 const representationText = (
   rep: Representation,
@@ -65,16 +57,16 @@ const representationText = (
     "",
     ...rep.rules.map((rule) => `- ${rule}`),
     "",
-    "Primitives (from the catalog):",
+    ...libraryOf(rep, library),
+    ...examplesText(rep),
+    "Primitives (from the catalog; `?` marks an optional field):",
     ...cheatSheet(rep.primitives),
-    "",
-    ...examplesOf(rep, library),
   ].join("\n");
 
 /** The guide text for a topic, or undefined when there is no such topic. */
 export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
   const name = ALIASES[topic] ?? topic;
-  if (name === "scenes") return scenesOverview();
+  if (name === "scenes") return scenesOverview(deps.library);
   const scene = /^scenes\.(.+)$/.exec(name)?.[1];
   if (scene !== undefined) {
     const rep = representationOf(scene);

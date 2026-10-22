@@ -3,7 +3,7 @@
 // server process is always stopped, so a hang fails the run instead of blocking it.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,11 +18,14 @@ const MODEL_TOOLS = [
   "aporia_begin",
   "aporia_guide",
   "aporia_show",
+  "aporia_update",
   "aporia_record",
   "aporia_project",
   "aporia_recall",
 ];
-const APP_ONLY_TOOLS = ["figure_commit", "figure_state", "project_get"];
+const APP_ONLY_TOOLS = ["figure_state", "view_log"];
+/** Tools of the old view (decision 002): the view no longer predicts nor shows the project. */
+const REMOVED_TOOLS = ["figure_commit", "project_get"];
 
 type ToolReply = Awaited<ReturnType<Client["callTool"]>>;
 type ToolMeta = { ui?: { visibility?: string[] } } | undefined;
@@ -94,6 +97,21 @@ async function checkDiscovery(client: Client, label: string): Promise<void> {
       JSON.stringify([...MODEL_TOOLS].sort()),
     `${label}: the model sees ${modelVisible.map((tool) => tool.name).join(", ")}`,
   );
+  const removed = tools.filter((tool) => REMOVED_TOOLS.includes(tool.name));
+  check(
+    removed.length === 0,
+    `${label}: removed tools are listed: ${removed.map((t) => t.name).join(", ")}`,
+  );
+  const { resources } = await within(`${label} resources/list`, client.listResources());
+  check(
+    !resources.some((resource) => resource.uri === "ui://aporia/project"),
+    `${label}: the project view is still offered`,
+  );
+  const update = tools.find((tool) => tool.name === "aporia_update");
+  check(
+    update !== undefined && (update._meta as ToolMeta)?.ui === undefined,
+    `${label}: aporia_update must open no view`,
+  );
   for (const name of APP_ONLY_TOOLS) {
     const tool = tools.find((candidate) => candidate.name === name);
     check(
@@ -103,39 +121,68 @@ async function checkDiscovery(client: Client, label: string): Promise<void> {
   }
 }
 
-/** The flow a person follows: predict first, record, then read the project back. */
-async function runFlow(client: Client, label: string): Promise<void> {
-  const begun = await succeed(client, label, "aporia_begin", { goal: "Smoke test: Riemann sums" });
-  const project = String(begun.project);
+/** A call that must be refused, with a reply that names `needle`. */
+async function refuse(
+  client: Client,
+  step: { readonly label: string; readonly what: string; readonly needle: string },
+  name: string,
+  args: Record<string, unknown>,
+): Promise<void> {
+  const reply = await call(client, step.label, name, args);
+  check(
+    reply.isError === true && textOf(reply).includes(step.needle),
+    `${step.label}: ${step.what} was not refused (${textOf(reply)})`,
+  );
+}
+
+/** The chat-only prediction: shown without its answer; no reveal, no prediction without a quote, no revealing set. */
+async function runGuards(client: Client, label: string, project: string): Promise<void> {
   const shown = await succeed(client, label, "aporia_show", { project, scene: "riemann-left" });
   check(
     shown.state === "question" && shown.readouts === undefined,
     `${label}: the figure leaked before the prediction`,
   );
-
-  const early = await call(client, label, "aporia_show", { project, figure: 1, reveal: true });
-  check(
-    early.isError === true && textOf(early).includes("prediction"),
-    `${label}: reveal was not refused before the prediction`,
+  const reveal = { project, figure: 1, reveal: true };
+  await refuse(
+    client,
+    { label, what: "reveal before the prediction", needle: "prediction" },
+    "aporia_update",
+    reveal,
   );
-
-  const committed = await succeed(client, label, "figure_commit", {
-    project,
-    figure: 1,
-    version: 1,
-    prediction: { kind: "direction", value: "up", label: "It doubles" },
-  });
-  check(
-    committed.revealed === true && committed.truth !== undefined,
-    `${label}: figure_commit did not reveal`,
+  const noQuote = { kind: "prediction", text: "It doubles", provenance: "person", figure: 1 };
+  await refuse(
+    client,
+    { label, what: "a prediction without quote", needle: "needs quote" },
+    "aporia_record",
+    { project, entries: [noQuote] },
   );
+  await refuse(
+    client,
+    { label, what: "a set that reveals the answer", needle: "give the answer away" },
+    "aporia_update",
+    { project, figure: 1, set: { n: 8 } },
+  );
+}
 
-  const revealed = await succeed(client, label, "aporia_show", {
+/** The flow a person follows: predict in chat, record with a quote, reveal, narrate a step, then read the project back. */
+async function runFlow(client: Client, label: string): Promise<void> {
+  const begun = await succeed(client, label, "aporia_begin", { goal: "Smoke test: Riemann sums" });
+  const project = String(begun.project);
+  await runGuards(client, label, project);
+
+  await succeed(client, label, "aporia_record", {
     project,
-    figure: 1,
-    reveal: true,
+    entries: [
+      {
+        kind: "prediction",
+        text: "The sum doubles",
+        quote: "It doubles",
+        provenance: "person",
+        figure: 1,
+      },
+    ],
   });
-  check(revealed.state === "exploring", `${label}: the reveal did not reach the exploring state`);
+  await runLive(client, label, project);
 
   await succeed(client, label, "aporia_record", {
     project,
@@ -160,6 +207,56 @@ async function runFlow(client: Client, label: string): Promise<void> {
   );
 }
 
+/** The figure_state the view reads, as a record. */
+const viewState = (client: Client, label: string, args: Record<string, unknown>) =>
+  succeed(client, label, "figure_state", args);
+
+/** One live figure (decision 003): reveal, step, highlight and patch the card on screen; the view's state follows. */
+async function runLive(client: Client, label: string, project: string): Promise<void> {
+  const ref = { project, figure: 1, version: 1 };
+  const revealed = await succeed(client, label, "aporia_update", {
+    project,
+    figure: 1,
+    reveal: true,
+  });
+  check(revealed.state === "exploring", `${label}: aporia_update did not reveal`);
+  const after = await viewState(client, label, ref);
+  check(after.rev === 1 && after.revealed === true, `${label}: figure_state missed the reveal`);
+  const step = await call(client, label, "aporia_update", {
+    project,
+    figure: 1,
+    set: { n: 8 },
+    focus: ["sum"],
+  });
+  check(
+    step.isError !== true && textOf(step).includes("Shown with set n = 8"),
+    `${label}: a narrated step was not shown after the reveal`,
+  );
+  const stepped = await viewState(client, label, ref);
+  check(
+    stepped.rev === 2 &&
+      JSON.stringify(stepped.set) === '{"n":8}' &&
+      JSON.stringify(stepped.focus) === '["sum"]',
+    `${label}: figure_state does not reflect set and focus (${JSON.stringify(stepped)})`,
+  );
+  await succeed(client, label, "aporia_update", { project, figure: 1, patch: { question: null } });
+  const followed = await viewState(client, label, { ...ref, follow: true });
+  check(
+    followed.version === 2 && followed.rev === 3,
+    `${label}: the open view cannot follow the patch`,
+  );
+  const latest = await viewState(client, label, { latest: true });
+  check(
+    latest.figure === 1 && latest.version === 2,
+    `${label}: figure_state latest misses the figure`,
+  );
+  const logged = await call(client, label, "view_log", {
+    event: "smoke",
+    detail: "view diagnostics reach the log",
+  });
+  check(logged.isError !== true, `${label}: view_log failed`);
+}
+
 async function runStdio(): Promise<void> {
   const home = await mkdtemp(join(tmpdir(), "aporia-smoke-stdio-"));
   const transport = new StdioClientTransport({
@@ -173,6 +270,8 @@ async function runStdio(): Promise<void> {
     await checkDiscovery(client, "stdio");
     await runFlow(client, "stdio");
     console.log("smoke: stdio passed");
+    const log = await readFile(join(home, "logs", "server.log"), "utf8").catch(() => "");
+    console.log(`smoke: server.log (${String(log.split("\n").length - 1)} lines)\n${log}`);
   } finally {
     await within("stdio close", client.close()).catch(() => undefined);
     await rm(home, { recursive: true, force: true });

@@ -52,9 +52,23 @@ function rowMarks(row: Props, r: number, { highlight, fresh, ctx }: RowsInput): 
   ];
 }
 
-/** O(rows * columns) Marks and cells of the displayed rows, kept flat in paint order. */
+/** O(1) An invisible band over a whole row, so a host can light the row the pointer or the keyboard is on. */
+function rowHit(r: number, width: number): VNode {
+  const band = rowBand(r, width);
+  return h("rect", {
+    x: band.x,
+    y: band.y,
+    width: band.w,
+    height: band.h,
+    fill: color("accent"),
+    "fill-opacity": 0,
+    "data-hit": "row",
+  });
+}
+
+/** O(rows * columns) One keyed group per displayed row (`row:<index>`): its hit band, marks and cells, in paint order. */
 function rowNodes(rows: readonly Props[], columns: readonly Column[], input: RowsInput): VNode[] {
-  return rows.flatMap((row, r) => {
+  return rows.map((row, r) => {
     const y = HEADER + r * ROW;
     const cells = columns.map((c, i) =>
       monoText(
@@ -62,7 +76,11 @@ function rowNodes(rows: readonly Props[], columns: readonly Column[], input: Row
         cellText(row, c.key, input.colWidth, input.ctx.locale),
       ),
     );
-    return [...rowMarks(row, r, input), ...cells];
+    return h("g", { "data-key": `row:${String(r)}` }, [
+      rowHit(r, input.ctx.width),
+      ...rowMarks(row, r, input),
+      ...cells,
+    ]);
   });
 }
 

@@ -1,5 +1,6 @@
 // figure_state (app only): the figure as it stands for the widget, and what the person did on it (trail, readings) saved
-// with the version so the studio and picture-in-picture can resume (docs/DESIGN.md §3.2).
+// with the version so the view can resume, and the figure's display revision an open view polls to update in place
+// (docs/DESIGN.md §3.2, decision 003).
 import { z } from "zod";
 import { figureEntry } from "../domain/figures.js";
 import { PROVENANCES, type FigureVersion, type ProjectFile } from "../domain/types.js";
@@ -16,12 +17,16 @@ import {
   textResult,
 } from "./context.js";
 import { figureView } from "./figure-view.js";
+import { liveShown } from "./figure-live.js";
 import { saveFigure } from "./figure-version.js";
+import { latestShown } from "./recent.js";
 
 const shape = {
-  project: z.string().min(1),
-  figure: z.number().int().min(1),
-  version: z.number().int().min(1),
+  project: z.string().min(1).optional(),
+  figure: z.number().int().min(1).optional(),
+  version: z.number().int().min(1).optional(),
+  follow: z.boolean().optional(),
+  latest: z.boolean().optional(),
   trail: z
     .array(
       z.object({
@@ -47,16 +52,42 @@ const shape = {
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
 
+/** The figure a call reads: the one it names, or (`latest`) the one this server last showed. */
+interface Target {
+  readonly project: string;
+  readonly figure: number;
+  /** Undefined reads the latest version. */
+  readonly version: number | undefined;
+}
+
+function targetOf(input: Input): Target {
+  if (input.latest === true && input.figure === undefined) {
+    const shown = latestShown(input.project);
+    if (!shown) throw new ToolFailure("no figure has been shown by this server yet");
+    return { ...shown, version: undefined };
+  }
+  if (input.project === undefined || input.figure === undefined || input.version === undefined)
+    throw new ToolFailure("figure_state needs project, figure and version, or latest true");
+  return {
+    project: input.project,
+    figure: input.figure,
+    version: input.follow === true ? undefined : input.version,
+  };
+}
+
+/** The version asked for, or the figure's latest (`follow`, `latest`: a live view swaps to a patched version). */
 async function savedVersion(
   tx: StoreTx,
   project: ProjectFile,
-  input: Input,
+  target: Target,
 ): Promise<FigureVersion> {
-  if (figureEntry(project, input.figure) === undefined)
-    throw new ToolFailure(`no figure ${String(input.figure)} in this project`);
-  const version = await tx.loadFigure(input.figure, input.version);
+  const entry = figureEntry(project, target.figure);
+  if (entry === undefined)
+    throw new ToolFailure(`no figure ${String(target.figure)} in this project`);
+  const number = target.version ?? entry.latest;
+  const version = await tx.loadFigure(target.figure, number);
   if (version === undefined)
-    throw new ToolFailure(`figure ${String(input.figure)} has no version ${String(input.version)}`);
+    throw new ToolFailure(`figure ${String(target.figure)} has no version ${String(number)}`);
   return version;
 }
 
@@ -70,9 +101,10 @@ const readoutOf = (reading: WidgetReadout): Readout => ({
   ...(reading.unit === undefined ? {} : { unit: reading.unit }),
 });
 
-/** The version with the trail and readings the widget sent; the same object when it sent neither. */
+/** The version with the trail and readings the widget sent; the same object when it sent neither or follows another one. */
 function withWidgetState(base: FigureVersion, input: Input): FigureVersion {
   if (input.trail === undefined && input.readouts === undefined) return base;
+  if (input.version === undefined || base.version !== input.version) return base;
   return {
     ...base,
     trail: input.trail ?? base.trail,
@@ -83,14 +115,16 @@ function withWidgetState(base: FigureVersion, input: Input): FigureVersion {
 async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
   await ensureRenderers();
   const now = deps.clock.now().toISOString();
-  return deps.store.transact(input.project, async (tx) => {
-    const found = requireProject(await tx.load(), input.project);
-    const base = await savedVersion(tx, found, input);
+  const target = targetOf(input);
+  return deps.store.transact(target.project, async (tx) => {
+    const found = requireProject(await tx.load(), target.project);
+    const base = await savedVersion(tx, found, target);
     const version = withWidgetState(base, input);
     const project = version === base ? found : await saveFigure(tx, found, version, now);
-    const view = figureView(deps, project, version);
+    const view = figureView(deps, project, version, liveShown(project, version));
     const result: FigureStateResult = {
       ...view.meta,
+      revealed: view.meta.state === "exploring",
       title: view.structured.title,
       ...(view.structured.question === undefined ? {} : { question: view.structured.question }),
       ...(view.structured.newerVersion === undefined
@@ -106,7 +140,8 @@ export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.figureState,
     title: "Figure state",
     description:
-      "The figure's current state for the widgets, saving the trail and readings the person produced.",
+      "The figure's current state for the widgets (display revision, revealed, set, focus; the latest version with " +
+      "follow), saving the trail and readings the person produced.",
     shape,
     ui: RESOURCE.figure,
     appOnly: true,

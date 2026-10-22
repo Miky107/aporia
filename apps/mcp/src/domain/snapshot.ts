@@ -1,5 +1,5 @@
-// Views of a project: the widget snapshot (ProjectSnapshot) and the short texts the model reads.
-import type { NodeKind, ProjectNodeView, ProjectSnapshot, ProjectView } from "../shared/types.js";
+// Views of a project: the short texts the model reads and tells the person in words.
+import type { NodeKind, ProjectView } from "../shared/types.js";
 import { liveNodes } from "./nodes.js";
 import { isDue } from "./review.js";
 import type { Concept, ProjectFile, StoredNode } from "./types.js";
@@ -23,17 +23,6 @@ const VIEW_KINDS: Readonly<Record<ProjectView, readonly NodeKind[] | "all">> = {
   coverage: [],
 };
 
-const nodeView = (n: StoredNode): ProjectNodeView => ({
-  id: n.id,
-  kind: n.kind,
-  text: n.text,
-  provenance: n.provenance,
-  createdAt: n.createdAt,
-  ...(n.quote === undefined ? {} : { quote: n.quote }),
-  ...(n.status === undefined ? {} : { status: n.status }),
-  ...(n.figure === undefined ? {} : { figure: n.figure }),
-});
-
 /** Live nodes a view shows. */
 export function nodesFor(project: ProjectFile, view: ProjectView): StoredNode[] {
   const kinds = VIEW_KINDS[view];
@@ -46,46 +35,6 @@ export const dueConcepts = (project: ProjectFile, now: Date): Concept[] =>
   project.concepts
     .filter((c) => isDue(c.dueAt, now))
     .sort((a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? ""));
-
-const nextReview = (project: ProjectFile): ProjectSnapshot["nextReview"] => {
-  const next = [...project.concepts]
-    .filter((c) => c.dueAt !== undefined)
-    .sort((a, b) => (a.dueAt ?? "").localeCompare(b.dueAt ?? ""))[0];
-  return next?.dueAt === undefined ? undefined : { concept: next.title, dueAt: next.dueAt };
-};
-
-/** The data the project widget and the study rail draw. */
-export function snapshotOf(project: ProjectFile, view: ProjectView): ProjectSnapshot {
-  const review = nextReview(project);
-  return {
-    project: project.slug,
-    title: project.title,
-    mode: project.mode,
-    goal: project.goal,
-    localization: project.localization,
-    concepts: project.concepts.map((c) => ({
-      id: c.id,
-      key: c.key,
-      title: c.title,
-      status: c.status,
-      ...(c.quote === undefined ? {} : { quote: c.quote }),
-      ...(c.figure === undefined ? {} : { figure: c.figure }),
-      ...(c.dueAt === undefined ? {} : { dueAt: c.dueAt }),
-    })),
-    nodes: nodesFor(project, view).map(nodeView),
-    figures: project.figures.map((f) => ({
-      figure: f.figure,
-      version: f.latest,
-      title: f.title,
-      state: f.state,
-    })),
-    ...(review === undefined ? {} : { nextReview: review }),
-    ...(project.coverage.length === 0
-      ? {}
-      : { coverage: project.coverage.map((s) => ({ section: s.section, marks: [...s.marks] })) }),
-    view,
-  };
-}
 
 const conceptLine = (c: Concept): string => {
   const open = c.misconceptions.filter((m) => m.open).map((m) => m.text);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { figureEntry, indexFigure, nextFigure, stateOf } from "./figures.js";
+import { figureEntry, indexFigure, nextFigure, nextLive, stateOf, withLive } from "./figures.js";
 import { createProject } from "./project.js";
 import type { FigureVersion } from "./types.js";
 
@@ -41,5 +41,26 @@ describe("figures", () => {
     p = indexFigure(p, version(1, 1, { revealed: true }));
     expect(figureEntry(p, 1)?.latest).toBe(2);
     expect(nextFigure(p)).toBe(2);
+  });
+
+  it("advances the display state, keeping what a change leaves out", () => {
+    const first = nextLive(undefined, { set: { a: 1 } });
+    expect(first).toEqual({ rev: 1, set: { a: 1 } });
+    const second = nextLive(first, { focus: ["p.x"] });
+    expect(second).toEqual({ rev: 2, set: { a: 1 }, focus: ["p.x"] });
+    expect(nextLive(second, { fresh: true })).toEqual({ rev: 3 });
+    expect(nextLive(second, { fresh: true, focus: [] })).toEqual({ rev: 3, focus: [] });
+  });
+
+  it("keeps the display state when a version is indexed again", () => {
+    const project = indexFigure(
+      createProject({ slug: "p", goal: "g", mode: "learn", locale: "en" }, AT),
+      version(1, 1),
+    );
+    const live = withLive(project, 1, { rev: 4, focus: ["a"] });
+    expect(figureEntry(live, 1)?.live?.rev).toBe(4);
+    const next = indexFigure(live, version(1, 2));
+    expect(figureEntry(next, 1)?.live).toEqual({ rev: 4, focus: ["a"] });
+    expect(figureEntry(next, 1)?.latest).toBe(2);
   });
 });

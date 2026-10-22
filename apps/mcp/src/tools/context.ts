@@ -6,7 +6,9 @@ import { GraphError } from "../domain/nodes.js";
 import { RecordError } from "../domain/record.js";
 import type { ProjectFile } from "../domain/types.js";
 import type { Clock } from "../ports/clock.js";
+import type { RequestLog } from "../ports/request-log.js";
 import { type ProjectStore, StoreError } from "../ports/store.js";
+import { catalogFor } from "../scenes/catalogs.js";
 import type { LibraryScene } from "../scenes/library.js";
 import type { TextOptions } from "../scenes/truth.js";
 import type { Localization } from "../shared/types.js";
@@ -20,6 +22,10 @@ export interface ToolDeps {
   readonly library: ReadonlyMap<string, LibraryScene>;
   /** Where the widget loads engine chunks from, when served over HTTP. */
   readonly assetsBase?: string | undefined;
+  /** The request log (`${APORIA_HOME}/logs/server.log`); none in most tests. */
+  readonly log?: RequestLog | undefined;
+  /** The connected client as `name/version`, once it has initialized. */
+  readonly client?: (() => string) | undefined;
 }
 
 /** A type alias, not an interface: the SDK's CallToolResult takes an index signature, which only aliases satisfy. */
@@ -98,9 +104,10 @@ export function requireProject(project: ProjectFile | undefined, slug: string): 
   return project;
 }
 
-/** The language the project is in, and the translations it has (copied, so no caller can mutate the project). */
+/** The language the project is in, with the catalog the server ships for it (none for English and unshipped languages). */
 export function localizationOf(project: ProjectFile): Localization {
-  const { locale, messages } = project.localization;
+  const { locale } = project.localization;
+  const messages = catalogFor(locale);
   return messages === undefined ? { locale } : { locale, messages: { ...messages } };
 }
 

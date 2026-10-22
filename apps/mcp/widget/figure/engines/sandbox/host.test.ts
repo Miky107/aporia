@@ -44,7 +44,7 @@ describe("sandbox host", () => {
     expect(handle.frame.style.height).toBe("340px");
     expect(handle.frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(handle.frame.title).toBe("Pendulum");
-    expect(handle.frame.srcdoc).toContain('<meta name="color-scheme" content="light dark">');
+    expect(handle.frame.srcdoc).toContain('<meta name="color-scheme" content="light">');
     handle.dispose();
     expect(handle.frame.isConnected).toBe(false);
   });

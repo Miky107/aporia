@@ -15,7 +15,11 @@
     "test": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "mcpb": "tsx scripts/build-mcpb.ts"
+    "mcpb": "tsx scripts/build-mcpb.ts",
+    "plugin": "tsx scripts/build-plugin.ts",
+    "codex-plugin": "tsx scripts/build-codex-plugin.ts",
+    "marketplace": "tsx scripts/build-marketplace.ts",
+    "release": "pnpm build && pnpm mcpb && pnpm plugin && pnpm codex-plugin && pnpm marketplace"
   },
   "dependencies": {
     "@aporia/core": "workspace:*",

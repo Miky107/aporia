@@ -1,14 +1,15 @@
 // aporia_show: shows a new figure (a spec or a library scene), a saved figure, a patch of it as a new version, or reveals it
-// once the person has predicted. The model reads the short text; the widget reads _meta (docs/DESIGN.md §3.1).
+// once the person's prediction is recorded. `set` and `focus` show it in a state the agent narrates (a tour step); the view
+// only draws. The model reads the short text; the widget reads _meta (docs/DESIGN.md §3.1, decision 002).
 import { z } from "zod";
-import { figureEntry, nextFigure } from "../domain/figures.js";
-import { mergePatch } from "../domain/merge-patch.js";
+import { figureEntry, nextFigure, stateOf } from "../domain/figures.js";
+import { checkSpec, patchedVersion } from "./figure-patch.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
 import type { StoreTx } from "../ports/store.js";
 import type { LibraryScene } from "../scenes/library.js";
+import { setProblems } from "../scenes/display-state.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { questionOf } from "../scenes/truth.js";
-import { problemsText, validateSpec } from "../scenes/validate.js";
 import { RESOURCE, TOOL } from "../shared/types.js";
 import {
   type ToolDeps,
@@ -18,15 +19,21 @@ import {
   defineTool,
   requireProject,
 } from "./context.js";
-import { figureResult } from "./figure-view.js";
-import { firstVersion, nextVersion, revealed, saveFigure, withDisplay } from "./figure-version.js";
+import { figureResult, type Shown } from "./figure-view.js";
+import { firstVersion, revealed, saveFigure, withDisplay } from "./figure-version.js";
+import { liveShown, saveLive } from "./figure-live.js";
+import { linkFigureAct, withNextLine } from "./next.js";
+import { noteShown } from "./recent.js";
 
 const shape = {
   project: z.string().min(1).describe("Slug of the project the figure belongs to."),
   spec: z
     .record(z.string(), z.unknown())
     .optional()
-    .describe("A new figure: a SceneSpec. A question in it is asked before the reveal."),
+    .describe(
+      "A new figure: a SceneSpec (aporia_guide topic scenes shows its anatomy). version and model may be left out " +
+        "for a figure without math. A question in it is asked before the reveal.",
+    ),
   scene: z
     .string()
     .min(1)
@@ -60,11 +67,29 @@ const shape = {
   reveal: z
     .boolean()
     .optional()
-    .describe("Reveal the truth. Refused while the figure's question has no prediction."),
+    .describe(
+      "Reveal the truth. Refused until the person's prediction is recorded (aporia_record, kind prediction, figure, quote).",
+    ),
+  set: z
+    .record(z.string().min(1), z.number())
+    .optional()
+    .describe(
+      "Param values to show the figure at when it opens. For a figure already on screen use aporia_update. Refused for " +
+        "the param the open question varies until the figure is revealed.",
+    ),
+  focus: z
+    .array(z.string().min(1).max(200))
+    .max(20)
+    .optional()
+    .describe(
+      "Parts or targets to highlight (`<primitive>.<part>` or a callout target), as you point at them in chat.",
+    ),
   display: z
     .enum(["inline", "fullscreen"])
     .optional()
-    .describe("How the widget opens the figure. Default inline."),
+    .describe(
+      "fullscreen marks a large figure, so the view offers Expand; it opens inline either way.",
+    ),
 } satisfies z.ZodRawShape;
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
@@ -79,16 +104,6 @@ function requireOneSource(input: Input): void {
   }
   if (input.figure === undefined && (input.patch !== undefined || input.version !== undefined)) {
     throw new ToolFailure("patch and version apply to a saved figure: pass figure too");
-  }
-}
-
-/** Refuses a spec that does not validate, listing each problem with its path. */
-function checkSpec(spec: unknown): void {
-  const problems = validateSpec(spec);
-  if (problems.length > 0) {
-    throw new ToolFailure(
-      `the spec is not valid; fix these and call aporia_show again:\n${problemsText(problems)}`,
-    );
   }
 }
 
@@ -115,8 +130,7 @@ function titleOf(
 /** Version 1 of a figure from `scene` (a library scene) or `spec`. */
 function newVersion(deps: ToolDeps, input: Input, figure: number, now: string): FigureVersion {
   const library = libraryOf(deps, input);
-  const spec = library?.spec ?? input.spec;
-  checkSpec(spec);
+  const spec = checkSpec(library?.spec ?? input.spec);
   const title = titleOf(input, library, questionOf(spec)?.text);
   return firstVersion({
     figure,
@@ -152,13 +166,6 @@ async function savedBase(
   return version;
 }
 
-/** The version after a patch, checked against the validator. */
-function patchedVersion(base: FigureVersion, input: Input, now: string): FigureVersion {
-  const spec = mergePatch(base.spec, input.patch);
-  checkSpec(spec);
-  return nextVersion(base, { spec, title: input.title ?? base.title, now });
-}
-
 /** The saved figure after this call: patched, revealed and displayed as asked. `base` comes back unchanged when nothing changes. */
 async function changedVersion(
   tx: StoreTx,
@@ -167,10 +174,29 @@ async function changedVersion(
 ): Promise<{ base: FigureVersion; version: FigureVersion }> {
   const { figure, input, now } = change;
   const base = await savedBase(tx, project, figure, input);
-  const patched = input.patch === undefined ? base : patchedVersion(base, input, now);
+  const patched =
+    input.patch === undefined
+      ? base
+      : patchedVersion(base, { patch: input.patch, title: input.title, now });
   const reveal = input.reveal === true ? revealed(project, patched) : patched;
   return { base, version: withDisplay(reveal, input.display) };
 }
+
+/** The display state the call asks for, checked against the version it shows. */
+function shownOf(input: Input, version: FigureVersion): Shown {
+  const set = input.set ?? {};
+  const problems = setProblems(version.spec, set, stateOf(version) === "exploring");
+  if (problems.length > 0)
+    throw new ToolFailure(`set cannot be shown on this figure:\n${problems.join("\n")}`);
+  return {
+    ...(input.set === undefined ? {} : { set: { ...input.set } }),
+    ...(input.focus === undefined ? {} : { focus: [...input.focus] }),
+  };
+}
+
+/** The state to show: what the call asks for, else what the figure on screen shows now. */
+const shownNow = (asked: Shown, project: ProjectFile, version: FigureVersion): Shown =>
+  Object.keys(asked).length > 0 ? asked : liveShown(project, version);
 
 async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
   requireOneSource(input);
@@ -181,17 +207,37 @@ async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
     if (input.figure === undefined) {
       const created = newVersion(deps, input, nextFigure(project), now);
       const version = input.reveal === true ? revealed(project, created) : created;
+      const shown = shownOf(input, version);
       const saved = await saveFigure(tx, project, version, now);
-      return figureResult(deps, saved, version);
+      const live =
+        Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
+      const linked = await linkFigureAct(tx, live, version, shown.focus);
+      noteShown(linked.slug, version.figure);
+      return withNextLine(figureResult(deps, linked, version, shown), linked, {
+        now: deps.clock.now(),
+        except: version.figure,
+      });
     }
     const { base, version } = await changedVersion(tx, project, {
       figure: input.figure,
       input,
       now,
     });
-    if (version === base) return figureResult(deps, project, version);
-    const saved = await saveFigure(tx, project, version, now);
-    return figureResult(deps, saved, version);
+    const asked = shownOf(input, version);
+    const saved = version === base ? project : await saveFigure(tx, project, version, now);
+    const changed = version !== base || Object.keys(asked).length > 0;
+    const fresh = version.version !== base.version;
+    const live = changed ? await saveLive(tx, saved, version, { ...asked, fresh }) : saved;
+    const linked = await linkFigureAct(tx, live, version, asked.focus);
+    noteShown(linked.slug, version.figure);
+    return withNextLine(
+      figureResult(deps, linked, version, shownNow(asked, linked, version)),
+      linked,
+      {
+        now: deps.clock.now(),
+        except: version.figure,
+      },
+    );
   });
 }
 
@@ -200,8 +246,12 @@ export const showTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.show,
     title: "Show a figure",
     description:
-      "Show a figure: a new one from spec or scene (library), a saved one by figure, a patch saved as a new version, or the reveal " +
-      "once the person has predicted. Returns the description, the open question, or the readings after the reveal.",
+      "Put a NEW figure on screen: one from spec or scene (library), or a saved one by figure when it is not on screen any " +
+      "more. Each call opens a new card in the chat. The view only draws; the conversation is yours. A figure with a " +
+      "question opens without its answer: ask the question in chat, record the person's reply with aporia_record (kind " +
+      "prediction, figure, their literal quote), then reveal it with aporia_update. To reveal, step a tour (set), " +
+      "highlight (focus) or patch a figure already shown, use aporia_update, never aporia_show again: the card on " +
+      "screen updates in place. Returns the description, the open question, or the readings after the reveal.",
     shape,
     ui: RESOURCE.figure,
     handler: (input) => showFigure(deps, input),

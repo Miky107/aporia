@@ -3,7 +3,7 @@ type: callouts
 version: 1
 status: experimental
 family: annotation
-description: "Numbered labels in side columns outside the drawing, each with a leader line to a target `<primitive>.<anchor|part|link|span|line|row|object>` (or a whole primitive). Placed left or right automatically, sorted so leaders never cross. A `state` may follow the params; states marked `reveal` stay hidden while the question is open."
+description: "Numbered labels in side columns outside the drawing, each with a leader line to a target `<primitive>.<piece>` (or a whole primitive): an illustration's anchor, part or link, a code line or span, a table row, a space3d object, a graph's node or edge (`<from>-<to>`), a tree node, a state, a timeline event, an argument-map claim, ground, warrant or rebuttal, a parts-map region, an annotated-text span. Placed left or right automatically, sorted so leaders never cross. A `state` may follow the params; states marked `reveal` stay hidden while the question is open."
 renderer: svg
 frame: any
 tags: [annotation]
@@ -29,10 +29,15 @@ props:
           {
             type: string,
             pattern: "^[a-z][a-z0-9_-]{0,30}(\\.[A-Za-z0-9_-]{1,41})?$",
-            description: "<primitiveId>.<sub-id>, e.g. knee.acl_top, code.L4, prices.r2, s3.tibia",
+            description: "<primitiveId>.<sub-id>, e.g. knee.acl_top, code.L4, prices.r2, s3.tibia, pipeline.parse, pipeline.lex-parse",
           }
         label: { type: string, minLength: 1, maxLength: 40 }
-        sub: { type: string, maxLength: 40, description: "second, quieter line" }
+        sub:
+          {
+            type: string,
+            maxLength: 90,
+            description: "quieter note under the label, wrapped to at most two lines",
+          }
         state:
           {
             type: string,

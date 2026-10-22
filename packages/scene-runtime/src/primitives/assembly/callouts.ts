@@ -1,8 +1,11 @@
 import { h, type VNode } from "../../vdom/index.js";
-import { charsFitting, ellipsize, wrapLines } from "../shared/ellipsis.js";
+import { charsFitting, wrapLines } from "../shared/ellipsis.js";
 import { color, SURFACE, TEXT_INK, TEXT_MUTED } from "../shared/tones.js";
 import { uiText } from "../shared/text.js";
+import { drawBand } from "./callout-band.js";
 import type { Bounds, Pt } from "./geometry.js";
+
+export type CalloutSide = "left" | "right" | "below";
 
 /** A callout ready to place: its number, resolved text, where its leader lands and which column it uses. */
 export interface CalloutItem {
@@ -11,7 +14,8 @@ export interface CalloutItem {
   readonly target: string;
   readonly text: string;
   readonly anchor: Pt;
-  readonly side: "left" | "right";
+  /** The column beside the drawing, or the band under it (a wide graph laid out left to right). */
+  readonly side: CalloutSide;
   readonly hot: boolean;
   readonly dim: boolean;
   /** The text follows the params (it has variants): hosts list it as a state readout. */
@@ -22,15 +26,17 @@ export interface CalloutItem {
   readonly free?: boolean | undefined;
 }
 
-const BADGE_R = 9;
+export const BADGE_R = 9;
 /** Distance from the badge centre to the near edge of its text. */
-const TEXT_GAP = 14;
+export const TEXT_GAP = 14;
 const FONT = 12;
 /** Estimated advance of 12px semibold UI text. */
-const CHAR_W = 6.9;
-const LINE_H = 15;
+export const CHAR_W = 6.9;
+/** Estimated advance of the 11px regular sub text. */
+export const SUB_CHAR_W = 6.25;
+export const LINE_H = 15;
 const SLOT_PAD = 10;
-const MAX_LINES = 2;
+export const MAX_LINES = 2;
 /** A column never shrinks below this many characters of label. */
 const MIN_CHARS = 8;
 
@@ -47,16 +53,15 @@ export function columnNeed(texts: readonly string[]): number {
   return BADGE_R * 2 + TEXT_GAP + chars * CHAR_W;
 }
 
-interface Placed extends CalloutItem {
+export interface Placed extends CalloutItem {
   readonly lines: readonly string[];
-  /** The `sub` line cut to the column, empty when there is none. */
-  readonly quiet: string;
+  /** The `sub` text wrapped to the column (at most two lines), empty when there is none. */
+  readonly quiet: readonly string[];
   readonly y: number;
 }
 
-/** Text rows a placed callout takes: its wrapped label and its sub line. */
-const rowsOf = (it: Pick<Placed, "lines" | "quiet">): number =>
-  it.lines.length + (it.quiet === "" ? 0 : 1);
+/** Text rows a placed callout takes: its wrapped label and its wrapped sub lines. */
+const rowsOf = (it: Pick<Placed, "lines" | "quiet">): number => it.lines.length + it.quiet.length;
 
 const slot = (lines: number): number => lines * LINE_H + SLOT_PAD;
 
@@ -86,15 +91,27 @@ function spread(
   return ys;
 }
 
+/** Most lines a sub may wrap to when the column has room for them; fewer when it does not. */
+export const MAX_SUB_LINES = 4;
+
+/** O(1) Lines each sub may take in a column `height` tall holding `count` callouts: at least two, at most four. */
+export const subLinesFor = (height: number, count: number): number =>
+  Math.min(
+    MAX_SUB_LINES,
+    Math.max(MAX_LINES, Math.floor((height / Math.max(count, 1) - SLOT_PAD) / LINE_H) - 1),
+  );
+
 /** O(n log n) One column's callouts, ordered by anchor height so leaders do not cross, wrapped to its width. */
 function placeColumn(items: readonly CalloutItem[], column: Bounds): Placed[] {
   const max = charsFitting(column.w - TEXT_GAP - 4, CHAR_W);
+  const subMax = charsFitting(column.w - TEXT_GAP - 4, SUB_CHAR_W);
+  const subLines = subLinesFor(column.h, items.length);
   const sorted = [...items]
     .sort((a, b) => a.anchor.y - b.anchor.y)
     .map((it) => ({
       ...it,
       lines: wrapLines(it.text, max, MAX_LINES),
-      quiet: ellipsize(it.sub ?? "", max),
+      quiet: wrapLines(it.sub ?? "", subMax, subLines),
     }));
   const ys = spread(
     sorted.map((it) => ({ want: it.anchor.y, lines: rowsOf(it) })),
@@ -103,11 +120,17 @@ function placeColumn(items: readonly CalloutItem[], column: Bounds): Placed[] {
   return sorted.map((it, i) => ({ ...it, y: ys[i] ?? column.y }));
 }
 
+/** O(1) Where a leader leaves the badge at `bx`: its side toward the piece, or (`up`) its top for a band under the drawing. */
+const leaderStart = (it: Placed, bx: number, up: boolean): Pt =>
+  up
+    ? { x: bx, y: it.y - BADGE_R }
+    : { x: bx + (Math.sign(it.anchor.x - bx) || 1) * BADGE_R, y: it.y };
+
 /** O(1) The leader to the piece, its anchor dot and the numbered badge. */
-function marker(it: Placed, bx: number, ink: string): VNode[] {
-  const toward = Math.sign(it.anchor.x - bx) || 1;
+export function marker(it: Placed, bx: number, ink: string, up = false): VNode[] {
+  const from = leaderStart(it, bx, up);
   const leader = h("polyline", {
-    points: `${String(bx + toward * BADGE_R)},${String(it.y)} ${String(it.anchor.x)},${String(it.anchor.y)}`,
+    points: `${String(from.x)},${String(from.y)} ${String(it.anchor.x)},${String(it.anchor.y)}`,
     fill: "none",
     stroke: ink,
     "stroke-width": it.hot ? 1 : 0.7,
@@ -143,24 +166,27 @@ function marker(it: Placed, bx: number, ink: string): VNode[] {
   return it.free === true ? [badge, number] : [leader, dot, badge, number];
 }
 
-/** O(1) The muted sub line under the label, when the callout has one. */
-function quietLine(it: Placed, tx: number): VNode[] {
-  if (it.quiet === "") return [];
-  const attrs = {
-    x: tx,
-    y: it.y + 4 + it.lines.length * LINE_H,
-    "text-anchor": it.side === "left" ? "end" : "start",
-    "font-size": FONT - 1,
-    fill: TEXT_MUTED,
-    stroke: SURFACE,
-    "stroke-width": 3,
-    "paint-order": "stroke",
-  };
-  return [uiText(attrs, it.quiet)];
+/**
+ * O(L) The muted sub lines under the label, when the callout has a sub. Column text sits on clear ground, so it carries no
+ * halo: a halo in the surface colour reads as a glow wherever the ground differs.
+ */
+function quietLines(it: Placed, tx: number): VNode[] {
+  return it.quiet.map((line, i) =>
+    uiText(
+      {
+        x: tx,
+        y: it.y + 4 + (it.lines.length + i) * LINE_H,
+        "text-anchor": it.side === "left" ? "end" : "start",
+        "font-size": FONT - 1,
+        fill: TEXT_MUTED,
+      },
+      line,
+    ),
+  );
 }
 
 /** O(L) The wrapped label lines beside the badge, then the sub line. */
-function labelLines(it: Placed, tx: number): VNode[] {
+export function labelLines(it: Placed, tx: number): VNode[] {
   const label = it.lines.map((line, i) =>
     uiText(
       {
@@ -170,23 +196,16 @@ function labelLines(it: Placed, tx: number): VNode[] {
         "font-size": FONT,
         "font-weight": it.dim ? 500 : 600,
         fill: TEXT_INK,
-        stroke: SURFACE,
-        "stroke-width": 3,
-        "paint-order": "stroke",
       },
       line,
     ),
   );
-  return [...label, ...quietLine(it, tx)];
+  return [...label, ...quietLines(it, tx)];
 }
 
-function drawOne(it: Placed, column: Bounds, key: string): VNode {
-  const left = it.side === "left";
-  const bx = left ? column.x + column.w - BADGE_R - 2 : column.x + BADGE_R + 2;
-  const tx = left ? bx - TEXT_GAP : bx + TEXT_GAP;
-  // A stage not reached yet mutes its badge and leader only: the label keeps full ink, so it never reads as disabled.
-  const ink = it.hot ? color("accent") : it.dim ? TEXT_MUTED : TEXT_INK;
-  return h(
+/** The group of one callout, keyed and named for hosts: its target and, when it follows the params, its text. */
+export const calloutGroup = (it: Placed, key: string, children: VNode[]): VNode =>
+  h(
     "g",
     {
       "data-key": `${key}-callout-${String(it.n)}`,
@@ -194,21 +213,42 @@ function drawOne(it: Placed, column: Bounds, key: string): VNode {
       "data-target": it.target,
       ...(it.readout ? { "data-readout": it.text } : {}),
     },
-    [...marker(it, bx, ink), ...labelLines(it, tx)],
+    children,
   );
+
+/** The ink of a badge and leader: accent when lit, muted for a stage not reached yet, else ink. */
+export const inkOf = (it: Pick<CalloutItem, "hot" | "dim">): string =>
+  it.hot ? color("accent") : it.dim ? TEXT_MUTED : TEXT_INK;
+
+function drawOne(it: Placed, column: Bounds, key: string): VNode {
+  const left = it.side === "left";
+  const bx = left ? column.x + column.w - BADGE_R - 2 : column.x + BADGE_R + 2;
+  const tx = left ? bx - TEXT_GAP : bx + TEXT_GAP;
+  // A stage not reached yet mutes its badge and leader only: the label keeps full ink, so it never reads as disabled.
+  return calloutGroup(it, key, [...marker(it, bx, inkOf(it)), ...labelLines(it, tx)]);
 }
 
 /** O(n log n) Numbered badges in the side columns with leaders to their pieces; badges and text never overlap. */
 export function drawCallouts(
   items: readonly CalloutItem[],
-  columns: { readonly left: Bounds; readonly right: Bounds },
+  columns: { readonly left: Bounds; readonly right: Bounds; readonly below?: Bounds },
   key: string,
 ): VNode[] {
-  return (["left", "right"] as const).flatMap((side) => {
-    const column = columns[side];
-    return placeColumn(
-      items.filter((it) => it.side === side),
-      column,
-    ).map((it) => drawOne(it, column, key));
-  });
+  const band = columns.below
+    ? drawBand(
+        items.filter((it) => it.side === "below"),
+        columns.below,
+        key,
+      )
+    : [];
+  return [
+    ...band,
+    ...(["left", "right"] as const).flatMap((side) => {
+      const column = columns[side];
+      return placeColumn(
+        items.filter((it) => it.side === side),
+        column,
+      ).map((it) => drawOne(it, column, key));
+    }),
+  ];
 }

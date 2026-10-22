@@ -64,15 +64,15 @@ describe("text-only loop", () => {
           kind: "prediction",
           text: "The left sum underestimates the area under a rising curve.",
           quote: "I think the left sum is too small.",
-          provenance: "person-figure",
+          provenance: "person",
           figure: 1,
         },
       ],
     });
     expect(recorded.text).toContain("Fig. 1 is predicted.");
-    expect(recorded.text).toContain("reveal Fig. 1 with aporia_show");
+    expect(recorded.text).toContain("reveal Fig. 1 with aporia_update");
 
-    const revealed = await textOf("aporia_show", { project, figure: 1, reveal: true });
+    const revealed = await textOf("aporia_update", { project, figure: 1, reveal: true });
     expect(revealed.text).toContain(
       "State: revealed. Prediction: I think the left sum is too small.",
     );

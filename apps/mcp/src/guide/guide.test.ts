@@ -29,6 +29,26 @@ describe("guide topics", () => {
     for (const rep of REPRESENTATIONS) expect(overview).toContain(`\`${rep.id}\``);
   });
 
+  it("opens the scenes overview with the spec anatomy and lists the whole library", () => {
+    const overview = guideTopic("scenes", deps) ?? "";
+    expect(overview.indexOf("## Spec anatomy")).toBeLessThan(
+      overview.indexOf("## Representations"),
+    );
+    expect(overview).toContain("aporia_show scene=<id> shows it with no composing");
+    for (const id of deps.library.keys()) expect(overview).toContain(`\`${id}\``);
+  });
+
+  it("shows prop item shapes, never a bare array, and no empty-example fallback", () => {
+    const structure = guideTopic("scenes.structure", deps) ?? "";
+    expect(structure).toContain("nodes: [{id, label?, stage?, tone?}]");
+    expect(structure).toContain("edges: [{from, to,");
+    for (const rep of REPRESENTATIONS) {
+      const text = guideTopic(`scenes.${rep.id}`, deps) ?? "";
+      expect(text).not.toContain("none yet");
+      expect(text).toContain("Complete example");
+    }
+  });
+
   it("returns undefined for a topic that does not exist", () => {
     expect(guideTopic("no-such-topic", deps)).toBeUndefined();
     expect(guideTopic("scenes.no-such-representation", deps)).toBeUndefined();

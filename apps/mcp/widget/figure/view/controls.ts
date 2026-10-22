@@ -1,8 +1,9 @@
-// The figure's controls, from scene-runtime `controlsOf`: sliders, steppers and switches, each with a visible label and
-// value, plus a calm play button for playable ones. Locked (disabled, with the reason) until the figure reveals.
+// The figure's own controls, from scene-runtime `controlsOf`: sliders, steppers and switches, each with a visible label and
+// value, plus a calm play button for playable ones. They exist only once the figure is revealed or has no question; until
+// then they are hidden, since moving them would draw the answer (docs/UX.md §3–§4).
 import type { SceneControl } from "@aporia/scene-runtime";
 
-import type { MessageKey, Text } from "../../shared/i18n.js";
+import type { Text } from "../../shared/i18n.js";
 import { button, el } from "../../shared/dom.js";
 
 type Params = Readonly<Record<string, number>>;
@@ -18,10 +19,10 @@ export interface ControlsOptions {
 
 export interface ControlsView {
   readonly el: HTMLElement;
-  /** Shows values set elsewhere (tour, restored trail). O(controls). */
+  /** Shows values set elsewhere (the agent's set, a restored trail). O(controls). */
   sync(params: Params): void;
-  /** Disables the controls; `reason` shows under them while they are locked. O(controls). */
-  setLocked(locked: boolean, reason: MessageKey | undefined): void;
+  /** Shows and enables the controls, or hides and disables them (stopping any play run). O(controls). */
+  setAvailable(available: boolean): void;
   dispose(): void;
 }
 
@@ -64,6 +65,8 @@ function slider(c: SceneControl, o: ControlsOptions): Built {
   });
   const show = (v: number): void => {
     input.value = String(v);
+    const span = c.max - c.min;
+    input.style.setProperty("--fill", `${String(span > 0 ? ((v - c.min) / span) * 100 : 0)}%`);
     out.textContent = o.text.num(v, decimals(c.step));
     input.setAttribute("aria-valuetext", out.textContent);
   };
@@ -85,12 +88,24 @@ function slider(c: SceneControl, o: ControlsOptions): Built {
   };
 }
 
+/** "3 / 5": the stop shown and the last one, in the person's number format. O(1). */
+export function stopText(c: SceneControl, value: number, text: Text): string {
+  const last = c.values[c.values.length - 1] ?? c.max;
+  return `${text.num(value, decimals(c.step))} / ${text.num(last, decimals(c.step))}`;
+}
+
+/** A compact segmented stepper: ‹ 3 / 5 ›, host-sized buttons at the ends that stop at the first and last stop. */
 function stepper(c: SceneControl, o: ControlsOptions): Built {
   let index = Math.max(0, c.values.indexOf(c.init));
-  const out = el("output", { class: "ctl-value", attrs: { "aria-live": "off" } });
+  const out = el("output", { class: "ctl-value seg-value", attrs: { "aria-live": "off" } });
+  const ends = (): void => {
+    minus.disabled = index <= 0;
+    plus.disabled = index >= c.values.length - 1;
+  };
   const show = (v: number): void => {
     index = Math.max(0, c.values.indexOf(v));
-    out.textContent = o.text.num(c.values[index] ?? v, decimals(c.step));
+    out.textContent = stopText(c, c.values[index] ?? v, o.text);
+    ends();
   };
   const move = (by: number): void => {
     const v = c.values[Math.max(0, Math.min(c.values.length - 1, index + by))] ?? c.init;
@@ -98,27 +113,27 @@ function stepper(c: SceneControl, o: ControlsOptions): Built {
     o.onInput(c.param, v);
     o.onSettle(c, v);
   };
-  show(c.init);
   const label = el("span", { class: "ctl-label", text: nameOf(c) });
   const minus = button(
-    "−",
+    "‹",
     () => {
       move(-1);
     },
-    { attrs: { "aria-label": `${o.text.t("widget.decrease")} ${nameOf(c)}` } },
+    { class: "seg-btn", attrs: { "aria-label": `${o.text.t("widget.decrease")} ${nameOf(c)}` } },
   );
   const plus = button(
-    "+",
+    "›",
     () => {
       move(1);
     },
-    { attrs: { "aria-label": `${o.text.t("widget.increase")} ${nameOf(c)}` } },
+    { class: "seg-btn", attrs: { "aria-label": `${o.text.t("widget.increase")} ${nameOf(c)}` } },
   );
+  show(c.init);
   return {
     node: el(
       "div",
       { class: "ctl ctl-stepper", attrs: { role: "group", "aria-label": nameOf(c) } },
-      [label, minus, out, plus],
+      [label, el("span", { class: "seg" }, [minus, out, plus])],
     ),
     sync: show,
   };
@@ -155,23 +170,31 @@ function player(
 ): { node: HTMLButtonElement; stop: () => void } {
   let timer: ReturnType<typeof setInterval> | undefined;
   const btn = button(
-    o.text.t("widget.play"),
+    "",
     () => {
       if (timer === undefined) start();
       else stop();
     },
-    { class: "quiet ctl-play" },
+    { class: "icon-btn ctl-play" },
   );
+  /** The icon and name of the button: play while stopped, pause while running. */
+  const face = (running: boolean): void => {
+    const name = o.text.t(running ? "widget.pause" : "widget.play");
+    btn.textContent = running ? "❚❚" : "▶";
+    btn.setAttribute("aria-label", `${name} ${nameOf(c)}`);
+    btn.setAttribute("aria-pressed", String(running));
+    btn.title = name;
+  };
   const stop = (): void => {
     if (timer !== undefined) clearInterval(timer);
     timer = undefined;
-    btn.textContent = o.text.t("widget.play");
+    face(false);
   };
   const start = (): void => {
     stopAll();
     const stops = playStops(c);
     let i = 0;
-    btn.textContent = o.text.t("widget.pause");
+    face(true);
     timer = setInterval(() => {
       const v = stops[i] ?? c.max;
       built.sync(v);
@@ -182,7 +205,7 @@ function player(
       o.onSettle(c, v);
     }, PLAY_MS);
   };
-  btn.setAttribute("aria-label", `${o.text.t("widget.play")} ${nameOf(c)}`);
+  face(false);
   return { node: btn, stop };
 }
 
@@ -204,9 +227,8 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
     el("legend", { class: "sr", text: o.text.t("widget.controls") }),
     ...parts.map((p) => p.row),
   ]);
-  const hint = el("p", { class: "ctl-hint muted" });
-  const root = el("div", { class: "controls-wrap" }, [fieldset, hint]);
-  root.hidden = controls.length === 0;
+  const root = el("div", { class: "controls-wrap" }, [fieldset]);
+  root.hidden = true;
   return {
     el: root,
     sync: (params) => {
@@ -215,11 +237,10 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
         if (v !== undefined) p.built.sync(v);
       }
     },
-    setLocked: (locked, reason) => {
-      if (locked) stopAll();
-      fieldset.disabled = locked;
-      hint.textContent = reason === undefined ? "" : o.text.t(reason);
-      hint.hidden = !locked || reason === undefined;
+    setAvailable: (available) => {
+      if (!available) stopAll();
+      fieldset.disabled = !available;
+      root.hidden = !available || controls.length === 0;
     },
     dispose: stopAll,
   };

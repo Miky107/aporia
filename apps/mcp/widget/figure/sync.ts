@@ -1,18 +1,10 @@
 // What the figure tells the outside world, debounced so a drag sends one update: `figure_state` saves the trail (and the
 // readouts once revealed), the model context says what the person did and sees (docs/UX.md §6), and the live regions
-// speak readouts after the value settles instead of on every frame.
-import {
-  TOOL,
-  type FigureRef,
-  type FigureStateInput,
-  type FigureStateResult,
-  type Prediction,
-} from "../../src/shared/types.js";
+// speak readouts after the value settles instead of on every frame. Nothing here writes in the conversation.
+import { TOOL, type FigureStateInput } from "../../src/shared/types.js";
 import { debounce, type Debounced, type Timers } from "../shared/debounce.js";
 import type { HostPort } from "../shared/host.js";
-import { commitResultOf, figureStateOf } from "../shared/tool-result.js";
-import { commitInput } from "./predict/draft.js";
-import { isReadOnly, isRevealed, type Draft, type FigureModel } from "./state/machine.js";
+import { isReadOnly, isRevealed, type FigureModel } from "./state/machine.js";
 import { contractReadouts, type ReadoutRow } from "./view/readouts.js";
 
 /** Quiet time before the trail is saved. */
@@ -36,40 +28,6 @@ export function persistInput(
     trail: [...model.trail],
     ...(isRevealed(model) ? { readouts: contractReadouts(rows) } : {}),
   };
-}
-
-export interface Committed {
-  readonly prediction: Prediction;
-  readonly truth: unknown;
-}
-
-/** Commits `draft` through `figure_commit`: the prediction as recorded and the truth, or undefined when it failed. */
-export async function commitDraft(
-  port: HostPort,
-  ref: FigureRef,
-  draft: Draft,
-): Promise<Committed | undefined> {
-  const input = commitInput(ref, draft);
-  const res = await port.callTool(TOOL.figureCommit, { ...input }).catch(() => undefined);
-  const done = res ? commitResultOf(res) : undefined;
-  if (!done) return undefined;
-  return {
-    prediction: { ...input.prediction, provenance: "person-figure", at: new Date().toISOString() },
-    truth: done.truth,
-  };
-}
-
-/** Reads `figure` at `version` of the project through `figure_state`, or undefined when the read failed. */
-export async function readFigure(
-  port: HostPort,
-  project: string,
-  figure: number,
-  version: number,
-): Promise<FigureStateResult | undefined> {
-  const res = await port
-    .callTool(TOOL.figureState, { project, figure, version })
-    .catch(() => undefined);
-  return res ? figureStateOf(res) : undefined;
 }
 
 export interface FigureSync {

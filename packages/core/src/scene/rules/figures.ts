@@ -1,15 +1,6 @@
-import type { SceneSpec } from "../../contracts.js";
 import { ILLUSTRATION_LIMITS } from "../illustration-limits.js";
 import { indexed, violation, type Primitive, type Rule, type Violation } from "../violation.js";
-import {
-  MAX_OBJECT_DEPTH,
-  recordsOf,
-  repeatedAt,
-  textOf,
-  treeOf,
-  type Rec,
-  type TreeNode,
-} from "./records.js";
+import { recordsOf, repeatedAt, textOf, treeOf, type TreeNode } from "./records.js";
 
 const RIG = "illustration-rig-resolves";
 const LIMITS = "illustration-within-limits";
@@ -55,6 +46,12 @@ function rigViolations(p: Primitive, path: string, partIds: ReadonlySet<string>)
 /** O(anchors + links) Ids of a rig's anchors and links. */
 const rigIds = (p: Primitive): string[] =>
   [...recordsOf(p["anchors"]), ...recordsOf(p["links"])].map((r) => textOf(r["id"]));
+
+/** O(parts + anchors + links) What a callout may name inside an illustration: its parts, anchors and links. */
+export const illustrationPieces = (p: Primitive): string[] => [
+  ...partsOf(p, "").map((n) => n.id),
+  ...rigIds(p),
+];
 
 /** An illustration's parts, anchors and links form one rig: unique ids, resolvable anchors and links, bounded nesting. */
 export const illustrationRigResolves: Rule = {
@@ -110,80 +107,4 @@ export const illustrationWithinLimits: Rule = {
     indexed(spec)
       .filter(({ p }) => p.type === "illustration")
       .flatMap(({ p, path }) => limitViolations(partsOf(p, path), path)),
-};
-
-const LINE_NAME = /^L?(\d+)$/;
-
-/** O(lines) Whether `piece` names a span of a code block, or a line (`L12` or `12`, numbered from `startLine`). */
-function codeHas(p: Primitive, piece: string): boolean {
-  if (recordsOf(p["spans"]).some((s) => s["id"] === piece)) return true;
-  const n = Number(LINE_NAME.exec(piece)?.[1] ?? Number.NaN);
-  const start = typeof p["startLine"] === "number" ? p["startLine"] : 1;
-  return n >= start && n < start + textOf(p["text"]).split("\n").length;
-}
-
-/** O(pieces) Whether `piece` names something inside primitive `p`; types without addressable pieces have none. */
-function hasPiece(p: Primitive, piece: string): boolean {
-  switch (p.type) {
-    case "illustration":
-      return [...treeOf(p["parts"], "", MAX_PART_DEPTH).map((n) => n.id), ...rigIds(p)].includes(
-        piece,
-      );
-    case "code":
-      return codeHas(p, piece);
-    case "table":
-      return recordsOf(p["rows"]).some((row) => row["_id"] === piece);
-    case "space3d":
-      return treeOf(p["objects"], "", MAX_OBJECT_DEPTH).some((n) => n.id === piece);
-    default:
-      return false;
-  }
-}
-
-const TARGETS = "callout-targets-resolve";
-
-/** O(pieces) The target of one callout: `<primitive>` or `<primitive>.<piece>`, both existing. */
-function targetViolations(
-  target: string,
-  path: string,
-  byId: ReadonlyMap<string, Primitive>,
-): Violation[] {
-  const dot = target.indexOf(".");
-  const owner = dot < 0 ? target : target.slice(0, dot);
-  const piece = dot < 0 ? "" : target.slice(dot + 1);
-  const p = byId.get(owner);
-  if (!p) return [violation(TARGETS, path, `no primitive with id '${owner}'`)];
-  if (piece === "" || hasPiece(p, piece)) return [];
-  return [violation(TARGETS, path, `${p.type} '${owner}' has no '${piece}' to point at`)];
-}
-
-/** O(items x pieces) One callouts primitive: numbers used once, targets that exist. */
-function calloutViolations(
-  items: readonly Rec[],
-  path: string,
-  byId: ReadonlyMap<string, Primitive>,
-): Violation[] {
-  const numberOf = (it: Rec): string => (typeof it["n"] === "number" ? String(it["n"]) : "");
-  const twice = repeatedAt(items.map(numberOf));
-  return items.flatMap((it, k) => {
-    const here = `${path}.items[${String(k)}]`;
-    const n = numberOf(it);
-    return [
-      ...(twice.has(k) && n !== ""
-        ? [violation(TARGETS, `${here}.n`, `callout ${n} is numbered twice`)]
-        : []),
-      ...targetViolations(textOf(it["target"]), `${here}.target`, byId),
-    ];
-  });
-}
-
-/** Every callout points at a primitive that exists, and at a piece that primitive has (an anchor, a line, a row...). */
-export const calloutTargetsResolve: Rule = {
-  id: TARGETS,
-  check(spec: SceneSpec) {
-    const byId = new Map(spec.primitives.map((p) => [p.id, p]));
-    return indexed(spec)
-      .filter(({ p }) => p.type === "callouts")
-      .flatMap(({ p, path }) => calloutViolations(recordsOf(p["items"]), path, byId));
-  },
 };

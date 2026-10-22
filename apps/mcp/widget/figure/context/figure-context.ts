@@ -8,7 +8,7 @@ export interface FigureContextInput {
   readonly model: FigureModel;
   readonly session: FigureSession | undefined;
   readonly rows: readonly ReadoutRow[];
-  readonly tourStep: string | undefined;
+  readonly shown: string | undefined;
   readonly selected: string | undefined;
 }
 
@@ -21,7 +21,7 @@ export function figureContext(v: FigureContextInput): string {
     model,
     readouts: contractReadouts(v.rows),
     a11yText: s.scene.instance.a11yText,
-    ...(v.tourStep ? { tourStep: v.tourStep } : {}),
+    ...(v.shown ? { shown: v.shown } : {}),
     ...(v.selected ? { selected: v.selected } : {}),
     ...(d.rung === "none" ? {} : { degraded: d.reasons.join("; ") }),
   });

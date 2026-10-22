@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "aporia-mcp-dev-host",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "apps/mcp", "dev:host"],
+      "port": 5180
+    }
+  ]
+}

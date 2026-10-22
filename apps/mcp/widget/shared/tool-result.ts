@@ -1,11 +1,9 @@
 // Reads the server's tool results into the shared contract (apps/mcp/src/shared/types.ts). Results cross a process and
 // a host, so every field is checked before the widget trusts it; anything malformed reads as absent.
 import type {
-  FigureCommitResult,
   FigureState,
   FigureStateResult,
   Localization,
-  ProjectSnapshot,
   ShowMeta,
   ShowStructured,
 } from "../../src/shared/types.js";
@@ -48,6 +46,23 @@ export function localizationRead(v: unknown): Localization {
   return { locale, messages };
 }
 
+/** The `set` of a result: only finite numbers survive; absent when none does. O(entries). */
+function setRead(v: unknown): Pick<ShowMeta, "set"> {
+  if (!isRecord(v)) return {};
+  const set = Object.fromEntries(
+    Object.entries(v).filter(
+      (e): e is [string, number] => typeof e[1] === "number" && Number.isFinite(e[1]),
+    ),
+  );
+  return Object.keys(set).length === 0 ? {} : { set };
+}
+
+/** The `focus` of a result: only strings survive; absent when none does. O(ids). */
+function focusRead(v: unknown): Pick<ShowMeta, "focus"> {
+  const focus = Array.isArray(v) ? v.filter((id): id is string => typeof id === "string") : [];
+  return focus.length === 0 ? {} : { focus };
+}
+
 /** Widget metadata may sit at the top of `_meta` or under an `aporia` key, depending on the server. */
 function metaRecord(result: ToolResultLike): Rec | undefined {
   const meta = result._meta;
@@ -64,14 +79,20 @@ export function showMetaOf(result: ToolResultLike): ShowMeta | undefined {
     (c) => isFigureRef(c) && c["spec"] !== undefined && isState(c["state"]),
   );
   if (!found) return undefined;
+  const rest = Object.fromEntries(
+    Object.entries(found).filter(([key]) => key !== "set" && key !== "focus" && key !== "rev"),
+  );
   return {
-    ...(found as unknown as ShowMeta),
+    ...(rest as unknown as ShowMeta),
+    ...setRead(found["set"]),
+    ...focusRead(found["focus"]),
     trail: Array.isArray(found["trail"]) ? (found["trail"] as ShowMeta["trail"]) : [],
     added: Array.isArray(found["added"])
       ? (found["added"] as string[]).filter((s) => typeof s === "string")
       : [],
     display: found["display"] === "fullscreen" ? "fullscreen" : "inline",
     localization: localizationRead(found["localization"]),
+    ...(Number.isInteger(found["rev"]) ? { rev: found["rev"] as number } : {}),
   };
 }
 
@@ -81,13 +102,6 @@ export function showStructuredOf(result: ToolResultLike): ShowStructured | undef
   if (result.isError || !isFigureRef(s) || typeof s["title"] !== "string" || !isState(s["state"]))
     return undefined;
   return s as unknown as ShowStructured;
-}
-
-/** `figure_commit` result: `truth` may be anything; `revealed` must be true. */
-export function commitResultOf(result: ToolResultLike): FigureCommitResult | undefined {
-  const s = result.structuredContent;
-  if (result.isError || !isRecord(s) || s["revealed"] !== true) return undefined;
-  return { revealed: true, truth: s["truth"] };
 }
 
 /** `figure_state` result: a ShowMeta plus the title and question. */
@@ -103,22 +117,4 @@ export function figureStateOf(result: ToolResultLike): FigureStateResult | undef
     ? { newerVersion: s["newerVersion"] as number }
     : {};
   return { ...meta, title, ...question, ...newer };
-}
-
-/** `project_get` result. */
-export function projectOf(result: ToolResultLike): ProjectSnapshot | undefined {
-  const s = result.structuredContent;
-  const ok =
-    !result.isError &&
-    isRecord(s) &&
-    typeof s["project"] === "string" &&
-    Array.isArray(s["concepts"]);
-  if (!ok) return undefined;
-  const snap = s as unknown as ProjectSnapshot;
-  return {
-    ...snap,
-    nodes: Array.isArray(snap.nodes) ? snap.nodes : [],
-    figures: Array.isArray(snap.figures) ? snap.figures : [],
-    localization: localizationRead(snap.localization),
-  };
 }

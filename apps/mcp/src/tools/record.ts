@@ -1,6 +1,7 @@
 // aporia_record: appends what the person said, or what the graph now knows, to the project: concepts, evidence,
 // misconceptions, predictions, decisions, claims, sources, coverage and bridges. A prediction on a figure is attached to
-// the figure's latest version, so the reveal can open (docs/DESIGN.md §3.1).
+// the figure's latest version, so the reveal can open (docs/DESIGN.md §3.1). Predictions always come from the chat, with
+// the figure they predict and the person's literal quote (decision 002).
 import { z } from "zod";
 import { touch } from "../domain/project.js";
 import { figureEntry, indexFigure } from "../domain/figures.js";
@@ -13,7 +14,7 @@ import {
   type ProjectFile,
 } from "../domain/types.js";
 import type { StoreTx } from "../ports/store.js";
-import { TOOL, type Provenance } from "../shared/types.js";
+import { TOOL } from "../shared/types.js";
 import {
   ToolFailure,
   type ToolDeps,
@@ -24,13 +25,16 @@ import {
   textResult,
 } from "./context.js";
 import { withPrediction } from "./figure-version.js";
+import { withNextLine } from "./next.js";
 
 const RECORD_KINDS = [...NODE_KINDS, "misconception", "coverage", "bridge"] as const;
 
 const entry = z.object({
   kind: z
     .enum(RECORD_KINDS)
-    .describe("What the entry is. A prediction with figure is what opens that figure's reveal."),
+    .describe(
+      "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal.",
+    ),
   text: z
     .string()
     .trim()
@@ -43,11 +47,13 @@ const entry = z.object({
     .min(1)
     .max(2000)
     .optional()
-    .describe("The person's own words, exactly as they wrote them."),
+    .describe(
+      "The person's own words, exactly as they wrote or said them. Required for a prediction.",
+    ),
   provenance: z
     .enum(PROVENANCES)
     .describe(
-      "person (said in chat), person-figure (predicted on the figure), measured, assumed, source, computed or aporia.",
+      "person (said in chat; the only one a prediction takes), measured, assumed, source, computed or aporia.",
     ),
   concept: z
     .string()
@@ -80,7 +86,13 @@ const entry = z.object({
     .int()
     .min(1)
     .optional()
-    .describe("The figure this entry is about; for a prediction, the figure it predicts."),
+    .describe("The figure this entry is about; required for a prediction: the figure it predicts."),
+  value: z
+    .number()
+    .optional()
+    .describe(
+      "For a prediction: the number the person said, if they said one, so the figure can draw it after the reveal.",
+    ),
   supersedes: z
     .string()
     .min(1)
@@ -99,9 +111,6 @@ const shape = {
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
 
-const personal = (provenance: Provenance): provenance is "person" | "person-figure" =>
-  provenance === "person" || provenance === "person-figure";
-
 /** Attaches the first prediction to the figure's latest unrevealed version; later ones stay as nodes only. */
 async function attachPrediction(
   tx: StoreTx,
@@ -114,18 +123,13 @@ async function attachPrediction(
     throw new ToolFailure(
       `no figure ${String(prediction.figure)} in this project; aporia_project lists the figures`,
     );
-  if (!personal(prediction.provenance)) {
-    throw new ToolFailure(
-      "a prediction on a figure is the person's: use provenance person or person-figure",
-    );
-  }
   const version = await tx.loadFigure(prediction.figure, latest);
   if (version === undefined || version.revealed || version.prediction !== undefined) return project;
   const committed = withPrediction(version, {
     kind: version.expects ?? "choice_free",
-    value: prediction.label,
+    value: prediction.value ?? prediction.label,
     label: prediction.label,
-    provenance: prediction.provenance,
+    provenance: "person",
     at: now,
   });
   await tx.saveFigure(committed);
@@ -146,9 +150,11 @@ function summaryOf(
   const waiting = figures.filter((figure) => figureEntry(project, figure)?.state === "predicted");
   const next =
     waiting.length === 0
-      ? "Next: aporia_show the next question, or aporia_project to read the graph."
-      : `Next: once the person is ready, reveal ${waiting.map((figure) => `Fig. ${String(figure)}`).join(", ")} with aporia_show (figure, reveal true).`;
-  return [ids, ...states, next].join(" ");
+      ? []
+      : [
+          `Next: reveal ${waiting.map((figure) => `Fig. ${String(figure)}`).join(", ")} with aporia_update (figure, reveal true), then ask the person to explain the difference.`,
+        ];
+  return [ids, ...states, ...next].join(" ");
 }
 
 async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
@@ -160,9 +166,14 @@ async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
     for (const prediction of applied.predictions)
       current = await attachPrediction(tx, current, prediction, now);
     await tx.save(current);
-    return textResult(summaryOf(applied.created, applied.predictions, current), {
+    const result = textResult(summaryOf(applied.created, applied.predictions, current), {
       structuredContent: { project: input.project, created: [...applied.created] },
     });
+    // A reveal waiting is already the next move; otherwise the content-based options.
+    const predicted = applied.predictions.some(
+      (p) => figureEntry(current, p.figure)?.state === "predicted",
+    );
+    return predicted ? result : withNextLine(result, current, { now: deps.clock.now() });
   });
 }
 
@@ -172,7 +183,9 @@ export const recordTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     title: "Record what the person said",
     description:
       "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources, coverage and " +
-      "bridges. Quote the person in quote. A prediction with figure opens that figure's reveal.",
+      "bridges. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal " +
+      "quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. " +
+      "Add figure to an entry about what a figure shows: it links the concept to that figure.",
     shape,
     handler: (input) => record(deps, input),
   });

@@ -29,16 +29,15 @@ const options = (over: Partial<ControlsOptions> = {}): ControlsOptions => ({
 });
 
 describe("controls", () => {
-  it("disables the controls and shows the reason only while locked", () => {
+  it("hides and disables the controls until they are available", () => {
     const view = controlsView([control({})], options());
-    const hint = view.el.querySelector<HTMLElement>(".ctl-hint");
-    view.setLocked(true, "widget.locked");
-    expect(view.el.querySelector("fieldset")?.disabled).toBe(true);
-    expect(hint?.hidden).toBe(false);
-    expect(hint?.textContent).toBe(TEXT.t("widget.locked"));
-    view.setLocked(false, undefined);
+    expect(view.el.hidden).toBe(true);
+    view.setAvailable(true);
+    expect(view.el.hidden).toBe(false);
     expect(view.el.querySelector("fieldset")?.disabled).toBe(false);
-    expect(hint?.hidden).toBe(true);
+    view.setAvailable(false);
+    expect(view.el.hidden).toBe(true);
+    expect(view.el.querySelector("fieldset")?.disabled).toBe(true);
   });
 
   it("steps through discrete values and settles each step", () => {
@@ -80,5 +79,27 @@ describe("controls", () => {
       ).el.querySelector(".ctl-play"),
     ).toBeNull();
     expect(controlsView([], options()).el.hidden).toBe(true);
+  });
+});
+
+describe("compact controls", () => {
+  it("reads a stepper as ‹ 3 / 5 › and disables the ends", async () => {
+    const { stopText } = await import("./controls.js");
+    const c = control({ kind: "stepper", values: [0, 1, 2, 3, 4, 5], init: 0 });
+    const view = controlsView([c], options());
+    expect(view.el.querySelector(".seg-value")?.textContent).toBe("0 / 5");
+    const [minus] = Array.from(view.el.querySelectorAll<HTMLButtonElement>(".seg-btn"));
+    expect(minus?.disabled).toBe(true);
+    view.sync({ [c.param]: 3 });
+    expect(view.el.querySelector(".seg-value")?.textContent).toBe("3 / 5");
+    expect(stopText(c, 3, textFor({ locale: "en" }))).toBe("3 / 5");
+  });
+
+  it("names the play icon for screen readers", () => {
+    const play = controlsView([control({ playable: true })], options()).el.querySelector(
+      ".ctl-play",
+    );
+    expect(play?.getAttribute("aria-label")).toMatch(/^Play /);
+    expect(play?.getAttribute("aria-pressed")).toBe("false");
   });
 });

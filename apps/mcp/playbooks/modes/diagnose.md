@@ -11,6 +11,10 @@ Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.m
 
 Call aporia_begin with the goal in the person's words, mode "diagnose", and locale if they write in a language other than English. Read the project state: symptoms, hypotheses, decisions. If the situation involves a real risk to health or safety, stop and follow flows/urgency.md.
 
+## Figures when the turn merits one
+
+Before each turn, ask whether the symptom, the suspected cause or the test is better seen than said: the path a signal or a fault takes, the stage where it breaks, a value against another. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (focus on the suspected stage, patch to add what a test showed). This holds all session long. An urgency or a yes or no get words.
+
 ## Steps
 
 1. Ask for the symptom, in the person's own words. One question: when it happens, where, what they see.

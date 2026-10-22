@@ -11,6 +11,10 @@ Read shared/moves.md, shared/recording.md and shared/figures.md before the first
 
 Call aporia_begin with the goal in the person's words, mode "discover", and locale if they write in a language other than English. Read the project state: open hypotheses, claims, objections and sources. If the person brings a source, record it first (kind source, provenance source).
 
+## Figures when the turn merits one
+
+Before each turn, ask whether the observation, the hypothesis or the check under discussion is better seen than said: a relation between variables, a process, data to compare. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (patch to add what was observed, focus on the link under test). This holds all session long. Organizing the work, a yes or no, or a person who prefers to talk get words.
+
 ## Steps
 
 1. Ask what the person observed, before what they think it means. One question.

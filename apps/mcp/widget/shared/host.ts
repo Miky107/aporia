@@ -1,5 +1,6 @@
-// The widget's view of the MCP Apps host: one small port over `App`, so the figure and project code never touch the
-// SDK directly (and tests and the dev host can stand in for it).
+// The widget's view of the MCP Apps host: one small port over `App`, so the figure code never touches the SDK directly
+// (and tests and the dev host can stand in for it). There is no way to send a chat message: the view never speaks in the
+// conversation (decision 002).
 import {
   type App,
   applyDocumentTheme,
@@ -8,16 +9,14 @@ import {
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps";
 import { isRecord } from "./read.js";
-import { hostVariables, themeCss, themeOf } from "./theme.js";
+import { HOST_TOKEN_MAP, hostVariables, themeCss, themeOf } from "./theme.js";
 import type { ToolResultLike } from "./tool-result.js";
 
 export interface HostPort {
   callTool(name: string, args: Record<string, unknown>): Promise<ToolResultLike>;
-  /** A short first-person message into the host's conversation. */
-  sendText(text: string): Promise<void>;
   /** What the model should know about the figure now; replaces the previous context. */
   updateContext(text: string): Promise<void>;
-  /** Resolves to the mode the host granted. */
+  /** Resolves to the mode the host granted. Only the person's Expand calls it. */
   requestDisplay(mode: McpUiDisplayMode): Promise<McpUiDisplayMode | undefined>;
   context(): McpUiHostContext | undefined;
   /** Text of one of this server's resources, when the host relays resource reads (stdio engine chunks). */
@@ -29,9 +28,6 @@ const quiet = <T>(p: Promise<T>): Promise<T | undefined> => p.catch(() => undefi
 export function hostPortOf(app: App): HostPort {
   return {
     callTool: (name, args) => app.callServerTool({ name, arguments: args }),
-    sendText: async (text) => {
-      await quiet(app.sendMessage({ role: "user", content: [{ type: "text", text }] }));
-    },
     updateContext: async (text) => {
       await quiet(app.updateModelContext({ content: [{ type: "text", text }] }));
     },
@@ -82,6 +78,8 @@ function applyTheme(root: HTMLElement, ctx: McpUiHostContext | undefined): void 
   const prefersDark =
     typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
   applyDocumentTheme(themeOf(ctx, prefersDark));
+  // A variable the host stops sending must not linger from the previous theme.
+  for (const k of Object.values(HOST_TOKEN_MAP)) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(hostVariables(ctx))) root.style.setProperty(k, v);
   const fonts = ctx?.styles?.css?.fonts;
   if (fonts) applyHostFonts(fonts);
@@ -99,3 +97,9 @@ export function applyHostContext(doc: Document, ctx: McpUiHostContext | undefine
 /** User or host asks for less motion. */
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Calls `onChange` when the system scheme flips, for hosts that send no theme (the fallback follows it live). */
+export function onSchemeChange(onChange: () => void): void {
+  if (typeof matchMedia !== "function") return;
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", onChange);
+}

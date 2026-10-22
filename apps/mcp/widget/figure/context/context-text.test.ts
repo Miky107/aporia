@@ -20,11 +20,11 @@ describe("model context text", () => {
     expect(text).toContain("What it shows: A square.");
   });
 
-  it("adds prediction, trail, readouts, selection and degradation once revealed", () => {
+  it("adds prediction, trail, readouts, the shown state, the tapped part and degradation once revealed", () => {
     const model: FigureModel = {
       ...base,
       phase: "exploring",
-      prediction: { kind: "value", value: 2, label: "×2", provenance: "person-figure", at: "t" },
+      prediction: { kind: "value", value: 2, label: "×2", provenance: "person", at: "t" },
       trail: [{ control: "side", value: 3.333, at: "t" }],
     };
     const text = contextText({
@@ -33,15 +33,15 @@ describe("model context text", () => {
       a11yText: "",
       selected: "acl",
       degraded: "no WebGL",
-      tourStep: "2 · 30°",
+      shown: "set side = 3; focus acl",
     });
     expect(text).not.toContain("Open question");
-    expect(text).toContain("The person's prediction: ×2 (person-figure).");
+    expect(text).toContain("The person's prediction: ×2.");
     expect(text).toContain("What they did: side 3.33.");
     expect(text).toContain("Readouts: times = 4 (computed).");
-    expect(text).toContain("Selected element: acl.");
+    expect(text).toContain("Tapped part: acl.");
     expect(text).toContain("Degraded view: no WebGL.");
-    expect(text).toContain("Tour step: 2 · 30°.");
+    expect(text).toContain("Shown as you asked: set side = 3; focus acl.");
   });
 
   it("marks an older version", () => {

@@ -1,4 +1,4 @@
-// The MCP server: six model tools, three app-only tools the widgets call, and the two widget resources. Transports live in
+// The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,22 +12,26 @@ import type { ProjectStore } from "./ports/store.js";
 import { loadLibrary } from "./scenes/library.js";
 import { type ToolDeps, type ToolSpec } from "./tools/context.js";
 import { beginTool } from "./tools/begin.js";
-import { figureCommitTool } from "./tools/figure-commit.js";
 import { figureStateTool } from "./tools/figure-state.js";
 import { guideTool } from "./tools/guide.js";
 import { projectTool } from "./tools/project.js";
-import { projectGetTool } from "./tools/project-get.js";
 import { recallTool } from "./tools/recall.js";
 import { recordTool } from "./tools/record.js";
 import { showTool } from "./tools/show.js";
+import { updateTool } from "./tools/update.js";
+import { viewLogTool } from "./tools/view-log.js";
+import { createFileLog } from "./adapters/file-log.js";
+import { requestLine } from "./log/summary.js";
+import type { RequestLog } from "./ports/request-log.js";
 import { registerWidgetResources } from "./ui/index.js";
 
 /** Read by the model at connection time; it says what the server is for and the order of work. */
 export const INSTRUCTIONS =
   "Aporia helps a person learn, discover, create, build or diagnose by predicting before seeing. Start with aporia_begin " +
-  "(a goal and optional locale, or a project slug), then follow the playbook it returns. aporia_guide explains scene " +
-  "representations and flows. aporia_show asks a figure's question first; the truth appears only after the person predicts, " +
-  "so never state it early. Keep the graph current with aporia_record, read it with aporia_project, find past work with aporia_recall.";
+  "(a goal and optional locale, or a project slug) and follow its playbook. The figure only draws: ask its question in chat, " +
+  "record the answer with aporia_record (kind prediction, figure, literal quote), then aporia_update with reveal. Never " +
+  "state the truth early. aporia_show opens a new figure; aporia_update changes the one on screen (reveal, set, focus, " +
+  "patch).";
 
 export interface AporiaServerOptions {
   readonly store: ProjectStore;
@@ -37,16 +41,55 @@ export interface AporiaServerOptions {
   readonly assetsBase?: string | undefined;
   /** The exact connector URL of a remote server, e.g. https://host/mcp; sets the widget's sandbox domain. */
   readonly publicUrl?: string | undefined;
+  /** The request log; by default `${home}/logs/server.log`. */
+  readonly log?: RequestLog | undefined;
+}
+
+/** `name/version` of the connected client, once it has initialized. */
+const clientOf = (server: McpServer): string => {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- tool handlers registered through registerAppTool get no per-request context to read it from
+  const c = server.server.getClientVersion();
+  return c === undefined ? "-" : `${c.name}/${c.version}`;
+};
+
+/** Writes one redacted line per request: time, client, method, name, arguments, outcome and duration. */
+export interface Logged {
+  readonly log: RequestLog;
+  readonly client: () => string;
+}
+
+/** The handler of `spec`, logging each call. */
+function loggedHandler<Shape extends z.ZodRawShape>(spec: ToolSpec<Shape>, logged: Logged) {
+  return async (input: z.infer<z.ZodObject<Shape>>) => {
+    const started = performance.now();
+    const result = await spec.handler(input);
+    logged.log.write(
+      requestLine({
+        at: new Date().toISOString(),
+        client: logged.client(),
+        method: "tools/call",
+        name: spec.name,
+        args: input,
+        isError: result.isError === true,
+        ms: performance.now() - started,
+      }),
+    );
+    return result;
+  };
 }
 
 /** Registers a tool; the SDK parses each call against the tool's own object schema before the handler runs. */
-function register<Shape extends z.ZodRawShape>(server: McpServer, spec: ToolSpec<Shape>): void {
+function register<Shape extends z.ZodRawShape>(
+  server: McpServer,
+  spec: ToolSpec<Shape>,
+  logged: Logged,
+): void {
   const config = {
     title: spec.title,
     description: spec.description,
     inputSchema: z.object(spec.shape),
   };
-  const handler = (input: z.infer<z.ZodObject<Shape>>) => spec.handler(input);
+  const handler = loggedHandler(spec, logged);
   if (spec.ui === undefined && spec.appOnly !== true) {
     server.registerTool(spec.name, config, handler);
     return;
@@ -64,6 +107,9 @@ function register<Shape extends z.ZodRawShape>(server: McpServer, spec: ToolSpec
 
 export function createAporiaServer(options: AporiaServerOptions): McpServer {
   const root = packageRoot(fileURLToPath(import.meta.url));
+  const log = options.log ?? createFileLog(join(options.home, "logs", "server.log"));
+  const mcp = new McpServer({ name: "aporia", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+  const client = (): string => clientOf(mcp);
   const deps: ToolDeps = {
     store: options.store,
     clock: options.clock,
@@ -71,25 +117,39 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
     playbooks: createPlaybooks(root),
     library: loadLibrary(root),
     assetsBase: options.assetsBase,
+    log,
+    client,
   };
-  const server = new McpServer(
-    { name: "aporia", version: "0.1.0" },
-    { instructions: INSTRUCTIONS },
-  );
-  register(server, beginTool(deps));
-  register(server, guideTool(deps));
-  register(server, showTool(deps));
-  register(server, recordTool(deps));
-  register(server, projectTool(deps));
-  register(server, recallTool(deps));
-  register(server, figureCommitTool(deps));
-  register(server, figureStateTool(deps));
-  register(server, projectGetTool(deps));
-  registerPrompts(server);
-  registerWidgetResources(server, {
+  mcp.server.oninitialized = () => {
+    log.write(
+      requestLine({ at: new Date().toISOString(), client: client(), method: "initialize" }),
+    );
+  };
+  const logged: Logged = { log, client };
+  register(mcp, beginTool(deps), logged);
+  register(mcp, guideTool(deps), logged);
+  register(mcp, showTool(deps), logged);
+  register(mcp, updateTool(deps), logged);
+  register(mcp, recordTool(deps), logged);
+  register(mcp, projectTool(deps), logged);
+  register(mcp, recallTool(deps), logged);
+  register(mcp, figureStateTool(deps), logged);
+  register(mcp, viewLogTool(deps), logged);
+  registerPrompts(mcp);
+  registerWidgetResources(mcp, {
     assetsBase: options.assetsBase,
     publicUrl: options.publicUrl,
     widgetDir: `${join(root, "dist", "widget")}/`,
+    onRead: (uri) => {
+      log.write(
+        requestLine({
+          at: new Date().toISOString(),
+          client: client(),
+          method: "resources/read",
+          name: uri,
+        }),
+      );
+    },
   });
-  return server;
+  return mcp;
 }

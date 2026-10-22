@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  baseLanguage,
-  isLocaleTag,
-  needsTranslation,
-  placeholdersOf,
-  translateRequest,
-  translationProblems,
-} from "./localization.js";
+import { baseLanguage, catalogProblems, isLocaleTag, placeholdersOf } from "./localization.js";
 
 const CATALOG = { "w.greet": "Hello {name}", "w.plain": "Plain text" } as const;
 
@@ -18,49 +11,35 @@ describe("locale tags", () => {
     expect(isLocaleTag("")).toBe(false);
   });
 
-  it("reads the base language and needs a translation only outside English", () => {
+  it("reads the base language", () => {
     expect(baseLanguage("es-MX")).toBe("es");
-    expect(needsTranslation("en-GB")).toBe(false);
-    expect(needsTranslation("es-MX")).toBe(true);
+    expect(baseLanguage("en-GB")).toBe("en");
   });
 });
 
 describe("placeholders", () => {
-  it("lists each placeholder once, sorted", () => {
+  it("lists each placeholder once, sorted, dotted and indexed ones included", () => {
     expect(placeholdersOf("{b} and {a} and {a}")).toEqual(["a", "b"]);
+    expect(placeholdersOf("{nodes.length} from {range[0]}")).toEqual(["nodes.length", "range[0]"]);
     expect(placeholdersOf("no placeholders")).toEqual([]);
   });
 });
 
-describe("translation requests", () => {
-  it("names the locale, carries the catalog and asks for one aporia_project call", () => {
-    const request = translateRequest("es-MX", CATALOG);
-    expect(request.locale).toBe("es-MX");
-    expect(request.catalog).toEqual(CATALOG);
-    expect(request.instructions).toContain("aporia_project");
-    expect(request.instructions).toContain("{placeholder}");
-  });
-});
-
-describe("translation problems", () => {
+describe("catalog problems", () => {
   it("accepts a translation that keeps every key and placeholder", () => {
-    expect(translationProblems({ "w.greet": "Hola {name}", "w.plain": "Texto" }, CATALOG)).toEqual(
-      [],
-    );
+    expect(catalogProblems({ "w.greet": "Hola {name}", "w.plain": "Texto" }, CATALOG)).toEqual([]);
   });
 
-  it("refuses unknown keys, lost placeholders and added placeholders", () => {
-    const problems = translationProblems(
-      { "w.nope": "x", "w.greet": "Hola", "w.plain": "Texto {name}" },
-      CATALOG,
-    );
-    expect(problems).toHaveLength(3);
-    expect(problems.join("\n")).toContain('"w.nope" is not a message key');
-    expect(problems.join("\n")).toContain('"w.greet" lost {name}');
-    expect(problems.join("\n")).toContain('"w.plain" adds {name}');
+  it("names a lost or added placeholder and an unknown key", () => {
+    const problems = catalogProblems({ "w.greet": "Hola {nombre}", "w.other": "x" }, CATALOG);
+    expect(problems).toEqual([
+      '"w.greet" lost {name}',
+      '"w.greet" adds {nombre}, which the English text does not have',
+      '"w.other" is not a key of the English catalog',
+    ]);
   });
 
   it("refuses empty and non-string values", () => {
-    expect(translationProblems({ "w.greet": "  ", "w.plain": 3 }, CATALOG)).toHaveLength(2);
+    expect(catalogProblems({ "w.greet": "  ", "w.plain": 3 }, CATALOG)).toHaveLength(2);
   });
 });

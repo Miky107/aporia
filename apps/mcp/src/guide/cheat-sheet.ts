@@ -1,40 +1,43 @@
-// Markdown lines that describe primitives for the assistant, generated from the catalog meta (never hand-written).
+// Markdown lines that describe primitives for the assistant, generated from the catalog meta (never hand-written): each
+// prop with the shape of its items (`nodes: [{id, label?}]`), and the catalog's own minimal example.
 import type { PrimitiveType } from "@aporia/core/generated";
 import { primitiveEntry, type PrimitiveEntry } from "../scenes/registry.js";
+import { shapeOf } from "../scenes/prop-shape.js";
+import { minimalPrimitive } from "../scenes/shape-hints.js";
 
-const MAX_PROPS = 12;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** A short hint for a prop: its enum values when it has them, otherwise its JSON Schema type. */
-const valueHint = (schema: unknown): string => {
-  if (!isRecord(schema)) return "valor";
-  const values = schema["enum"];
-  if (Array.isArray(values))
-    return values
-      .filter((v): v is string | number => typeof v === "string" || typeof v === "number")
-      .join("|");
-  const type = schema["type"];
-  return typeof type === "string" ? type : "valor";
-};
+const MAX_PROPS = 14;
 
 const propsLine = (entry: PrimitiveEntry): string => {
   const shown = entry.props
     .slice(0, MAX_PROPS)
-    .map((name) => `${name} (${valueHint(entry.meta.props[name])})`);
+    .map((name) => `${name}: ${shapeOf(entry.meta.props[name])}`);
   const rest = entry.props.length - shown.length;
-  return [...shown, ...(rest > 0 ? [`… +${String(rest)}`] : [])].join(", ");
+  return [...shown, ...(rest > 0 ? [`… +${String(rest)}`] : [])].join("; ");
 };
 
-/** Two lines per primitive: type, engine, layer and family with its description, then its props. Unknown types are skipped. */
+/** Frames that need no `on`: the primitive draws its own, or sits on whatever is there. */
+const FREE_FRAMES: ReadonlySet<string> = new Set(["self", "any"]);
+
+const frameLine = (entry: PrimitiveEntry): string[] =>
+  FREE_FRAMES.has(entry.meta.frame)
+    ? []
+    : [`  Drawn on: ${entry.meta.frames.join(" or ")} (on: "<its id>")`];
+
+const exampleLine = (type: PrimitiveType): string[] => {
+  const example = minimalPrimitive(type);
+  return example === undefined ? [] : [`  Minimal: ${example}`];
+};
+
+/** A few lines per primitive: type, engine, layer, family and description; its props with their shapes; its frame; a minimal instance. Unknown types are skipped. */
 export function cheatSheet(types: readonly PrimitiveType[]): string[] {
   return types.flatMap((type) => {
     const entry = primitiveEntry(type);
     if (entry === undefined) return [];
     return [
-      `- \`${entry.type}\` (${entry.engine}, capa ${String(entry.layer)}, ${entry.family}): ${entry.description}`,
-      `  Props: ${propsLine(entry)}`,
+      `- \`${entry.type}\` (${entry.engine}, layer ${String(entry.layer)}, ${entry.family}): ${entry.description}`,
+      `  Props: type, id; ${propsLine(entry)}`,
+      ...frameLine(entry),
+      ...exampleLine(type),
     ];
   });
 }

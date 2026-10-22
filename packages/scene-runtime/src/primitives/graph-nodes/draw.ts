@@ -2,12 +2,12 @@ import { RenderError } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { haloText, type Box } from "../shared/boxes.js";
 import { uiText } from "../shared/text.js";
-import { ACCENT_SOFT, color, SURFACE } from "../shared/tones.js";
+import { ACCENT_SOFT, color, SURFACE, TEXT_MUTED } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { MAX_NODES, neighborsOf, type Graph, type NodeInput } from "./graph.js";
 import { placeLabels } from "./labels.js";
-import { fitGraph, type Orientation, type Region } from "./layout.js";
-import { LINE_H, type Sized } from "./measure.js";
+import { fitGraph, GAP_MAIN_MIN, type Orientation, type Region } from "./layout.js";
+import { LINE_H, NODE_WIDTHS, type Sized } from "./measure.js";
 import { orderLayers } from "./order.js";
 import { planGraph, type Chain, type Plan } from "./plan.js";
 import { ringBoxes, ringChains } from "./ring.js";
@@ -24,8 +24,8 @@ export interface DrawOptions {
 
 type Focus = "selected" | "neighbor" | "plain" | "pending";
 
-/** Opacity of a node or edge whose stage has not come yet. */
-const PENDING_OPACITY = 0.3;
+/** Opacity of a node or edge whose stage has not come yet: quieter, still readable (its label keeps full ink). */
+export const PENDING_OPACITY = 0.55;
 
 export const MARGIN = 12;
 /** Clearance kept between an edge label and any node box. */
@@ -71,15 +71,20 @@ function frameOf(
 ): { readonly stroke: string; readonly width: number; readonly fill: string } {
   if (focus === "selected") return { stroke: ACCENT, width: 2.5, fill: SELECT_FILL };
   if (focus === "neighbor") return { stroke: ACCENT, width: 1.5, fill: WHITE };
-  if (focus === "pending") return { stroke: color("muted"), width: 1, fill: WHITE };
+  if (focus === "pending") return { stroke: color(node.tone), width: 1, fill: WHITE };
   return { stroke: color(node.tone), width: 1.25, fill: WHITE };
 }
 
-/** O(L) The label lines centred in their box. */
-function textOf(box: Box, lines: readonly string[]): VNode[] {
+/** O(L) The label lines centred in their box; a pending stage's in muted ink, which keeps AA contrast. */
+function textOf(box: Box, lines: readonly string[], focus: Focus): VNode[] {
   const first = box.y + box.h / 2 - ((lines.length - 1) * LINE_H) / 2 + 4;
+  const ink = focus === "pending" ? { fill: TEXT_MUTED } : {};
+  const weight = focus === "selected" ? { "font-weight": 600 } : {};
   return lines.map((line, i) =>
-    uiText({ x: box.x + box.w / 2, y: first + i * LINE_H, "text-anchor": "middle" }, line),
+    uiText(
+      { x: box.x + box.w / 2, y: first + i * LINE_H, "text-anchor": "middle", ...ink, ...weight },
+      line,
+    ),
   );
 }
 
@@ -109,12 +114,12 @@ function nodeNode(node: NodeInput, box: Box, size: Sized, focus: Focus): VNode {
     fill: style.fill,
     stroke: style.stroke,
     "stroke-width": style.width,
+    ...(focus === "pending" ? { "stroke-opacity": PENDING_OPACITY } : {}),
   });
-  const dim = focus === "pending" ? { opacity: PENDING_OPACITY } : {};
-  return h("g", { "data-key": `node:${node.id}`, "data-state": focus, ...dim }, [
+  return h("g", { "data-key": `node:${node.id}`, "data-state": focus }, [
     ...ring,
     body,
-    ...textOf(box, size.lines),
+    ...textOf(box, size.lines, focus),
   ]);
 }
 
@@ -176,22 +181,89 @@ interface Fit {
   readonly tb: boolean;
 }
 
-/** O(V^2 + E) Layers in the first orientation that fits, else a ring (a long cycle); RenderError when neither does. */
-function layoutOf(plan: Plan, orientations: readonly Orientation[], region: Region): Fit {
+/** O(V+E) The layers of `graph` with boxes at most `maxW` wide, ordered to cut crossings. */
+export function planAt(graph: Graph, maxW?: number): Plan {
+  const planned = planGraph(graph, maxW);
+  return { ...planned, layers: orderLayers(planned) };
+}
+
+/** Advance of the 10px edge-label text, and the clearance on both sides, for the gap a left-to-right label needs. */
+const EDGE_CHAR_W = 6.2;
+const EDGE_PAD = 10;
+
+/** O(E) Gap between layers that lets every edge label sit on its edge in `orientation`: its width across LR, its height down TB. */
+function labelGap(graph: Graph, orientation: Orientation): number {
+  if (orientation === "TB") return GAP_MAIN_MIN;
+  const longest = Math.max(0, ...graph.edges.map((e) => e.label.length));
+  return Math.max(GAP_MAIN_MIN, longest * EDGE_CHAR_W + EDGE_PAD);
+}
+
+/** O(W x (V^2 + E)) The widest boxes, in one orientation, whose layers fit with at least `gap` between them. */
+function fitIn(
+  graph: Graph,
+  orientation: Orientation,
+  region: Region,
+  gap: number,
+): { readonly plan: Plan; readonly fit: Fit } | undefined {
+  for (const maxW of NODE_WIDTHS[orientation]) {
+    const plan = planAt(graph, maxW);
+    const layered = fitGraph(plan, [orientation], region, gap);
+    if (layered)
+      return { plan, fit: { boxes: layered.boxes, chains: plan.chains, tb: orientation === "TB" } };
+  }
+  return undefined;
+}
+
+/**
+ * O(W x (V^2 + E)) The first orientation that fits, with room for the edge labels on their edges if it can, else with
+ * the tightest gap (the labels then sit in a lane above the row).
+ */
+function layeredFit(
+  graph: Graph,
+  orientations: readonly Orientation[],
+  region: Region,
+): { readonly plan: Plan; readonly fit: Fit } | undefined {
+  for (const orientation of orientations) {
+    const fitted =
+      fitIn(graph, orientation, region, labelGap(graph, orientation)) ??
+      fitIn(graph, orientation, region, GAP_MAIN_MIN);
+    if (fitted) return fitted;
+  }
+  return undefined;
+}
+
+/**
+ * O(W x (V^2 + E)) Layers in the first orientation and box width that fit with room for the edge labels, else with the
+ * tightest gap, else a ring (a long cycle); RenderError when nothing does.
+ */
+function layoutOf(
+  graph: Graph,
+  orientations: readonly Orientation[],
+  region: Region,
+): { readonly plan: Plan; readonly fit: Fit } {
   if (region.w <= 0 || region.h <= 0) throw new RenderError("graph does not fit the canvas");
-  const layered = fitGraph(plan, orientations, region);
-  if (layered)
-    return { boxes: layered.boxes, chains: plan.chains, tb: layered.orientation === "TB" };
+  const layered = layeredFit(graph, orientations, region);
+  if (layered) return layered;
+  const plan = planAt(graph);
   const ring = ringBoxes(plan, region);
-  if (ring) return { boxes: ring, chains: ringChains(plan), tb: true };
+  if (ring) return { plan, fit: { boxes: ring, chains: ringChains(plan), tb: true } };
   throw new RenderError("graph does not fit the canvas");
+}
+
+/** O(V) Extra spots for edge labels left to right: a lane just above the row of boxes, and one just under it. */
+function laneOffsets(fit: Fit): readonly (readonly [number, number])[] {
+  if (fit.tb) return [];
+  const tallest = Math.max(0, ...[...fit.boxes.values()].map((b) => b.h));
+  const lane = tallest / 2 + 6;
+  return [
+    [0, -lane],
+    [0, lane + 10],
+  ];
 }
 
 /** O(V+E) The edges, nodes and edge labels of a graph in the first orientation that fits, else on a ring; RenderError when nothing fits. */
 export function drawGraph(graph: Graph, ctx: RenderCtx, opts: DrawOptions): VNode[] {
   assertDrawable(graph);
-  const planned = planGraph(graph);
-  const plan: Plan = { ...planned, layers: orderLayers(planned) };
   const inset = MARGIN + (graph.edges.some((e) => e.from === e.to) ? LOOP : 0);
   const region = {
     x: inset,
@@ -199,7 +271,7 @@ export function drawGraph(graph: Graph, ctx: RenderCtx, opts: DrawOptions): VNod
     w: ctx.width - 2 * inset,
     h: ctx.height - 2 * inset - opts.bottom,
   };
-  const fit = layoutOf(plan, opts.orientations, region);
+  const { plan, fit } = layoutOf(graph, opts.orientations, region);
   const routes = routeGraph(graph, fit.chains, fit.boxes, fit.tb);
   const sel = graph.selected;
   const bounds = {
@@ -222,7 +294,7 @@ export function drawGraph(graph: Graph, ctx: RenderCtx, opts: DrawOptions): VNod
       : [];
   });
   const specs = routes.flatMap((r) => (r.label === "" ? [] : [{ text: r.label, at: r.at }]));
-  const labels = placeLabels(specs, obstacles, bounds);
+  const labels = placeLabels(specs, obstacles, bounds, laneOffsets(fit));
   return [
     h(
       "g",

@@ -11,7 +11,6 @@ type Read = (...args: unknown[]) => unknown;
 function builtDir(): string {
   const dir = `${mkdtempSync(join(tmpdir(), "aporia-widget-"))}/`;
   writeFileSync(`${dir}figure.html`, "<p>figure</p>");
-  writeFileSync(`${dir}project.html`, "<p>project</p>");
   mkdirSync(`${dir}assets`);
   writeFileSync(`${dir}assets/space3d.js`, "var x = 1;");
   writeFileSync(`${dir}assets/notes.txt`, "skip");
@@ -32,7 +31,7 @@ const contentOf = async (read: Read | undefined, uri: string): Promise<Record<st
 };
 
 describe("widget resources", () => {
-  it("registers both views with the app mime type and the asset origin as the only domain", async () => {
+  it("registers the figure view alone with the app mime type and the asset origin as the only domain", async () => {
     const { server, reads } = fakeServer();
     registerWidgetResources(server, {
       widgetDir: builtDir(),
@@ -44,9 +43,9 @@ describe("widget resources", () => {
     expect(figure["_meta"]).toEqual({
       ui: { csp: { resourceDomains: ["https://cdn.test"] }, prefersBorder: false },
     });
-    expect((await contentOf(reads.get(RESOURCE.project)?.read, RESOURCE.project))["text"]).toBe(
-      "<p>project</p>",
-    );
+    expect([...reads.keys()].filter((uri) => !uri.startsWith("ui://aporia/assets/"))).toEqual([
+      RESOURCE.figure,
+    ]);
   });
 
   it("offers every engine chunk as a text resource", async () => {
@@ -87,14 +86,14 @@ describe("widget origins and domains", () => {
     expect(uiDomain("https://example.com/mcp/")).not.toBe(uiDomain("https://example.com/mcp"));
   });
 
-  it("declares the domain on both views only for a public URL", async () => {
+  it("declares the domain on the view only for a public URL", async () => {
     const { server, reads } = fakeServer();
     registerWidgetResources(server, {
       widgetDir: builtDir(),
       publicUrl: "https://example.com/mcp",
     });
     const domain = "c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com";
-    expect(reads.get(RESOURCE.project)?.meta).toMatchObject({ _meta: { ui: { domain } } });
+    expect(reads.get(RESOURCE.figure)?.meta).toMatchObject({ _meta: { ui: { domain } } });
     expect(
       (await contentOf(reads.get(RESOURCE.figure)?.read, RESOURCE.figure))["_meta"],
     ).toMatchObject({ ui: { domain } });

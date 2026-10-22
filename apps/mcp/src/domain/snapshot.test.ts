@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createProject } from "./project.js";
 import { applyRecord } from "./record.js";
-import { dueConcepts, nodesFor, projectText, snapshotOf } from "./snapshot.js";
+import { dueConcepts, nodesFor, projectText } from "./snapshot.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
 const { project } = applyRecord(
@@ -31,11 +31,10 @@ describe("snapshot", () => {
     expect(nodesFor(project, "map").length).toBeGreaterThan(2);
   });
 
-  it("builds the widget snapshot", () => {
-    const s = snapshotOf(project, "map");
-    expect(s.concepts[0]).toMatchObject({ title: "Ohm's law", status: "seen", quote: "V = IR" });
-    expect(s.nextReview?.concept).toBe("Ohm's law");
-    expect(s.coverage).toEqual([{ section: "Ch. 1", marks: ["introduced"] }]);
+  it("tells the concept's words and its next review, for the agent to say", () => {
+    const text = projectText(project, "map");
+    expect(text).toContain('said: "V = IR"');
+    expect(text).toMatch(/Ohm's law \[seen\].* · review \d{4}-\d{2}-\d{2}/);
   });
 
   it("lists due concepts", () => {

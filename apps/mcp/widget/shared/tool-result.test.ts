@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  commitResultOf,
-  figureStateOf,
-  localizationRead,
-  projectOf,
-  showMetaOf,
-  showStructuredOf,
-} from "./tool-result.js";
+import { figureStateOf, localizationRead, showMetaOf, showStructuredOf } from "./tool-result.js";
 
 const ref = { project: "p", figure: 2, version: 1 };
 const meta = {
@@ -34,6 +27,14 @@ describe("tool results", () => {
     });
   });
 
+  it("keeps the narrated state the agent asked for, numbers and ids only", () => {
+    const m = showMetaOf({ _meta: { ...meta, set: { a: 2, b: "x" }, focus: ["p.q", 3] } });
+    expect(m).toMatchObject({ set: { a: 2 }, focus: ["p.q"] });
+    const none = showMetaOf({ _meta: { ...meta, set: { b: "x" }, focus: "p" } });
+    expect(none).not.toHaveProperty("set");
+    expect(none).not.toHaveProperty("focus");
+  });
+
   it("keeps only string translations", () => {
     expect(localizationRead({ locale: "pt", messages: { a: "x", b: 1 } })).toEqual({
       locale: "pt",
@@ -58,25 +59,11 @@ describe("tool results", () => {
     expect(showStructuredOf({ structuredContent: { ...ref, state: "question" } })).toBeUndefined();
   });
 
-  it("reads figure_commit only when revealed", () => {
-    expect(commitResultOf({ structuredContent: { revealed: true, truth: 4 } })).toEqual({
-      revealed: true,
-      truth: 4,
-    });
-    expect(commitResultOf({ structuredContent: { revealed: false } })).toBeUndefined();
-  });
-
   it("reads figure_state with title and newer version", () => {
     const r = figureStateOf({
       structuredContent: { ...meta, title: "T", question: "?", newerVersion: 3 },
     });
     expect(r).toMatchObject({ title: "T", question: "?", newerVersion: 3, figure: 2 });
     expect(figureStateOf({ structuredContent: { title: "x" } })).toBeUndefined();
-  });
-
-  it("reads a project snapshot and defaults its lists", () => {
-    const p = projectOf({ structuredContent: { project: "p", concepts: [] } });
-    expect(p?.nodes).toEqual([]);
-    expect(projectOf({ structuredContent: { project: "p" } })).toBeUndefined();
   });
 });

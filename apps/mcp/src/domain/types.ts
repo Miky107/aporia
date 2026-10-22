@@ -4,6 +4,7 @@ import type {
   CoverageMark,
   ExpectsKind,
   FigureState,
+  LiveState,
   Mode,
   NodeKind,
   Prediction,
@@ -56,7 +57,6 @@ export const NODE_KINDS = [
 
 export const PROVENANCES = [
   "person",
-  "person-figure",
   "measured",
   "assumed",
   "source",
@@ -121,6 +121,8 @@ export interface FigureEntry {
   readonly latest: number;
   readonly state: FigureState;
   readonly library?: string;
+  /** What the agent last asked the figure on screen to show (aporia_update, decision 003); kept across versions. */
+  readonly live?: LiveState;
 }
 
 export interface CoverageSection {
@@ -135,9 +137,10 @@ export interface Bridge {
   readonly confirmedAt: string;
 }
 
-/** The person's language, stored once per project. `messages` holds the model-authored translations of the UI catalog. */
+/** The person's language, stored once per project. */
 export interface ProjectLocalization {
   readonly locale: string;
+  /** Translations older versions asked the model for; kept in old files, never read or written now. */
   readonly messages?: Readonly<Record<string, string>>;
 }
 

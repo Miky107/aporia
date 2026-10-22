@@ -10,6 +10,7 @@ import {
   withStatus,
 } from "./concepts.js";
 import { confirmBridge, markCoverage } from "./coverage.js";
+import { linkConcepts } from "./figure-concepts.js";
 import { addNode, link, supersede } from "./nodes.js";
 import { conceptKey } from "./slug.js";
 import {
@@ -33,13 +34,16 @@ export interface RecordEntry {
   readonly tension?: boolean | undefined;
   readonly links?: readonly string[] | undefined;
   readonly figure?: number | undefined;
+  /** For a prediction: the number the person said, when they said one. */
+  readonly value?: number | undefined;
   readonly supersedes?: string | undefined;
 }
 
+/** A prediction on a figure, as the chat brought it: the person's literal quote and, when they gave one, a number. */
 export interface FigurePrediction {
   readonly figure: number;
   readonly label: string;
-  readonly provenance: Provenance;
+  readonly value?: number;
 }
 
 export interface Applied {
@@ -80,8 +84,14 @@ function asNode(
   );
   let next = link(added.project, added.node.id, entry.links ?? []);
   if (entry.supersedes !== undefined) next = supersede(next, entry.supersedes, added.node.id);
-  if (entry.concept !== undefined) next = ensureConcept(next, entry.concept).project;
-  return { project: next, id: added.node.id };
+  return { project: withConcept(next, entry), id: added.node.id };
+}
+
+/** The entry's concept, created when new and linked to the entry's figure when it names one. */
+function withConcept(project: ProjectFile, entry: RecordEntry): ProjectFile {
+  if (entry.concept === undefined) return project;
+  const next = ensureConcept(project, entry.concept).project;
+  return entry.figure === undefined ? next : linkConcepts(next, entry.figure, [entry.concept]);
 }
 
 const plainNode: Handler = (project, entry, now) => {
@@ -123,13 +133,25 @@ const evidence: Handler = (project, entry, now) => {
   return { project: updated.project, created: [node.id], predictions: [] };
 };
 
+/** A prediction is the person's, said in chat, about one figure, and kept in their literal words (decision 002). */
+function checkedPrediction(entry: RecordEntry): FigurePrediction {
+  const figure = need(
+    entry.figure,
+    "a prediction needs figure: the number of the figure it predicts (aporia_show returned it)",
+  );
+  const quote = need(
+    entry.quote,
+    "a prediction needs quote: the person's literal words from the chat, exactly as they wrote or said them",
+  );
+  if (entry.provenance !== "person")
+    throw new RecordError('a prediction is the person\'s: use provenance "person"');
+  return { figure, label: quote, ...(entry.value === undefined ? {} : { value: entry.value }) };
+}
+
 const prediction: Handler = (project, entry, now) => {
+  const predicted = checkedPrediction(entry);
   const node = asNode(project, entry, now);
-  const predictions =
-    entry.figure === undefined
-      ? []
-      : [{ figure: entry.figure, label: entry.quote ?? entry.text, provenance: entry.provenance }];
-  return { project: node.project, created: [node.id], predictions };
+  return { project: node.project, created: [node.id], predictions: [predicted] };
 };
 
 const misconception: Handler = (project, entry, now) => {

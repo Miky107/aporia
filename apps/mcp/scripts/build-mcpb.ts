@@ -2,12 +2,13 @@
 // the library scenes and the widget the server reads at runtime. The server finds those files from the nearest package.json,
 // so the stage carries a minimal one. Run `pnpm build:widget` first. The archive is written with the system `zip`.
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { packageRoot } from "../src/guide/playbooks.js";
+import { releaseVersion } from "./release-version.js";
 import { TOOLS } from "./guidance.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
@@ -23,10 +24,6 @@ const CJS_SHIM =
  * a constructor"); loaded as a package it works, and the tsup build already keeps it external.
  */
 const EXTERNAL = ["zod", "zod/*"];
-
-interface Manifest {
-  readonly version: string;
-}
 
 /**
  * The extension manifest. `manifest_version` 0.3 is the spec's current version (MANIFEST.md in modelcontextprotocol/mcpb,
@@ -74,7 +71,7 @@ async function main(): Promise<void> {
   await stat(join(widget, "assets")).catch(() => {
     throw new Error("dist/widget is missing: run pnpm build:widget first");
   });
-  const { version } = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as Manifest;
+  const version = await releaseVersion(ROOT);
 
   await rm(STAGE, { recursive: true, force: true });
   await mkdir(join(STAGE, "server"), { recursive: true });

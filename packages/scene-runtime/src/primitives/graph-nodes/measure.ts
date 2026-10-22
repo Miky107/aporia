@@ -22,15 +22,27 @@ export const DUMMY_SIZE: Sized = { w: DUMMY, h: DUMMY, lines: [] };
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v, lo), hi);
 
-/** O(n) Size of a node label: one line when it fits the widest box, else two lines with the last ellipsized. */
-export function measureLabel(label: string): Sized {
-  const maxChars = charsFitting(NODE_MAX_W - 2 * TEXT_PAD_X, CHAR_W);
-  const wrapped = wrapLines(label, maxChars, label.length <= maxChars ? 1 : 2);
+/** Lines a node label may wrap to before its last line is ellipsized (a last resort, at phone width). */
+export const MAX_LABEL_LINES = 3;
+
+/** O(n) Size of a node label in a box at most `maxW` wide: wrapped to up to three lines, ellipsized only past them. */
+export function measureLabel(label: string, maxW: number = NODE_MAX_W): Sized {
+  const maxChars = charsFitting(maxW - 2 * TEXT_PAD_X, CHAR_W);
+  const wrapped = wrapLines(label, maxChars, MAX_LABEL_LINES);
   const lines = wrapped.length === 0 ? [""] : wrapped;
   const longest = Math.max(...lines.map((line) => line.length));
   return {
-    w: clamp(longest * CHAR_W + 2 * TEXT_PAD_X, NODE_MIN_W, NODE_MAX_W),
+    w: clamp(longest * CHAR_W + 2 * TEXT_PAD_X, NODE_MIN_W, maxW),
     h: lines.length * LINE_H + 2 * TEXT_PAD_Y,
     lines,
   };
 }
+
+/**
+ * Widest node boxes to try in each orientation, widest first: wide boxes keep labels on one or two lines top to bottom,
+ * narrower ones let a long chain run left to right. Labels wrap to three lines before any is shortened.
+ */
+export const NODE_WIDTHS: Readonly<Record<"TB" | "LR", readonly number[]>> = {
+  TB: [220, 180, 150, 120],
+  LR: [160, 140, 120, 100],
+};

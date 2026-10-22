@@ -1,5 +1,5 @@
-// What the model is told about the figure (docs/UX.md §6): what the person did and what the figure shows. Readouts that
-// answer the open question stay out until the figure is revealed.
+// What the model is told about the figure (docs/UX.md §5), invisibly: what the person did and what the figure shows.
+// Readouts that answer the open question stay out until the figure is revealed.
 import type { Readout, TrailStep } from "../../../src/shared/types.js";
 import { isRevealed, type FigureModel } from "../state/machine.js";
 
@@ -7,7 +7,8 @@ export interface ContextInput {
   readonly model: FigureModel;
   readonly readouts: readonly Readout[];
   readonly a11yText: string;
-  readonly tourStep?: string;
+  /** The state the agent asked the view to show (aporia_show set and focus), in words. */
+  readonly shown?: string;
   readonly selected?: string;
   readonly degraded?: string;
 }
@@ -45,8 +46,7 @@ function headLine(model: FigureModel): string {
 function personLines(model: FigureModel, revealed: boolean): (string | false | undefined)[] {
   return [
     model.question && !revealed && `Open question: ${model.question}`,
-    model.prediction &&
-      `The person's prediction: ${model.prediction.label} (${model.prediction.provenance}).`,
+    model.prediction && `The person's prediction: ${model.prediction.label}.`,
     model.trail.length > 0 && `What they did: ${trailText(model.trail)}.`,
   ];
 }
@@ -58,9 +58,9 @@ export function contextLines(input: ContextInput): string[] {
   const lines: readonly (string | false | undefined)[] = [
     headLine(model),
     ...personLines(model, revealed),
-    input.tourStep && `Tour step: ${input.tourStep}.`,
+    input.shown && `Shown as you asked: ${input.shown}.`,
     revealed && input.readouts.length > 0 && `Readouts: ${readoutText(input.readouts)}.`,
-    input.selected && `Selected element: ${input.selected}.`,
+    input.selected && `Tapped part: ${input.selected}.`,
     input.degraded && `Degraded view: ${input.degraded}.`,
     input.a11yText && `What it shows: ${input.a11yText}`,
   ];

@@ -1,0 +1,54 @@
+name: Publish plugin marketplace
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+    # Every change to the plugin on main ships: Claude and Codex pick it up from the marketplace branch.
+    branches: [main]
+    paths:
+      - "apps/mcp/**"
+      - "packages/**"
+      - "contracts/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/marketplace.yml"
+
+concurrency:
+  group: marketplace
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:build
+      # The build number becomes the patch version, so installed plugins see a new version and update.
+      - run: pnpm --dir apps/mcp release
+        env:
+          APORIA_BUILD: ${{ github.run_number }}
+      - name: Publish generated marketplace branch
+        run: |
+          cd apps/mcp/dist/github-marketplace
+          git init
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add --all
+          git commit -m "release: Aporia marketplace ${GITHUB_REF_NAME}"
+          git branch -M marketplace
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin marketplace
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

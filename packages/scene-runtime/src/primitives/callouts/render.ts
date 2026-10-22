@@ -22,10 +22,30 @@ export function byLanding(
   return groups;
 }
 
+/** O(1) Pieces a callout at a whole structure may mean: its label as an id, or the label's first word ("affine / scf"). */
+export const guessesOf = (label: string): string[] => {
+  const plain = label.trim().toLowerCase();
+  const first = plain.split(/[\s/,:;()]+/).find((w) => w !== "") ?? "";
+  return [...new Set([plain, plain.replace(/\s+/g, "-"), first])].filter((g) => g !== "");
+};
+
+/**
+ * O(guesses x landing) Where a callout lands: its piece, else (a callout at the whole primitive) the piece its label
+ * names, so its leader still reaches what it talks about; else a free badge.
+ */
+function spotOf(ref: CalloutRef, landing: Landing): ReturnType<Landing["at"]> {
+  const spot = landing.at(ref.piece);
+  if (ref.piece !== "" || spot.anchor !== undefined) return spot;
+  const guessed = guessesOf(ref.label)
+    .map((piece) => landing.at(piece))
+    .find((s) => s.anchor !== undefined);
+  return guessed ?? spot;
+}
+
 /** O(branches) One callout placed in its target's column: a leader to its piece, or a free badge when it has none. */
 function itemOf(ref: CalloutRef, landing: Landing, answered: boolean, ctx: RenderCtx): CalloutItem {
-  const spot = landing.at(ref.piece);
-  const column = landing[spot.side];
+  const spot = spotOf(ref, landing);
+  const column = landing[spot.side] ?? landing.right;
   const { text, readout } = textNow(ref, answered, ctx);
   return {
     n: ref.n,

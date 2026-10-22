@@ -39,7 +39,7 @@ describe("applyRecord concepts and evidence", () => {
     expect(r.project.concepts[0]?.dueAt).toBe("2026-01-02T12:00:00.000Z");
   });
 
-  it("returns figure predictions with the literal quote", () => {
+  it("returns figure predictions with the literal quote and the number the person gave", () => {
     const r = run([
       {
         kind: "prediction",
@@ -48,13 +48,34 @@ describe("applyRecord concepts and evidence", () => {
         provenance: "person",
         figure: 1,
       },
+      {
+        kind: "prediction",
+        text: "about 3",
+        quote: "3",
+        provenance: "person",
+        figure: 2,
+        value: 3,
+      },
     ]);
     expect(r.predictions).toEqual([
-      { figure: 1, label: "I think it goes up", provenance: "person" },
+      { figure: 1, label: "I think it goes up" },
+      { figure: 2, label: "3", value: 3 },
     ]);
-    expect(
-      run([{ kind: "prediction", text: "goes up", provenance: "person" }]).predictions,
-    ).toEqual([]);
+  });
+});
+
+describe("applyRecord predictions", () => {
+  it("refuses a prediction without figure, without a literal quote, or not the person's", () => {
+    const entry: RecordEntry = {
+      kind: "prediction",
+      text: "goes up",
+      quote: "it goes up",
+      provenance: "person",
+      figure: 1,
+    };
+    expect(() => run([{ ...entry, figure: undefined }])).toThrow(/needs figure/);
+    expect(() => run([{ ...entry, quote: undefined }])).toThrow(/needs quote/);
+    expect(() => run([{ ...entry, provenance: "aporia" }])).toThrow(RecordError);
   });
 });
 

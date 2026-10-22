@@ -43,3 +43,16 @@ describe("stage targets", () => {
     expect(elementsOf(root, ["lever.load", "lever.load"])).toHaveLength(1);
   });
 });
+
+describe("crossfade", () => {
+  it("keeps a still copy of the drawing until the new version paints, then removes it", async () => {
+    const { stageView } = await import("./stage.js");
+    const stage = stageView({ onTap: () => undefined, onResize: () => undefined });
+    stage.host.innerHTML = "<svg><rect data-id='a'/></svg>";
+    const done = stage.crossfade(true);
+    expect(stage.el.querySelector(".fade-ghost rect")).not.toBeNull();
+    done();
+    expect(stage.el.querySelector(".fade-ghost")).toBeNull();
+    stage.dispose();
+  });
+});

@@ -1,6 +1,7 @@
-// The figure widget's controller (docs/UX.md §3–§6): it owns the model, the open session and the views, and is the only
-// place that turns host events and the person's actions into state changes. Views render what it hands them; the
-// session paints; sync.ts says what happened to the server and the model, debounced.
+// The figure widget's controller (docs/UX.md §3–§7, decision 002): it owns the model, the open session and the views, and
+// is the only place that turns host events and the person's own handling of the figure into state changes. The view only
+// draws: it never asks, never answers, never writes in the chat. What is hidden until the reveal is decided by the server
+// state; the agent's `set` and `focus` are applied as given. sync.ts tells the server and the model, debounced.
 import type { SceneControl } from "@aporia/scene-runtime";
 
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
@@ -8,32 +9,39 @@ import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { mount } from "../shared/dom.js";
 import { applyHostContext, type HostPort } from "../shared/host.js";
 import { applyLocale, localizationOf, textFor, type Text } from "../shared/i18n.js";
-import { figureStateOf, type ToolResultLike } from "../shared/tool-result.js";
+import { figureStateOf, showStructuredOf, type ToolResultLike } from "../shared/tool-result.js";
 import { figureContext } from "./context/figure-context.js";
 import { DisplayFlow } from "./display.js";
 import { buildLayout, type Layout } from "./layout.js";
-import { affordanceOf, figureFlags, type Affordance } from "./predict/affordance.js";
-import { REVEAL_MS, RevealFlow } from "./reveal.js";
 import { SelectionFlow } from "./selection.js";
 import { assetsOf, openSession, type FigureSession } from "./session.js";
 import type { ShellHost } from "./shell-host.js";
+import { InteractFlow } from "./interact/flow.js";
+import { resultShape, type Diag } from "./live/diag.js";
+import { LiveFollow } from "./live/follow.js";
+import { readBack, type FigureHint } from "./live/recover.js";
+import {
+  appliedOf,
+  changedParams,
+  NOTHING_APPLIED,
+  shownFocus,
+  shownText,
+  type Applied,
+} from "./shown.js";
 import {
   flagsOf,
   INITIAL,
+  liveOf,
   reduce,
   showOf,
-  type Draft,
   type FigureEvent,
   type FigureModel,
-  type ShellFlags,
 } from "./state/machine.js";
-import { figureSync, persistInput, readFigure, type FigureSync } from "./sync.js";
-import { TourPlayer } from "./tour/player.js";
-import { numericSet, type TourAction, type TourStep } from "./tour/tour.js";
+import { figureSync, persistInput, type FigureSync } from "./sync.js";
 import { aspectOf } from "./view/aspect.js";
 import { controlsView, type ControlsView } from "./view/controls.js";
-import { predictView, type PredictView } from "./view/predict.js";
-import { changedKey, renderChips, type ReadoutRow } from "./view/readouts.js";
+import type { ReadoutRow } from "./view/readouts.js";
+import { drawnHeight, fittedHeight, shrinks } from "./view/fit.js";
 import { figureHeight } from "./view/stage.js";
 
 export interface ShellOptions {
@@ -41,9 +49,9 @@ export interface ShellOptions {
   readonly port: HostPort;
   readonly reducedMotion: boolean;
   readonly timers?: Timers;
+  /** Diagnostics for the server log (view_log); nothing by default. */
+  readonly diag?: Diag;
 }
-
-export { REVEAL_MS };
 
 /** Identity of a painted figure version. O(1). */
 export const versionKey = (m: ShowMeta): string =>
@@ -62,23 +70,18 @@ export class FigureShell {
   private session: FigureSession | undefined;
   private sessionKey = "";
   private opening = 0;
-  private affordance: Affordance | undefined;
-  private predict: PredictView | undefined;
+  private height = 0;
   private controls: ControlsView | undefined;
-  private readonly tour: TourPlayer;
   private readonly selection: SelectionFlow;
   private rows: ReadoutRow[] = [];
-  private lit: string | undefined;
-  private added: string[] = [];
   private readonly display: DisplayFlow;
-  private readonly reveals: RevealFlow;
-  private shown = false;
+  private readonly live: LiveFollow;
+  private readonly interact: InteractFlow;
+  private applied: Applied = NOTHING_APPLIED;
+  private fading: (() => void) | undefined;
 
   constructor(private readonly o: ShellOptions) {
     this.timers = o.timers ?? REAL_TIMERS;
-    this.tour = new TourPlayer(this.timers, o.reducedMotion, () => {
-      this.onTour("tick");
-    });
     const localization = localizationOf(undefined, o.port.context()?.locale);
     this.text = textFor(localization);
     this.textKey = JSON.stringify(localization);
@@ -87,25 +90,32 @@ export class FigureShell {
       resize: (width) => {
         this.resize(width);
       },
-      openVersion: (figure, version) => {
-        this.openVersion(figure, version);
-      },
-    });
-    this.reveals = new RevealFlow(host, {
-      dropPredict: () => {
-        this.dropPredict();
-      },
-      revealed: () => {
-        this.revealed();
-      },
     });
     this.selection = new SelectionFlow(host, {
-      predict: () => this.predict,
+      allowed: () => flagsOf(this.model).interactive,
       changed: () => {
         this.sync.context();
       },
     });
     this.layout = this.build();
+    this.interact = new InteractFlow(host, {
+      allowed: () => flagsOf(this.model).interactive,
+      input: (partial) => {
+        this.setParams(partial);
+      },
+      settle: (param, value) => {
+        this.settleParam(param, value);
+      },
+    });
+    this.live = new LiveFollow({
+      port: o.port,
+      doc: o.doc,
+      timers: this.timers,
+      model: () => this.model,
+      apply: (s) => {
+        this.show(s, true);
+      },
+    });
     this.sync = figureSync(
       o.port,
       () => this.contextOf(),
@@ -118,14 +128,48 @@ export class FigureShell {
 
   /** The tool's arguments arrived: the result is on its way. */
   input(): void {
+    this.diag("tool-input");
     if (!this.model.ref) this.layout.stage.setLoading(true);
   }
 
-  /** A `figure_show` or `figure_state` result. */
+  /** An `aporia_show` or `figure_state` result. */
   result(r: ToolResultLike): void {
+    this.diag("tool-result", resultShape(r));
     const s = figureStateOf(r);
     if (s) this.show(s);
-    else if (r.isError === true || !this.model.ref) this.fail();
+    else if (r.isError !== true && showStructuredOf(r)) void this.fetch(r);
+    else if (r.isError === true || !this.model.ref) this.fail("unusable result");
+  }
+
+  /** True once a figure arrived (or is being read back). */
+  get hasFigure(): boolean {
+    return this.model.ref !== undefined;
+  }
+
+  /**
+   * Reads a figure back from the server: by the ids of a result without `_meta`, by a tool's arguments, or (no hint) the
+   * figure this server last showed, for a host that handed the view nothing.
+   */
+  async resume(hint: FigureHint, why: string): Promise<void> {
+    this.diag(`fallback-${why}`, JSON.stringify(hint));
+    const s = await readBack(this.o.port, hint);
+    if (s) this.show(s);
+    else if (!this.model.ref) this.fail(`no figure from ${why}`);
+  }
+
+  /**
+   * Some hosts hand the view the tool's structuredContent but not its `_meta`, where the spec travels. The summary still
+   * names the figure, so the full state is read back from the server with `figure_state`.
+   */
+  private async fetch(r: ToolResultLike): Promise<void> {
+    const ref = showStructuredOf(r);
+    if (!ref) return;
+    const { project, figure, version } = ref;
+    await this.resume({ project, figure, version }, "fetch");
+  }
+
+  private diag(event: string, detail?: string): void {
+    this.o.diag?.(event, detail);
   }
 
   /** Theme, fonts, display mode or locale changed on the host. */
@@ -140,6 +184,7 @@ export class FigureShell {
 
   /** The host is closing the view: save what is pending, release the engines. */
   teardown(): void {
+    this.live.close();
     this.sync.close();
     this.disposeSession();
   }
@@ -165,34 +210,16 @@ export class FigureShell {
   }
 
   private build(): Layout {
-    const layout = buildLayout(this.text, this.o.reducedMotion, {
-      onTap: (id, label) => {
-        this.selection.tap(id, label);
+    const layout = buildLayout(this.text, {
+      onTap: (id, label, node) => {
+        this.selection.select(id, label);
+        this.interact.tapped(node);
       },
       onResize: (width) => {
         this.resize(width);
       },
-      onCommit: () => {
-        void this.reveals.commit();
-      },
-      onDisplay: (mode) => {
-        this.display.request(mode);
-      },
-      onGoCurrent: () => {
-        this.goCurrent();
-      },
-      onTour: (action) => {
-        this.onTour(action);
-      },
-      onAsk: () => {
-        this.selection.askAbout();
-      },
-      onRail: (open) => {
-        this.layout.setRailOpen(open);
-      },
     });
     this.o.doc.body.replaceChildren(layout.root);
-    this.display.dropRail();
     return layout;
   }
 
@@ -200,16 +227,23 @@ export class FigureShell {
     this.model = reduce(this.model, e);
   }
 
-  private show(s: FigureStateResult): void {
-    this.dispatch(showOf(s));
+  /** A figure state: a tool result, or (`live`) a change the poll read while the figure is on screen. */
+  private show(s: FigureStateResult, live = false): void {
+    this.dispatch(live ? liveOf(s) : showOf(s));
     const rebuilt = this.retext(s.localization);
     if (rebuilt || versionKey(s) !== this.sessionKey) this.open(s);
-    else this.session?.reveal(this.model.phase);
+    else this.refresh();
     this.render();
-    if (this.display.mode === "fullscreen") this.display.ensureRail();
-    if (this.shown) return;
-    this.shown = true;
-    if (s.display === "fullscreen") this.display.request("fullscreen");
+    this.live.follow(s, s.newerVersion);
+  }
+
+  /** The same version again (a reveal, a narrated step): reveal what the server allows and draw the asked state. */
+  private refresh(): void {
+    const s = this.session;
+    if (!s) return;
+    s.reveal(this.model.phase);
+    this.applyShown(s);
+    this.persistSoon();
   }
 
   /** Switches the person's language; rebuilds the views (and drops the session) only when it changed. */
@@ -225,22 +259,26 @@ export class FigureShell {
     return true;
   }
 
-  private fail(): void {
+  private fail(reason = "render failed"): void {
+    this.diag("render-failed", reason);
     this.disposeSession();
-    this.dispatch({ type: "fail", notice: this.text.t("widget.error") });
+    this.dispatch({ type: "fail" });
     this.render();
   }
 
   private open(meta: ShowMeta): void {
+    const { stage } = this.layout;
+    // A painted figure swapping to another version fades out over the new one instead of flashing a skeleton.
+    this.fading?.();
+    this.fading = this.session ? stage.crossfade(this.o.reducedMotion) : undefined;
     this.disposeSession();
     const key = versionKey(meta);
     this.sessionKey = key;
     const seq = this.opening;
-    const { stage } = this.layout;
-    stage.setLoading(true);
+    if (!this.fading) stage.setLoading(true);
     const width = stage.width();
-    const height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
-    stage.setHeight(height);
+    this.height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
+    stage.setHeight(this.height);
     void openSession({
       meta,
       host: stage.host,
@@ -250,7 +288,7 @@ export class FigureShell {
       assets: assetsOf(meta, (uri) => this.o.port.readResource(uri)),
       phase: this.model.phase,
       width,
-      height,
+      height: this.height,
       onChange: () => {
         this.afterParams();
       },
@@ -273,10 +311,12 @@ export class FigureShell {
       return;
     }
     if (!s) {
-      this.fail();
+      this.fail("the drawing could not be painted");
       return;
     }
+    this.diag("render-ok", key);
     this.session = s;
+    this.applied = NOTHING_APPLIED;
     s.reveal(this.model.phase);
     const { stage } = this.layout;
     stage.setLoading(false);
@@ -285,14 +325,38 @@ export class FigureShell {
     if (rung !== "none")
       this.dispatch({ type: "degrade", reason: this.text.t(`widget.rung.${rung}`) });
     this.mountControls(s);
-    this.mountPredict();
-    this.tour.load(this.model.meta?.spec);
-    this.rows = s.readouts();
-    this.added = this.seen.has(key) ? [] : stage.highlight(this.model.meta?.added ?? []);
+    this.fitDrawing();
+    this.interact.mount(s, this.model.meta?.spec);
+    if (!this.seen.has(key)) stage.highlight(this.model.meta?.added ?? []);
     this.seen.add(key);
+    this.applyShown(s);
     this.render();
     this.speak();
-    this.sync.context();
+    this.fading?.();
+    this.fading = undefined;
+  }
+
+  /**
+   * Draws the state the server asked for: the prediction param, the agent's set, then its focus. Only what changed since
+   * the last time is applied, so the person's own values stay unless the agent sets them.
+   */
+  private applyShown(s: FigureSession): void {
+    const meta = this.model.meta;
+    if (!meta) return;
+    const params = changedParams(meta, s.scene.instance.params, this.applied);
+    if (Object.keys(params).length > 0) s.setParams(params);
+    this.controls?.sync(s.scene.instance.params);
+    const now = appliedOf(meta);
+    const focus = shownFocus(meta);
+    if (
+      now.focus !== this.applied.focus &&
+      (focus.length > 0 || this.applied !== NOTHING_APPLIED)
+    ) {
+      s.focus(focus);
+      this.layout.stage.markSelected(focus);
+    }
+    this.applied = now;
+    this.afterParams();
   }
 
   private mountControls(s: FigureSession): void {
@@ -312,60 +376,18 @@ export class FigureShell {
     mount(this.layout.controlsSlot, view.el);
   }
 
-  private mountPredict(): void {
-    const a = affordanceOf(this.model.meta?.spec);
-    this.affordance = a;
-    if (!a || !flagsOf(this.model).showPredict) return;
-    this.predict = predictView({
-      text: this.text,
-      affordance: a,
-      overlay: this.layout.stage.overlay,
-      onDraft: (d) => {
-        this.draft(d);
-      },
-      onPreview: (v) => {
-        this.preview(v);
-      },
-    });
-    mount(this.layout.predictSlot, this.predict.el);
-  }
-
-  private dropPredict(): void {
-    this.predict?.dispose();
-    this.predict = undefined;
-    mount(this.layout.predictSlot);
-  }
-
-  private flags(): ShellFlags {
-    return figureFlags(flagsOf(this.model), this.affordance);
-  }
-
   private render(): void {
     const m = this.model;
-    const f = this.flags();
+    const { interactive } = flagsOf(m);
     const l = this.layout;
     l.root.dataset["phase"] = m.phase;
-    l.header.render(m, this.text);
-    l.notices.render(m, this.added);
-    l.mark.render(m);
+    l.caption.render(m);
+    l.notices.render(m);
     l.error.hidden = m.phase !== "error";
     l.stage.el.hidden = m.phase === "error";
-    renderChips(l.chips, this.rows, this.text, this.lit);
-    this.controls?.setLocked(f.controlsLocked, f.lockHint);
-    if (!f.showPredict && this.predict) this.dropPredict();
-    l.stage.setTappable(this.session ? (this.predict?.targets ?? []) : undefined);
-    this.renderTour(f.controlsLocked);
-    l.actions.render({
-      mode: this.display.mode,
-      flags: f,
-      committing: m.committing,
-      available: this.o.port.context()?.availableDisplayModes ?? [],
-    });
-    l.ask.show(this.selection.current?.label);
-  }
-
-  private renderTour(locked: boolean): void {
-    this.tour.render([this.layout.tour, this.layout.tourFull], locked);
+    this.controls?.setAvailable(interactive);
+    l.stage.setTappable(this.session && interactive ? [] : undefined);
+    if (this.session) this.interact.refresh();
   }
 
   private speak(): void {
@@ -373,26 +395,30 @@ export class FigureShell {
   }
 
   private setParams(partial: Readonly<Record<string, number>>): void {
-    this.session?.setParams(partial);
+    const s = this.session;
+    if (!s) return;
+    s.setParams(partial);
+    this.controls?.sync(s.scene.instance.params);
     this.afterParams();
   }
 
-  /** Readouts after a change: the one that moved is lit; live regions and the context follow, debounced. O(readouts). */
+  /** Readouts after a change; live regions and the context follow, debounced. O(readouts). */
   private afterParams(): void {
     const s = this.session;
     if (!s) return;
-    if (this.tour.follow(s.scene.instance.params))
-      this.layout.stage.markSelected(this.selection.current ? [this.selection.current.id] : []);
-    const rows = s.readouts();
-    this.lit = changedKey(this.rows, rows) ?? this.lit;
-    this.rows = rows;
-    renderChips(this.layout.chips, rows, this.text, this.lit);
+    this.rows = s.readouts();
     this.sync.live();
     this.sync.context();
   }
 
   private settle(control: SceneControl, value: number): void {
-    this.dispatch({ type: "moved", step: { control: control.param, value, at: now() } });
+    this.settleParam(control.param, value);
+    this.interact.refresh();
+  }
+
+  /** One step of what the person did, kept in the trail and told to the model. */
+  private settleParam(param: string, value: number): void {
+    this.dispatch({ type: "moved", step: { control: param, value, at: now() } });
     this.persistSoon();
     this.sync.context();
   }
@@ -404,69 +430,33 @@ export class FigureShell {
 
   private degrade(reason: string): void {
     this.dispatch({ type: "degrade", reason });
-    this.layout.notices.render(this.model, this.added);
+    this.layout.notices.render(this.model);
     this.sync.context();
-  }
-
-  /** A value prediction previews on the figure when the spec has a `prediction` param. */
-  private preview(value: number): void {
-    if (this.session && "prediction" in this.session.scene.instance.params)
-      this.setParams({ prediction: value });
-  }
-
-  private draft(d: Draft | undefined): void {
-    this.dispatch({ type: "draft", draft: d });
-    this.render();
-  }
-
-  private onTour(action: TourAction): void {
-    if (this.flags().controlsLocked) return;
-    const step = this.tour.act(action);
-    if (!step) return;
-    this.applyStep(step);
-    this.renderTour(false);
-  }
-
-  private applyStep(step: TourStep): void {
-    const s = this.session;
-    if (!s) return;
-    s.setParams(numericSet(step));
-    this.controls?.sync(s.scene.instance.params);
-    s.focus(step.focus);
-    this.layout.stage.markSelected(step.focus);
-    this.afterParams();
-  }
-
-  /** The answer is showing: readouts, save, context and the study rail catch up with it. */
-  private revealed(): void {
-    this.rows = this.session?.readouts() ?? this.rows;
-    this.render();
-    this.persistSoon();
-    this.sync.context();
-    this.display.refreshRail();
   }
 
   private resize(width: number): void {
-    const height = figureHeight(width, this.display.maxHeight(), aspectOf(this.model.meta?.spec));
-    this.layout.stage.setHeight(height);
-    this.session?.resize(width, height);
+    const meta = this.model.meta;
+    this.height = figureHeight(width, this.display.maxHeight(), aspectOf(meta?.spec));
+    this.layout.stage.setHeight(this.height);
+    this.session?.resize(width, this.height);
+    this.fitDrawing();
   }
 
-  private goCurrent(): void {
-    const { ref, newerVersion } = this.model;
-    if (ref && newerVersion !== undefined) this.openVersion(ref.figure, newerVersion);
-  }
-
-  /** Reads another figure or version of the project and shows it here; the pending save goes first. */
-  private openVersion(figure: number, version: number): void {
-    const ref = this.model.ref;
-    if (!ref) return;
-    this.sync.persist.flush();
-    this.layout.setRailOpen(false);
-    void readFigure(this.o.port, ref.project, figure, version).then((s) => {
-      if (s) this.show(s);
-      else this.layout.live.announce(this.text.t("widget.error"));
-    });
+  /**
+   * Shrinks the stage to a structure that left room unused (view/fit.ts). A centred drawing gives back only part of the
+   * room per layout, so it settles in a few passes.
+   */
+  private fitDrawing(passes = 3): void {
+    const s = this.session;
+    if (passes === 0 || !s || !shrinks(this.model.meta?.spec)) return;
+    const content = drawnHeight(this.layout.stage.host);
+    if (content === undefined) return;
+    const fitted = fittedHeight(this.height, content);
+    if (fitted === this.height) return;
+    this.height = fitted;
+    this.layout.stage.setHeight(fitted);
+    s.resize(this.layout.stage.width(), fitted);
+    this.fitDrawing(passes - 1);
   }
 
   private disposeSession(): void {
@@ -474,13 +464,11 @@ export class FigureShell {
     this.session?.dispose();
     this.session = undefined;
     this.sessionKey = "";
-    this.dropPredict();
     this.controls?.dispose();
     this.controls = undefined;
+    this.interact.dispose();
     mount(this.layout.controlsSlot);
     this.selection.clear();
-    this.tour.reset();
-    this.reveals.cancel();
   }
 
   /** What the model is told: the figure, what the person did, and what they see. Empty before the figure paints. */
@@ -489,7 +477,7 @@ export class FigureShell {
       model: this.model,
       session: this.session,
       rows: this.rows,
-      tourStep: this.tour.current()?.title,
+      shown: shownText(this.model.meta),
       selected: this.selection.current?.label,
     });
   }

@@ -50,11 +50,9 @@ export interface FigureSession {
   dispose(): void;
 }
 
-/** Stages the runtime reveals in each phase: the person's mark once committed, the answer once exploring. O(1). */
-export function stagesOf(phase: Phase): string[] {
-  if (phase === "exploring") return ["prediction", "answer"];
-  return phase === "predicted" ? ["prediction"] : [];
-}
+/** Stages the runtime reveals in each phase: nothing until the reveal, then the person's prediction and the answer. O(1). */
+export const stagesOf = (phase: Phase): string[] =>
+  phase === "exploring" ? ["prediction", "answer"] : [];
 
 /** The last numeric value the trail recorded for each known param (`control` is the param's name). O(trail). */
 export function paramsFromTrail(
@@ -102,7 +100,6 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
         label: decl.label,
         value,
         provenance: "code",
-        chip: true,
         ...(decl.unit ? { unit: decl.unit } : {}),
       });
       o.onChange();

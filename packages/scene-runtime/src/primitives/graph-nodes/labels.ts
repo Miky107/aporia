@@ -62,11 +62,18 @@ const inside = (r: Rect, b: Rect): boolean =>
 const lengthsOf = (n: number): number[] =>
   [...new Set([n, Math.ceil(n / 2), 8].map((m) => Math.min(m, n)))].filter((m) => m > 0);
 
+type Offset = readonly [number, number];
+
 /** O(C * (N + L)) The first candidate spot, over the shortened forms, that is inside the bounds and clear of every obstacle. */
-function spotFor(spec: LabelSpec, obstacles: readonly Rect[], bounds: Rect): Spot | undefined {
+function spotFor(
+  spec: LabelSpec,
+  obstacles: readonly Rect[],
+  bounds: Rect,
+  candidates: readonly Offset[],
+): Spot | undefined {
   for (const max of lengthsOf(spec.text.length)) {
     const text = ellipsize(spec.text, max);
-    for (const [dx, dy] of CANDIDATES) {
+    for (const [dx, dy] of candidates) {
       const x = spec.at.x + dx;
       const y = spec.at.y + dy;
       const rect = rectOf(x, y, text);
@@ -77,16 +84,21 @@ function spotFor(spec: LabelSpec, obstacles: readonly Rect[], bounds: Rect): Spo
   return undefined;
 }
 
-/** O(L * C * (N + L)) Each label at its first clear spot; a label with no clear spot is dropped rather than drawn over something. */
+/**
+ * O(L * C * (N + L)) Each label at its first clear spot (the near spots, then `extra` ones such as a lane above a row); a
+ * label with no clear spot is dropped rather than drawn over something.
+ */
 export function placeLabels(
   specs: readonly LabelSpec[],
   nodes: readonly Rect[],
   bounds: Rect,
+  extra: readonly Offset[] = [],
 ): PlacedLabel[] {
   const obstacles: Rect[] = [...nodes];
   const placed: PlacedLabel[] = [];
+  const candidates = [...CANDIDATES, ...extra];
   for (const spec of specs) {
-    const spot = spotFor(spec, obstacles, bounds);
+    const spot = spotFor(spec, obstacles, bounds, candidates);
     if (spot) {
       obstacles.push(spot.rect);
       placed.push({ x: spot.x, y: spot.y, text: spot.text });

@@ -17,7 +17,7 @@ const populated = (): ProjectFile => {
       kind: "prediction",
       text: "The current goes up",
       quote: "it goes up if I raise the voltage",
-      provenance: "person-figure",
+      provenance: "person",
     },
     AT,
   );

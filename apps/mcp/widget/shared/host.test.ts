@@ -39,4 +39,25 @@ describe("host helpers", () => {
     expect(root.dataset["display"]).toBe("fullscreen");
     expect(root.style.getPropertyValue("--color-background-primary")).toBe("#111");
   });
+
+  it("maps the host's radii, borders and shadows, follows its theme live and drops a variable it stops sending", () => {
+    const root = document.documentElement;
+    applyHostContext(document, {
+      theme: "dark",
+      styles: {
+        variables: {
+          "--color-background-primary": "#111111",
+          "--border-radius-md": "6px",
+          "--border-width-regular": "0.5px",
+          "--shadow-sm": "none",
+        } as never,
+      },
+    });
+    expect(root.getAttribute("data-theme")).toBe("dark");
+    expect(root.style.getPropertyValue("--border-radius-md")).toBe("6px");
+    expect(root.style.getPropertyValue("--border-width-regular")).toBe("0.5px");
+    applyHostContext(document, { theme: "light", styles: { variables: {} as never } });
+    expect(root.getAttribute("data-theme")).toBe("light");
+    expect(root.style.getPropertyValue("--color-background-primary")).toBe("");
+  });
 });

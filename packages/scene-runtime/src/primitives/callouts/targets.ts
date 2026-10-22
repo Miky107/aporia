@@ -6,14 +6,16 @@ import type { Box } from "../shared/boxes.js";
 import { flattenObjects } from "../space3d/degrade.js";
 import { rowBoxOf } from "../table/geometry.js";
 import type { RenderCtx } from "../types.js";
+import { hostOf, STRUCTURE_TYPES } from "./column.js";
 import { COLUMN_GAP, rightGutter } from "./items.js";
 import { plotGutter, plotOf } from "./plot.js";
+import { structureLanding } from "./structure.js";
 
 /** Where one callout lands in its target. */
 export interface Spot {
   /** End of the leader; undefined draws a free badge (the whole primitive, an object a host draws, a missing piece). */
   readonly anchor: Pt | undefined;
-  readonly side: Side;
+  readonly side: Side | "below";
   /** The target primitive and piece exist (a space3d object counts as found: its host draws it). */
   readonly found: boolean;
   /** The piece is hidden at the params. */
@@ -24,6 +26,8 @@ export interface Spot {
 export interface Landing {
   readonly left: Bounds;
   readonly right: Bounds;
+  /** A band under the target (a wide graph): absent for every other landing. */
+  readonly below?: Bounds;
   at(piece: string): Spot;
 }
 
@@ -120,20 +124,44 @@ function plotLanding(frameId: string, ctx: RenderCtx): Landing {
   };
 }
 
-/** O(primitives) The key callouts are laid out under: the frame for a plot and the marks on it (one column), else `owner`. */
+/**
+ * O(primitives) The key callouts are laid out under: the frame for a plot and the marks on it (one column), the
+ * text-frame for the annotated-texts on it, else `owner`.
+ */
 export const landingKey = (owner: string, ctx: Pick<RenderCtx, "primitives">): string =>
-  plotOf(owner, ctx.primitives) ?? owner;
+  plotOf(owner, ctx.primitives) ?? hostOf(owner, ctx);
+
+/** O(members render) Leaders to the drawn nodes, states, events, claims, regions or spans of a structure. */
+function drawnLanding(host: string, ctx: RenderCtx): Landing {
+  const landing = structureLanding(host, ctx);
+  const side = landing.below ? "below" : "right";
+  return {
+    left: NO_COLUMN,
+    right: landing.right,
+    ...(landing.below ? { below: landing.below } : {}),
+    at: (piece) => {
+      const drawn = piece === "" ? undefined : landing.at(piece);
+      return {
+        anchor: drawn?.anchor,
+        side,
+        found: piece === "" || drawn !== undefined,
+        dim: drawn?.dim ?? false,
+      };
+    },
+  };
+}
 
 /**
  * O(target layout) How callouts land in the primitive `owner` of the same region: the column its frame leaves beside a
- * plot, an illustration's own columns, the column a code block or table keeps on its right, or free badges beside an
- * external engine or any other primitive.
+ * plot, an illustration's own columns, the column a code block, table or structure keeps on its right, or free badges
+ * beside an external engine or any other primitive.
  */
 export function landingOf(owner: string, ctx: RenderCtx): Landing {
   const props = ctx.primitives.find((p) => p["id"] === owner);
   if (!props) return freeLanding(owner, ctx, undefined);
   const plot = plotOf(owner, ctx.primitives);
   if (plot !== undefined) return plotLanding(plot, ctx);
+  if (STRUCTURE_TYPES.has(asString(props["type"], ""))) return drawnLanding(owner, ctx);
   switch (props["type"]) {
     case "illustration":
       return illustrationLanding(props, ctx);

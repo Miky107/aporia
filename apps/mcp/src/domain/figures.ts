@@ -1,5 +1,5 @@
 // Figure index of a project and the lifecycle state of one version (docs/UX.md §4).
-import type { FigureState } from "../shared/types.js";
+import type { FigureState, LiveState } from "../shared/types.js";
 import type { FigureEntry, FigureVersion, ProjectFile } from "./types.js";
 
 /** The number the next figure of the project takes (Fig. 1, Fig. 2…). */
@@ -28,7 +28,35 @@ export function indexFigure(project: ProjectFile, version: FigureVersion): Proje
     ...(version.library === undefined ? {} : { library: version.library }),
   };
   const others = project.figures.filter((f) => f.figure !== version.figure);
-  const latest = figureEntry(project, version.figure)?.latest ?? 0;
-  const keep = latest > version.version ? { ...entry, latest } : entry;
+  const prior = figureEntry(project, version.figure);
+  const latest = prior?.latest ?? 0;
+  const live = prior?.live === undefined ? entry : { ...entry, live: prior.live };
+  const keep = latest > version.version ? { ...live, latest } : live;
   return { ...project, figures: [...others, keep].sort((a, b) => a.figure - b.figure) };
 }
+
+/** What one change asks the figure on screen to show; an absent field keeps what it showed. */
+export interface LiveChange {
+  readonly set?: Readonly<Record<string, number>>;
+  readonly focus?: readonly string[];
+  /** A new version replaced the shown one: its params and parts may differ, so the old set and focus are dropped. */
+  readonly fresh?: boolean;
+}
+
+/** The figure's display state after one change: the next revision, the new set and focus over the kept ones. O(set + focus). */
+export function nextLive(prior: LiveState | undefined, change: LiveChange): LiveState {
+  const kept = change.fresh === true ? undefined : prior;
+  const set = change.set ?? kept?.set;
+  const focus = change.focus ?? kept?.focus;
+  return {
+    rev: (prior?.rev ?? 0) + 1,
+    ...(set === undefined ? {} : { set: { ...set } }),
+    ...(focus === undefined ? {} : { focus: [...focus] }),
+  };
+}
+
+/** The project with the figure's display state replaced. O(figures). */
+export const withLive = (project: ProjectFile, figure: number, live: LiveState): ProjectFile => ({
+  ...project,
+  figures: project.figures.map((f) => (f.figure === figure ? { ...f, live } : f)),
+});

@@ -56,8 +56,8 @@ function chainOf(edge: GEdge, index: number, build: Build): Chain {
   return { from: edge.from, to: edge.to, ids: [low, ...mids, high], reversed };
 }
 
-/** O(V+E) Layers of the graph (longest path, empty layers dropped) with the chain of every edge. */
-export function planGraph(graph: Graph): Plan {
+/** O(V+E) Layers of the graph (longest path, empty layers dropped) with the chain of every edge; boxes at most `maxW` wide. */
+export function planGraph(graph: Graph, maxW?: number): Plan {
   const ids = graph.nodes.map((n) => n.id);
   const pairs = graph.edges.map((e): Edge => [e.from, e.to]);
   const raw = layerGraph(ids, pairs).layerOf;
@@ -67,7 +67,7 @@ export function planGraph(graph: Graph): Plan {
   const layers: string[][] = used.map(() => []);
   for (const id of ids) layers[layerOf.get(id) ?? 0]?.push(id);
   const sizes = new Map<string, Sized>(
-    graph.nodes.map((n) => [n.id, measureLabel(n.label)] as const),
+    graph.nodes.map((n) => [n.id, measureLabel(n.label, maxW)] as const),
   );
   const build: Build = { layerOf, layers, sizes };
   const chains = graph.edges.map((e, i) => chainOf(e, i, build));

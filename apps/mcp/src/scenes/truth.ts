@@ -41,7 +41,7 @@ const primitivesOf = (spec: unknown): Json[] => {
   return Array.isArray(list) ? list.filter(isObject) : [];
 };
 
-/** The person's language (BCP-47) and the model's translations of the runtime messages; both come from the project. */
+/** The person's language (BCP-47) and the catalog the server ships for it; both come from the project. */
 export interface TextOptions {
   readonly locale?: string;
   readonly messages?: Readonly<Record<string, string>>;

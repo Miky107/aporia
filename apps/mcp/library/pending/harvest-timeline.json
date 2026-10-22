@@ -1,0 +1,33 @@
+{
+  "title": "From sowing to harvest",
+  "representation": "timeline",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [0, 1],
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }],
+      "data": {
+        "events": [
+          { "at": 1, "id": "e1", "label": "Sowing", "order": 1, "provenance": "general" },
+          { "at": 2, "id": "e2", "label": "Germination", "order": 2, "provenance": "general" },
+          { "at": 3, "id": "e3", "label": "Flowering", "order": 3, "provenance": "general" },
+          { "at": 4, "id": "e4", "label": "Harvest", "order": 4, "provenance": "general" }
+        ]
+      }
+    },
+    "primitives": [
+      {
+        "type": "timeline",
+        "id": "tl",
+        "events": [
+          { "id": "e1", "at": "sowing", "label": "Sowing" },
+          { "id": "e2", "at": "germination", "label": "Germination" },
+          { "id": "e3", "at": "flowering", "label": "Flowering" },
+          { "id": "e4", "at": "harvest", "label": "Harvest" }
+        ]
+      }
+    ]
+  }
+}

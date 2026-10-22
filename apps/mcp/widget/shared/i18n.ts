@@ -1,16 +1,13 @@
-// The words the widget writes itself: a lookup in the model-authored `Localization.messages`, falling back to the
-// English catalog (src/shared/messages.ts), plus `Intl` formatting in the person's locale. The code holds no language
-// other than English; translations arrive as data.
+// The words the widget writes itself: a lookup in `Localization.messages` (the catalog the server ships for the
+// project's language), falling back to the English catalog (src/shared/messages.ts), plus `Intl` formatting in the
+// person's locale. The widget holds no language other than English; translations arrive as data.
 import { MESSAGES, type MessageKey } from "../../src/shared/messages.js";
-import type { ConceptStatus, Localization, Provenance } from "../../src/shared/types.js";
+import type { Localization } from "../../src/shared/types.js";
 
 export type { MessageKey };
 
 export type Vars = Readonly<Record<string, string | number>>;
 export type Translate = (key: MessageKey, vars?: Vars) => string;
-
-/** A provenance seal kind: the contract's provenances plus `code`, for readouts a sandbox computed. */
-export type SealKind = Provenance | "code";
 
 /** How the widget writes text for one person. */
 export interface Text {
@@ -92,13 +89,6 @@ export function textFor(localization: Localization): Text {
     },
   };
 }
-
-/** Seal text for a provenance (docs/UX.md §7). */
-export const sealLabel = (t: Translate, kind: SealKind): string => t(`widget.provenance.${kind}`);
-
-/** The word for a concept status; statuses are words, never percentages. */
-export const statusLabel = (t: Translate, status: ConceptStatus): string =>
-  t(`widget.status.${status}`);
 
 /** Marks the document with the person's language, for screen readers and hyphenation. O(1). */
 export function applyLocale(doc: Document, locale: string): void {

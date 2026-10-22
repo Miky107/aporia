@@ -6,19 +6,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFsStore } from "../adapters/fs-store.js";
-import { placeholdersOf } from "../domain/localization.js";
 import type { ProjectFile } from "../domain/types.js";
 import { createPlaybooks } from "../guide/playbooks.js";
 import type { Clock } from "../ports/clock.js";
-import { ENGLISH_CATALOG } from "../scenes/catalogs.js";
 import { loadLibrary } from "../scenes/library.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { type ToolDeps, type ToolResult, invoke } from "./context.js";
 import { beginTool } from "./begin.js";
-import { figureCommitTool } from "./figure-commit.js";
 import { guideTool } from "./guide.js";
 import { projectTool } from "./project.js";
-import { projectGetTool } from "./project-get.js";
 import { recallTool } from "./recall.js";
 import { recordTool } from "./record.js";
 import { showTool } from "./show.js";
@@ -70,14 +66,6 @@ async function loadProject(slug: string): Promise<ProjectFile> {
   return project;
 }
 
-function keyWithPlaceholder(): [string, string] {
-  const entry = Object.entries(ENGLISH_CATALOG).find(
-    ([, template]) => placeholdersOf(template).length > 0,
-  );
-  if (entry === undefined) throw new Error("the catalog has no placeholder to test");
-  return entry;
-}
-
 /** A three-event timeline figure whose question asks for the events in order. */
 const timelineSpec = (): Record<string, unknown> => ({
   version: "1",
@@ -110,22 +98,21 @@ const timelineSpec = (): Record<string, unknown> => ({
 });
 
 describe("aporia_begin", () => {
-  it("starts an English project by default, with no translation request", async () => {
+  it("starts an English project by default", async () => {
     const started = await invoke(beginTool(deps), { goal: "Understand Riemann sums" });
     expect(started.isError).toBeFalsy();
-    expect(started.structuredContent).toMatchObject({ created: true, mode: "learn" });
-    expect(started.structuredContent?.translate).toBeUndefined();
+    expect(started.structuredContent).toMatchObject({ created: true, mode: "learn", locale: "en" });
   });
 
-  it("asks once for translations when the locale is not English", async () => {
+  it("stores a Spanish locale and asks the model to translate nothing", async () => {
     const started = await invoke(beginTool(deps), {
       goal: "Understand Riemann sums",
       locale: "es-MX",
     });
-    expect(started.structuredContent?.translate).toMatchObject({ locale: "es-MX" });
-    expect(textOf(started)).toContain("Translation needed once");
+    expect(started.structuredContent?.translate).toBeUndefined();
+    expect(textOf(started)).not.toMatch(/translat/i);
     const project = await loadProject(String(started.structuredContent?.project));
-    expect(project.localization.locale).toBe("es-MX");
+    expect(project.localization).toEqual({ locale: "es-MX" });
   });
 
   it("reopens a project by slug", async () => {
@@ -150,39 +137,12 @@ describe("aporia_begin", () => {
   });
 });
 
-describe("aporia_project messages", () => {
-  it("stores translations that keep every key and placeholder", async () => {
+describe("aporia_project", () => {
+  it("reads the project as text and takes no messages", async () => {
     const slug = await startProject("es-MX");
-    const [key, template] = keyWithPlaceholder();
-    const saved = await invoke(projectTool(deps), { project: slug, messages: { [key]: template } });
-    expect(saved.isError).toBeFalsy();
-    expect((await loadProject(slug)).localization.messages).toEqual({ [key]: template });
-  });
-
-  it("refuses a translation that drops a placeholder", async () => {
-    const slug = await startProject("es-MX");
-    const [key, template] = keyWithPlaceholder();
-    const refused = await invoke(projectTool(deps), {
-      project: slug,
-      messages: { [key]: template.replace(/\{\w+\}/g, "") },
-    });
-    expect(refused.isError).toBe(true);
-    expect(textOf(refused)).toContain("keep every placeholder");
-  });
-
-  it("refuses translations for an English project and unknown keys", async () => {
-    const english = await startProject();
-    const notNeeded = await invoke(projectTool(deps), {
-      project: english,
-      messages: { "w.any": "x" },
-    });
-    expect(textOf(notNeeded)).toContain("messages are for other languages");
-    const slug = await startProject("es-MX");
-    const unknown = await invoke(projectTool(deps), {
-      project: slug,
-      messages: { "w.no-such-key": "x" },
-    });
-    expect(textOf(unknown)).toContain("is not a message key");
+    const read = await invoke(projectTool(deps), { project: slug });
+    expect(read.isError).toBeFalsy();
+    expect(textOf(read)).toContain("Understand Riemann sums");
   });
 });
 
@@ -330,44 +290,6 @@ describe("aporia_show repairs and patches", () => {
   });
 });
 
-describe("figure_commit", () => {
-  it("commits the widget's prediction, reveals with the truth and keeps a person-figure node", async () => {
-    const slug = await startProject();
-    await invoke(showTool(deps), { project: slug, scene: "riemann-left" });
-    const committed = await invoke(figureCommitTool(deps), {
-      project: slug,
-      figure: 1,
-      version: 1,
-      prediction: { kind: "direction", value: "up", label: "It doubles" },
-    });
-    expect(committed.isError).toBeFalsy();
-    expect(committed.structuredContent).toMatchObject({ revealed: true });
-    expect(committed.structuredContent?.truth).toBeDefined();
-    expect(textOf(committed)).toContain("State: revealed. Prediction: It doubles.");
-    const project = await loadProject(slug);
-    expect(
-      project.nodes.some(
-        (n) => n.kind === "prediction" && n.provenance === "person-figure" && n.figure === 1,
-      ),
-    ).toBe(true);
-  });
-
-  it("refuses a second commit on a revealed figure", async () => {
-    const slug = await startProject();
-    await invoke(showTool(deps), { project: slug, scene: "riemann-left" });
-    const prediction = { kind: "direction", value: "up", label: "It doubles" };
-    await invoke(figureCommitTool(deps), { project: slug, figure: 1, version: 1, prediction });
-    const again = await invoke(figureCommitTool(deps), {
-      project: slug,
-      figure: 1,
-      version: 1,
-      prediction,
-    });
-    expect(again.isError).toBe(true);
-    expect(textOf(again)).toContain("already revealed");
-  });
-});
-
 describe("graph, recall and reading", () => {
   it("keeps the provenance of each node as recorded", async () => {
     const slug = await startProject();
@@ -398,12 +320,6 @@ describe("graph, recall and reading", () => {
     const found = await invoke(recallTool(deps), { query: "rectangles" });
     expect(found.isError).toBeFalsy();
     expect(textOf(found)).toContain("Finer rectangles give a closer sum");
-  });
-
-  it("returns the localization in the project snapshot for the widgets", async () => {
-    const slug = await startProject("es-MX");
-    const snapshot = await invoke(projectGetTool(deps), { project: slug });
-    expect(snapshot.structuredContent?.localization).toMatchObject({ locale: "es-MX" });
   });
 
   it("refuses an unknown project and names the way to find one", async () => {

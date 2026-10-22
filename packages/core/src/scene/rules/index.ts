@@ -16,11 +16,8 @@ import {
   interactionResolvesToParam,
   layoutRegionsResolve,
 } from "./interactions.js";
-import {
-  calloutTargetsResolve,
-  illustrationRigResolves,
-  illustrationWithinLimits,
-} from "./figures.js";
+import { illustrationRigResolves, illustrationWithinLimits } from "./figures.js";
+import { calloutTargetsResolve } from "./callouts.js";
 import { strictPrimitiveProps } from "./props.js";
 import { frameCompatible, markNeedsFrame, oneFrame, onReferencesFrame } from "./frames.js";
 import { knownPrimitiveType, uniqueIds } from "./identity.js";

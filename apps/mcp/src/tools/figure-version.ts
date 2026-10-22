@@ -77,7 +77,7 @@ export function assertPredicted(project: ProjectFile, version: FigureVersion): v
     return;
   throw new ToolFailure(
     `Fig. ${String(version.figure)} asks "${version.question}". Record the person's prediction first ` +
-      `(aporia_record with kind "prediction" and figure ${String(version.figure)}, in their own words), then reveal.`,
+      `(ask in chat, then aporia_record with kind "prediction", figure ${String(version.figure)} and their literal quote), then reveal.`,
   );
 }
 
@@ -88,7 +88,7 @@ export function revealed(project: ProjectFile, version: FigureVersion): FigureVe
   return { ...version, revealed: true };
 }
 
-/** The version with the person's prediction committed. */
+/** The version with the person's prediction, recorded from chat, attached. */
 export const withPrediction = (version: FigureVersion, prediction: Prediction): FigureVersion => ({
   ...version,
   prediction,

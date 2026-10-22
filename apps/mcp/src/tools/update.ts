@@ -1,0 +1,161 @@
+// aporia_update: changes the figure already on screen, in place (decision 003). It reveals it once the prediction is
+// recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
+// swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
+import { z } from "zod";
+import { figureEntry, stateOf } from "../domain/figures.js";
+import type { FigureVersion, ProjectFile } from "../domain/types.js";
+import type { StoreTx } from "../ports/store.js";
+import { setProblems } from "../scenes/display-state.js";
+import { ensureRenderers } from "../scenes/renderers.js";
+import { TOOL } from "../shared/types.js";
+import {
+  type ToolDeps,
+  type ToolResult,
+  ToolFailure,
+  type ToolSpec,
+  defineTool,
+  requireProject,
+  textResult,
+} from "./context.js";
+import { liveShown, saveLive } from "./figure-live.js";
+import { linkFigureAct, withNextLine } from "./next.js";
+import { noteShown } from "./recent.js";
+import { patchedVersion } from "./figure-patch.js";
+import { revealed, saveFigure } from "./figure-version.js";
+import { type Shown, updateText } from "./figure-view.js";
+
+const shape = {
+  project: z.string().min(1).describe("Slug of the project the figure belongs to."),
+  figure: z.number().int().min(1).describe("The figure already on screen, by number (Fig. N)."),
+  reveal: z
+    .boolean()
+    .optional()
+    .describe(
+      "Reveal the truth on screen. Refused until the person's prediction is recorded (aporia_record, kind prediction, " +
+        "figure, quote).",
+    ),
+  set: z
+    .record(z.string().min(1), z.number())
+    .optional()
+    .describe(
+      "Param values to show, e.g. one step of a tour you narrate in chat. Refused for the param the open question " +
+        "varies until the figure is revealed.",
+    ),
+  focus: z
+    .array(z.string().min(1).max(200))
+    .max(20)
+    .optional()
+    .describe(
+      "Parts or targets to highlight (`<primitive>.<part>` or a callout target), as you point at them in chat; [] clears.",
+    ),
+  patch: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      "JSON Merge Patch over the latest spec: saves a new version and the card on screen switches to it. Older " +
+        "versions stay saved.",
+    ),
+  title: z.string().trim().min(1).max(120).optional().describe("Title of the patched version."),
+} satisfies z.ZodRawShape;
+
+type Input = z.infer<z.ZodObject<typeof shape>>;
+
+/** Refuses a call that asks for nothing. */
+function requireChange(input: Input): void {
+  const asked = [input.reveal, input.set, input.focus, input.patch].some((v) => v !== undefined);
+  if (!asked)
+    throw new ToolFailure("aporia_update needs at least one of reveal, set, focus or patch");
+}
+
+async function latestOf(tx: StoreTx, project: ProjectFile, figure: number): Promise<FigureVersion> {
+  const latest = figureEntry(project, figure)?.latest;
+  const version = latest === undefined ? undefined : await tx.loadFigure(figure, latest);
+  if (version === undefined)
+    throw new ToolFailure(
+      `no figure ${String(figure)} in this project; show it first with aporia_show (aporia_project lists the figures)`,
+    );
+  return version;
+}
+
+/** The latest version after the patch and the reveal the call asks for; the same object when neither changes it. */
+function changed(
+  project: ProjectFile,
+  base: FigureVersion,
+  input: Input,
+  now: string,
+): FigureVersion {
+  const patched =
+    input.patch === undefined
+      ? base
+      : patchedVersion(base, { patch: input.patch, title: input.title, now, tool: TOOL.update });
+  return input.reveal === true ? revealed(project, patched) : patched;
+}
+
+/** The set and focus the call asks for, checked against the version on screen. */
+function askedOf(input: Input, version: FigureVersion): Shown {
+  const problems = setProblems(version.spec, input.set ?? {}, stateOf(version) === "exploring");
+  if (problems.length > 0)
+    throw new ToolFailure(`set cannot be shown on this figure:\n${problems.join("\n")}`);
+  return {
+    ...(input.set === undefined ? {} : { set: { ...input.set } }),
+    ...(input.focus === undefined ? {} : { focus: [...input.focus] }),
+  };
+}
+
+/** What changed on screen, in a few words for the model. */
+function doneOf(base: FigureVersion, version: FigureVersion, asked: Shown): string {
+  const parts = [
+    version.version === base.version
+      ? ""
+      : `v${String(version.version)} now on screen (v${String(base.version)} kept)`,
+    version.revealed && !base.revealed ? "revealed on screen" : "",
+    asked.set === undefined ? "" : "set applied",
+    asked.focus === undefined ? "" : asked.focus.length === 0 ? "focus cleared" : "focus applied",
+  ].filter((p) => p !== "");
+  return `${parts.length === 0 ? "unchanged" : parts.join("; ")}.`;
+}
+
+async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
+  requireChange(input);
+  await ensureRenderers();
+  const now = deps.clock.now().toISOString();
+  return deps.store.transact(input.project, async (tx) => {
+    const project = requireProject(await tx.load(), input.project);
+    const base = await latestOf(tx, project, input.figure);
+    const version = changed(project, base, input, now);
+    const asked = askedOf(input, version);
+    const saved = version === base ? project : await saveFigure(tx, project, version, now);
+    const fresh = version.version !== base.version;
+    const live = await linkFigureAct(
+      tx,
+      await saveLive(tx, saved, version, { ...asked, fresh }),
+      version,
+      asked.focus,
+    );
+    noteShown(live.slug, version.figure);
+    const text = updateText(live, version, liveShown(live, version), doneOf(base, version, asked));
+    const result = textResult(text, {
+      structuredContent: {
+        project: live.slug,
+        figure: version.figure,
+        version: version.version,
+        state: stateOf(version),
+        rev: figureEntry(live, version.figure)?.live?.rev ?? 0,
+      },
+    });
+    return withNextLine(result, live, { now: deps.clock.now(), except: version.figure });
+  });
+}
+
+export const updateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
+  defineTool({
+    name: TOOL.update,
+    title: "Update the figure on screen",
+    description:
+      "Change a figure already on screen, in place: reveal it (refused until the person's prediction is recorded with " +
+      "aporia_record), show a tour step (set), highlight parts (focus), or save a patch as a new version the card " +
+      "switches to. Opens no new card; use it instead of calling aporia_show again. Returns a short status and, once " +
+      "revealed, the readings.",
+    shape,
+    handler: (input) => update(deps, input),
+  });

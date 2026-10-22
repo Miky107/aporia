@@ -10,8 +10,17 @@ import { INSTRUCTIONS, createAporiaServer } from "./server.js";
 import { RESOURCE, TOOL } from "./shared/types.js";
 import { uiDomain } from "./ui/index.js";
 
-const APP_ONLY = [TOOL.figureCommit, TOOL.figureState, TOOL.projectGet];
-const MODEL_TOOLS = [TOOL.begin, TOOL.guide, TOOL.show, TOOL.record, TOOL.project, TOOL.recall];
+const APP_ONLY = [TOOL.figureState, TOOL.viewLog];
+const REMOVED = ["figure_commit", "project_get"];
+const MODEL_TOOLS = [
+  TOOL.begin,
+  TOOL.guide,
+  TOOL.show,
+  TOOL.update,
+  TOOL.record,
+  TOOL.project,
+  TOOL.recall,
+];
 
 type ToolMeta = { ui?: { visibility?: string[] } } | undefined;
 /** The visibility a tool declares in _meta.ui; undefined when it declares none, which means the model sees it. */
@@ -48,7 +57,7 @@ describe("server instructions", () => {
 });
 
 describe("tool list", () => {
-  it("offers the six model tools and nothing else to the model", async () => {
+  it("offers the seven model tools and nothing else to the model", async () => {
     const { tools } = await client.listTools();
     const visibleToModel = tools
       .filter((tool) => visibilityOf(tool)?.includes("model") !== false)
@@ -56,12 +65,24 @@ describe("tool list", () => {
     expect(visibleToModel.sort()).toEqual([...MODEL_TOOLS].sort());
   });
 
-  it("marks the three widget tools as app-only", async () => {
+  it("no longer offers the prediction and project tools of the old view", async () => {
+    const { tools } = await client.listTools();
+    expect(tools.filter((tool) => REMOVED.includes(tool.name))).toEqual([]);
+  });
+
+  it("marks the figure view's tool as app-only", async () => {
     const { tools } = await client.listTools();
     for (const name of APP_ONLY) {
       const tool = tools.find((candidate) => candidate.name === name);
       expect(visibilityOf(tool)).toEqual(["app"]);
     }
+  });
+
+  it("gives aporia_update no view: it changes the card already on screen", async () => {
+    const { tools } = await client.listTools();
+    const update = tools.find((tool) => tool.name === TOOL.update);
+    expect(update).toBeDefined();
+    expect((update?._meta as ToolMeta)?.ui).toBeUndefined();
   });
 
   it("gives every tool a title and a description", async () => {
@@ -75,11 +96,11 @@ describe("tool list", () => {
 });
 
 describe("widget resources", () => {
-  it("registers the figure and project pages under ui://aporia/", async () => {
+  it("registers the figure page under ui://aporia/ and no project page", async () => {
     const { resources } = await client.listResources();
     const uris = resources.map((resource) => resource.uri);
     expect(uris).toContain(RESOURCE.figure);
-    expect(uris).toContain(RESOURCE.project);
+    expect(uris).not.toContain("ui://aporia/project");
   });
 
   it("declares the sandbox domain of the connector URL on the views when a public URL is set", async () => {

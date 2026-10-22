@@ -1,10 +1,13 @@
 // Fixtures of the dev host: two projects (one in English, one non-English, as data only), their saved figure versions,
-// and the fixtures the toolbar offers. Library specs come from library/, so they never drift from what the server ships.
+// and the fixtures the toolbar offers: 2D, illustration, 3D and sandbox figures, an older version, and one narrated step
+// (set and focus). Library specs come from library/, so they never drift from what the server ships.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadLibrary } from "../../src/scenes/library.js";
-import type { NodeKind, ProjectNodeView, ProjectSnapshot } from "../../src/shared/types.js";
+import type { Localization } from "../../src/shared/types.js";
+import { SPANISH_CATALOG } from "../../src/scenes/catalog-es.js";
+import { MLIR_AT_NODES } from "../../src/scenes/mlir.fixture.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -213,6 +216,32 @@ const PENDULUM_CODE = [
   "}",
 ].join("\n");
 
+/** A point riding a parabola: its `at` reads the slider's param, so the view lets the person drag it along. */
+const PARABOLA = {
+  version: "2",
+  model: {
+    kind: "function",
+    expr: "x^2",
+    domain: [-2, 2],
+    params: { a: { init: 1, range: [-2, 2], step: 0.1 } },
+    derived: { slope: "2 * $a" },
+    checks: [{ at: { x: 1 }, expect: { y: 1 } }],
+  },
+  primitives: [
+    { type: "axes", id: "ax", x: { range: [-2, 2], label: "x" }, y: { range: [0, 4], label: "y" } },
+    { type: "curve", id: "f", of: "model", on: "ax" },
+    { type: "point", id: "p", on: "ax", at: { x: "$a", y: "$a^2" }, label: "P" },
+    {
+      type: "label-readout",
+      id: "slope",
+      value: "$slope",
+      label: "slope at P",
+      corner: "top-left",
+    },
+  ],
+  interaction: [{ kind: "slider", label: "Where P sits", sets: "a", range: [-2, 2], step: 0.1 }],
+};
+
 const LIBRARY = loadLibrary(ROOT);
 const library = (id: string): Json => {
   const spec = LIBRARY.get(id)?.spec;
@@ -261,228 +290,48 @@ export const FIGURES: readonly FigureEntry[] = [
   { project: EN, figure: 2, version: 1, title: "Lever", spec: LEVER },
   { project: EN, figure: 3, version: 1, title: "Water molecule", spec: library("water-molecule") },
   { project: EN, figure: 4, version: 1, title: "Pendulum", spec: PENDULUM_DRAWN },
+  { project: EN, figure: 5, version: 1, title: "Bajar una matmul en MLIR", spec: MLIR_AT_NODES },
+  { project: EN, figure: 6, version: 1, title: "A point on a parabola", spec: PARABOLA },
   { project: ES, figure: 1, version: 1, title: "Palanca", spec: LEVER_ES },
 ];
 
-const node = (
-  id: string,
-  kind: NodeKind,
-  text: string,
-  extra: Partial<ProjectNodeView> = {},
-): ProjectNodeView => ({ id, kind, text, provenance: "person", createdAt: AT, ...extra });
-
-const CALCULUS: ProjectSnapshot = {
-  project: EN,
-  title: "Why integrals are areas",
-  mode: "learn",
-  localization: { locale: "en-US" },
-  view: "map",
-  goal: "Understand why a definite integral is the limit of sums of rectangles, well enough to explain it to a classmate.",
-  concepts: [
-    {
-      id: "c1",
-      key: "riemann-sum",
-      title: "Riemann sum",
-      status: "explained",
-      quote: "More rectangles hug the curve tighter.",
-      figure: 1,
-      dueAt: "2026-10-25T09:00:00Z",
-    },
-    { id: "c2", key: "left-endpoint", title: "Left endpoint rule", status: "practiced", figure: 1 },
-    { id: "c3", key: "increasing", title: "Increasing functions", status: "seen" },
-    {
-      id: "c4",
-      key: "underestimate",
-      title: "Left sums underestimate a rising curve",
-      status: "practiced",
-      quote: "The rectangles sit under the curve when it climbs.",
-      dueAt: "2026-10-22T09:00:00Z",
-    },
-    { id: "c5", key: "limit", title: "Limit of a sum", status: "seen" },
-    { id: "c6", key: "integral", title: "Definite integral", status: "consolidated", figure: 1 },
-    { id: "c7", key: "torque", title: "Lever and torque", status: "seen", figure: 2 },
-    { id: "c8", key: "bond-angle", title: "Bond angle", status: "seen", figure: 3 },
-    {
-      id: "c9",
-      key: "period",
-      title: "Pendulum period",
-      status: "explained",
-      quote: "A longer string swings slower.",
-      figure: 4,
-    },
-  ],
-  nodes: [
-    node("n1", "question", "Why does the left sum come out low for the square root?"),
-    node("n2", "prediction", "Doubling the rectangles makes the sum bigger.", {
-      provenance: "person-figure",
-      quote: "It goes up",
-      figure: 1,
-    }),
-    node("n3", "hypothesis", "The gap to the true area halves each time the rectangles double.", {
-      provenance: "aporia",
-      status: "open",
-    }),
-    node("n4", "evidence", "With 2 rectangles the sum is 3.41; with 4 it is 4.15.", {
-      provenance: "computed",
-      figure: 1,
-    }),
-    node("n5", "claim", "For a rising curve, every left sum is below the area.", {
-      quote: "they always miss the top corner",
-    }),
-    node("n6", "source", "Stewart, Calculus, section 5.1: Areas and distances.", {
-      provenance: "source",
-    }),
-    node("n7", "decision", "Use the square root on [0, 4] as the running example.", {
-      status: "closed",
-    }),
-    node("n8", "decision", "Compare with the right sum in the next session?", { status: "open" }),
-    node("n9", "assumption", "The function rises on the whole interval.", {
-      provenance: "assumed",
-    }),
-    node("n10", "objection", "A wiggly curve could make a left sum overshoot."),
-  ],
-  figures: [
-    { figure: 1, version: 2, title: "Left Riemann sum", state: "question" },
-    { figure: 2, version: 1, title: "Lever", state: "question" },
-    { figure: 3, version: 1, title: "Water molecule", state: "exploring" },
-    { figure: 4, version: 1, title: "Pendulum", state: "exploring" },
-  ],
-  nextReview: { concept: "Left sums underestimate a rising curve", dueAt: "2026-10-22T09:00:00Z" },
-  coverage: [
-    { section: "5.1 Areas and distances", marks: ["introduced", "practiced", "demonstrated"] },
-    { section: "5.2 The definite integral", marks: ["introduced"] },
-    { section: "5.3 The fundamental theorem", marks: [] },
-  ],
+/** The language of each project; the Spanish one carries the catalog the server ships for it. */
+export const LOCALIZATIONS: Readonly<Record<string, Localization>> = {
+  [EN]: { locale: "en-US" },
+  [ES]: { locale: "es-MX", messages: { ...SPANISH_CATALOG } },
 };
 
-/** The chrome a person sees, translated by the model; a few rare keys left to the English fallback on purpose. */
-const LEVERS: ProjectSnapshot = {
-  project: ES,
-  title: "Cómo funciona una palanca",
-  mode: "discover",
-  view: "map",
-  localization: {
-    locale: "es-MX",
-    messages: {
-      "widget.commit": "Confirmar",
-      "widget.expand": "Ampliar",
-      "widget.inline": "Volver al chat",
-      "widget.state.question": "Pregunta abierta",
-      "widget.up": "sube",
-      "widget.down": "baja",
-      "widget.same": "se queda igual",
-      "widget.openProject": "Abrir proyecto",
-      "widget.concepts": "Conceptos",
-      "widget.view.map": "Mapa",
-      "widget.mode.discover": "Descubriendo",
-      "widget.status.seen": "visto",
-      "widget.state.predicted": "Predicción confirmada",
-      "widget.state.exploring": "Explorando",
-      "widget.hint.direction": "Elige qué pasa.",
-      "widget.locked": "Se desbloquea al confirmar tu predicción.",
-      "widget.lockedReveal": "Se desbloquea al revelar la respuesta.",
-      "widget.tour": "Recorrido",
-      "widget.play": "Reproducir",
-      "widget.pause": "Pausa",
-      "widget.prev": "Anterior",
-      "widget.next": "Siguiente",
-      "widget.stepOf": "Paso {n} de {total}",
-      "widget.pip": "Mantener a la vista",
-      "widget.map": "Mapa de comprensión",
-      "widget.close": "Cerrar",
-      "widget.figures": "Figuras del proyecto",
-      "widget.versions": "Versiones",
-      "widget.status.practiced": "practicado",
-      "widget.goal": "Meta",
-      "widget.project": "Proyecto",
-      "widget.openFigure": "Abrir Fig. {n}",
-      "widget.nextReview": "Próximo repaso: {concept}, {date}",
-      "widget.openDecisions": "Decisiones abiertas",
-      "widget.views": "Vistas del proyecto",
-      "widget.view.hypotheses": "Hipótesis",
-      "widget.view.claims": "Afirmaciones",
-      "widget.view.decisions": "Decisiones",
-      "widget.view.objections": "Objeciones",
-      "widget.view.coverage": "Cobertura",
-      "widget.kind.question": "Preguntas",
-      "widget.kind.hypothesis": "Hipótesis",
-      "widget.kind.decision": "Decisiones",
-      "widget.nodeStatus.open": "abierta",
-      "widget.provenance.aporia": "propuesto por Aporia",
-      "widget.provenance.person-figure": "tu predicción",
-      "widget.yourPrediction": "Tu predicción",
-      "widget.committed": "Confirmado: {label}",
-      "widget.provenance.person": "tus palabras",
-      "widget.status.explained": "lo explicas tú",
-      "widget.status.consolidated": "consolidado",
-    },
-  },
-  goal: "Descubrir por qué una palanca larga levanta más peso con menos fuerza.",
-  concepts: [
-    {
-      id: "c1",
-      key: "torque",
-      title: "Momento de una fuerza",
-      status: "seen",
-      figure: 1,
-      dueAt: "2026-10-24T16:00:00Z",
-    },
-    {
-      id: "c2",
-      key: "fulcrum",
-      title: "Punto de apoyo",
-      status: "practiced",
-      quote: "Todo gira alrededor del apoyo.",
-    },
-  ],
-  nodes: [
-    node("n1", "question", "¿Por qué cuesta menos levantar la carga con un brazo más largo?"),
-    node("n2", "hypothesis", "La fuerza por la distancia se conserva.", {
-      provenance: "aporia",
-      status: "open",
-    }),
-    node("n3", "decision", "Medir con una regla de un metro.", { status: "open" }),
-  ],
-  figures: [{ figure: 1, version: 1, title: "Palanca", state: "question" }],
-  nextReview: { concept: "Momento de una fuerza", dueAt: "2026-10-24T16:00:00Z" },
-};
-
-export const PROJECTS: Readonly<Record<string, ProjectSnapshot>> = { [EN]: CALCULUS, [ES]: LEVERS };
-
+/** One toolbar fixture: a saved figure version, and the state the agent asked for when it narrates a step. */
 export interface Fixture {
   readonly label: string;
-  readonly view: "figure" | "project";
   readonly project: string;
-  readonly figure?: number;
-  readonly version?: number;
+  readonly figure: number;
+  readonly version: number;
+  readonly set?: Readonly<Record<string, number>>;
+  readonly focus?: readonly string[];
 }
 
 export const DEFAULT_FIXTURE: Fixture = {
   label: "2D graph: Riemann sum (v2)",
-  view: "figure",
   project: EN,
   figure: 1,
   version: 2,
 };
 export const FIXTURES: Readonly<Record<string, Fixture>> = {
   riemann: DEFAULT_FIXTURE,
-  "riemann-v1": {
-    label: "2D graph: older version (v1)",
-    view: "figure",
+  "riemann-v1": { label: "2D graph: older version (v1)", project: EN, figure: 1, version: 1 },
+  lever: { label: "Illustration: lever", project: EN, figure: 2, version: 1 },
+  "lever-step": {
+    label: "Illustration: narrated step (set, focus)",
     project: EN,
-    figure: 1,
+    figure: 2,
     version: 1,
+    set: { angle: 60 },
+    focus: ["lever.load"],
   },
-  lever: { label: "Illustration: lever", view: "figure", project: EN, figure: 2, version: 1 },
-  water: { label: "3D: water molecule", view: "figure", project: EN, figure: 3, version: 1 },
-  pendulum: { label: "Sandbox: pendulum", view: "figure", project: EN, figure: 4, version: 1 },
-  "lever-es": {
-    label: "Illustration: es-MX project",
-    view: "figure",
-    project: ES,
-    figure: 1,
-    version: 1,
-  },
-  project: { label: "Project: calculus", view: "project", project: EN },
-  "project-es": { label: "Project: es-MX", view: "project", project: ES },
+  water: { label: "3D: water molecule", project: EN, figure: 3, version: 1 },
+  pendulum: { label: "Sandbox: pendulum", project: EN, figure: 4, version: 1 },
+  mlir: { label: "Graph: MLIR pipeline (callouts at nodes)", project: EN, figure: 5, version: 1 },
+  drag: { label: "2D graph: drag a point", project: EN, figure: 6, version: 1 },
+  "lever-es": { label: "Illustration: es-MX project", project: ES, figure: 1, version: 1 },
 };

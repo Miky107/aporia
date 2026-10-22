@@ -1,3 +1,4 @@
+import { structureCtx } from "../callouts/column.js";
 import { message } from "../../a11y/template.js";
 import { asString, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
@@ -36,7 +37,7 @@ export const describePartsMap = (props: Props, derived: Derived, ctx: RenderCtx)
 /** Phase 2: a structure that is its own frame. */
 export const partsMap: PrimitiveDef = {
   phase: 2,
-  render: renderPartsMap,
+  render: (props, ctx) => renderPartsMap(props, structureCtx(props, ctx)),
   derive: derivePartsMap,
   describe: describePartsMap,
 };

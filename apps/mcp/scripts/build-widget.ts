@@ -1,6 +1,6 @@
-// Builds the MCP Apps views into dist/widget/ (`pnpm --dir apps/mcp build:widget`):
-//   figure.html, project.html   self-contained documents: each entry bundled as one ES module, inlined in a
-//                               `<script type="module">`, so a host renders the view from the resource text alone.
+// Builds the MCP Apps figure view into dist/widget/ (`pnpm --dir apps/mcp build:widget`):
+//   figure.html                 a self-contained document: a visible boot/error fallback plus one inlined ES module,
+//                               so a host renders the view from the resource text alone.
 //   assets/<chunk>-<hash>.js    engine chunks as classic IIFE scripts that set a global: three (`THREE`), d3 (`d3`) and
 //                               the scene-3d engine (`__aporiaSpace3d`, which reads three from `THREE`).
 //
@@ -123,7 +123,6 @@ const CHUNKS: readonly Chunk[] = [
 
 const VIEWS = [
   { file: "figure.html", entry: "widget/figure/main.ts", title: "Aporia figure" },
-  { file: "project.html", entry: "widget/project/main.ts", title: "Aporia project" },
 ] as const;
 
 /** `<chunk>-<first 8 hex of sha256>.js`, so a host cache never serves a stale chunk. O(text). */
@@ -151,14 +150,22 @@ async function buildChunk(chunk: Chunk): Promise<readonly [AssetName, Output] | 
 const inlineSafe = (js: string): string => js.replace(/<(?=!--|\/script)/gi, "\\x3C");
 
 function page(title: string, js: string): string {
+  const boot = [
+    '<style id="aporia-boot-style">html,body{margin:0;background:transparent;color:#a9b3bc;font:14px/1.5 system-ui,sans-serif}',
+    "#aporia-boot{min-height:220px;display:grid;place-items:center;padding:24px;text-align:center}</style>",
+    '<div id="aporia-boot" role="status">Loading figure…</div>',
+    '<script>(()=>{const show=e=>{const n=document.getElementById("aporia-boot");if(!n)return;',
+    'n.setAttribute("role","alert");n.textContent=`The figure could not start: ${e?.message||e?.reason?.message||String(e?.reason||e)}`};',
+    'addEventListener("error",show);addEventListener("unhandledrejection",show)})()</script>',
+  ].join("");
   return [
     '<!doctype html><html lang="en"><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">',
-    `<title>${title}</title></head><body><script type="module">${inlineSafe(js)}</script></body></html>\n`,
+    `<title>${title}</title></head><body>${boot}<script type="module">${inlineSafe(js)}</script></body></html>\n`,
   ].join("");
 }
 
-/** Bundles both views with the chunk names and sandbox runtime defined, and writes them. */
+/** Bundles the view with the chunk names and sandbox runtime defined, and writes them. */
 async function buildViews(define: Record<string, string>): Promise<Output[]> {
   return Promise.all(
     VIEWS.map(async (v) => {

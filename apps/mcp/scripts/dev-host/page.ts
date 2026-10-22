@@ -1,9 +1,10 @@
 // The dev host's page. PageHost runs in the browser: it is sent as its own source text, so it uses nothing from this
-// module at run time. It plays the host side of the MCP Apps bridge for the view in its iframe.
+// module at run time. It plays the host side of the MCP Apps bridge for the figure view in its iframe. It offers no
+// `ui/message`: the view never writes in the conversation, and a call would show up as an error in the log.
 import type { Json } from "./fixtures.js";
 
 interface PageConfig {
-  readonly fixtures: Readonly<Record<string, { readonly label: string; readonly view: string }>>;
+  readonly fixtures: Readonly<Record<string, { readonly label: string }>>;
 }
 
 interface Rpc {
@@ -15,7 +16,7 @@ interface Rpc {
 class PageHost {
   private static readonly DEFAULTS: Readonly<Record<string, string>> = {
     fixture: "riemann",
-    state: "question",
+    revealed: "no",
     theme: "light",
     width: "desktop",
     display: "inline",
@@ -29,6 +30,7 @@ class PageHost {
   private readonly frame: HTMLIFrameElement;
   private readonly log: HTMLOListElement;
   private height = 320;
+  private shown: unknown;
 
   constructor(private readonly doc: Document) {
     this.cfg = JSON.parse(doc.getElementById("config")?.textContent ?? "{}") as PageConfig;
@@ -40,11 +42,11 @@ class PageHost {
     window.addEventListener("message", (e) => {
       this.onMessage(e);
     });
-    doc.getElementById("bar")?.append(...this.controls());
+    doc.getElementById("bar")?.append(...this.controls(), ...this.updates());
     doc.getElementById("stage")?.append(this.frame);
     doc.getElementById("log")?.append(this.log);
     this.layout();
-    this.frame.src = `/widget/${fx?.view ?? "figure"}.html?assets=${this.get("assets")}`;
+    this.frame.src = `/widget/figure.html?assets=${this.get("assets")}`;
   }
 
   private get(key: string): string {
@@ -54,10 +56,9 @@ class PageHost {
   private controls(): HTMLElement[] {
     const choices: Readonly<Record<string, readonly string[]>> = {
       fixture: Object.keys(this.cfg.fixtures),
-      state: ["question", "predicted", "exploring"],
+      revealed: ["no", "yes"],
       theme: ["light", "dark"],
       width: ["390", "desktop"],
-      display: PageHost.MODES,
       assets: ["stdio", "http"],
     };
     return Object.entries(choices).map(([key, options]) => {
@@ -75,7 +76,39 @@ class PageHost {
     });
   }
 
-  /** Theme, width and display change the host context live; anything else reopens the view. */
+  /** Buttons that play aporia_update while the view is open: the view's poll reads the change and applies it in place. */
+  private updates(): HTMLElement[] {
+    return ["reveal", "set", "focus", "patch"].map((action) => {
+      const b = this.doc.createElement("button");
+      b.type = "button";
+      b.textContent = `update: ${action}`;
+      b.addEventListener("click", () => {
+        void this.update(action);
+      });
+      return b;
+    });
+  }
+
+  /** URL `autoreveal=3` (or autoset, autofocus, autopatch) plays that update after so many seconds. */
+  private scheduleAutos(): void {
+    for (const action of ["reveal", "set", "focus", "patch"]) {
+      const secs = Number(this.q.get(`auto${action}`) ?? "");
+      if (secs > 0)
+        setTimeout(() => {
+          void this.update(action);
+        }, secs * 1000);
+    }
+  }
+
+  private async update(action: string): Promise<void> {
+    const body = JSON.stringify({ ...(this.shown as Json), action });
+    const res = (await (await fetch("/update", { method: "POST", body })).json()) as {
+      content?: { text?: string }[];
+    };
+    this.say("aporia_update", res.content?.[0]?.text ?? action);
+  }
+
+  /** Theme, width and display (granted to Expand) change the host context live; anything else reopens the view. */
   private set(key: string, value: string): void {
     this.q.set(key, value);
     history.replaceState(null, "", `?${this.q.toString()}`);
@@ -149,7 +182,6 @@ class PageHost {
             serverResources: {},
             logging: {},
             updateModelContext: { text: {} },
-            message: { text: {} },
           },
         };
       case "tools/call":
@@ -158,7 +190,6 @@ class PageHost {
         return this.resource(String(p["uri"]));
       case "ui/request-display-mode":
         return { mode: this.display(String(p["mode"])) };
-      case "ui/message":
       case "ui/update-model-context":
       case "ui/open-link":
         this.say(method, JSON.stringify(p));
@@ -181,20 +212,32 @@ class PageHost {
   private async start(): Promise<void> {
     const q = new URLSearchParams({
       fixture: this.get("fixture"),
-      state: this.get("state"),
+      revealed: this.get("revealed"),
       assets: this.get("assets"),
     });
     const show = (await (await fetch(`/show?${q.toString()}`)).json()) as {
       input: unknown;
       result: unknown;
     };
-    this.notify("ui/notifications/tool-input", { arguments: show.input });
-    this.notify("ui/notifications/tool-result", show.result);
+    // URL-only `meta=0` plays a host that drops the result's `_meta` (the view must read the figure back itself);
+    // `meta=none` one that hands the view nothing at all (it reads back the figure the server showed last).
+    const meta = new URLSearchParams(location.search).get("meta");
+    if (meta !== "none") {
+      this.notify("ui/notifications/tool-input", { arguments: show.input });
+      const result = meta === "0" ? { ...(show.result as Json), _meta: undefined } : show.result;
+      this.notify("ui/notifications/tool-result", result);
+    }
+    this.shown = show.input;
+    this.scheduleAutos();
   }
 
   private async tool(p: Json): Promise<unknown> {
     this.say("tools/call", `${String(p["name"])} ${JSON.stringify(p["arguments"])}`);
-    const body = JSON.stringify({ ...p, state: this.get("state"), assets: this.get("assets") });
+    const body = JSON.stringify({
+      ...p,
+      revealed: this.get("revealed"),
+      assets: this.get("assets"),
+    });
     return (await (await fetch("/tool", { method: "POST", body })).json()) as unknown;
   }
 
@@ -250,7 +293,7 @@ iframe { display: block; width: 100%; border: 1px solid var(--line); border-radi
 /** `</script` or `<!--` in the inline page script would end it early; `\x3C` reads as `<` where they can occur. */
 const inlineSafe = (js: string): string => js.replace(/<(?=!--|\/script)/gi, "\\x3C");
 
-/** The host page for `fixtures` (id → toolbar label and view). */
+/** The host page for `fixtures` (id → toolbar label). */
 export function pageHtml(fixtures: PageConfig["fixtures"]): string {
   const config: PageConfig = { fixtures };
   // tsx keeps function names with a `__name` helper the browser lacks; an identity stands in for it.

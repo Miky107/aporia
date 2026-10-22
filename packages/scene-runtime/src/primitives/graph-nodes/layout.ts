@@ -11,7 +11,8 @@ export interface Region {
   readonly h: number;
 }
 
-export const GAP_MAIN_MIN = 24;
+/** Tightest gap between layers: an edge label (10px text, 3px clearance on each side) still fits in it. */
+export const GAP_MAIN_MIN = 20;
 export const GAP_MAIN_MAX = 140;
 /** Smallest and widest gap between the boxes of one layer; a layer with room spreads to the widest. */
 export const GAP_CROSS = 16;
@@ -26,11 +27,11 @@ function boxAt(tb: boolean, main: number, cross: number, s: Sized): Box {
   return tb ? { x: cross, y: main, w: s.w, h: s.h } : { x: main, y: cross, w: s.w, h: s.h };
 }
 
-/** O(L) The gap that spreads the layers over the span, or undefined when even the tightest gap does not fit. */
-function gapFor(thick: readonly number[], span: number): number | undefined {
+/** O(L) The gap that spreads the layers over the span, or undefined when even the tightest gap (`min`) does not fit. */
+function gapFor(thick: readonly number[], span: number, min: number): number | undefined {
   if (thick.length <= 1) return 0;
   const room = (span - sum(thick)) / (thick.length - 1);
-  return room < GAP_MAIN_MIN ? undefined : Math.min(room, GAP_MAIN_MAX);
+  return room < min ? undefined : Math.min(Math.max(room, min), Math.max(GAP_MAIN_MAX, min));
 }
 
 interface Frame {
@@ -101,16 +102,20 @@ function stackLayers(
   return true;
 }
 
-/** O(V) Boxes of every node and dummy in one orientation; undefined when the layers do not fit the region. */
+/**
+ * O(V) Boxes of every node and dummy in one orientation; undefined when the layers do not fit the region with at least
+ * `minGap` between them (room for the edge labels).
+ */
 export function layoutBoxes(
   plan: Plan,
   orientation: Orientation,
   region: Region,
+  minGap: number = GAP_MAIN_MIN,
 ): Map<string, Box> | undefined {
   const tb = orientation === "TB";
   const mainSpan = tb ? region.h : region.w;
   const thick = thicknessOf(plan, tb);
-  const gap = gapFor(thick, mainSpan);
+  const gap = gapFor(thick, mainSpan, minGap);
   if (gap === undefined) return undefined;
   const total = sum(thick) + gap * Math.max(thick.length - 1, 0);
   if (total > mainSpan) return undefined;
@@ -126,14 +131,15 @@ export function layoutBoxes(
   return stackLayers(plan.layers, thick, { gap, start }, frame) ? boxes : undefined;
 }
 
-/** O(V) The first orientation, in order, whose layout fits the region. */
+/** O(V) The first orientation, in order, whose layout fits the region with at least `minGap` between layers. */
 export function fitGraph(
   plan: Plan,
   orientations: readonly Orientation[],
   region: Region,
+  minGap: number = GAP_MAIN_MIN,
 ): { readonly orientation: Orientation; readonly boxes: Map<string, Box> } | undefined {
   for (const orientation of orientations) {
-    const boxes = layoutBoxes(plan, orientation, region);
+    const boxes = layoutBoxes(plan, orientation, region, minGap);
     if (boxes) return { orientation, boxes };
   }
   return undefined;

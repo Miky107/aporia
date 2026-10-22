@@ -309,7 +309,7 @@ describe("graph-nodes step-through", () => {
 
   it("dims edges whose stage has not come", () => {
     expect(draw(graphNodes, [{ ...process, step: 0 }], 0).svg).toContain(
-      'data-key="edge:q&gt;s" data-state="pending" opacity="0.3"',
+      'data-key="edge:q&gt;s" data-state="pending" opacity="0.55"',
     );
   });
 });
