@@ -1,0 +1,61 @@
+import { expect, test } from "vitest";
+import { LIGHT_THEME } from "../materials/resolve.js";
+import { Space3dLimitError } from "../scene/limits.js";
+import { SCOPE, SPEC, walls } from "../test-fixtures.js";
+import { createGraph, disposeGraph, updateGraph } from "./graph.js";
+
+test("every object gets a tagged wrapper, and children nest under their parent", () => {
+  const graph = createGraph(SPEC, SCOPE, LIGHT_THEME);
+  expect(graph.entries).toHaveLength(19);
+  expect(graph.pickable).toBe(true);
+  expect(graph.byId.get("femur")?.wrapper.userData["space3dId"]).toBe("femur");
+  const child = graph.byPath.get("objects[17].children[0]");
+  expect(child).toBe(graph.byId.get("child"));
+  expect(child?.wrapper.parent).toBe(graph.byId.get("group")?.wrapper);
+});
+
+test("a duplicate id does not shadow the first object with that id", () => {
+  const graph = createGraph(
+    {
+      objects: [
+        { id: "dup", shape: "box" },
+        { id: "dup", shape: "sphere" },
+      ],
+    },
+    {},
+    LIGHT_THEME,
+  );
+  expect(graph.entries).toHaveLength(2);
+  expect(graph.byId.get("dup")?.node.shape).toBe("box");
+});
+
+test("an update re-resolves only the objects that read a changed name", () => {
+  const graph = createGraph(SPEC, SCOPE, LIGHT_THEME);
+  const ball = graph.byId.get("ball")?.node;
+  const tibia = graph.byId.get("tibia");
+  if (!tibia) throw new Error("no tibia");
+  const before = tibia.wrapper.matrix.clone();
+  updateGraph(graph, { ...SCOPE, flexion: 0 });
+  expect(graph.byId.get("ball")?.node).toBe(ball);
+  expect(graph.byId.get("tibia")?.node.transform.rotation[2]).toBeCloseTo(0);
+  expect(tibia.wrapper.matrix.equals(before)).toBe(false);
+  expect(graph.scope.flexion).toBe(0);
+});
+
+test("a geometry change rebuilds that object's content", () => {
+  const graph = createGraph(SPEC, SCOPE, LIGHT_THEME);
+  const arrow = graph.byId.get("f");
+  const before = arrow?.content;
+  updateGraph(graph, { ...SCOPE, force: 5 });
+  expect(arrow?.content).not.toBe(before);
+});
+
+test("a frame over the object or vertex limit is refused when it is built", () => {
+  expect(() => createGraph(walls(4), {}, LIGHT_THEME)).toThrow(Space3dLimitError);
+});
+
+test("disposing the graph empties the root and frees its objects", () => {
+  const graph = createGraph(SPEC, SCOPE, LIGHT_THEME);
+  disposeGraph(graph);
+  expect(graph.root.children).toHaveLength(0);
+});
