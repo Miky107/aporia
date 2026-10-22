@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { evaluate } from "./evaluator.js";
 import { parseOrThrow } from "./parser.js";
 import type { Scope } from "./evaluator.js";
@@ -89,11 +89,20 @@ describe("evaluate: budgets", () => {
     const heavy = parseOrThrow(
       "integral(integral(integral(x + y + z, x, 0, 1), y, 0, 1), z, 0, 1)",
     );
-    expect(evaluate(heavy, {}, { maxEvalMs: 1 })).toMatchObject({
-      ok: false,
-      error: { code: "timeout" },
-    });
-    expect(evaluate(parseOrThrow("integral(x, x, 0, 1)"), {}, {}).ok).toBe(true);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(2).mockReturnValueOnce(0);
+    try {
+      expect(evaluate(heavy, {}, { maxEvalMs: 1 })).toMatchObject({
+        ok: false,
+        error: { code: "timeout", message: "evaluation exceeded its time budget" },
+      });
+      clock.mockReturnValue(0);
+      expect(evaluate(parseOrThrow("integral(x, x, 0, 1)"), {}, {})).toEqual({
+        ok: true,
+        value: 0.5,
+      });
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 
