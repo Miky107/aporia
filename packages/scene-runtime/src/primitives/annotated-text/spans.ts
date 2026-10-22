@@ -1,7 +1,7 @@
 import { asNumber, asString, isRecord, RenderError, type Props } from "../../props/read.js";
 import { recordsOf, stringsOf } from "../shared/records.js";
-import { layoutText, type TextLayout } from "../text-frame/layout.js";
-import { textOf } from "../text-frame/source.js";
+import { frameText } from "../text-frame/frame.js";
+import type { TextLayout } from "../text-frame/layout.js";
 import type { RenderCtx } from "../types.js";
 
 export const MAX_SPANS = 80;
@@ -11,6 +11,8 @@ export interface Span {
   readonly start: number;
   readonly end: number;
   readonly role: string;
+  /** Authored tone, or empty for the role cycle. */
+  readonly tone: string;
   readonly hidden: boolean;
 }
 
@@ -24,6 +26,8 @@ export interface Link {
 export interface Target {
   readonly text: string;
   readonly layout: TextLayout;
+  /** Pixels kept on the right of the text for role tags. */
+  readonly gutter: number;
 }
 
 /** O(1) the text and wrapped layout of the `on` text-frame, found through `ctx.primitives`. */
@@ -31,11 +35,7 @@ export function targetOf(props: Props, ctx: RenderCtx): Target {
   const on = asString(props["on"], "");
   const frame = ctx.primitives.find((p) => p["type"] === "text-frame" && p["id"] === on);
   if (!frame) throw new RenderError(`annotated-text.on must name a text-frame (got "${on}")`);
-  const text = textOf(frame, ctx);
-  return {
-    text,
-    layout: ctx.memo(`text-layout:${on}:${String(ctx.width)}`, () => layoutText(text, ctx.width)),
-  };
+  return frameText(frame, ctx);
 }
 
 function anchorRange(anchor: Props, text: string): [number, number] | undefined {
@@ -93,6 +93,7 @@ export function spansOf(props: Props, text: string): Span[] {
       start,
       end,
       role: asString(raw["role"], ""),
+      tone: asString(raw["tone"], ""),
       hidden: hiddenIds.has(id) || raw["hidden"] === true,
     });
   }

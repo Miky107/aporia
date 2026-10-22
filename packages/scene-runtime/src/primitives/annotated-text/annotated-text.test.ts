@@ -35,6 +35,32 @@ describe("annotated-text", () => {
     ).toMatchFileSnapshot("__golden__/annotated-text.svg");
   });
 
+  it("tags each line once with its distinct roles, in the spans' tones", () => {
+    const { svg } = draw(annotatedText, props, 1);
+    expect(svg).toContain('data-key="tag:l0"');
+    expect(svg).toMatch(
+      /<tspan fill="var\(--scene-accent[^"]*">subject<\/tspan><tspan[^>]*> · <\/tspan><tspan fill="var\(--scene-tension[^"]*">verb<\/tspan>/,
+    );
+  });
+
+  it("uses an authored tone and drops tags when roleTags is false or a callout names the span", () => {
+    const toned = {
+      ...at,
+      spans: [{ id: "s1", start: 0, end: 7, role: "subject", tone: "muted" }],
+    };
+    expect(draw(annotatedText, [tf, toned], 1).svg).toContain('<tspan fill="var(--scene-muted');
+    expect(draw(annotatedText, [tf, { ...at, roleTags: false }], 1).svg).not.toContain("tag:l");
+    const callouts = {
+      type: "callouts",
+      id: "c",
+      items: [
+        { n: 1, target: "at.s1", label: "who" },
+        { n: 2, target: "at.s2", label: "does" },
+      ],
+    };
+    expect(draw(annotatedText, [tf, at, callouts], 1).svg).not.toContain("tag:l");
+  });
+
   it("omits hidden spans and the links that touch them", () => {
     const { svg } = draw(annotatedText, props, 1);
     expect(svg).toContain('data-key="s1"');
@@ -58,7 +84,9 @@ describe("annotated-text", () => {
   it("fails when `on` names no text-frame", () => {
     expect(() => draw(annotatedText, [at], 0)).toThrow(/text-frame/);
   });
+});
 
+describe("annotated-text: fallback and anchors", () => {
   it("falls back to a table of visible spans and their links", () => {
     const { ctx } = draw(annotatedText, props, 1);
     const table = tableFallback(at, ctx);

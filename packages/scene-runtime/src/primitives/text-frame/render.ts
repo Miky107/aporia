@@ -1,39 +1,44 @@
+import { FONTS } from "../../catalog/index.js";
 import { asString, type Props } from "../../props/read.js";
-import { h, type VNode } from "../../vdom/index.js";
-import { monoText } from "../shared/text.js";
+import { h, round, type VNode } from "../../vdom/index.js";
 import { color, GRID_LINE } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
-import { FONT_SIZE, layoutText, lineVisible, tokenBox, type Token } from "./layout.js";
-import { textOf } from "./source.js";
+import { frameText } from "./frame.js";
+import { contentHeight, lineTop, lineVisible, TEXT_SIZE, type Row } from "./layout.js";
 
-const tokenNode = (text: string, token: Token, ctx: RenderCtx): VNode => {
-  const box = tokenBox(token, ctx.width, ctx.height);
-  return h("g", { "data-key": `t${String(token.start)}` }, [
-    monoText(
-      {
-        x: box.x,
-        y: box.y + FONT_SIZE + 2,
-        "font-size": FONT_SIZE,
-        fill: color("ink"),
-        "xml:space": "preserve",
-      },
-      text.slice(token.start, token.end),
-    ),
-  ]);
-};
+/** Baseline of a 14px line inside its 22px box. */
+export const BASELINE = 16;
 
-/** O(n) wrapped text in a box: one keyed text per visible token (key = start offset). */
+/** One line of prose stretched to its measured width, so spans drawn from the same measure sit on their words. */
+const rowNode = (text: string, row: Row): VNode =>
+  h(
+    "text",
+    {
+      x: row.x,
+      y: lineTop(row.line) + BASELINE,
+      "font-family": FONTS.ui,
+      "font-size": TEXT_SIZE,
+      fill: color("ink"),
+      "xml:space": "preserve",
+      textLength: round(row.w),
+      lengthAdjust: "spacing",
+      "data-key": `l${String(row.line)}`,
+    },
+    [text.slice(row.start, row.end)],
+  );
+
+/** O(n) wrapped prose in a frame that hugs it: one text per visible line, keyed by line. */
 export function renderTextFrame(props: Props, ctx: RenderCtx): VNode[] {
-  const text = textOf(props, ctx);
-  const layout = layoutText(text, ctx.width);
-  const nodes = layout.tokens
-    .filter((t) => lineVisible(t.line, ctx.height))
-    .map((t) => tokenNode(text, t, ctx));
+  const { text, layout } = frameText(props, ctx);
+  const rows = layout.rows
+    .filter((r) => lineVisible(r.line, ctx.height))
+    .map((r) => rowNode(text, r));
   const frame = h("rect", {
     x: 0.5,
     y: 0.5,
     width: Math.max(ctx.width - 1, 0),
-    height: Math.max(ctx.height - 1, 0),
+    height: Math.max(Math.min(contentHeight(layout), ctx.height) - 1, 0),
+    rx: 6,
     fill: "none",
     stroke: GRID_LINE,
     "data-key": "frame",
@@ -47,7 +52,7 @@ export function renderTextFrame(props: Props, ctx: RenderCtx): VNode[] {
         "data-id": asString(props["id"], ""),
         lang: asString(props["lang"], ctx.locale.tag),
       },
-      [frame, ...nodes],
+      [frame, ...rows],
     ),
   ];
 }

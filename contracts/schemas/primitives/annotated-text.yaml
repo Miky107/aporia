@@ -10,9 +10,46 @@ tags: [textual]
 factual: [spans]
 props:
   on: { type: string }
-  spans: { type: array, items: { type: object, required: [id, start, end], properties: { id: { type: string }, start: { type: integer }, end: { type: integer }, role: { type: string } } }, maxItems: 80 }
+  spans:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [id, start, end],
+          properties:
+            {
+              id: { type: string },
+              start: { type: integer },
+              end: { type: integer },
+              role:
+                {
+                  type: string,
+                  description: "what the span is; shown as a small tag beside its line unless a callout already names it",
+                },
+              tone:
+                {
+                  type: string,
+                  enum: [accent, tension, muted, ink],
+                  description: "highlight colour; omit to cycle accent, tension, ink by role",
+                },
+            },
+        },
+      maxItems: 80,
+    }
+  roleTags:
+    { type: boolean, default: true, description: "false hides the role tags beside the lines" }
   hidden: { type: array, items: { type: string } }
-  links: { type: array, items: { type: object, required: [from, to], properties: { from: { type: string }, to: { type: string }, label: { type: string } } } }
+  links:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [from, to],
+          properties: { from: { type: string }, to: { type: string }, label: { type: string } },
+        },
+    }
 bindable: [hidden]
 derived: { hiddenCount: "hidden spans" }
 a11y:
