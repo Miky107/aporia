@@ -20,7 +20,10 @@ function pixelOf(point: Sample, frame: Frame): { x: number; y: number } {
   return { x, y };
 }
 
-/** Arrow from origin to origin + components with its label beside the tip. The arrow is clipped to the plot; the label is not. */
+/**
+ * Arrow from origin to origin + components with its label beside the tip. The arrow is clipped to the plot; the label is
+ * not, but stays inside the frame, left of any callout column.
+ */
 export function renderVector(props: Props, ctx: RenderCtx): VNode[] {
   const frame = requireFrame(ctx.frame, "vector");
   const { origin, tip } = arrowOf(props, ctx);
@@ -38,8 +41,8 @@ export function renderVector(props: Props, ctx: RenderCtx): VNode[] {
   const placed = placeLabelAlong(
     asString(props["label"], ""),
     { from: start, to: end },
-    ctx.width,
-    ctx.height,
+    frame.width,
+    frame.height,
   );
   const label = placed
     ? [uiText({ x: placed.x, y: placed.y, "text-anchor": placed.anchor }, placed.text)]

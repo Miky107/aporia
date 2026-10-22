@@ -1,6 +1,7 @@
 import { clipOf } from "../context.js";
-import { buildFrame, type Frame } from "../frame/index.js";
+import { frameOf, isFrameType, type Frame } from "../frame/index.js";
 import { computeRegions, regionTransform, type Box } from "../layout/index.js";
+import { plotGutter } from "../primitives/callouts/plot.js";
 import type { RenderCtx } from "../primitives/types.js";
 import { asString, type Props } from "../props/read.js";
 import type { LayoutSpec } from "../spec-extensions.js";
@@ -10,7 +11,7 @@ export interface Region {
   /** The layout region id. */
   readonly id: string;
   readonly box: Box;
-  /** The plot frame of the first axes the region lists; a region of tables, structures or an assembly has none (each is its own frame). */
+  /** The frame of the first axes or number-line the region lists; a region of tables, structures or an assembly has none. */
   readonly frame: Frame | undefined;
   readonly clipId: string;
   readonly transform: string;
@@ -29,9 +30,17 @@ const FIRST_CLIP = "aporia-plot";
 
 const NONE: FrameSet = { regions: [], ctxFor: (base) => base, ownerOf: () => undefined };
 
-function regionOf(id: string, axes: Props | undefined, box: Box, first: boolean): Region {
+/** A layout region's box and the frame primitive it lists first, if any. */
+interface Area {
+  readonly id: string;
+  readonly framing: Props | undefined;
+  readonly box: Box;
+}
+
+/** O(primitives + callouts) A region and its frame, narrowed by the column the frame's callouts need on its right. */
+function regionOf({ id, framing, box }: Area, first: boolean, props: readonly Props[]): Region {
   const clipId = first ? FIRST_CLIP : `${FIRST_CLIP}-${id}`;
-  const frame = axes === undefined ? undefined : buildFrame(axes, box.width, box.height);
+  const frame = frameOf(framing, box.width - plotGutter(framing, props, box.width), box.height);
   return { id, box, frame, clipId, transform: regionTransform(box) };
 }
 
@@ -45,7 +54,7 @@ const inRegion = (region: Region, base: RenderCtx): RenderCtx => ({
 });
 
 /**
- * One area per layout region at the size of its box; a region's frame is the first axes it lists, if any. O(primitives +
+ * One area per layout region at the size of its box; a region's frame is the first frame primitive it lists. O(primitives +
  * regions) plus the layout solve (at most MAX_REGIONS regions); `NONE` without a layout.
  */
 export function buildFrames(
@@ -60,13 +69,15 @@ export function buildFrames(
   const laid = layout.regions ?? [];
   const owner = new Map<string, string>();
   for (const region of laid) for (const id of region.primitives) owner.set(id, region.id);
-  const areas = laid.flatMap((region) => {
-    const axes = region.primitives.map((id) => byId.get(id)).find((p) => p?.["type"] === "axes");
+  const areas = laid.flatMap((region): Area[] => {
+    const framing = region.primitives
+      .map((id) => byId.get(id))
+      .find((p) => isFrameType(p?.["type"]));
     const box = boxes.get(region.id);
-    return box ? [{ id: region.id, axes, box }] : [];
+    return box ? [{ id: region.id, framing, box }] : [];
   });
   if (areas.length === 0) return NONE;
-  const regions = areas.map((r, i) => regionOf(r.id, r.axes, r.box, i === 0));
+  const regions = areas.map((area, i) => regionOf(area, i === 0, props));
   const firstId = regions[0]?.id ?? "";
   const byRegion = new Map(regions.map((r) => [r.id, r] as const));
   const ownerOfIndex = (primitive: number): string => {

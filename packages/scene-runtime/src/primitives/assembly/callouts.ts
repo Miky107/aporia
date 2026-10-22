@@ -1,5 +1,5 @@
 import { h, type VNode } from "../../vdom/index.js";
-import { charsFitting, wrapLines } from "../shared/ellipsis.js";
+import { charsFitting, ellipsize, wrapLines } from "../shared/ellipsis.js";
 import { color, SURFACE, TEXT_INK, TEXT_MUTED } from "../shared/tones.js";
 import { uiText } from "../shared/text.js";
 import type { Bounds, Pt } from "./geometry.js";
@@ -16,6 +16,10 @@ export interface CalloutItem {
   readonly dim: boolean;
   /** The text follows the params (it has variants): hosts list it as a state readout. */
   readonly readout?: boolean | undefined;
+  /** A second, quieter line under the label. */
+  readonly sub?: string | undefined;
+  /** No leader: the target has no point in this region (a whole primitive, an object drawn by a host). */
+  readonly free?: boolean | undefined;
 }
 
 const BADGE_R = 9;
@@ -45,8 +49,14 @@ export function columnNeed(texts: readonly string[]): number {
 
 interface Placed extends CalloutItem {
   readonly lines: readonly string[];
+  /** The `sub` line cut to the column, empty when there is none. */
+  readonly quiet: string;
   readonly y: number;
 }
+
+/** Text rows a placed callout takes: its wrapped label and its sub line. */
+const rowsOf = (it: Pick<Placed, "lines" | "quiet">): number =>
+  it.lines.length + (it.quiet === "" ? 0 : 1);
 
 const slot = (lines: number): number => lines * LINE_H + SLOT_PAD;
 
@@ -81,9 +91,13 @@ function placeColumn(items: readonly CalloutItem[], column: Bounds): Placed[] {
   const max = charsFitting(column.w - TEXT_GAP - 4, CHAR_W);
   const sorted = [...items]
     .sort((a, b) => a.anchor.y - b.anchor.y)
-    .map((it) => ({ ...it, lines: wrapLines(it.text, max, MAX_LINES) }));
+    .map((it) => ({
+      ...it,
+      lines: wrapLines(it.text, max, MAX_LINES),
+      quiet: ellipsize(it.sub ?? "", max),
+    }));
   const ys = spread(
-    sorted.map((it) => ({ want: it.anchor.y, lines: it.lines.length })),
+    sorted.map((it) => ({ want: it.anchor.y, lines: rowsOf(it) })),
     column,
   );
   return sorted.map((it, i) => ({ ...it, y: ys[i] ?? column.y }));
@@ -126,12 +140,28 @@ function marker(it: Placed, bx: number, ink: string): VNode[] {
     },
     String(it.n),
   );
-  return [leader, dot, badge, number];
+  return it.free === true ? [badge, number] : [leader, dot, badge, number];
 }
 
-/** O(L) The wrapped label lines beside the badge. */
+/** O(1) The muted sub line under the label, when the callout has one. */
+function quietLine(it: Placed, tx: number): VNode[] {
+  if (it.quiet === "") return [];
+  const attrs = {
+    x: tx,
+    y: it.y + 4 + it.lines.length * LINE_H,
+    "text-anchor": it.side === "left" ? "end" : "start",
+    "font-size": FONT - 1,
+    fill: TEXT_MUTED,
+    stroke: SURFACE,
+    "stroke-width": 3,
+    "paint-order": "stroke",
+  };
+  return [uiText(attrs, it.quiet)];
+}
+
+/** O(L) The wrapped label lines beside the badge, then the sub line. */
 function labelLines(it: Placed, tx: number): VNode[] {
-  return it.lines.map((line, i) =>
+  const label = it.lines.map((line, i) =>
     uiText(
       {
         x: tx,
@@ -147,6 +177,7 @@ function labelLines(it: Placed, tx: number): VNode[] {
       line,
     ),
   );
+  return [...label, ...quietLine(it, tx)];
 }
 
 function drawOne(it: Placed, column: Bounds, key: string): VNode {

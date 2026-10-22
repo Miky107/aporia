@@ -46,10 +46,24 @@ export const apply = (m: Matrix, p: Pt): Pt => ({
 export const isIdentity = (m: Matrix): boolean =>
   m.every((v, i) => Math.abs(v - (IDENTITY[i] ?? 0)) < 1e-9);
 
-const r2 = (n: number): string => String(Math.round(n * 100) / 100);
+/** Decimals kept for the linear part (a, b, c, d) and the translation (e, f) of a matrix written out. */
+const LINEAR_DECIMALS = 6;
+const SHIFT_DECIMALS = 2;
 
-/** O(1) The CSS `transform` value of `m` (unitless translation is user units on SVG elements). */
-export const cssMatrix = (m: Matrix): string => `matrix(${m.map(r2).join(",")})`;
+const rounded = (n: number, decimals: number): string => {
+  const k = 10 ** decimals;
+  return String(Math.round(n * k) / k);
+};
+
+/** A coordinate in path data, to the hundredth. */
+const r2 = (n: number): string => rounded(n, SHIFT_DECIMALS);
+
+/**
+ * O(1) The CSS `transform` value of `m` (unitless translation is user units on SVG elements). The linear part keeps six
+ * decimals: at 0.01 a rotation tilts by tenths of a degree and its pivot drifts by up to a pixel per hundred units.
+ */
+export const cssMatrix = (m: Matrix): string =>
+  `matrix(${m.map((v, i) => rounded(v, i < 4 ? LINEAR_DECIMALS : SHIFT_DECIMALS)).join(",")})`;
 
 const at = (pts: readonly Pt[], i: number, closed: boolean): Pt => {
   const n = pts.length;

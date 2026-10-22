@@ -7,7 +7,7 @@ import { toneColor } from "../shared/tones.js";
 import { resolvePoint } from "../shared/value.js";
 import { placeLabel } from "../vector/label.js";
 
-/** Dot inside the plot clip; its label beside it, flipped at the canvas edges and never clipped. */
+/** Dot inside the plot clip; its label beside it, flipped at the frame's edges (left of any callout column), never clipped. */
 export function renderPoint(props: Props, ctx: RenderCtx): VNode[] {
   const frame = requireFrame(ctx.frame, "point");
   const at = resolvePoint(props["at"], ctx);
@@ -15,7 +15,7 @@ export function renderPoint(props: Props, ctx: RenderCtx): VNode[] {
   const label = asString(props["label"], "");
   const fill = toneColor(props["tone"], ["ink", "accent", "tension"], "ink");
   const placed =
-    label === "" ? undefined : placeLabel(label, { x: cx, y: cy }, ctx.width, ctx.height);
+    label === "" ? undefined : placeLabel(label, { x: cx, y: cy }, frame.width, frame.height);
   const text = placed
     ? [uiText({ x: placed.x, y: placed.y, "text-anchor": placed.anchor }, placed.text)]
     : [];
