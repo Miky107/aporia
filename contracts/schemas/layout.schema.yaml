@@ -8,7 +8,7 @@ properties:
   regions:
     type: array
     maxItems: 4
-    description: "Linked views; each lists the primitive ids drawn in it. A row or a column gives each view an equal slice of the canvas, so the more views, the smaller each one"
+    description: "Linked views; each lists the primitive ids drawn in it. A row or a column gives each view a slice of the canvas in proportion to its weight (equal by default). Regions that share a group take one slice together and split it the other way: a row inside a column, or a column inside a row"
     items:
       type: object
       additionalProperties: false
@@ -16,6 +16,19 @@ properties:
       properties:
         id: { type: string, pattern: "^[a-z][a-z0-9_-]{0,30}$" }
         primitives: { type: array, minItems: 1, items: { type: string } }
+        weight:
+          {
+            type: number,
+            exclusiveMinimum: 0,
+            maximum: 10,
+            description: "share of the arrangement this region takes, against the others (default 1); give a small code or table region more",
+          }
+        group:
+          {
+            type: string,
+            pattern: "^[a-z][a-z0-9_-]{0,30}$",
+            description: "regions with the same group share one slice, split across the arrangement (side by side in a column)",
+          }
   arrange: { type: string, enum: [single, row, column] }
   constraints:
     type: array

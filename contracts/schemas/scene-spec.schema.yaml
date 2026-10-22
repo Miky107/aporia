@@ -64,16 +64,16 @@ properties:
                 scale: { type: string, enum: [linear, log] }
       derived:
         type: object
-        maxProperties: 8
-        description: "Named expressions computed from params, referenced as $name. A value is the expression, or {expr, chip, label, unit} to also list it as a chip under the figure"
+        maxProperties: 24
+        description: "Named expressions computed from params and earlier derived values, referenced as $name (conditionals: `c ? a : b`, `&&`, `||`). A value is the expression, or {expr, chip, label, unit} to also list it as a chip under the figure"
         additionalProperties:
           oneOf:
-            - { type: string, maxLength: 200 }
+            - { type: string, maxLength: 400 }
             - type: object
               additionalProperties: false
               required: [expr]
               properties:
-                expr: { type: string, maxLength: 200 }
+                expr: { type: string, maxLength: 400 }
                 chip:
                   {
                     type: boolean,
@@ -142,12 +142,32 @@ properties:
           type: string
           enum: [never, prediction, answer]
           description: "Guardrail OUT-09 (R-08): the primitive's value (typically a label-readout showing the truth the reader must predict) stays hidden until the reader's prediction is committed (prediction) or answered (answer). Lives on the primitive instance because that is what the renderer hides; required for readouts that show the question's target. Primitive props are strict (additionalProperties false per primitive, checked by core)."
+        toneWhen:
+          type: object
+          additionalProperties: false
+          required: [when, then]
+          description: "Tone by value, shared by every primitive with a `tone` prop: while the expression `when` is non-zero the primitive takes tone `then`, otherwise `else` (default: its own `tone`). Re-evaluated every frame; per-item forms (bars, nodes, edges) reuse the same {when, then, else} shape."
+          properties:
+            when:
+              {
+                type: string,
+                minLength: 1,
+                maxLength: 400,
+                description: "Scene expression over $params/$derived; non-zero means true",
+              }
+            then:
+              {
+                type: string,
+                description: "Tone while `when` holds; one of the primitive's `tone` values",
+              }
+            else:
+              { type: string, description: "Tone otherwise; defaults to the primitive's `tone`" }
       additionalProperties: true
   layout: { $ref: "./layout.schema.yaml" }
   interaction:
     type: array
-    maxItems: 2
-    description: How the reader acts on the figure (slider, drag, select, order, draw...). Every `sets` resolves to model.params.
+    maxItems: 14
+    description: How the reader acts on the figure (slider, drag, select, order, draw...). Every `sets` resolves to model.params. At most 6 controls; `drag` entries (a mark moved by hand, up to 8) do not count as controls and their params get no slider.
     items: { $ref: "./interaction.schema.yaml" }
   bindings:
     type: array

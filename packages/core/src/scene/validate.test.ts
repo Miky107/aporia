@@ -28,7 +28,7 @@ const FAILING: Readonly<Record<string, SceneSpec>> = {
   "max-primitives": withPrimitives(
     ...Array.from({ length: 9 }, (_, i) => ({ type: "point", id: `p${String(i)}`, on: "ax" })),
   ),
-  "max-readouts": withPrimitives(readout("r1"), readout("r2"), readout("r3")),
+  "max-readouts": withPrimitives(...["r1", "r2", "r3", "r4", "r5"].map(readout)),
   "max-prediction-overlays": withPrimitives(
     { type: "prediction-overlay", id: "o1" },
     { type: "prediction-overlay", id: "o2" },
@@ -62,6 +62,12 @@ const FAILING: Readonly<Record<string, SceneSpec>> = {
     id: "riemann",
     under: "ghost",
     on: "ax",
+  }),
+  "tone-when-tones": withPrimitives({
+    type: "point",
+    id: "tw",
+    on: "ax",
+    toneWhen: { when: "$n > 2", then: "nope" },
   }),
   "probe-valid": withQuestion({ order: "events", bogus: 1 } as unknown as Probe),
   ...FAILING_V2,

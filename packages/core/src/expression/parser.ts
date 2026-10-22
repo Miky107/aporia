@@ -4,14 +4,28 @@ import { attempt, ExprError, type Result } from "./errors.js";
 import { MAX_DEPTH } from "./limits.js";
 import { tokenize, type Token } from "./tokenizer.js";
 
-/** Binding powers (higher binds tighter). Unary sits between `*` and `^`. */
+/**
+ * Binding powers (higher binds tighter). The ternary `a ? b : c` sits below all of them (right associative);
+ * unary sits between `*` and `^`.
+ */
 const BINARY_BP: Readonly<Record<string, { bp: number; right?: boolean }>> = {
-  "<": { bp: 1 }, "<=": { bp: 1 }, ">": { bp: 1 }, ">=": { bp: 1 }, "==": { bp: 1 }, "!=": { bp: 1 },
-  "+": { bp: 2 }, "-": { bp: 2 },
-  "*": { bp: 3 }, "/": { bp: 3 }, "%": { bp: 3 },
-  "^": { bp: 5, right: true },
+  "||": { bp: 2 },
+  "&&": { bp: 3 },
+  "<": { bp: 4 },
+  "<=": { bp: 4 },
+  ">": { bp: 4 },
+  ">=": { bp: 4 },
+  "==": { bp: 4 },
+  "!=": { bp: 4 },
+  "+": { bp: 5 },
+  "-": { bp: 5 },
+  "*": { bp: 6 },
+  "/": { bp: 6 },
+  "%": { bp: 6 },
+  "^": { bp: 8, right: true },
 };
-const UNARY_BP = 4;
+const UNARY_BP = 7;
+const TERNARY_BP = 1;
 
 class Parser {
   private index = 0;
@@ -54,10 +68,15 @@ class Parser {
 
   expression(minBp: number): Node {
     this.nesting += 1;
-    if (this.nesting > MAX_DEPTH) throw new ExprError("max_depth", `nesting deeper than ${String(MAX_DEPTH)}`, this.peek().pos);
+    if (this.nesting > MAX_DEPTH)
+      throw new ExprError("max_depth", `nesting deeper than ${String(MAX_DEPTH)}`, this.peek().pos);
     let left = this.prefix();
     for (;;) {
       const t = this.peek();
+      if (t.kind === "op" && t.text === "?" && minBp <= TERNARY_BP) {
+        left = this.ternary(left);
+        continue;
+      }
       const info = t.kind === "op" ? BINARY_BP[t.text] : undefined;
       if (!info || info.bp < minBp) break;
       this.next();
@@ -66,6 +85,14 @@ class Parser {
     }
     this.nesting -= 1;
     return left;
+  }
+
+  /** `test ? then : otherwise`, right associative: `a ? b : c ? d : e` nests in the else branch. */
+  private ternary(test: Node): Node {
+    this.next();
+    const then = this.expression(0);
+    this.expect(":");
+    return cond(test, then, this.expression(TERNARY_BP));
   }
 
   private prefix(): Node {
@@ -133,7 +160,8 @@ class Parser {
 /** Parses source to an AST; throws ExprError(syntax | max_depth | arity). */
 export function parseOrThrow(source: string): Node {
   const node = new Parser(tokenize(source)).parseAll();
-  if (depthOf(node) > MAX_DEPTH) throw new ExprError("max_depth", `nesting deeper than ${String(MAX_DEPTH)}`);
+  if (depthOf(node) > MAX_DEPTH)
+    throw new ExprError("max_depth", `nesting deeper than ${String(MAX_DEPTH)}`);
   return node;
 }
 

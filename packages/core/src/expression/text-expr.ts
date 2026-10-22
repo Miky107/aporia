@@ -22,8 +22,26 @@ function literal(source: string): TextExpr {
   return { kind: "literal", text: QUOTED.exec(trimmed)?.[1] ?? trimmed };
 }
 
+/** O(length) True when `(` at 0 closes at the very end, so `(a) + (b)` is not one group. */
+function wrapsWhole(text: string): boolean {
+  let open = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === "(") open += 1;
+    else if (text[i] === ")") open -= 1;
+    if (open === 0) return i === text.length - 1;
+  }
+  return false;
+}
+
+/** O(length * groups) Drops parentheses that wrap the whole source: `('a' if …)` nests like the bare form. */
+function unwrap(source: string): string {
+  let text = source.trim();
+  while (text.startsWith("(") && wrapsWhole(text)) text = text.slice(1, -1).trim();
+  return text;
+}
+
 function parseAt(source: string, depth: number): TextExpr {
-  const match = depth < MAX_BRANCHES ? COND.exec(source.trim()) : null;
+  const match = depth < MAX_BRANCHES ? COND.exec(unwrap(source)) : null;
   if (!match) return literal(source);
   const [, test = "", then = "", rest = ""] = match;
   return { kind: "cond", test: test.trim(), then, otherwise: parseAt(rest, depth + 1) };

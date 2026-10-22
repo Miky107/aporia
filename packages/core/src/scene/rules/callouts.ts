@@ -45,6 +45,7 @@ type PieceLister = (p: Primitive, spec: SceneSpec) => string[];
 /** The pieces a callout may name inside a primitive, by type; a type missing here is named whole. */
 const PIECES: Readonly<Record<string, PieceLister>> = {
   illustration: illustrationPieces,
+  assembly: (p) => idsOf(p["pieces"]),
   code: (p) => [...idsOf(p["spans"]), ...codeLines(p)],
   table: (p) => recordsOf(p["rows"]).map((row) => textOf(row["_id"])),
   space3d: (p) => treeOf(p["objects"], "", MAX_OBJECT_DEPTH).map((n) => n.id),
@@ -68,10 +69,21 @@ export const calloutPieces = (p: Primitive, spec: SceneSpec): string[] => [
 ];
 
 const BARE_LINE = /^\d+$/;
+/** An axis mark of a frame: `x=<value>` or `y=<value>` (a number line has only x). */
+const AXIS_MARK = /^[xy]=-?(?:\d+\.?\d*|\.\d+)$/;
+const FRAMES = new Set(["axes", "number-line"]);
 
-/** O(pieces) Whether `piece` is one of `pieces`; a code line may also be named by its bare number (`12` for `L12`). */
+/** O(1) Whether `piece` is an axis mark `p` draws: x or y on axes, x on a number line. */
+const axisMark = (p: Primitive, piece: string): boolean =>
+  FRAMES.has(p.type) && AXIS_MARK.test(piece) && (p.type === "axes" || piece.startsWith("x"));
+
+/**
+ * O(pieces) Whether `piece` is one of `pieces`; a code line may also be named by its bare number (`12` for `L12`), and a
+ * frame's axis mark by its value (`x=2`).
+ */
 const names = (p: Primitive, pieces: readonly string[], piece: string): boolean =>
   pieces.includes(piece) ||
+  axisMark(p, piece) ||
   (p.type === "code" && BARE_LINE.test(piece) && pieces.includes(`L${piece}`));
 
 /** O(pieces) The valid targets inside `owner`, for the repair message; long lists are cut. */

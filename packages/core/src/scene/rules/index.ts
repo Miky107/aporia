@@ -19,6 +19,7 @@ import {
 import { illustrationRigResolves, illustrationWithinLimits } from "./figures.js";
 import { calloutTargetsResolve } from "./callouts.js";
 import { strictPrimitiveProps } from "./props.js";
+import { toneWhenTones } from "./dynamic.js";
 import { frameCompatible, markNeedsFrame, oneFrame, onReferencesFrame } from "./frames.js";
 import { knownPrimitiveType, uniqueIds } from "./identity.js";
 import {
@@ -55,6 +56,7 @@ export const RULES: readonly Rule[] = [
   underReferencesPrimitive,
   probeValid,
   strictPrimitiveProps,
+  toneWhenTones,
   simulationBounded,
   simulationStepComplete,
   interactionIdUnique,

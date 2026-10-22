@@ -2,13 +2,26 @@ import type { BinaryOp, Node } from "./ast.js";
 
 /** Binding powers; keep in sync with parser.ts. */
 const BINARY_PREC: Readonly<Record<BinaryOp, number>> = {
-  "<": 1, "<=": 1, ">": 1, ">=": 1, "==": 1, "!=": 1,
-  "+": 2, "-": 2, "*": 3, "/": 3, "%": 3, "^": 5,
+  "||": 2,
+  "&&": 3,
+  "<": 4,
+  "<=": 4,
+  ">": 4,
+  ">=": 4,
+  "==": 4,
+  "!=": 4,
+  "+": 5,
+  "-": 5,
+  "*": 6,
+  "/": 6,
+  "%": 6,
+  "^": 8,
 };
-const UNARY_PREC = 4;
-const ATOM_PREC = 6;
+const UNARY_PREC = 7;
+const ATOM_PREC = 9;
 
-const wrap = (text: string, prec: number, required: number): string => (prec < required ? `(${text})` : text);
+const wrap = (text: string, prec: number, required: number): string =>
+  prec < required ? `(${text})` : text;
 
 type Printed = { readonly text: string; readonly prec: number };
 
@@ -26,7 +39,10 @@ function printBinary(op: BinaryOp, left: Node, right: Node): Printed {
 function print(node: Node): Printed {
   switch (node.kind) {
     case "num":
-      return { text: node.unit === undefined ? String(node.value) : `${String(node.value)} '${node.unit}'`, prec: ATOM_PREC };
+      return {
+        text: node.unit === undefined ? String(node.value) : `${String(node.value)} '${node.unit}'`,
+        prec: ATOM_PREC,
+      };
     case "ident":
       return { text: node.name, prec: ATOM_PREC };
     case "param":
@@ -38,9 +54,15 @@ function print(node: Node): Printed {
     case "binary":
       return printBinary(node.op, node.left, node.right);
     case "call":
-      return { text: `${node.name}(${node.args.map((a) => print(a).text).join(", ")})`, prec: ATOM_PREC };
+      return {
+        text: `${node.name}(${node.args.map((a) => print(a).text).join(", ")})`,
+        prec: ATOM_PREC,
+      };
     case "cond":
-      return { text: `if(${[node.test, node.then, node.otherwise].map((a) => print(a).text).join(", ")})`, prec: ATOM_PREC };
+      return {
+        text: `if(${[node.test, node.then, node.otherwise].map((a) => print(a).text).join(", ")})`,
+        prec: ATOM_PREC,
+      };
     case "interval":
       return { text: `[${print(node.lo).text}, ${print(node.hi).text}]`, prec: ATOM_PREC };
   }

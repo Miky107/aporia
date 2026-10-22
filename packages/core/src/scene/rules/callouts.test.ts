@@ -124,3 +124,33 @@ describe("callout targets — pieces by type", () => {
     expect(targetErrors(spec(target as unknown as Primitive, ["t.missing"]))).toHaveLength(1);
   });
 });
+
+describe("callout targets — plots and assemblies", () => {
+  it("accepts marks on the axes of a frame, and only x on a number line", () => {
+    const axes: Primitive = { type: "axes", id: "ax", x: { range: [0, 4] }, y: { range: [0, 1] } };
+    expect(targetErrors(spec(axes, ["ax.x=2", "ax.y=0.5", "ax.x=-1.5"]))).toEqual([]);
+    expect(targetErrors(spec(axes, ["ax.z=1"]))).toHaveLength(1);
+    const line: Primitive = { type: "number-line", id: "nl", range: [0, 4] };
+    expect(targetErrors(spec(line, ["nl.x=1"]))).toEqual([]);
+    expect(targetErrors(spec(line, ["nl.y=1"]))).toHaveLength(1);
+  });
+
+  it("resolves the pieces of an assembly", () => {
+    const parts: Primitive = {
+      type: "assembly",
+      id: "a",
+      pieces: [
+        {
+          id: "base",
+          points: [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+          ],
+        },
+      ],
+    };
+    expect(targetErrors(spec(parts, ["a.base"]))).toEqual([]);
+    expect(targetErrors(spec(parts, ["a.lid"]))).toHaveLength(1);
+  });
+});

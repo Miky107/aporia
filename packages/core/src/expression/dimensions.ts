@@ -2,7 +2,14 @@ import { flattenInterval, resolveCall, valueArgs } from "./analysis.js";
 import type { BinaryNode, CallNode, Node, NodeKind, NodeOf } from "./ast.js";
 import { ExprError } from "./errors.js";
 import {
-  DIMENSIONLESS, dimDiv, dimEquals, dimIsDimensionless, dimMul, dimPow, parseUnit, type Dim,
+  DIMENSIONLESS,
+  dimDiv,
+  dimEquals,
+  dimIsDimensionless,
+  dimMul,
+  dimPow,
+  parseUnit,
+  type Dim,
 } from "./units.js";
 
 export interface DimensionEnv {
@@ -44,26 +51,43 @@ const ARITHMETIC: Readonly<Record<string, (node: BinaryNode, l: Dim, r: Dim) => 
   "^": powerDimension,
 };
 
+/** `&&` and `||` combine truth values (0/1) of any unit, e.g. `$v > 2 'm/s' && $t < 3 's'`. */
+const LOGICAL: ReadonlySet<string> = new Set(["&&", "||"]);
+
 function binaryDimension(node: BinaryNode, l: Dim, r: Dim): Dim {
   const rule = ARITHMETIC[node.op];
   if (rule) return rule(node, l, r);
+  if (LOGICAL.has(node.op)) return DIMENSIONLESS;
   requireSame(l, r, node.op);
   return DIMENSIONLESS;
 }
 
-function callDimension(node: CallNode, env: DimensionEnv, infer: (n: Node, e: DimensionEnv) => Dim): Dim {
+function callDimension(
+  node: CallNode,
+  env: DimensionEnv,
+  infer: (n: Node, e: DimensionEnv) => Dim,
+): Dim {
   const resolved = resolveCall(node);
   const args = valueArgs(node, resolved);
   const rest = args.slice(1);
   if (resolved.def.kind === "scalar") return resolved.def.dim(args.map((a) => infer(a, env)));
   const restDims = rest.flatMap(flattenInterval).map((a) => infer(a, env));
   const variable = resolved.variable ?? "";
-  const inner: DimensionEnv = { ...env, vars: { ...env.vars, [variable]: restDims[0] ?? DIMENSIONLESS } };
+  const inner: DimensionEnv = {
+    ...env,
+    vars: { ...env.vars, [variable]: restDims[0] ?? DIMENSIONLESS },
+  };
   const body = args[0];
   return resolved.def.dim([body ? infer(body, inner) : DIMENSIONLESS, ...restDims]);
 }
 
-type Inferrers = { readonly [K in NodeKind]: (n: NodeOf<K>, env: DimensionEnv, infer: (n: Node, e: DimensionEnv) => Dim) => Dim };
+type Inferrers = {
+  readonly [K in NodeKind]: (
+    n: NodeOf<K>,
+    env: DimensionEnv,
+    infer: (n: Node, e: DimensionEnv) => Dim,
+  ) => Dim;
+};
 
 const INFERRERS: Inferrers = {
   num: (n) => (n.unit === undefined ? DIMENSIONLESS : parseUnit(n.unit).dim),
@@ -81,5 +105,9 @@ const INFERRERS: Inferrers = {
 
 /** Dimension of an expression; throws unit_mismatch / arity / unknown_identifier. */
 export function inferDimension(node: Node, env: DimensionEnv = {}): Dim {
-  return (INFERRERS[node.kind] as (n: Node, e: DimensionEnv, i: typeof inferDimension) => Dim)(node, env, inferDimension);
+  return (INFERRERS[node.kind] as (n: Node, e: DimensionEnv, i: typeof inferDimension) => Dim)(
+    node,
+    env,
+    inferDimension,
+  );
 }

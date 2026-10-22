@@ -10,7 +10,9 @@ describe("parse", () => {
   });
 
   it("makes ^ right associative and tighter than unary minus", () => {
-    expect(parseOrThrow("-2^3^2")).toEqual(unary("-", binary("^", num(2), binary("^", num(3), num(2)))));
+    expect(parseOrThrow("-2^3^2")).toEqual(
+      unary("-", binary("^", num(2), binary("^", num(3), num(2)))),
+    );
   });
 
   it("allows a unary minus in an exponent", () => {
@@ -25,16 +27,58 @@ describe("parse", () => {
 
   it("parses calls, if and intervals", () => {
     expect(parseOrThrow("max(1, x)")).toEqual(call("max", [num(1), ident("x")]));
-    expect(parseOrThrow("if(x < 1, 2, 3)")).toEqual(cond(binary("<", ident("x"), num(1)), num(2), num(3)));
+    expect(parseOrThrow("if(x < 1, 2, 3)")).toEqual(
+      cond(binary("<", ident("x"), num(1)), num(2), num(3)),
+    );
     expect(parseOrThrow("[0, 2]")).toEqual(interval(num(0), num(2)));
     expect(parseOrThrow("f()")).toEqual(call("f", []));
   });
+});
 
-  it("parses comparisons at the lowest precedence", () => {
+describe("parse: operators", () => {
+  it("parses the ternary below everything, right associative", () => {
+    expect(parseOrThrow("x > 1 ? 2 : 3")).toEqual(
+      cond(binary(">", ident("x"), num(1)), num(2), num(3)),
+    );
+    expect(parseOrThrow("a ? b : c ? d : e")).toEqual(
+      cond(ident("a"), ident("b"), cond(ident("c"), ident("d"), ident("e"))),
+    );
+    expect(parseOrThrow("a ? b ? c : d : e")).toEqual(
+      cond(ident("a"), cond(ident("b"), ident("c"), ident("d")), ident("e")),
+    );
+    expect(parseOrThrow("1 + (a ? 2 : 3)")).toEqual(
+      binary("+", num(1), cond(ident("a"), num(2), num(3))),
+    );
+  });
+
+  it("binds && tighter than || and looser than comparisons", () => {
+    expect(parseOrThrow("a < 1 || b < 2 && c")).toEqual(
+      binary(
+        "||",
+        binary("<", ident("a"), num(1)),
+        binary("&&", binary("<", ident("b"), num(2)), ident("c")),
+      ),
+    );
+  });
+
+  it("parses comparisons below arithmetic", () => {
     expect(parseOrThrow("1 + 1 == 2")).toEqual(binary("==", binary("+", num(1), num(1)), num(2)));
   });
 
-  it.each(["", "1 +", "(1", "1 2", ")", "f(1,", "[1]", "1 ' m'"])("rejects %j with a syntax error", (src) => {
+  it.each([
+    "",
+    "1 +",
+    "(1",
+    "1 2",
+    ")",
+    "f(1,",
+    "[1]",
+    "1 ' m'",
+    "a ? b",
+    "a ? b :",
+    "a : b",
+    "1 & 2",
+  ])("rejects %j with a syntax error", (src) => {
     const r = parse(src);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe("syntax");

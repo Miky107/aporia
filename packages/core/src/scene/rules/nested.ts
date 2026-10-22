@@ -1,6 +1,7 @@
 import type { SceneSpec } from "../../contracts.js";
 import { parseTextExpr, textConditions } from "../../expression/text-expr.js";
 import { indexed } from "../violation.js";
+import { dynamicSources } from "./dynamic.js";
 import { isRecord, recordsOf, type Rec } from "./records.js";
 
 /** `<primitiveId>.<prop>` (e.g. `r.value` in a riemann-area scene) reads another primitive, not an expression. */
@@ -108,11 +109,15 @@ const WALKERS: Readonly<Record<string, (p: Rec, path: string) => ExprSource[]>> 
       textual(`${at(`${path}.items`, k)}.state`, it["state"]),
     ),
   code: (p, path) => listItems(p, path, ["focus", "dim"]),
+  curve: (p, path) => listItems(p, path, ["domain"]),
 };
 
 /**
  * O(nested values) Expressions inside nested props (illustration parts and links, space3d objects, callout states,
- * code focus lines), which the top-level prop rules do not reach. Text expressions contribute their conditions.
+ * code focus lines, curve domain ends, `toneWhen`, `{{ … }}` text slots), which the top-level prop rules do not reach. Text expressions
+ * contribute their conditions.
  */
-export const nestedSources = (spec: SceneSpec): ExprSource[] =>
-  indexed(spec).flatMap(({ p, path }) => WALKERS[p.type]?.(p, path) ?? []);
+export const nestedSources = (spec: SceneSpec): ExprSource[] => [
+  ...indexed(spec).flatMap(({ p, path }) => WALKERS[p.type]?.(p, path) ?? []),
+  ...dynamicSources(spec),
+];

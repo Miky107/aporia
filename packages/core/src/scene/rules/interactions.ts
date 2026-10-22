@@ -30,11 +30,13 @@ export const interactionResolvesToParam: Rule = {
     );
     return (spec.interaction ?? []).flatMap((it, i): Violation[] => {
       const path = `interaction[${String(i)}]`;
-      const unresolvedSet = it.sets !== undefined && !params.has(it.sets);
+      const unresolved = (["sets", "setsY"] as const).filter(
+        (f) => it[f] !== undefined && !params.has(it[f] ?? ""),
+      );
       return [
-        ...(unresolvedSet
-          ? [violation(RESOLVES, `${path}.sets`, `'${String(it.sets)}' is not in model.params`)]
-          : []),
+        ...unresolved.map((f) =>
+          violation(RESOLVES, `${path}.${f}`, `'${String(it[f])}' is not in model.params`),
+        ),
         ...refs(it)
           .filter(({ id }) => !ids.has(id) && !eventIds.has(id))
           .map(({ field, id }) =>

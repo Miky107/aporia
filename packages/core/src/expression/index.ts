@@ -30,3 +30,9 @@ export {
   textConditions,
   type TextExpr,
 } from "./text-expr.js";
+export {
+  fillTemplate,
+  templateSlots,
+  templateSources,
+  type TemplateSlot,
+} from "./text-template.js";

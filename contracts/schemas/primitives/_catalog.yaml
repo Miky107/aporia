@@ -54,8 +54,8 @@ representationTags:
   annotated_source: [textual, annotation]
 rules:
   maxPrimitives: 12
-  maxControls: 2
-  maxReadouts: 3
+  maxControls: 6
+  maxReadouts: 5
   maxTones: 2
   maxPredictionOverlays: 1
   oneFrameUnlessSelfFramed: true

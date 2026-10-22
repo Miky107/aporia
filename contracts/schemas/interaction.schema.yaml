@@ -15,6 +15,11 @@ properties:
     }
   label: { type: string, minLength: 1, maxLength: 80 }
   sets: { type: string, description: Param name this interaction writes }
+  setsY:
+    {
+      type: string,
+      description: "drag: param the vertical position writes, so `capture` moves in 2D (`sets` takes the horizontal)",
+    }
   capture:
     { type: string, description: "Primitive id whose geometry the reader manipulates (drag, draw)" }
   as:
@@ -23,7 +28,7 @@ properties:
       description: Name under which the captured value is exposed to the question probe,
     }
   constrain:
-    { type: string, maxLength: 200, description: Expression the captured value must satisfy }
+    { type: string, maxLength: 400, description: Expression the captured value must satisfy }
   values:
     {
       type: array,

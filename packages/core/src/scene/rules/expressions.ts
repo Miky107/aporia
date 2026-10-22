@@ -1,5 +1,5 @@
 import type { SceneSpec } from "../../contracts.js";
-import { parse, referencedParams } from "../../expression/index.js";
+import { parse, parseTextExpr, referencedParams, textConditions } from "../../expression/index.js";
 import { derivedSources } from "../model-fields.js";
 import { declaredParams } from "./params.js";
 import { nestedSources, PRIMITIVE_REFERENCE } from "./nested.js";
@@ -24,11 +24,17 @@ export const modelExprParses: Rule = {
   },
 };
 
+/** O(length) A source to check: the conditions of a text expression (`$n > 2 ? 'many' : 'few'`), else itself. */
+const conditionsOf = (source: string): string[] =>
+  source.includes("'") ? textConditions(parseTextExpr(source)) : [source];
+
 /** O(props + nested values) Top-level expression props, then the expressions nested inside parts, objects and items. */
 const propSources = (spec: SceneSpec): { path: string; source: string }[] => [
   ...indexed(spec).flatMap(({ p, path }) =>
     Object.entries(p).flatMap(([name, value]) =>
-      isExpressionProp(name, value) ? [{ path: `${path}.${name}`, source: value }] : [],
+      isExpressionProp(name, value)
+        ? conditionsOf(value).map((source) => ({ path: `${path}.${name}`, source }))
+        : [],
     ),
   ),
   ...nestedSources(spec),

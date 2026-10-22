@@ -1,8 +1,8 @@
 import { PRIMITIVE_PROPS_SCHEMAS } from "../../contracts.js";
 import { indexed, violation, type Rule } from "../violation.js";
 
-/** Instance keys that are not catalog props: identity, and the guardrail flag every primitive may carry. */
-const INSTANCE_KEYS: readonly string[] = ["type", "id", "revealAfter"];
+/** Instance keys that are not catalog props: identity, the guardrail flag and tone by value, which every primitive may carry. */
+const INSTANCE_KEYS: readonly string[] = ["type", "id", "revealAfter", "toneWhen"];
 
 const schemaFor = (
   type: string,

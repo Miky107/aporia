@@ -61,12 +61,16 @@ const BINARY_OPS: Readonly<Record<BinaryOp, (a: number, b: number) => number>> =
   ">=": (a, b) => Number(a >= b),
   "==": (a, b) => Number(a === b),
   "!=": (a, b) => Number(a !== b),
+  "&&": (a, b) => Number(a !== 0 && b !== 0),
+  "||": (a, b) => Number(a !== 0 || b !== 0),
 };
 
 function tick(ctx: Ctx, depth: number): void {
-  if (depth > ctx.maxDepth) throw new ExprError("max_depth", `nesting deeper than ${String(ctx.maxDepth)}`);
+  if (depth > ctx.maxDepth)
+    throw new ExprError("max_depth", `nesting deeper than ${String(ctx.maxDepth)}`);
   ctx.clock.steps += 1;
-  if (ctx.clock.steps > ctx.maxSteps) throw new ExprError("timeout", "evaluation exceeded its step budget");
+  if (ctx.clock.steps > ctx.maxSteps)
+    throw new ExprError("timeout", "evaluation exceeded its step budget");
   if (ctx.clock.steps % DEADLINE_CHECK_INTERVAL === 0 && Date.now() > ctx.deadline) {
     throw new ExprError("timeout", "evaluation exceeded its time budget");
   }
@@ -95,12 +99,28 @@ function lookupIdent(name: string, ctx: Ctx): number {
   const bound = ctx.vars.get(name);
   if (bound !== undefined) return bound;
   if (Object.hasOwn(CONSTANTS, name)) return CONSTANTS[name] as number;
-  throw new ExprError("unknown_identifier", `unknown identifier '${name}'`);
+  const hint = Object.hasOwn(ctx.params, name) ? `; write $${name} for the parameter` : "";
+  throw new ExprError("unknown_identifier", `unknown identifier '${name}'${hint}`);
 }
 
+/** `$name` is a param, or else a named value in scope (a derived value computed earlier). */
 function lookupParam(name: string, ctx: Ctx): number {
   if (Object.hasOwn(ctx.params, name)) return ctx.params[name] as number;
-  throw new ExprError("unknown_identifier", `unknown parameter '$${name}'`);
+  const bound = ctx.vars.get(name);
+  if (bound !== undefined) return bound;
+  const known = Object.keys(ctx.params).map((n) => `$${n}`);
+  const hint =
+    known.length > 0
+      ? `; known: ${known.slice(0, 12).join(", ")}`
+      : "; declare it in model.params or model.derived";
+  throw new ExprError("unknown_identifier", `unknown parameter '$${name}'${hint}`);
+}
+
+/** `a && b` is 0 when a is 0 and `a || b` is 1 when a is non-zero, without evaluating b. */
+function shortCircuit(op: BinaryOp, left: number): number | undefined {
+  if (op === "&&" && left === 0) return 0;
+  if (op === "||" && left !== 0) return 1;
+  return undefined;
 }
 
 const HANDLERS: Handlers = {
@@ -113,6 +133,8 @@ const HANDLERS: Handlers = {
   },
   binary: (n, ctx, d) => {
     const left = evalNode(n.left, ctx, d);
+    const decided = shortCircuit(n.op, left);
+    if (decided !== undefined) return decided;
     const right = evalNode(n.right, ctx, d + 1);
     return finite(BINARY_OPS[n.op](left, right), `'${n.op}'`);
   },
@@ -120,7 +142,10 @@ const HANDLERS: Handlers = {
     const { def } = resolveCall(n);
     return def.kind === "scalar" ? evalScalar(n, def, ctx, d) : evalBinder(n, def, ctx, d);
   },
-  cond: (n, ctx, d) => (evalNode(n.test, ctx, d + 1) !== 0 ? evalNode(n.then, ctx, d + 1) : evalNode(n.otherwise, ctx, d + 1)),
+  cond: (n, ctx, d) =>
+    evalNode(n.test, ctx, d + 1) !== 0
+      ? evalNode(n.then, ctx, d + 1)
+      : evalNode(n.otherwise, ctx, d + 1),
   interval: () => {
     throw new ExprError("syntax", "interval [a, b] not allowed here");
   },
