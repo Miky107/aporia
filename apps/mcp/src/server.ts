@@ -7,6 +7,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { createPlaybooks, packageRoot } from "./guide/playbooks.js";
+import { SESSION_CONTINUITY } from "./guide/continuity.js";
 import { registerPrompts } from "./prompts.js";
 import type { Clock } from "./ports/clock.js";
 import type { ProjectStore } from "./ports/store.js";
@@ -29,10 +30,11 @@ import { registerWidgetResources } from "./ui/index.js";
 
 /** Read by the model at connection time; it says what the server is for and the order of work. */
 export const INSTRUCTIONS =
-  "Start Aporia with aporia_begin (goal/locale or project). Follow current intent; answer direct requests without forced quizzes. " +
-  "Before composing, read aporia_guide design and inspection; verify sources and inspect actual pixels. For a prediction figure, " +
-  "ask in chat, record the literal reply with aporia_record, then reveal with aporia_update. Use aporia_update to evolve the same " +
-  "figure; aporia_show opens a new card. Never invent evidence or claim an inspection that did not happen.";
+  "Start/reopen with aporia_begin. " +
+  SESSION_CONTINUITY +
+  " Before composing, read aporia_guide design and inspection; verify sources and pixels. " +
+  "For predictions, ask in chat, aporia_record the actual reply, then reveal with aporia_update. " +
+  "Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence or inspection.";
 
 export interface AporiaServerOptions {
   readonly store: ProjectStore;

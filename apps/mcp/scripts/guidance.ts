@@ -2,21 +2,29 @@
 // (build-skill.ts) and the host instruction files (build-hosts.ts) both read it, so they cannot say different things.
 import { MODE_CUES } from "../src/domain/mode-signals.js";
 import { TOOL } from "../src/shared/types.js";
+import { SESSION_CONTINUITY } from "../src/guide/continuity.js";
 
 export const DESCRIPTION =
-  "Helps a person learn, discover, create, build or diagnose by predicting before seeing, using the Aporia tools. " +
-  "Use it when someone wants to understand something, test an idea, or work through a problem step by step. Starts with aporia_begin.";
+  "Guide learning, discovery, creation, building or diagnosis with Aporia figures and project memory. " +
+  "Use when someone wants to understand something or work through a problem step by step, when Aporia is requested, " +
+  "and for follow-ups in an active Aporia session, including short answers, forgotten prerequisites or requests to explain again. " +
+  "Read this skill before answering those follow-ups; keep the existing goal. Starts with aporia_begin. " +
+  "Not for developing the Aporia software itself.";
 
 export const OVERVIEW =
   "Aporia works through a goal: the person predicts in the chat, the figure shows the answer, and the project keeps the " +
   "reasoning. You keep the conversation moving toward that goal, choosing the next useful move from what the person actually said. " +
-  "The figure draws; you converse, explain and guide in the chat.";
+  "The figure draws; you converse, explain and guide in the chat. " +
+  SESSION_CONTINUITY;
 
 /** The signals in one line: "diagnose when …; discover when …; …". */
 const cueList = (): string => MODE_CUES.map((c) => `${c.mode} when ${c.cue}`).join("; ");
 
 export const START =
-  `Call \`${TOOL.begin}\` with the person's goal, \`locale\` matching their preferred response language (including English), and \`mode\` inferred from the ` +
+  "For an existing session, keep the current goal, example and unresolved gap from the conversation. " +
+  "If the skill or project context is missing after a reconnect or context compaction, load the current skill and reopen the same project; " +
+  "do not create a project for the follow-up or restart assessment. Reuse guidance and project state already available. " +
+  `To start, call \`${TOOL.begin}\` with the person's goal, \`locale\` matching their preferred response language (including English), and \`mode\` inferred from the ` +
   `goal: ${cueList()}. Then follow the playbook it returns. Without \`mode\` the server infers it from the goal's words ` +
   "and says which signal it used.";
 

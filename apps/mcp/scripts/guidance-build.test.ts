@@ -3,13 +3,15 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, expect, it } from "vitest";
+import { parse } from "yaml";
+import { SESSION_CONTINUITY } from "../src/guide/continuity.js";
 import { MODE_NAMES } from "../src/domain/types.js";
 import { GUIDE_TOPICS, guideTopic } from "../src/guide/index.js";
 import { FLOWS, SHARED, createPlaybooks } from "../src/guide/playbooks.js";
 import { loadLibrary } from "../src/scenes/library.js";
 import { buildHosts } from "./build-hosts.js";
 import { buildSkill } from "./build-skill.js";
-import { MODE_CHECK, RULES } from "./guidance.js";
+import { DESCRIPTION, MODE_CHECK, RULES } from "./guidance.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const deps = { playbooks: createPlaybooks(root), library: loadLibrary(root) };
@@ -69,6 +71,9 @@ it("ships the scene guides and a skill whose links resolve", async () => {
     ).toBe(guideTopic(topic, deps)?.trimEnd());
   }
   const skill = await readFile(join(out, "SKILL.md"), "utf8");
+  const metadata = parse(skill.split("---")[1] ?? "") as { description: string };
+  expect(metadata.description).toBe(DESCRIPTION);
+  expect(skill).toContain(SESSION_CONTINUITY);
   for (const rule of RULES) expect(skill).toContain(rule);
   for (const match of skill.matchAll(/\]\((references\/[^)]+)\)/g)) {
     expect((await stat(join(out, match[1] ?? ""))).isFile()).toBe(true);
@@ -79,6 +84,7 @@ it("keeps all generated host instructions aligned with the skill rules", async (
   const out = join(await directory(), "hosts");
   await buildHosts(out);
   const base = await readFile(join(out, "AGENTS.md"), "utf8");
+  expect(base).toContain(SESSION_CONTINUITY);
   for (const file of ["GEMINI.md", ".github/copilot-instructions.md", ".clinerules/aporia.md"]) {
     expect(await readFile(join(out, file), "utf8")).toBe(base);
   }

@@ -7,6 +7,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFsStore } from "./adapters/fs-store.js";
 import { INSTRUCTIONS, createAporiaServer } from "./server.js";
+import { SESSION_CONTINUITY } from "./guide/continuity.js";
 import { RESOURCE, TOOL } from "./shared/types.js";
 import { uiDomain } from "./ui/index.js";
 
@@ -54,6 +55,7 @@ describe("server instructions", () => {
     expect(INSTRUCTIONS.length).toBeLessThanOrEqual(512);
     expect(INSTRUCTIONS).toContain(TOOL.begin);
     expect(client.getInstructions()).toBe(INSTRUCTIONS);
+    expect(client.getInstructions()).toContain(SESSION_CONTINUITY);
   });
 });
 
