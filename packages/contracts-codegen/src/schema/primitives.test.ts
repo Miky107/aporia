@@ -3,10 +3,11 @@ import { FIXTURE_CTX, REAL_CTX } from "../testing/contexts.js";
 import { catalogProblems, loadCatalog, loadPrimitives, primitiveIdSchema } from "./primitives.js";
 
 describe("primitive catalog", () => {
-  it("real contracts are consistent and cover 27 primitives", () => {
+  it("real contracts are consistent and cover every primitive the catalog lists", () => {
     const defs = loadPrimitives(REAL_CTX);
-    expect(defs).toHaveLength(27);
-    expect(catalogProblems(loadCatalog(REAL_CTX), defs)).toEqual([]);
+    const catalog = loadCatalog(REAL_CTX);
+    expect(defs.map((d) => d.type).sort()).toEqual(Object.values(catalog.families).flat().sort());
+    expect(catalogProblems(catalog, defs)).toEqual([]);
   });
 
   it("reports missing, unlisted, mis-familied and reserved-prop primitives", () => {

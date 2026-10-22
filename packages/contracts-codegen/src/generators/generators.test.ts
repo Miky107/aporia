@@ -4,6 +4,7 @@ import { parse } from "yaml";
 import type { ZodType } from "zod";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runPipeline } from "../pipeline.js";
+import { loadPrimitives } from "../schema/primitives.js";
 import { FIXTURE_CTX, REAL_CTX } from "../testing/contexts.js";
 import { materialize, type Materialized } from "../testing/materialize.js";
 
@@ -62,7 +63,7 @@ describe.each([
       string,
       { family: string; frames: string[] }
     >;
-    expect(Object.keys(prims)).toHaveLength(real ? 27 : 1);
+    expect(Object.keys(prims)).toHaveLength(loadPrimitives(real ? REAL_CTX : FIXTURE_CTX).length);
     const first = Object.values(prims)[0];
     expect(first?.frames.length).toBeGreaterThan(0);
     expect(mod("primitives")["CATALOG_RULES"]).toHaveProperty("rules");
