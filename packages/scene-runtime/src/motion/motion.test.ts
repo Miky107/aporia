@@ -125,3 +125,38 @@ it("interpolates explicit point correspondences and rejects different topology",
     [1, 3],
   ]);
 });
+
+it("replays completed timelines safely and disables idle handles with their owner", () => {
+  const c = clock(),
+    motion = createMotion(c.api);
+  let value = 0;
+  const t = motion.timeline({
+    duration: 100,
+    apply: (progress) => {
+      value = progress;
+    },
+  });
+  t.play();
+  c.advance(100);
+  expect(c.pending.size).toBe(0);
+  motion.pause();
+  t.play({ from: 1, to: 0 });
+  c.advance(1000);
+  expect(value).toBe(1);
+  motion.resume();
+  c.advance(100);
+  expect(value).toBe(0);
+  motion.dispose();
+  t.play();
+  t.seek(1);
+  expect(value).toBe(0);
+  expect(c.pending.size).toBe(0);
+});
+
+it("resamples a long path uniformly with a bounded number of output points", () => {
+  const path = Array.from({ length: 10000 }, (_, i) => [i, 0]);
+  const samples = samplePath(path, 4096);
+  expect(samples[0]).toEqual([0, 0]);
+  expect(samples.at(-1)).toEqual([9999, 0]);
+  expect(samples[2048]?.[0]).toBeCloseTo((9999 * 2048) / 4095);
+});

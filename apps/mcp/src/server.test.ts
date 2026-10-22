@@ -1,6 +1,6 @@
 // The server as a client sees it: the tool list with its visibility, the instructions and the widget resources. A linked
 // in-memory pair stands in for the transport, so the test runs the real SDK protocol without a socket.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -120,4 +120,11 @@ describe("widget resources", () => {
     await remote.close();
     expect(contents[0]).toMatchObject({ _meta: { ui: { domain: uiDomain(publicUrl) } } });
   });
+});
+
+it("reports the installed package version during MCP initialization", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as {
+    version: string;
+  };
+  expect(client.getServerVersion()).toEqual({ name: "aporia", version: pkg.version });
 });

@@ -2,7 +2,6 @@ import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
 import { withCamera, versionKey, restoreView } from "./view-state.js";
 export { versionKey } from "./view-state.js";
 // Widget controller: server presentation, reader interaction and debounced persistence (decision 002).
-import type { SceneControl } from "@aporia/scene-runtime";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { mount } from "../shared/dom.js";
@@ -65,7 +64,6 @@ export class FigureShell {
   private readonly live: LiveFollow;
   private readonly interact: InteractFlow;
   private applied: Applied = NOTHING_APPLIED;
-  private fading: (() => void) | undefined;
 
   constructor(private readonly o: ShellOptions) {
     this.timers = o.timers ?? REAL_TIMERS;
@@ -258,9 +256,6 @@ export class FigureShell {
 
   private open(meta: ShowMeta): void {
     const { stage } = this.layout;
-    // A painted figure swapping to another version fades out over the new one instead of flashing a skeleton.
-    this.fading?.();
-    this.fading = this.session ? stage.crossfade(this.o.reducedMotion) : undefined;
     this.disposeSession();
     const key = versionKey(meta);
     if (this.viewKey !== key) {
@@ -269,7 +264,7 @@ export class FigureShell {
     }
     this.sessionKey = key;
     const seq = this.opening;
-    if (!this.fading) stage.setLoading(true);
+    stage.setLoading(true);
     const width = stage.width();
     this.height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
     stage.setHeight(this.height);
@@ -340,8 +335,6 @@ export class FigureShell {
     this.applyShown(s);
     this.render();
     this.speak();
-    this.fading?.();
-    this.fading = undefined;
   }
 
   /**
@@ -364,29 +357,27 @@ export class FigureShell {
       this.layout.stage.markSelected(focus);
     }
     if (now.presentation !== this.applied.presentation)
-      s.present?.(meta.presentation, this.applied !== NOTHING_APPLIED);
+      s.present?.(meta.presentation, this.shouldAnimate());
     if (this.applied === NOTHING_APPLIED) restoreView(s, this.viewState, this.selection);
     this.applied = now;
     this.afterParams();
   }
 
+  private shouldAnimate(): boolean {
+    return this.model.meta?.transition === "animate" && this.applied !== NOTHING_APPLIED;
+  }
+
   private mountControls(s: FigureSession): void {
-    if (s.controls.length === 0 && !s.hasSpatial) return;
+    if (s.controls.length === 0) return;
     const view = controlsView(s.controls, {
-      ...(s.hasSpatial
-        ? {
-            onResetView: () => {
-              s.resetView();
-            },
-          }
-        : {}),
       text: this.text,
       reducedMotion: this.o.reducedMotion,
       onInput: (param, value) => {
         this.setParams({ [param]: value });
       },
       onSettle: (control, value) => {
-        this.settle(control, value);
+        this.settleParam(control.param, value);
+        this.interact.refresh();
       },
     });
     view.sync(s.scene.instance.params);
@@ -398,6 +389,10 @@ export class FigureShell {
     const m = this.model;
     const { interactive } = flagsOf(m);
     const l = this.layout;
+    l.stage.setResetView(
+      interactive && this.session?.hasSpatial ? () => this.session?.resetView() : undefined,
+      this.text.t("widget.resetView"),
+    );
     l.root.dataset["phase"] = m.phase;
     l.caption.render(m);
     l.notices.render(m);
@@ -429,11 +424,6 @@ export class FigureShell {
     this.sync.context();
   }
 
-  private settle(control: SceneControl, value: number): void {
-    this.settleParam(control.param, value);
-    this.interact.refresh();
-  }
-
   /** One step of what the person did, kept in the trail and told to the model. */
   private settleParam(param: string, value: number): void {
     this.dispatch({ type: "moved", step: { control: param, value, at: new Date().toISOString() } });
@@ -449,7 +439,8 @@ export class FigureShell {
   }
 
   private persistSoon(): void {
-    const input = persistInput(this.model, this.rows);
+    const params = this.session?.scene.instance.params;
+    const input = persistInput(this.model, this.rows, params);
     if (input) this.sync.persist({ ...input, view: this.viewState });
   }
 

@@ -53,6 +53,7 @@ describe("live follow", () => {
       figure: 1,
       version: 1,
       follow: true,
+      known: { rev: 0, state: "question", locale: "en" },
     });
     follow.close();
   });

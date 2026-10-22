@@ -10,6 +10,7 @@ import type {
   Prediction,
   Provenance,
   Readout,
+  ReadoutState,
   TrailStep,
 } from "../shared/types.js";
 
@@ -184,6 +185,7 @@ export interface ProjectFile {
 
 /** figures/fig-N/vM.json: everything needed to reopen a version identically. */
 export interface FigureVersion {
+  readonly readoutState?: ReadoutState | undefined;
   /** Final display snapshot for reopening this version without replay. */
   readonly live?: LiveState;
   readonly figure: number;

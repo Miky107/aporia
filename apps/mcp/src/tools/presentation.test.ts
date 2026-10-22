@@ -149,3 +149,161 @@ test("drops opaque sandbox parts when the program defining them changes", async 
   });
   expect((await state()).structuredContent?.view).toMatchObject({ selection: [] });
 });
+
+test("recovers computed readouts only while their rendered inputs are still current", async () => {
+  await invoke(showTool(deps), { project, spec });
+  const readouts = [{ key: "result", label: "Result", value: 4, provenance: "computed" }];
+  await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    readouts,
+    readoutState: { params: { stage: 0, size: 1 }, presentation: "whole" },
+  });
+  expect(
+    (await invoke(projectTool(deps), { project, figure: 1 })).structuredContent?.readouts,
+  ).toEqual(readouts);
+  await invoke(updateTool(deps), { project, figure: 1, set: { size: 3 } });
+  const stale = await invoke(projectTool(deps), { project, figure: 1 });
+  expect(stale.structuredContent?.readouts).toEqual([]);
+  await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    readouts,
+    readoutState: { params: { stage: 0, size: 1 }, presentation: "whole" },
+  });
+  expect(
+    (await invoke(projectTool(deps), { project, figure: 1 })).structuredContent?.readouts,
+  ).toEqual([]);
+  await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    readouts,
+    readoutState: { params: { stage: 0, size: 3 }, presentation: "whole" },
+  });
+  expect(
+    (await invoke(projectTool(deps), { project, figure: 1 })).structuredContent?.readouts,
+  ).toEqual(readouts);
+});
+
+test("computes native readouts at the narrated parameters instead of their defaults", async () => {
+  const native = {
+    model: {
+      kind: "custom",
+      params: { x: { init: 1, range: [1, 5] } },
+      derived: { square: "$x * $x" },
+    },
+    primitives: [
+      { id: "result", type: "label-readout", label: "Area", value: "$x * $x", chip: true },
+    ],
+  };
+  const shown = await invoke(showTool(deps), { project, spec: native, set: { x: 3 } });
+  expect(shown.isError).not.toBe(true);
+  expect(shown.structuredContent?.readouts).toMatchObject([{ key: "result", value: "9" }]);
+  await invoke(updateTool(deps), { project, figure: 1, set: { x: 4 } });
+  const view = await state();
+  expect(view.content[0]?.text).toContain("16");
+});
+
+test("quiet polls do not read or render the figure source", async () => {
+  const shown = await invoke(showTool(deps), { project, spec });
+  let sourceReads = 0;
+  const inner = deps.store;
+  deps = {
+    ...deps,
+    store: {
+      ...inner,
+      transact: (slug, work) =>
+        inner.transact(slug, (tx) =>
+          work({
+            ...tx,
+            loadFigure: async (figure, version) => {
+              sourceReads += 1;
+              return tx.loadFigure(figure, version);
+            },
+          }),
+        ),
+    },
+  };
+  const known = { rev: Number(shown._meta?.rev), state: "exploring", locale: "es" };
+  const quiet = await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    follow: true,
+    known,
+  });
+  expect(quiet.structuredContent?.unchanged).toBe(true);
+  expect(sourceReads).toBe(0);
+  const changedLocale = await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    follow: true,
+    known: { ...known, locale: "fr" },
+  });
+  expect(changedLocale.structuredContent?.unchanged).toBeUndefined();
+  expect(sourceReads).toBe(1);
+});
+
+test("one gesture snapshot writes the figure and project once and duplicates write nothing", async () => {
+  await invoke(showTool(deps), { project, spec });
+  let figures = 0,
+    projects = 0;
+  const inner = deps.store;
+  deps = {
+    ...deps,
+    store: {
+      ...inner,
+      transact: (slug, work) =>
+        inner.transact(slug, (tx) =>
+          work({
+            ...tx,
+            saveFigure: async (v) => {
+              figures += 1;
+              await tx.saveFigure(v);
+            },
+            save: async (p) => {
+              projects += 1;
+              await tx.save(p);
+            },
+          }),
+        ),
+    },
+  };
+  const input = {
+    project,
+    figure: 1,
+    version: 1,
+    trail: [{ control: "size", value: 4, at: "now" }],
+    readouts: [{ key: "result", label: "Result", value: 16, provenance: "computed" }],
+    readoutState: { params: { stage: 0, size: 4 }, presentation: "whole" },
+    view: { selection: ["scene"], cameras: { scene: { position: [1, 2, 3], target: [0, 0, 0] } } },
+  };
+  await invoke(figureStateTool(deps), input);
+  expect([figures, projects]).toEqual([1, 1]);
+  await invoke(figureStateTool(deps), input);
+  expect([figures, projects]).toEqual([1, 1]);
+});
+
+test("presentation updates cut by default and animate only when the author requests it", async () => {
+  await invoke(showTool(deps), { project, spec });
+  await invoke(updateTool(deps), { project, figure: 1, presentation: "detail" });
+  expect((await state()).structuredContent?.transition).toBe("cut");
+  await invoke(updateTool(deps), {
+    project,
+    figure: 1,
+    presentation: "whole",
+    transition: "animate",
+  });
+  expect((await state()).structuredContent?.transition).toBe("animate");
+  const invalid = await invoke(updateTool(deps), {
+    project,
+    figure: 1,
+    set: { size: 2 },
+    transition: "animate",
+  });
+  expect(invalid.isError).toBe(true);
+});

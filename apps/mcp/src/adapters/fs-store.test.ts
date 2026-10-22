@@ -91,3 +91,27 @@ describe("atomic and lock", () => {
     );
   });
 });
+
+it("does not regenerate README for display-only changes", async () => {
+  const dir = await home(),
+    store = createFsStore(dir);
+  await store.transact("view-only", async (tx) => {
+    await tx.save(
+      createProject({ slug: "view-only", goal: "Inspect state", mode: "build", locale: "en" }, AT),
+    );
+  });
+  const path = join(dir, "projects/view-only/README.md");
+  await writeFile(path, "Sentinel: camera state does not affect the document");
+  await store.transact("view-only", async (tx) => {
+    const prior = await tx.load();
+    if (!prior) throw new Error("missing fixture");
+    await tx.save({ ...prior, updatedAt: "2026-10-22T00:00:00Z" });
+  });
+  expect(await readFile(path, "utf8")).toBe("Sentinel: camera state does not affect the document");
+  await store.transact("view-only", async (tx) => {
+    const prior = await tx.load();
+    if (!prior) throw new Error("missing fixture");
+    await tx.save({ ...prior, title: "Changed title" });
+  });
+  expect(await readFile(path, "utf8")).toContain("Changed title");
+});

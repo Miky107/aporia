@@ -54,3 +54,26 @@ Keep a concise internal record of states viewed, interactions exercised and
 remaining limits. Do not tell the person a touch or WebGL inspection happened
 unless it did. If asked about a defect, answer candidly; the instruction to avoid
 routine preparation chatter is not permission to conceal a limitation.
+
+## Review progression as a conversation
+
+Before publishing a progressive figure, keep a small internal review table: the
+request this state answers, the relation that becomes visible, the source/model
+check, the offered manipulation and the inspected configurations. Test a follow-up
+that changes the representation, an interruption, a return and reopening from a
+fresh connection. Separate scripted QA requests from real learner replies; never
+record a test transcript as a person's prediction or evidence of understanding.
+
+Sample the transition itself, not only named endpoints. Check a pose before and
+after its handoff, especially when text, SVG and 3D share identities. Rounding a
+phase to select a new static picture while a timeline runs is still a jump. For
+unlike geometries, use a deliberate separation or crossfade with explicit
+correspondence rather than passing through unrelated teaching states on a direct
+jump. Resize and change theme during a transition; verify reduced motion reaches
+the same final model and selected object without replay.
+
+When combining sources, reconcile row/column, axis and coordinate conventions
+before drawing. Calculate one selected entry independently, then change an input
+and recompute it. Stable colors cannot repair a transposed or inconsistent model.
+A good endpoint screenshot cannot establish continuity, correct computation or
+successful restoration.

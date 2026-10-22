@@ -12,7 +12,6 @@ export interface ControlsOptions {
   readonly text: Text;
   readonly reducedMotion: boolean;
   readonly precisionOnly?: boolean;
-  readonly onResetView?: () => void;
   /** Every intermediate value while the person drags or plays. */
   readonly onInput: (param: string, value: number) => void;
   /** The value the person settled on: one trail step. */
@@ -362,11 +361,8 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
     ...rows,
   ]);
   const content = controlsContent(fieldset, o);
-  const reset = o.onResetView
-    ? button(o.text.t("widget.resetView"), o.onResetView, { class: "reset-view" })
-    : undefined;
   const hint = interactionHint(o);
-  const root = el("div", { class: "controls-wrap" }, [hint, content, reset]);
+  const root = el("div", { class: "controls-wrap" }, [hint, content]);
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
   let hinted = false;
   let available = false;
@@ -384,7 +380,7 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
         p.built.sync(v);
         processes.get(p.c.param)?.sync(v);
       });
-      root.hidden = !available || (rows.every((row) => row.hidden) && !reset);
+      root.hidden = !available || rows.every((row) => row.hidden);
     },
     setAvailable: (next) => {
       available = next;
@@ -396,7 +392,7 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
         }, 4500);
       }
       fieldset.disabled = !available;
-      root.hidden = !available || (rows.every((row) => row.hidden) && !reset);
+      root.hidden = !available || rows.every((row) => row.hidden);
     },
     dispose: () => {
       stopAll();

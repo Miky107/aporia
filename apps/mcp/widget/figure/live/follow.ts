@@ -67,7 +67,18 @@ export class LiveFollow {
   private async read(): Promise<boolean> {
     const ref = this.host.model().ref;
     if (!ref) return false;
-    const reply = await this.host.port.callTool(TOOL.figureState, { ...ref, follow: true });
+    const meta = this.host.model().meta;
+    const known =
+      this.rev === undefined || !meta
+        ? {}
+        : {
+            known: { rev: this.rev, state: meta.state, locale: meta.localization.locale },
+          };
+    const reply = await this.host.port.callTool(TOOL.figureState, {
+      ...ref,
+      follow: true,
+      ...known,
+    });
     const s = figureStateOf(reply);
     if (!s) return false;
     const changed = liveChanged(this.host.model(), this.rev, s);

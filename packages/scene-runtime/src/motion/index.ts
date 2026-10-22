@@ -41,18 +41,16 @@ function pathLengths(points: readonly (readonly number[])[]): number[] {
   }
   return distances;
 }
-/** Resamples a polyline by arc length, preserving endpoints. */
+/** O((points + samples) × dimension): one monotone pass, preserving endpoints. */
 export function samplePath(points: readonly (readonly number[])[], count: number): number[][] {
   if (points.length < 2 || !Number.isInteger(count) || count < 2 || count > 4096)
     throw new Error("invalid motion path");
   const distances = pathLengths(points),
     length = distances.at(-1) as number;
+  let end = 1;
   return Array.from({ length: count }, (_, i) => {
-    const d = (length * i) / (count - 1),
-      end = Math.max(
-        1,
-        distances.findIndex((v) => v >= d),
-      );
+    const d = (length * i) / (count - 1);
+    while (end < distances.length - 1 && (distances[end] as number) < d) end += 1;
     const lo = distances[end - 1] as number,
       span = (distances[end] as number) - lo;
     return interpolate(
@@ -81,11 +79,31 @@ interface TimelineOptions {
   apply: (progress: number) => void;
   easing?: Ease;
 }
+interface MotionOwner {
+  readonly clock: MotionClock;
+  readonly reduced: boolean;
+  readonly isDisposed: () => boolean;
+  readonly isPaused: () => boolean;
+  readonly activate: (timeline: MotionTimeline) => void;
+  readonly release: (timeline: MotionTimeline) => void;
+}
 /** An owner stops every pending frame on disposal and freezes elapsed time while hidden. */
 export function createMotion(clock: MotionClock, reducedMotion = false): Motion {
   const timelines = new Set<MotionTimeline>();
   let disposed = false,
     paused = false;
+  const owner: MotionOwner = {
+    clock,
+    reduced: reducedMotion,
+    isDisposed: () => disposed,
+    isPaused: () => paused,
+    activate: (t) => {
+      timelines.add(t);
+    },
+    release: (t) => {
+      timelines.delete(t);
+    },
+  };
   return {
     timeline(options) {
       if (
@@ -95,27 +113,22 @@ export function createMotion(clock: MotionClock, reducedMotion = false): Motion 
         options.duration > 60000
       )
         throw new Error("invalid motion duration or disposed owner");
-      const timeline = new MotionTimeline(clock, options, reducedMotion, (t) => {
-        timelines.delete(t);
-      });
-      timelines.add(timeline);
-      if (paused) timeline.pause();
-      return timeline;
+      return new MotionTimeline(owner, options);
     },
     cancel() {
-      timelines.forEach((t) => {
+      [...timelines].forEach((t) => {
         t.cancel();
       });
     },
     pause() {
       paused = true;
-      timelines.forEach((t) => {
+      [...timelines].forEach((t) => {
         t.pause();
       });
     },
     resume() {
       paused = false;
-      timelines.forEach((t) => {
+      [...timelines].forEach((t) => {
         t.resume();
       });
     },
@@ -140,72 +153,82 @@ class MotionTimeline implements Timeline {
   private disposed = false;
   private pausedAt = 0;
   constructor(
-    private readonly clock: MotionClock,
+    private readonly owner: MotionOwner,
     private readonly options: TimelineOptions,
-    private readonly reduced: boolean,
-    private readonly release: (t: MotionTimeline) => void,
   ) {}
   private stop(): void {
-    if (this.pending !== undefined) this.clock.cancel(this.pending);
+    if (this.pending !== undefined) this.owner.clock.cancel(this.pending);
     this.pending = undefined;
   }
   private paint(): void {
-    const t = this.duration ? bounded((this.clock.now() - this.start) / this.duration) : 1;
+    const t = this.duration ? bounded((this.owner.clock.now() - this.start) / this.duration) : 1;
     this.value = this.from + (this.to - this.from) * ease(t, this.options.easing);
     this.options.apply(this.value);
-    if (t === 1) this.playing = false;
+    if (t === 1) {
+      this.playing = false;
+      this.owner.release(this);
+    }
   }
   private readonly tick = (): void => {
     this.pending = undefined;
-    if (!this.playing || this.paused || this.disposed) return;
+    if (!this.playing || this.paused || this.disposed || this.owner.isDisposed()) return;
     this.paint();
-    if (this.value !== this.to) this.pending = this.clock.request(this.tick);
+    this.schedule();
   };
   play({ from, to = 1 }: { from?: number; to?: number } = {}): void {
-    if (this.disposed) return;
+    if (this.disposed || this.owner.isDisposed()) return;
     if (this.playing && !this.paused) this.paint();
     this.stop();
+    this.paused = this.owner.isPaused();
+    this.owner.activate(this);
     this.from = from === undefined ? this.value : bounded(from);
     this.to = bounded(to);
-    this.start = this.clock.now();
+    this.start = this.owner.clock.now();
     this.duration = this.options.duration * Math.abs(this.to - this.from);
     this.value = this.from;
     this.playing = true;
     this.pausedAt = this.start;
-    if (this.reduced || this.duration === 0) {
+    if (this.owner.reduced || this.duration === 0) {
       this.value = this.to;
       this.playing = false;
+      this.owner.release(this);
       this.options.apply(this.value);
     } else {
       this.options.apply(this.value);
-      if (!this.paused) this.pending = this.clock.request(this.tick);
+      this.schedule();
     }
   }
+  private schedule(): void {
+    if (this.playing && !this.paused && !this.owner.isDisposed())
+      this.pending = this.owner.clock.request(this.tick);
+  }
   seek(progress: number): void {
-    if (this.disposed) return;
+    if (this.disposed || this.owner.isDisposed()) return;
     this.stop();
     this.playing = false;
+    this.owner.release(this);
     this.value = bounded(progress);
     this.options.apply(this.value);
   }
   cancel(): void {
-    if (this.disposed) return;
+    if (this.disposed || this.owner.isDisposed()) return;
     if (this.playing && !this.paused) this.paint();
     this.stop();
     this.playing = false;
+    this.owner.release(this);
   }
   pause(): void {
     if (this.paused || this.disposed) return;
     if (this.playing) this.paint();
     this.stop();
-    this.pausedAt = this.clock.now();
+    this.pausedAt = this.owner.clock.now();
     this.paused = true;
   }
   resume(): void {
-    if (!this.paused || this.disposed) return;
-    this.start += this.clock.now() - this.pausedAt;
+    if (!this.paused || this.disposed || this.owner.isDisposed()) return;
+    this.start += this.owner.clock.now() - this.pausedAt;
     this.paused = false;
-    if (this.playing) this.pending = this.clock.request(this.tick);
+    if (this.playing) this.pending = this.owner.clock.request(this.tick);
   }
   progress(): number {
     return this.value;
@@ -214,6 +237,6 @@ class MotionTimeline implements Timeline {
     this.stop();
     this.playing = false;
     this.disposed = true;
-    this.release(this);
+    this.owner.release(this);
   }
 }

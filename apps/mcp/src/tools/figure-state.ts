@@ -1,3 +1,4 @@
+import { unchangedPoll } from "./figure-poll.js";
 // figure_state (app only): the figure as it stands for the widget, and what the person did on it (trail, readings) saved
 // with the version so the view can resume, and the figure's display revision an open view polls to update in place
 // (docs/DESIGN.md §3.2, decision 003).
@@ -19,12 +20,27 @@ import {
 } from "./context.js";
 import { figureView } from "./figure-view.js";
 import { settledParams } from "./settled-params.js";
-import { saveLive, liveShown } from "./figure-live.js";
+import { recordLive, liveShown } from "./figure-live.js";
 import { saveFigure } from "./figure-version.js";
 import { latestShown } from "./recent.js";
 
 const shape = {
+  known: z
+    .object({
+      rev: z.number().int().min(0),
+      state: z.enum(["question", "predicted", "exploring"]),
+      locale: z.string().max(80),
+    })
+    .optional(),
   view: ViewStateSchema.optional(),
+  readoutState: z
+    .object({
+      params: z
+        .record(z.string().min(1).max(100), z.number())
+        .refine((v) => Object.keys(v).length <= 12),
+      presentation: z.string().min(1).max(60).optional(),
+    })
+    .optional(),
   project: z.string().min(1).optional(),
   figure: z.number().int().min(1).optional(),
   version: z.number().int().min(1).optional(),
@@ -45,11 +61,12 @@ const shape = {
       z.object({
         key: z.string().min(1).max(100),
         label: z.string().min(1).max(200),
-        value: z.union([z.string(), z.number(), z.boolean()]),
+        value: z.union([z.string().max(200), z.number(), z.boolean()]),
         unit: z.string().max(20).optional(),
         provenance: z.enum(PROVENANCES),
       }),
     )
+    .max(96)
     .optional(),
 } satisfies z.ZodRawShape;
 
@@ -108,11 +125,14 @@ const readoutOf = (reading: WidgetReadout): Readout => ({
 function withWidgetState(base: FigureVersion, input: Input): FigureVersion {
   if (input.trail === undefined && input.readouts === undefined) return base;
   if (input.version === undefined || base.version !== input.version) return base;
-  return {
+  const next = {
     ...base,
     trail: input.trail ?? base.trail,
+    readoutState: input.readouts === undefined ? base.readoutState : input.readoutState,
     readouts: input.readouts === undefined ? base.readouts : input.readouts.map(readoutOf),
   };
+  const snapshot = (v: FigureVersion) => JSON.stringify([v.trail, v.readouts, v.readoutState]);
+  return snapshot(next) === snapshot(base) ? base : next;
 }
 
 async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
@@ -121,19 +141,11 @@ async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
   const target = targetOf(input);
   return deps.store.transact(target.project, async (tx) => {
     const found = requireProject(await tx.load(), target.project);
+    const unchanged = unchangedPoll(input, found, target);
+    if (unchanged) return textResult("", { structuredContent: unchanged });
     const base = await savedVersion(tx, found, target);
-    const version = withWidgetState(base, input);
-    const saved = version === base ? found : await saveFigure(tx, found, version, now);
-    const params = input.version === version.version ? settledParams(base, input.trail) : {};
-    const project =
-      Object.keys(params).length === 0
-        ? saved
-        : await saveLive(tx, saved, version, { set: params });
-    const viewed =
-      shouldSaveView(input, found, version) && input.view
-        ? await saveLive(tx, project, version, { view: cleanView(input.view, version.spec) })
-        : project;
-    const view = figureView(deps, viewed, version, liveShown(viewed, version));
+    const { project, version } = await persistWidgetState(tx, found, base, { input, now });
+    const view = figureView(deps, project, version, liveShown(project, version));
     const result: FigureStateResult = {
       ...view.meta,
       revealed: view.meta.state === "exploring",
@@ -145,6 +157,32 @@ async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
     };
     return textResult(view.text, { structuredContent: { ...result } });
   });
+}
+
+/** Coalesces gesture, computed values and camera into one durable figure/project write. */
+async function persistWidgetState(
+  tx: StoreTx,
+  found: ProjectFile,
+  base: FigureVersion,
+  change: { input: Input; now: string },
+): Promise<{ project: ProjectFile; version: FigureVersion }> {
+  const { input, now } = change;
+  if (figureEntry(found, base.figure)?.latest !== base.version)
+    return { project: found, version: base };
+  const version = withWidgetState(base, input);
+  const params = widgetParams(base, input);
+  const view = widgetView(input, found, version);
+  const hasParams = Object.keys(params).length > 0;
+  const project =
+    hasParams || view !== undefined
+      ? recordLive(found, version, {
+          ...(hasParams ? { set: params } : {}),
+          ...(view === undefined ? {} : { view }),
+        })
+      : found;
+  if (version === base && project === found) return { project, version };
+  const snapshot = withLiveSnapshot(project, version);
+  return { project: await saveFigure(tx, project, snapshot, now), version: snapshot };
 }
 
 export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
@@ -164,4 +202,19 @@ function shouldSaveView(input: Input, project: ProjectFile, version: FigureVersi
   if (input.view === undefined || input.version !== version.version) return false;
   const prior = figureEntry(project, version.figure)?.live?.view;
   return JSON.stringify(prior) !== JSON.stringify(cleanView(input.view, version.spec));
+}
+
+function widgetParams(base: FigureVersion, input: Input): Record<string, number> {
+  return input.version === base.version ? settledParams(base, input.trail) : {};
+}
+
+function widgetView(input: Input, project: ProjectFile, version: FigureVersion) {
+  return shouldSaveView(input, project, version) && input.view
+    ? cleanView(input.view, version.spec)
+    : undefined;
+}
+
+function withLiveSnapshot(project: ProjectFile, version: FigureVersion): FigureVersion {
+  const live = figureEntry(project, version.figure)?.live;
+  return live === undefined ? version : { ...version, live };
 }

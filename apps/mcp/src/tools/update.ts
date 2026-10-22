@@ -38,6 +38,12 @@ const shape = {
     .describe(
       "Agent-chosen presentation state id. Applies its parameters, focus and camera; creates no reader controls.",
     ),
+  transition: z
+    .enum(["cut", "animate"])
+    .optional()
+    .describe(
+      "Presentation change only: cut (default) applies the next state directly; animate requests an authored explanatory transition. Never advances on a timer or reader click.",
+    ),
   reveal: z
     .boolean()
     .optional()
@@ -73,11 +79,15 @@ type Input = z.infer<z.ZodObject<typeof shape>>;
 
 /** Refuses a call that asks for nothing. */
 function requireChange(input: Input): void {
+  if (input.transition !== undefined && input.presentation === undefined)
+    throw new ToolFailure("transition requires a presentation state");
   const asked = [input.reveal, input.set, input.focus, input.patch, input.presentation].some(
     (v) => v !== undefined,
   );
   if (!asked)
-    throw new ToolFailure("aporia_update needs at least one of reveal, set, focus or patch");
+    throw new ToolFailure(
+      "aporia_update needs at least one of presentation, reveal, set, focus or patch",
+    );
 }
 
 async function latestOf(tx: StoreTx, project: ProjectFile, figure: number): Promise<FigureVersion> {
@@ -113,7 +123,9 @@ function askedOf(input: Input, version: FigureVersion): Shown {
     throw new ToolFailure(`set cannot be shown on this figure:\n${problems.join("\n")}`);
   const focus = input.focus ?? state?.focus;
   return {
-    ...(input.presentation === undefined ? {} : { presentation: input.presentation }),
+    ...(input.presentation === undefined
+      ? {}
+      : { presentation: input.presentation, transition: input.transition ?? "cut" }),
     ...(Object.keys(set).length === 0 ? {} : { set }),
     ...(focus === undefined ? {} : { focus: [...focus] }),
   };
@@ -175,7 +187,7 @@ export const updateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     title: "Update the figure on screen",
     description:
       "Change a figure already on screen, in place: reveal it (refused until the person's prediction is recorded with " +
-      "aporia_record), choose an authored presentation state (presentation), set parameters, highlight parts (focus), or save a patch as a new version the card " +
+      "aporia_record), choose an authored presentation state (presentation, direct cut by default; transition animate only for explanatory choreography), set parameters, highlight parts (focus), or save a patch as a new version the card " +
       "switches to. Opens no new card; use it instead of calling aporia_show again. Returns a short status and, once " +
       "revealed, the readings.",
     shape,

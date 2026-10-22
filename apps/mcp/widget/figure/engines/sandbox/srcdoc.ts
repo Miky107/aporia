@@ -40,7 +40,7 @@ export function sandboxCsp(scriptOrigin: string | undefined): string {
 }
 
 const STYLE =
-  "html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:14px/1.4 system-ui,sans-serif}#root{position:absolute;inset:0}";
+  "html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:14px/1.4 system-ui,sans-serif}#root{position:absolute;inset:0}[hidden]{display:none!important}";
 
 export function buildSrcdoc(input: SrcdocInput): string {
   return [

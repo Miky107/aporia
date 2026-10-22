@@ -17,19 +17,31 @@ export interface CameraCue {
 /** Visible geometry in world space, including transformed children. */
 export function worldBounds(roots: readonly Object3D[]): Box3 {
   const box = new Box3();
-  for (const root of roots) {
+  for (const root of visibleRoots(roots)) {
     root.updateWorldMatrix(true, true);
     root.traverseVisible((object) => {
       const geometry = (
         object as Object3D & { geometry?: { boundingBox: Box3 | null; computeBoundingBox(): void } }
       ).geometry;
       if (!geometry) return;
-      geometry.computeBoundingBox();
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
       if (geometry.boundingBox)
         box.union(geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));
     });
   }
   return box;
+}
+
+/** Removes repeated/nested roots so each visible subtree is traversed once. O(roots × depth). */
+function visibleRoots(roots: readonly Object3D[]): Object3D[] {
+  const unique = new Set(roots);
+  return [...unique].filter((root) => {
+    if (!root.visible) return false;
+    for (let parent = root.parent; parent; parent = parent.parent) {
+      if (!parent.visible || unique.has(parent)) return false;
+    }
+    return true;
+  });
 }
 
 /** Fits a bounding sphere at the current viewing angle, respecting the narrower field of view. */

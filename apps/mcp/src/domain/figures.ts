@@ -37,6 +37,7 @@ export function indexFigure(project: ProjectFile, version: FigureVersion): Proje
 
 /** What one change asks the figure on screen to show; an absent field keeps what it showed. */
 export interface LiveChange {
+  readonly transition?: "cut" | "animate";
   readonly presentation?: string;
   readonly view?: NonNullable<LiveState["view"]>;
   readonly set?: Readonly<Record<string, number>>;

@@ -74,6 +74,7 @@ export interface FigureViewState {
 }
 
 export interface LiveState {
+  readonly transition?: "cut" | "animate";
   readonly rev: number;
   readonly presentation?: string;
   readonly view?: FigureViewState;
@@ -95,6 +96,7 @@ export interface ShowMeta extends FigureRef {
   display: "inline" | "fullscreen";
   localization: Localization;
   presentation?: string;
+  transition?: "cut" | "animate";
   view?: FigureViewState;
   /** Param values the agent asked to show (a narrated tour step); applied over the restored trail. */
   set?: Record<string, number>;
@@ -110,7 +112,13 @@ export interface ShowMeta extends FigureRef {
  * App-only `figure_state` input/output. `follow` reads the figure's latest version instead of `version` (a live view);
  * `latest` (with no figure) reads the figure this server last showed or updated, in `project` when given.
  */
+export interface ReadoutState {
+  readonly params: Readonly<Record<string, number>>;
+  readonly presentation?: string | undefined;
+}
+
 export interface FigureStateInput extends FigureRef {
+  readoutState?: ReadoutState;
   view?: FigureViewState;
   trail?: TrailStep[];
   readouts?: Readout[];

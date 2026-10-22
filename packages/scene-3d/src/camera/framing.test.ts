@@ -39,3 +39,17 @@ test.each([0.35, 1, 2.5])("frames displaced geometry at aspect %s", (aspect) => 
         expect(Math.abs(p.y)).toBeLessThan(1);
       }
 });
+
+test("nested frame roots are not duplicated and hidden ancestors exclude their geometry", () => {
+  const root = new Group(),
+    child = new Mesh(new BoxGeometry(2, 2, 2));
+  root.add(child);
+  const first = worldBounds([root, child, root]);
+  expect(first.min.toArray()).toEqual([-1, -1, -1]);
+  const bounds = child.geometry.boundingBox;
+  child.position.x = 10;
+  expect(worldBounds([child]).max.x).toBe(11);
+  expect(child.geometry.boundingBox).toBe(bounds);
+  root.visible = false;
+  expect(worldBounds([child]).isEmpty()).toBe(true);
+});

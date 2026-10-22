@@ -1,3 +1,6 @@
+import { figureView } from "./figure-view.js";
+import { ensureRenderers } from "../scenes/renderers.js";
+import { liveShown } from "./figure-live.js";
 // aporia_project: the project as text (one view of it), which the agent tells the person in words (decision 002: there is
 // no project view).
 import { z } from "zod";
@@ -46,6 +49,8 @@ async function projectResult(deps: ToolDeps, input: Input): Promise<ToolResult> 
     const saved = await deps.store.loadFigure(project.slug, input.figure, number);
     if (saved === undefined) throw new ToolFailure("no such saved figure version");
     const live = number === entry.latest ? entry.live : saved.live;
+    await ensureRenderers();
+    const view = figureView(deps, project, saved, liveShown(project, saved));
     return textResult(
       `Fig. ${String(saved.figure)} · v${String(saved.version)} · ${saved.title}. Source for editing; preview the revised spec, then apply aporia_update patch.`,
       {
@@ -55,6 +60,7 @@ async function projectResult(deps: ToolDeps, input: Input): Promise<ToolResult> 
           version: saved.version,
           spec: saved.spec,
           trail: saved.trail,
+          readouts: view.structured.readouts ?? [],
           revealed: saved.revealed,
           ...(live === undefined ? {} : { live }),
         },

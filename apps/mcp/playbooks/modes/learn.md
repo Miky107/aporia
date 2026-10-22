@@ -42,8 +42,8 @@ The assistant does not state the frequency before the reveal. The figure compute
 
 ## What to avoid
 
-- Explaining the mechanism before the person has predicted it.
-- Saying that a prediction was right or wrong. Let the figure show the difference.
+- Disclosing the answer while an explicit prediction exercise is open. For a direct explanation, teach without inventing a prediction or requiring an assessment.
+- Grading the person. Contrast a prediction with visible evidence and explain the specific agreement or mismatch.
 - Inferring mastery from exposure alone. If the person asks to move on or changes their goal, follow them and leave the unresolved gap recorded.
 - Recording every reply. Record the prediction, the justification and the repair.
 

@@ -149,7 +149,8 @@ type Derived = ReturnType<typeof renderScene>["derived"];
 /** What a label-readout shows: the model value its `value` prop names ("$sum"), else the primitive's own derived value. */
 const readingOf = (derived: Derived, primitive: Json): unknown => {
   const ref = primitive["value"];
-  if (typeof ref === "string" && ref.startsWith("$")) return derived["model"]?.[ref.slice(1)];
+  const name = typeof ref === "string" ? /^\$([A-Za-z_]\w*)$/.exec(ref)?.[1] : undefined;
+  if (name !== undefined && derived["model"]?.[name] !== undefined) return derived["model"][name];
   return derived[String(primitive["id"])]?.["value"];
 };
 

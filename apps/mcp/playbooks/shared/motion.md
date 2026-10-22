@@ -9,7 +9,7 @@ a drag or an animation finishing is not evidence of understanding.
 
 A scene may declare `presentation: {initial, states}`. `states` maps internal ids
 to `{params?, focus?, cameras?}`. Call `aporia_update` with `presentation: "id"`
-to apply a named state on the same figure. Unknown states are refused. A figure
+to apply a named state on the same figure. The default is a direct cut. Add `transition: "animate"` only when an authored correspondence explains the next state. The conversation triggers that choice; no timer, animation completion or reader click advances teaching. Unknown states are refused. A figure
 with an open prediction must be recorded and revealed before changing states;
 omit a prediction question for direct explanation or free exploration.
 
@@ -79,3 +79,33 @@ direct reopen and narrow layout. Check labels against the projected geometry,
 including after orbit and resize. Test state/param agreement and absence of
 unwanted teaching controls. Follow the inspection and language procedures;
 schema validity and a smooth animation alone do not establish clarity.
+
+Hidden representations must also leave the accessibility tree and keyboard order.
+Opacity zero alone does not hide SVG text or controls from assistive technology.
+Unmount inactive layers or use hidden/inert semantics as appropriate. Check the
+actual canvas style: renderer libraries may set inline display styles. Keep only
+the current manipulation available during a handoff; preserve useful focus when
+redrawing selected marks.
+
+Publish meaningful computed readouts through declared sandbox keys when the
+model needs to discuss manipulation results. Report them when their mathematical
+inputs change or a state settles, not on every animation frame. The widget saves
+the rendered parameters and presentation alongside those readings. After a
+conversation resumes, retrieve the project source: old readings are omitted when
+their input snapshot no longer matches. Do not fill the gap with remembered or
+invented results while the new figure has not reported its computation.
+
+## Motion and performance budget
+
+Do not crossfade two complete explanations on top of each other. Clear outgoing
+labels first, move the shared objects, then introduce the incoming annotations.
+A direct cut is better when motion adds no explanatory relationship. Use small
+secondary action icons in the upper-right reserved corner; keep parameter controls
+below and give icons localized names, tooltips and keyboard focus.
+
+Compute the mathematical model when its inputs change. Precompute correspondence
+and path sampling, reuse geometry/materials and update only moving attributes per
+frame. Resize drawing buffers only when dimensions or pixel ratio change. Stop
+custom loops offscreen and release resources on disposal. Do not rebuild a matrix,
+parse code or rerun a simulation just to change its opacity. The motion owner
+retains active timelines only; completed handles can be replayed until disposal.

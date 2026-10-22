@@ -1,3 +1,4 @@
+import { currentReportedReadouts } from "./readout-state.js";
 import type { FigureViewState } from "../shared/types.js";
 // The figure as the tools show it: the short text the model reads, the structured summary, and the widget's ShowMeta.
 // Until the figure is revealed the model never sees a reading, and the widget gets the withheld spec (docs/UX.md §4).
@@ -31,6 +32,7 @@ import {
 
 /** The display state one call asks the view for (aporia_show set and focus); never saved with the version. */
 export interface Shown {
+  readonly transition?: "cut" | "animate";
   readonly presentation?: string;
   readonly view?: FigureViewState;
   readonly set?: Readonly<Record<string, number>>;
@@ -209,11 +211,21 @@ function metaOf(
 }
 
 /** What the person may see of a version now. */
-function lookOf(project: ProjectFile, version: FigureVersion): Look {
+function lookOf(project: ProjectFile, version: FigureVersion, shown: Shown): Look {
   const state = stateOf(version);
   const text = textOptionsOf(project);
   const description = describeSpec(version.spec, state === "exploring", text);
-  const readouts = state === "exploring" ? readoutsOf(version.spec, {}, text) : undefined;
+  const native =
+    state === "exploring" ? readoutsOf(version.spec, shown.set ?? {}, text) : undefined;
+  const readouts =
+    native === undefined
+      ? undefined
+      : [
+          ...native,
+          ...currentReportedReadouts(version, shown).filter(
+            (r) => !native.some((n) => n.key === r.key),
+          ),
+        ];
   const truth = version.revealed ? truthLinesOf(version.spec, truthOf(version.spec, text)) : [];
   return { state, description, readouts, truth };
 }
@@ -228,7 +240,7 @@ export function updateText(
   shown: Shown,
   done: string,
 ): string {
-  const look = lookOf(project, version);
+  const look = lookOf(project, version, shown);
   return [`${headOf(version)}: ${done}`, ...statusLines(version, look, shown)].join("\n");
 }
 
@@ -239,7 +251,7 @@ export function figureView(
   version: FigureVersion,
   shown: Shown = {},
 ): FigureView {
-  const look = lookOf(project, version);
+  const look = lookOf(project, version, shown);
   const { state } = look;
   return {
     text: linesOf(version, look, shown).join("\n"),
@@ -262,9 +274,10 @@ export function figureResult(
   });
 }
 
-function presentationMeta(shown: Shown): Pick<ShowMeta, "presentation" | "view"> {
+function presentationMeta(shown: Shown): Pick<ShowMeta, "presentation" | "view" | "transition"> {
   return {
     ...(shown.presentation === undefined ? {} : { presentation: shown.presentation }),
+    ...(shown.transition === undefined ? {} : { transition: shown.transition }),
     ...(shown.view === undefined ? {} : { view: shown.view }),
   };
 }

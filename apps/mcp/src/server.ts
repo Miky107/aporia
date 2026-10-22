@@ -1,6 +1,7 @@
 // The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
@@ -63,6 +64,7 @@ function loggedHandler<Shape extends z.ZodRawShape>(spec: ToolSpec<Shape>, logge
   return async (input: z.infer<z.ZodObject<Shape>>) => {
     const started = performance.now();
     const result = await spec.handler(input);
+    if (result.structuredContent?.["unchanged"] === true) return result;
     logged.log.write(
       requestLine({
         at: new Date().toISOString(),
@@ -108,7 +110,10 @@ function register<Shape extends z.ZodRawShape>(
 export function createAporiaServer(options: AporiaServerOptions): McpServer {
   const root = packageRoot(fileURLToPath(import.meta.url));
   const log = options.log ?? createFileLog(join(options.home, "logs", "server.log"));
-  const mcp = new McpServer({ name: "aporia", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+    version: string;
+  };
+  const mcp = new McpServer({ name: "aporia", version }, { instructions: INSTRUCTIONS });
   const client = (): string => clientOf(mcp);
   const deps: ToolDeps = {
     store: options.store,

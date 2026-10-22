@@ -44,15 +44,22 @@ describe("stage targets", () => {
   });
 });
 
-describe("crossfade", () => {
-  it("keeps a still copy of the drawing until the new version paints, then removes it", async () => {
+describe("scene actions", () => {
+  it("exposes a localized icon only when a camera action is available", async () => {
     const { stageView } = await import("./stage.js");
     const stage = stageView({ onTap: () => undefined, onResize: () => undefined });
-    stage.host.innerHTML = "<svg><rect data-id='a'/></svg>";
-    const done = stage.crossfade(true);
-    expect(stage.el.querySelector(".fade-ghost rect")).not.toBeNull();
-    done();
-    expect(stage.el.querySelector(".fade-ghost")).toBeNull();
+    let resets = 0;
+    stage.setResetView(() => {
+      resets += 1;
+    }, "Restablecer vista");
+    const icon = stage.el.querySelector<HTMLButtonElement>(".scene-reset");
+    expect(icon?.hidden).toBe(false);
+    expect(icon?.textContent).toBe("");
+    expect(icon?.getAttribute("aria-label")).toBe("Restablecer vista");
+    icon?.click();
+    expect(resets).toBe(1);
+    stage.setResetView(undefined, "Reset view");
+    expect(icon?.hidden).toBe(true);
     stage.dispose();
   });
 });

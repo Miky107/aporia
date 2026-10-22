@@ -18,7 +18,8 @@ import { FIGURE_CSS } from "./view/styles.js";
 /** How long the view waits for a tool result before it reads back the figure this server last showed. */
 const LATEST_AFTER_MS = 1500;
 
-const app = new App({ name: "aporia-figure", version: "0.1.0" });
+declare const __APORIA_VERSION__: string;
+const app = new App({ name: "aporia-figure", version: __APORIA_VERSION__ });
 installThemeCss(document);
 installCss(document, "aporia-base", BASE_CSS);
 installCss(document, "aporia-figure", FIGURE_CSS);

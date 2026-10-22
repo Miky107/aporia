@@ -18,6 +18,7 @@ export const LIVE_MS = 400;
 export function persistInput(
   model: FigureModel,
   rows: readonly ReadoutRow[],
+  params?: Readonly<Record<string, number>>,
 ): FigureStateInput | undefined {
   const ref = model.ref;
   if (!ref || isReadOnly(model) || model.phase === "error") return undefined;
@@ -26,7 +27,14 @@ export function persistInput(
     figure: ref.figure,
     version: ref.version,
     trail: [...model.trail],
-    ...(isRevealed(model) ? { readouts: contractReadouts(rows) } : {}),
+    ...(isRevealed(model)
+      ? {
+          readouts: contractReadouts(rows),
+          ...(params
+            ? { readoutState: { params: { ...params }, presentation: model.meta?.presentation } }
+            : {}),
+        }
+      : {}),
   };
 }
 

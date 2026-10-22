@@ -24,10 +24,6 @@ const CARD = `
 .sandbox-frame { display: block; width: 100%; border: 0; background: transparent; color-scheme: light; }
 .fallback-table { border-collapse: collapse; font-size: 13px; margin-top: 8px; width: 100%; }
 .fallback-table th, .fallback-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--scene-line); }
-.fade-ghost { position: absolute; inset: 0; pointer-events: none; background: var(--scene-surface); opacity: 1;
-  transition: opacity .22s ease; }
-.fade-ghost > svg { display: block; width: 100%; height: 100%; }
-.fade-ghost.is-fading { opacity: 0; }
 
 .fig-foot { display: flex; align-items: baseline; gap: 8px; min-height: 18px; padding: 2px 2px 0; }
 .fig-caption { font-size: 12.5px; line-height: 1.4; color: var(--scene-text-muted); min-width: 0; }
@@ -127,6 +123,10 @@ const DIRECT = `
 .precision-menu .controls { position:static;padding:8px 12px;background:var(--scene-surface);border:1px solid var(--scene-line);border-radius:8px; }
 .precision-menu input[type=number] { width:90px;padding:6px;background:var(--scene-surface);color:var(--scene-ink);border:1px solid var(--scene-line);border-radius:6px; }
 .interaction-hint { flex:0 1 auto;font-size:11px;color:var(--scene-text-muted);min-height:16px; }
-.reset-view { font:inherit;font-size:12px;min-height:36px;padding:6px 12px;cursor:pointer;border:1px solid var(--scene-line);border-radius:8px;background:var(--scene-surface);color:var(--scene-ink); }
+.scene-reset { position:absolute;top:8px;right:8px;z-index:2;width:36px;height:36px;padding:9px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--scene-ink);opacity:.55;cursor:pointer; }
+.scene-reset[hidden] { display:none; }
+.scene-reset:hover,.scene-reset:focus-visible { opacity:1;background:var(--scene-surface); }
+.scene-reset:focus-visible { outline:2px solid var(--scene-accent);outline-offset:2px; }
+.scene-reset svg { width:18px;height:18px; }
 `;
 export const FIGURE_CSS = [CARD, PIECES, CONTROLS, MODES, DIRECT].join("");

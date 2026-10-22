@@ -1,3 +1,4 @@
+import { resetAction } from "./scene-actions.js";
 // The figure's box: a skeleton with the final size while loading, the SVG host and the layer the external engines fill. Its height follows its width and the drawing's aspect, so nothing jumps when it paints.
 // Elements of the figure carry `data-id` (primitive) or `data-key` (part, row): a tap on one highlights it.
 import { el } from "../../shared/dom.js";
@@ -22,11 +23,7 @@ export interface StageView {
   /** Highlights the elements of `ids` once and returns their labels. O(elements). */
   highlight(ids: readonly string[]): string[];
   markSelected(ids: readonly string[]): void;
-  /**
-   * Freezes the painted figure as a still copy on top, so a new version paints under it; the returned function fades the
-   * copy out (at once under reduced motion). No skeleton, no jump.
-   */
-  crossfade(reducedMotion: boolean): () => void;
+  setResetView(action: (() => void) | undefined, label: string): void;
   /** Makes `targets` reachable by keyboard as buttons ([] = every element with a key); undefined turns it off. */
   setTappable(targets: readonly string[] | undefined): void;
   dispose(): void;
@@ -130,28 +127,6 @@ function tappable(host: HTMLElement, targets: readonly string[] | undefined): vo
   }
 }
 
-const FADE_MS = 220;
-
-/** A still copy of the painted drawing over `box`; the returned function fades it out and removes it. O(subtree). */
-function stillCopy(box: HTMLElement, host: HTMLElement, reducedMotion: boolean): () => void {
-  const ghost = el("div", { class: "fade-ghost", attrs: { "aria-hidden": "true" } });
-  for (const child of Array.from(host.childNodes)) ghost.append(child.cloneNode(true));
-  box.append(ghost);
-  let gone = false;
-  return () => {
-    if (gone) return;
-    gone = true;
-    if (reducedMotion) {
-      ghost.remove();
-      return;
-    }
-    ghost.classList.add("is-fading");
-    setTimeout(() => {
-      ghost.remove();
-    }, FADE_MS + 40);
-  };
-}
-
 /** A click or key handler that reports the tapped element of `host` (Enter and Space only for keys). */
 function tapHandler(host: HTMLElement, onTap: StageOptions["onTap"]): (e: Event) => void {
   return (e) => {
@@ -167,7 +142,8 @@ function tapHandler(host: HTMLElement, onTap: StageOptions["onTap"]): (e: Event)
 export function stageView(o: StageOptions): StageView {
   const host = el("div", { class: "svg-host" });
   const layer = el("div", { class: "externals" });
-  const box = el("div", { class: "stage-box skeleton" }, [host, layer]);
+  const reset = resetAction();
+  const box = el("div", { class: "stage-box skeleton" }, [host, layer, reset.el]);
   const description = el("p", { class: "sr" });
   const root = el("figure", { class: "stage" }, [box, description]);
   const tap = tapHandler(host, o.onTap);
@@ -210,7 +186,7 @@ export function stageView(o: StageOptions): StageView {
     setTappable: (targets) => {
       tappable(host, targets);
     },
-    crossfade: (reducedMotion) => stillCopy(box, host, reducedMotion),
+    setResetView: reset.set,
     dispose: () => {
       unobserve();
       timers.forEach(clearTimeout);

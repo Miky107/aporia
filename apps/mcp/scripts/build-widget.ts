@@ -17,7 +17,7 @@
 // libraries every figure needs carry zod (about 190 kB minified, via @modelcontextprotocol/ext-apps and the generated
 // scene schemas of @aporia/core) and the MCP SDK (about 140 kB), which no widget code can shed.
 import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -208,7 +208,9 @@ async function main(): Promise<void> {
     entryPoints: [join(ROOT, "widget/figure/engines/sandbox/runtime.ts")],
     format: "iife",
   });
+  const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string };
   const views = await buildViews({
+    __APORIA_VERSION__: JSON.stringify(pkg.version),
     __APORIA_ASSETS__: JSON.stringify(manifest),
     __APORIA_SANDBOX_RUNTIME__: JSON.stringify(runtime),
   });
