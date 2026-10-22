@@ -17,5 +17,7 @@ export function resolveParams(
   const inits = Object.fromEntries(
     Object.entries(ext.params).map(([name, decl]) => [name, decl.init]),
   );
-  return { ...inits, ...numericParams(given) };
+  const presentation = ext.presentation;
+  const initial = presentation?.states[presentation.initial]?.params ?? {};
+  return { ...inits, ...initial, ...numericParams(given) };
 }

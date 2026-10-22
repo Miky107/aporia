@@ -75,3 +75,22 @@ export type {
   InteractionSpec,
   LayoutSpec,
 } from "./spec-extensions.js";
+
+export {
+  presentationOf,
+  presentationState,
+  presentationProblems,
+  targetExists,
+  type Presentation,
+  type PresentationState,
+  type CameraCue,
+} from "./presentation/index.js";
+
+export {
+  createMotion,
+  interpolate,
+  samplePath,
+  type Motion,
+  type Timeline,
+  type MotionClock,
+} from "./motion/index.js";

@@ -72,3 +72,59 @@ test("dispose is safe when the orbit was never interactive", () => {
     controller.dispose();
   }).not.toThrow();
 });
+
+test("camera flights can be interrupted and reconstructed with a controlled clock", () => {
+  let now = 0;
+  const controller = createOrbit(NO_ELEMENT, {
+    position: [4, 3, 5],
+    target: [0, 0, 0],
+    damping: true,
+    interactive: false,
+    now: () => now,
+    onChange: () => undefined,
+    onTap: () => undefined,
+  });
+  controller.move([10, 5, 8], [2, 0, 0], 1000);
+  now = 500;
+  controller.step();
+  const midpoint = controller.state();
+  expect(midpoint.target[0]).toBeCloseTo(1);
+  controller.move([1, 2, 3], [0, 1, 0], 1000);
+  expect(controller.state()).toEqual(midpoint);
+  now = 1500;
+  expect(controller.step()).toBe(false);
+  expect(controller.state().target).toEqual([0, 1, 0]);
+  controller.move([4, 3, 5], [0, 0, 0], 0);
+  expect(controller.state().target).toEqual([0, 0, 0]);
+  controller.dispose();
+});
+
+test("hidden time does not advance an interrupted camera flight", () => {
+  let now = 0;
+  const controller = createOrbit(NO_ELEMENT, {
+    position: [4, 3, 5],
+    target: [0, 0, 0],
+    damping: true,
+    interactive: false,
+    now: () => now,
+    onChange: () => undefined,
+    onTap: () => undefined,
+  });
+  controller.move([8, 3, 5], [4, 0, 0], 1000);
+  now = 250;
+  controller.step();
+  const before = controller.state();
+  controller.pause();
+  now = 5000;
+  expect(controller.step()).toBe(false);
+  expect(controller.state()).toEqual(before);
+  controller.move([4, 3, 5], [2, 0, 0], 1000);
+  now = 9000;
+  controller.resume();
+  controller.step();
+  expect(controller.state()).toEqual(before);
+  now = 10000;
+  controller.step();
+  expect(controller.state().target).toEqual([2, 0, 0]);
+  controller.dispose();
+});

@@ -1,6 +1,8 @@
+import type { CameraPose, CameraCue } from "./camera/framing.js";
 import type { Space3dProps } from "@aporia/core/generated";
 
 export type { Space3dProps };
+export type { CameraPose, CameraCue } from "./camera/framing.js";
 
 /** Numbers the scene's expressions read: params by name plus the model's derived values. */
 export type Scope = Readonly<Record<string, number>>;
@@ -14,6 +16,7 @@ export interface Text {
 export interface Space3dOptions {
   /** Optional controls in normal flow below the canvas; hosts may provide their own. */
   readonly navigation?: boolean;
+  readonly onView?: (pose: CameraPose) => void;
   readonly drags?: readonly {
     readonly target: string;
     readonly param: string;
@@ -33,6 +36,11 @@ export interface Space3dOptions {
 /** A live 3D view mounted in a host element; every method is safe to call after `dispose`. */
 export interface Space3dHandle {
   reset?(): void;
+  frame?(cue: CameraCue, animate?: boolean): void;
+  select?(ids: readonly string[]): void;
+  highlight?(ids: readonly string[]): void;
+  snapshot?(): CameraPose;
+  setVisible?(visible: boolean): void;
   /** Re-evaluates only the objects whose expressions read a changed name. */
   update(scope: Scope): void;
   /** Highlights the given object ids (empty clears) and eases the camera toward them. */

@@ -5,6 +5,7 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
+    "./motion": "./src/motion/index.ts",
     ".": {
       "node": "./src/index.node.ts",
       "default": "./src/index.ts"

@@ -1,3 +1,4 @@
+import { presentationProblems } from "./presentation/index.js";
 import { runChecks, validateScene, type SceneSpec } from "@aporia/core";
 import { catalog } from "./catalog/index.js";
 import { rulesFor } from "./spec/rules.js";
@@ -27,7 +28,15 @@ function problemsOf(spec: SceneSpec, ext: SpecExtensions, extended: boolean): st
   const checks = runChecks(checkedModel(spec.model, ext), { aliases: ["f", "model", ...aliases] })
     .filter((c) => !c.ok)
     .map((c) => `model.checks[${String(c.index)}]: ${c.message}`);
-  return [...rules, ...checks];
+  return [
+    ...rules,
+    ...checks,
+    ...presentationProblems({
+      ...spec,
+      model: checkedModel(spec.model, ext),
+      presentation: ext.presentation,
+    }),
+  ];
 }
 
 /**

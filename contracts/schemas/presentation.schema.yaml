@@ -1,0 +1,35 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://aporia.dev/schemas/presentation
+title: Presentation
+type: object
+additionalProperties: false
+required: [initial, states]
+properties:
+  initial: { type: string, minLength: 1, maxLength: 60 }
+  states:
+    type: object
+    minProperties: 1
+    maxProperties: 24
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      properties:
+        params: { type: object, maxProperties: 12, additionalProperties: { type: number } }
+        focus: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
+        cameras:
+          type: object
+          maxProperties: 12
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            properties:
+              objects: { type: array, maxItems: 400, items: { type: string, maxLength: 60 } }
+              position: &vec { type: array, minItems: 3, maxItems: 3, items: { type: number } }
+              target: *vec
+              padding: { type: number, minimum: 1, maximum: 4 }
+              duration: { type: number, minimum: 0, maximum: 5000 }
+examples:
+  - initial: overview
+    states:
+      overview: { params: { phase: 0 } }
+      detail: { params: { phase: 1 } }

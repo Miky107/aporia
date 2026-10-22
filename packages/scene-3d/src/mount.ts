@@ -1,3 +1,5 @@
+import { frameObjects, highlightOnly } from "./session.js";
+import { orbitPosition } from "./camera/orbit-state.js";
 import type { Space3dProps } from "@aporia/core/generated";
 import type { Scene } from "three";
 import { translator, type Translator } from "./a11y/i18n.js";
@@ -198,6 +200,7 @@ function navigation(s: Session): HTMLElement {
     reset.style.cssText =
       "pointer-events:auto;min-height:36px;padding:6px 10px;border:1px solid var(--scene-line,#dde3e8);border-radius:8px;background:var(--scene-surface,#fff);color:var(--scene-ink,#141a21);font:inherit;cursor:pointer";
     reset.addEventListener("click", () => {
+      s.framing = undefined;
       s.orbit.reset();
     });
     reset.addEventListener("keydown", (event) => {
@@ -226,8 +229,33 @@ function teardown(s: Session): void {
 function handleOf(session: Session, stopSizing: () => void): Space3dHandle {
   let disposed = false;
   return {
+    select: (ids) => {
+      if (!disposed) {
+        session.selection = { focused: ids[0], selected: ids[0] };
+        highlightOnly(session, ids);
+      }
+    },
+    snapshot: () => ({
+      position: orbitPosition(session.orbit.state()),
+      target: session.orbit.state().target,
+    }),
+    frame: (cue, animate) => {
+      if (!disposed) frameObjects(session, cue, animate);
+    },
+    highlight: (ids) => {
+      if (!disposed) highlightOnly(session, ids);
+    },
+    setVisible: (visible) => {
+      session.visible = visible;
+      if (visible) session.orbit.resume();
+      else session.orbit.pause();
+      if (visible && !disposed) session.loop.request();
+    },
     reset: () => {
-      if (!disposed) session.orbit.reset();
+      if (!disposed) {
+        session.framing = undefined;
+        session.orbit.reset();
+      }
     },
     update: (scope) => {
       if (disposed) return;

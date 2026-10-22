@@ -1,3 +1,4 @@
+import type { Presentation } from "./presentation/index.js";
 import {
   SceneSpecSchema,
   type Citation,
@@ -36,6 +37,7 @@ export const ExtensionsSchema = z.object({
   layout: SPEC.layout,
   claims: SPEC.claims,
   citations: SPEC.citations,
+  presentation: SPEC.presentation,
 });
 
 export type ParamDecl = z.infer<typeof ParamDeclSchema>;
@@ -55,6 +57,7 @@ export interface SpecExtensions {
   simulation?: SimulationSpec;
   interaction: InteractionSpec[];
   layout?: LayoutSpec;
+  presentation?: Presentation;
   claims: ClaimSpec[];
   citations: CitationSpec[];
 }
@@ -78,6 +81,7 @@ export function withDefaults(parsed: z.infer<typeof ExtensionsSchema>): SpecExte
     ...(parsed.simulation === undefined ? {} : { simulation: parsed.simulation }),
     interaction: parsed.interaction ?? [],
     ...(parsed.layout === undefined ? {} : { layout: parsed.layout }),
+    ...(parsed.presentation === undefined ? {} : { presentation: parsed.presentation }),
     claims: parsed.claims ?? [],
     citations: parsed.citations ?? [],
   };

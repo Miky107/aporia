@@ -167,7 +167,10 @@ function implied(
   labels: ReadonlyMap<string, string>,
 ): InteractionSpec[] {
   return Object.entries(src.ext.params)
-    .filter(([name, decl]) => decl.range !== undefined && read.has(name) && !taken.has(name))
+    .filter(
+      ([name, decl]) =>
+        decl.owner !== "agent" && decl.range !== undefined && read.has(name) && !taken.has(name),
+    )
     .map(([name, decl]) => {
       const [a = 0, b = 1] = decl.range ?? [];
       const step = decl.step ?? (Math.abs(b - a) / SLIDER_STOPS || 1);

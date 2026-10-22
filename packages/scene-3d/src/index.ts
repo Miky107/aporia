@@ -6,6 +6,8 @@ import { webgl2Supported } from "./render/webgl.js";
 
 export { MESSAGES } from "./a11y/messages.js";
 export type {
+  CameraCue,
+  CameraPose,
   Scope,
   Space3dEngine,
   Space3dHandle,

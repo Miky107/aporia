@@ -20,7 +20,7 @@ export interface SplitSpec {
   readonly problems: readonly string[];
 }
 
-const TOP_LEVEL = ["interaction", "layout", "claims", "citations"] as const;
+const TOP_LEVEL = ["interaction", "layout", "claims", "citations", "presentation"] as const;
 const MODEL_KINDS_AS_CUSTOM: ReadonlySet<unknown> = new Set(["simulation", "engine"]);
 /** Satisfies `checks.minItems = 1` when every declared check is a trajectory check; passes on any acyclic (or empty) model.data. */
 const PLACEHOLDER_CHECK = { structure: "acyclic" } as const;

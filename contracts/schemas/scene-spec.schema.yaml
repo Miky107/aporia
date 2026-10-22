@@ -7,6 +7,7 @@ required: [version, model, primitives]
 additionalProperties: false
 properties:
   version: { type: string, enum: ["1", "2"] }
+  presentation: { $ref: "./presentation.schema.yaml" }
   citations:
     type: array
     maxItems: 12
@@ -60,6 +61,7 @@ properties:
                 range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
                 step: { type: number, exclusiveMinimum: 0 }
                 init: { type: number }
+                owner: { type: string, enum: [reader, agent], default: reader }
                 unit: { type: string, maxLength: 20 }
                 scale: { type: string, enum: [linear, log] }
       derived:

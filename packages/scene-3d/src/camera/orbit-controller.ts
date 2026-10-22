@@ -1,6 +1,12 @@
 import type { V3 } from "../expr/evaluate.js";
 import { attachGestures } from "./gestures.js";
-import { orbitFrom, rotateOrbit, zoomOrbit, type OrbitState } from "./orbit-state.js";
+import {
+  orbitFrom,
+  orbitPosition,
+  rotateOrbit,
+  zoomOrbit,
+  type OrbitState,
+} from "./orbit-state.js";
 
 /** Radians per pixel of drag; wheel zoom per pixel of wheel travel. */
 export const ORBIT_SPEED = { drag: 0.008, wheel: 1.0015 } as const;
@@ -18,6 +24,7 @@ export interface OrbitOptions {
   readonly damping: boolean;
   /** Pointer and wheel orbit; off when the spec sets `camera.orbit` to false (keys are the mount's call). */
   readonly interactive: boolean;
+  readonly now?: () => number;
   readonly onChange: () => void;
   /** A press that did not drag, at client coordinates; the mount picks the object under it. */
   readonly onTap: (x: number, y: number) => void;
@@ -31,6 +38,9 @@ export interface OrbitController {
   readonly zoom: (factor: number) => void;
   /** Moves the orbit centre toward `target`, keeping the radius and the angles. */
   readonly aim: (target: V3) => void;
+  readonly move: (position: V3, target: V3, duration?: number) => void;
+  readonly pause: () => void;
+  readonly resume: () => void;
   readonly reset: () => void;
   readonly dispose: () => void;
 }
@@ -83,63 +93,120 @@ function bindGestures(el: HTMLElement, options: OrbitOptions, actions: GestureAc
 
 /** Drag, pinch and wheel orbit on an element, with inertia and aim easing. Pure camera math lives in orbit-state.ts. */
 export function createOrbit(el: HTMLElement, options: OrbitOptions): OrbitController {
-  const initial = orbitFrom(options.position, options.target);
-  let state = initial;
-  let goal: V3 = initial.target;
-  let velocity: Velocity = NO_VELOCITY;
-  let held = false;
-
-  const set = (next: OrbitState): void => {
-    state = next;
-    options.onChange();
-  };
-  const rotate = (dTheta: number, dPhi: number): void => {
-    set(rotateOrbit(state, dTheta, dPhi));
-  };
-  const zoom = (factor: number): void => {
-    set(zoomOrbit(state, factor));
-  };
-  const aim = (target: V3): void => {
-    goal = target;
-    if (!options.damping) set({ ...state, target });
-  };
-  const coast = (): boolean => {
-    if (held || !options.damping) return false;
-    velocity = { theta: velocity.theta * DAMPING, phi: velocity.phi * DAMPING };
-    if (Math.abs(velocity.theta) + Math.abs(velocity.phi) < REST) return false;
-    state = rotateOrbit(state, velocity.theta, velocity.phi);
+  return new Orbit(el, options);
+}
+class Orbit implements OrbitController {
+  private current;
+  private readonly initial;
+  private goal;
+  private velocity: Velocity = NO_VELOCITY;
+  private held = false;
+  private pausedAt: number | undefined;
+  private readonly now: () => number;
+  private readonly detach: () => void;
+  private flight: { from: OrbitState; to: OrbitState; start: number; duration: number } | undefined;
+  constructor(
+    el: HTMLElement,
+    private readonly options: OrbitOptions,
+  ) {
+    this.initial = orbitFrom(options.position, options.target);
+    this.current = this.initial;
+    this.goal = this.initial.target;
+    this.now = options.now ?? (() => performance.now());
+    this.detach = bindGestures(el, options, {
+      press: () => {
+        this.held = true;
+        this.velocity = NO_VELOCITY;
+        this.flight = undefined;
+      },
+      drag: (dx, dy) => {
+        this.velocity = dragVelocity(dx, dy);
+        this.rotate(this.velocity.theta, this.velocity.phi);
+      },
+      release: () => {
+        this.held = false;
+      },
+      zoom: (factor) => {
+        this.zoom(factor);
+      },
+    });
+  }
+  state(): OrbitState {
+    return this.current;
+  }
+  rotate(dTheta: number, dPhi: number): void {
+    this.flight = undefined;
+    this.set(rotateOrbit(this.current, dTheta, dPhi));
+  }
+  zoom(factor: number): void {
+    this.flight = undefined;
+    this.set(zoomOrbit(this.current, factor));
+  }
+  aim(target: V3): void {
+    this.flight = undefined;
+    this.goal = target;
+    if (!this.options.damping) this.set({ ...this.current, target });
+  }
+  move(position: V3, target: V3, duration = 700): void {
+    const next = orbitFrom(position, target);
+    if (this.pausedAt !== undefined) this.pausedAt = this.now();
+    this.velocity = NO_VELOCITY;
+    this.goal = target;
+    this.flight =
+      this.options.damping && duration > 0
+        ? { from: this.current, to: next, start: this.now(), duration }
+        : undefined;
+    if (!this.flight) this.current = next;
+    this.options.onChange();
+  }
+  private set(next: OrbitState): void {
+    this.current = next;
+    this.options.onChange();
+  }
+  private coast(): boolean {
+    if (this.held || !this.options.damping) return false;
+    this.velocity = { theta: this.velocity.theta * DAMPING, phi: this.velocity.phi * DAMPING };
+    if (Math.abs(this.velocity.theta) + Math.abs(this.velocity.phi) < REST) return false;
+    this.current = rotateOrbit(this.current, this.velocity.theta, this.velocity.phi);
     return true;
-  };
-  const easeAim = (): boolean => {
-    if (gap(state.target, goal) < REST) return false;
-    state = { ...state, target: towards(state.target, goal, AIM_EASE) };
+  }
+  private easeAim(): boolean {
+    if (gap(this.current.target, this.goal) < REST) return false;
+    this.current = { ...this.current, target: towards(this.current.target, this.goal, AIM_EASE) };
     return true;
-  };
-  const step = (): boolean => {
-    const turning = coast();
-    const aiming = easeAim();
+  }
+  step(): boolean {
+    if (this.pausedAt !== undefined) return false;
+    if (this.flight) {
+      const t = Math.min(1, Math.max(0, (this.now() - this.flight.start) / this.flight.duration)),
+        u = t * t * (3 - 2 * t);
+      this.current = orbitFrom(
+        towards(orbitPosition(this.flight.from), orbitPosition(this.flight.to), u),
+        towards(this.flight.from.target, this.flight.to.target, u),
+      );
+      if (t === 1) this.flight = undefined;
+      return this.flight !== undefined;
+    }
+    const turning = this.coast(),
+      aiming = this.easeAim();
     return turning || aiming;
-  };
-  const reset = (): void => {
-    velocity = NO_VELOCITY;
-    goal = initial.target;
-    set(initial);
-  };
-
-  const detach = bindGestures(el, options, {
-    press: () => {
-      held = true;
-      velocity = NO_VELOCITY;
-    },
-    drag: (dx, dy) => {
-      velocity = dragVelocity(dx, dy);
-      rotate(velocity.theta, velocity.phi);
-    },
-    release: () => {
-      held = false;
-    },
-    zoom,
-  });
-
-  return { state: () => state, step, rotate, zoom, aim, reset, dispose: detach };
+  }
+  pause(): void {
+    this.pausedAt ??= this.now();
+  }
+  resume(): void {
+    if (this.pausedAt === undefined) return;
+    if (this.flight) this.flight.start += this.now() - this.pausedAt;
+    this.pausedAt = undefined;
+  }
+  reset(): void {
+    this.flight = undefined;
+    this.velocity = NO_VELOCITY;
+    this.goal = this.initial.target;
+    this.set(this.initial);
+  }
+  dispose(): void {
+    this.flight = undefined;
+    this.detach();
+  }
 }

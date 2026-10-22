@@ -1,3 +1,4 @@
+import { frameBounds, worldBounds, type CameraCue } from "./camera/framing.js";
 import { Vector3, type PerspectiveCamera, type Scene } from "three";
 import { describeScene, nameOf } from "./a11y/describe.js";
 import type { Translator } from "./a11y/i18n.js";
@@ -21,6 +22,8 @@ import type { PickPort, RenderPort } from "./render/ports.js";
 
 /** Everything one mounted scene holds while it is alive. The selection and the highlight change over time. */
 export interface Session {
+  visible?: boolean;
+  framing?: CameraCue | undefined;
   readonly stopDrags?: () => void;
   readonly host: HTMLElement;
   readonly onKey: (event: KeyboardEvent) => void;
@@ -131,6 +134,7 @@ function cameraKey(s: Session, intent: KeyIntent): boolean {
       s.orbit.zoom(intent.factor);
       return true;
     case "reset":
+      s.framing = undefined;
       s.orbit.reset();
       return true;
     default:
@@ -194,12 +198,50 @@ export function setHighlight(s: Session, ids: readonly string[]): void {
   s.loop.request();
 }
 
+/** Highlights without changing the viewpoint. Reader selection is not a camera command. */
+export function highlightOnly(s: Session, ids: readonly string[]): void {
+  s.highlight = new Set(ids);
+  applyEmphasis(s);
+  s.loop.request();
+}
+
+export function frameObjects(s: Session, cue: CameraCue, animate = true): void {
+  const pose = fittedPose(s, cue);
+  if (!pose) return;
+  s.framing = cue.position === undefined ? cue : undefined;
+  const distance = Math.hypot(...pose.position.map((v, i) => v - (pose.target[i] as number)));
+  s.camera.near = Math.max(1e-7, distance / 1000);
+  s.camera.far = Math.max(1000, distance * 100);
+  s.camera.updateProjectionMatrix();
+  s.orbit.move(pose.position, pose.target, animate ? (cue.duration ?? 700) : 0);
+  s.loop.request();
+}
+function fittedPose(s: Session, cue: CameraCue) {
+  const objects = cue.objects;
+  const roots =
+    objects === undefined
+      ? [s.graph.root]
+      : s.graph.entries.filter((e) => objects.includes(e.node.id)).map((e) => e.wrapper);
+  const fit = frameBounds(worldBounds(roots), s.orbit.state(), {
+    fov: s.camera.fov,
+    aspect: s.camera.aspect,
+    padding: cue.padding,
+  });
+  const position = cue.position ?? fit?.position,
+    target = cue.target ?? fit?.target;
+  return validVector(position) && validVector(target) ? { position, target } : undefined;
+}
+function validVector(v: readonly number[] | undefined): v is V3 {
+  return v !== undefined && v.length === 3 && v.every(Number.isFinite);
+}
+
 /** O(1) Resizes the drawing buffer and the camera's aspect. A size with no area (a hidden host) is ignored. */
 export function resizeView(s: Session, width: number, height: number): void {
   if (!(width > 0 && height > 0)) return;
   s.renderer.setSize(width, height);
   s.camera.aspect = width / height;
   s.camera.updateProjectionMatrix();
+  if (s.framing) frameObjects(s, s.framing, false);
   s.loop.request();
 }
 
@@ -217,9 +259,11 @@ function placeCamera(camera: PerspectiveCamera, state: OrbitState): void {
  * is still moving, which keeps the loop scheduling frames.
  */
 export function frame(s: Session): boolean {
+  if (s.visible === false) return false;
   const moving = s.orbit.step();
   placeCamera(s.camera, s.orbit.state());
   s.renderer.draw(s.scene, s.camera);
+  s.options.onView?.({ position: orbitPosition(s.orbit.state()), target: s.orbit.state().target });
   return moving;
 }
 
