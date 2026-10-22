@@ -1,6 +1,7 @@
 // figure_state (app only): the figure as it stands for the widget, and what the person did on it (trail, readings) saved
 // with the version so the view can resume, and the figure's display revision an open view polls to update in place
 // (docs/DESIGN.md §3.2, decision 003).
+import { ViewStateSchema, cleanView } from "./view-state.js";
 import { z } from "zod";
 import { figureEntry } from "../domain/figures.js";
 import { PROVENANCES, type FigureVersion, type ProjectFile } from "../domain/types.js";
@@ -23,6 +24,7 @@ import { saveFigure } from "./figure-version.js";
 import { latestShown } from "./recent.js";
 
 const shape = {
+  view: ViewStateSchema.optional(),
   project: z.string().min(1).optional(),
   figure: z.number().int().min(1).optional(),
   version: z.number().int().min(1).optional(),
@@ -127,7 +129,11 @@ async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
       Object.keys(params).length === 0
         ? saved
         : await saveLive(tx, saved, version, { set: params });
-    const view = figureView(deps, project, version, liveShown(project, version));
+    const viewed =
+      shouldSaveView(input, found, version) && input.view
+        ? await saveLive(tx, project, version, { view: cleanView(input.view, version.spec) })
+        : project;
+    const view = figureView(deps, viewed, version, liveShown(viewed, version));
     const result: FigureStateResult = {
       ...view.meta,
       revealed: view.meta.state === "exploring",
@@ -153,3 +159,9 @@ export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     appOnly: true,
     handler: (input) => state(deps, input),
   });
+
+function shouldSaveView(input: Input, project: ProjectFile, version: FigureVersion): boolean {
+  if (input.view === undefined || input.version !== version.version) return false;
+  const prior = figureEntry(project, version.figure)?.live?.view;
+  return JSON.stringify(prior) !== JSON.stringify(cleanView(input.view, version.spec));
+}

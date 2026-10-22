@@ -11,6 +11,7 @@ const isFlow = (value: string): value is Flow => FLOWS.some((flow) => flow === v
 
 /** Shared rules every mode relies on, in reading order. */
 export const SHARED = [
+  "motion",
   "moves",
   "ladder",
   "recording",

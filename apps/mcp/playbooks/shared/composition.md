@@ -82,6 +82,9 @@ at the bottleneck. A generic SQL pipeline does not diagnose the supplied query.
 For hypotheses, distinguish observed data, proposed causal links and competing
 explanations visually; do not draw a conjecture as established fact.
 
+For cinematic handoffs and camera framing, read the shared motion procedure
+(`aporia_guide` topic `motion` or `references/shared/motion.md`).
+
 ## How the figure progresses
 
 Separate physical or computational exploration from teaching progression. The

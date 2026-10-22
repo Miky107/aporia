@@ -1,3 +1,4 @@
+import type { FigureViewState } from "../shared/types.js";
 // The figure as the tools show it: the short text the model reads, the structured summary, and the widget's ShowMeta.
 // Until the figure is revealed the model never sees a reading, and the widget gets the withheld spec (docs/UX.md §4).
 // Once revealed, the text names the prediction and the truth it was checked against, so a text-only person gets the answer.
@@ -30,6 +31,8 @@ import {
 
 /** The display state one call asks the view for (aporia_show set and focus); never saved with the version. */
 export interface Shown {
+  readonly presentation?: string;
+  readonly view?: FigureViewState;
   readonly set?: Readonly<Record<string, number>>;
   readonly focus?: readonly string[];
 }
@@ -197,6 +200,7 @@ function metaOf(
     added: [...version.added],
     display: version.display,
     localization: localizationOf(project),
+    ...presentationMeta(shown),
     rev: figureEntry(project, version.figure)?.live?.rev ?? 0,
     ...(deps.assetsBase === undefined ? {} : { assetsBase: deps.assetsBase }),
     ...(shown.set === undefined ? {} : { set: { ...shown.set } }),
@@ -256,4 +260,11 @@ export function figureResult(
     structuredContent: { ...view.structured },
     _meta: { ...view.meta },
   });
+}
+
+function presentationMeta(shown: Shown): Pick<ShowMeta, "presentation" | "view"> {
+  return {
+    ...(shown.presentation === undefined ? {} : { presentation: shown.presentation }),
+    ...(shown.view === undefined ? {} : { view: shown.view }),
+  };
 }

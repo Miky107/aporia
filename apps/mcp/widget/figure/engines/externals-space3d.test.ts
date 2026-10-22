@@ -64,3 +64,49 @@ test("keeps focus/sizing while the 3D engine loads, namespaces selections and re
   expect(slot.focus).toHaveBeenLastCalledWith(["femur"]);
   ext.dispose();
 });
+
+test("retains camera cues and selection received before the engine is ready", async () => {
+  let resolve: ((engine: Space3dEngine | undefined) => void) | undefined;
+  vi.mocked(loadSpace3d).mockReturnValue(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  const slot = {
+    rung: "webgl" as const,
+    update: vi.fn(),
+    focus: vi.fn(),
+    resize: vi.fn(),
+    describe: () => "",
+    dispose: vi.fn(),
+    frame: vi.fn(),
+    select: vi.fn(),
+  };
+  vi.mocked(mountSpace3dSlot).mockReturnValue(slot);
+  const input = {
+    id: "assembly",
+    type: "space3d" as const,
+    box: { x: 0, y: 0, width: 400, height: 200 },
+    props: {},
+    scope: {},
+  };
+  const ext = mountExternals([input], 400, 200, {
+    layer: document.createElement("div"),
+    assets: {},
+    localization: { locale: "en" },
+    t: translator(),
+    reducedMotion: true,
+    revealed: true,
+    theme: () => ({ mode: "light", tokens: {} }),
+    onReadout: vi.fn(),
+    onSelect: vi.fn(),
+    onDegrade: vi.fn(),
+  });
+  ext.present("detail", { assembly: { objects: ["part"], padding: 1.5 } }, true);
+  ext.restore({ selection: ["assembly.part"] });
+  resolve?.(undefined);
+  await Promise.resolve();
+  expect(slot.frame).toHaveBeenLastCalledWith({ objects: ["part"], padding: 1.5 }, false);
+  expect(slot.select).toHaveBeenLastCalledWith(["part"]);
+  ext.dispose();
+});

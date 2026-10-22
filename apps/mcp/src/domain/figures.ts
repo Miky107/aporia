@@ -37,6 +37,8 @@ export function indexFigure(project: ProjectFile, version: FigureVersion): Proje
 
 /** What one change asks the figure on screen to show; an absent field keeps what it showed. */
 export interface LiveChange {
+  readonly presentation?: string;
+  readonly view?: NonNullable<LiveState["view"]>;
   readonly set?: Readonly<Record<string, number>>;
   readonly focus?: readonly string[];
   /** A new version replaced the shown one: its params and parts may differ, so the old set and focus are dropped. */
@@ -49,13 +51,14 @@ function mergedSet(prior: LiveState["set"], change: LiveChange["set"]): LiveStat
 
 /** The figure's display state after one change: the next revision, the new set and focus over the kept ones. O(set + focus). */
 export function nextLive(prior: LiveState | undefined, change: LiveChange): LiveState {
-  const kept = change.fresh === true ? undefined : prior;
+  const { fresh, ...patch } = change;
+  const kept = fresh === true ? undefined : prior;
   const set = mergedSet(kept?.set, change.set);
-  const focus = change.focus ?? kept?.focus;
   return {
+    ...kept,
+    ...patch,
     rev: (prior?.rev ?? 0) + 1,
     ...(set === undefined ? {} : { set: { ...set } }),
-    ...(focus === undefined ? {} : { focus: [...focus] }),
   };
 }
 

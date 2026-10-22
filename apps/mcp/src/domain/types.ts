@@ -184,6 +184,8 @@ export interface ProjectFile {
 
 /** figures/fig-N/vM.json: everything needed to reopen a version identically. */
 export interface FigureVersion {
+  /** Final display snapshot for reopening this version without replay. */
+  readonly live?: LiveState;
   readonly figure: number;
   readonly version: number;
   readonly title: string;

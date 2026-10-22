@@ -1,9 +1,8 @@
-// The figure widget's controller (docs/UX.md §3–§7, decision 002): it owns the model, the open session and the views, and
-// is the only place that turns host events and the person's own handling of the figure into state changes. The view only
-// draws: it never asks, never answers, never writes in the chat. What is hidden until the reveal is decided by the server
-// state; the agent's `set` and `focus` are applied as given. sync.ts tells the server and the model, debounced.
+import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
+import { withCamera, versionKey, restoreView } from "./view-state.js";
+export { versionKey } from "./view-state.js";
+// Widget controller: server presentation, reader interaction and debounced persistence (decision 002).
 import type { SceneControl } from "@aporia/scene-runtime";
-
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { mount } from "../shared/dom.js";
@@ -42,14 +41,8 @@ import { figureSync, persistInput, type FigureSync } from "./sync.js";
 import { aspectOf } from "./view/aspect.js";
 import { controlsView, type ControlsView } from "./view/controls.js";
 import type { ReadoutRow } from "./view/readouts.js";
-import { drawnHeight, fittedHeight, shrinks } from "./view/fit.js";
+import { fitSession } from "./view/fit-session.js";
 import { figureHeight } from "./view/stage.js";
-
-/** Identity of a painted figure version. O(1). */
-export const versionKey = (m: ShowMeta): string =>
-  `${m.project}:${String(m.figure)}:${String(m.version)}`;
-
-const now = (): string => new Date().toISOString();
 
 export class FigureShell {
   private readonly timers: Timers;
@@ -64,6 +57,8 @@ export class FigureShell {
   private opening = 0;
   private height = 0;
   private controls: ControlsView | undefined;
+  private viewState: FigureViewState = {};
+  private viewKey = "";
   private readonly selection: SelectionFlow;
   private rows: ReadoutRow[] = [];
   private readonly display: DisplayFlow;
@@ -86,6 +81,9 @@ export class FigureShell {
     this.selection = new SelectionFlow(host, {
       allowed: () => flagsOf(this.model).interactive,
       changed: () => {
+        const selected = this.selection.current;
+        this.viewState = { ...this.viewState, selection: selected ? [selected.id] : [] };
+        this.persistSoon();
         this.sync.context();
       },
     });
@@ -265,6 +263,10 @@ export class FigureShell {
     this.fading = this.session ? stage.crossfade(this.o.reducedMotion) : undefined;
     this.disposeSession();
     const key = versionKey(meta);
+    if (this.viewKey !== key) {
+      this.viewKey = key;
+      this.viewState = meta.view ?? {};
+    }
     this.sessionKey = key;
     const seq = this.opening;
     if (!this.fading) stage.setLoading(true);
@@ -272,7 +274,10 @@ export class FigureShell {
     this.height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
     stage.setHeight(this.height);
     void openSession({
-      meta,
+      meta: { ...meta, view: this.viewState },
+      onView: (slot, pose) => {
+        this.saveCamera(slot, pose);
+      },
       host: stage.host,
       layer: stage.layer,
       text: this.text,
@@ -358,6 +363,9 @@ export class FigureShell {
       s.focus(focus);
       this.layout.stage.markSelected(focus);
     }
+    if (now.presentation !== this.applied.presentation)
+      s.present?.(meta.presentation, this.applied !== NOTHING_APPLIED);
+    if (this.applied === NOTHING_APPLIED) restoreView(s, this.viewState, this.selection);
     this.applied = now;
     this.afterParams();
   }
@@ -428,14 +436,21 @@ export class FigureShell {
 
   /** One step of what the person did, kept in the trail and told to the model. */
   private settleParam(param: string, value: number): void {
-    this.dispatch({ type: "moved", step: { control: param, value, at: now() } });
+    this.dispatch({ type: "moved", step: { control: param, value, at: new Date().toISOString() } });
     this.persistSoon();
     this.sync.context();
   }
 
+  private saveCamera(slot: string, pose: CameraPose): void {
+    const next = withCamera(this.viewState, slot, pose);
+    if (next === this.viewState) return;
+    this.viewState = next;
+    this.persistSoon();
+  }
+
   private persistSoon(): void {
     const input = persistInput(this.model, this.rows);
-    if (input) this.sync.persist(input);
+    if (input) this.sync.persist({ ...input, view: this.viewState });
   }
 
   private degrade(reason: string): void {
@@ -452,21 +467,11 @@ export class FigureShell {
     this.fitDrawing();
   }
 
-  /**
-   * Shrinks the stage to a structure that left room unused (view/fit.ts). A centred drawing gives back only part of the
-   * room per layout, so it settles in a few passes.
-   */
-  private fitDrawing(passes = 3): void {
-    const s = this.session;
-    if (passes === 0 || !s || !shrinks(this.model.meta?.spec)) return;
-    const content = drawnHeight(this.layout.stage.host);
-    if (content === undefined) return;
-    const fitted = fittedHeight(this.height, content);
-    if (fitted === this.height) return;
-    this.height = fitted;
-    this.layout.stage.setHeight(fitted);
-    s.resize(this.layout.stage.width(), fitted);
-    this.fitDrawing(passes - 1);
+  private fitDrawing(): void {
+    this.height = fitSession(this.session, this.layout.stage, {
+      height: this.height,
+      spec: this.model.meta?.spec,
+    });
   }
 
   private disposeSession(): void {

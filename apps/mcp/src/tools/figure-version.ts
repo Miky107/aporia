@@ -1,5 +1,6 @@
 // Figure versions as values: a new figure, a patched version, a prediction, the reveal guard and the save that keeps the
 // project's figure index in step. Each builder returns a new version; a call that changes nothing returns the same object.
+import { sameQuestion, compatibleTrail } from "../scenes/continuity.js";
 import { addedIds } from "../domain/added.js";
 import { indexFigure } from "../domain/figures.js";
 import { liveNodes } from "../domain/nodes.js";
@@ -61,9 +62,11 @@ export function nextVersion(
     ...(prior.library === undefined ? {} : { library: prior.library }),
     createdAt: change.now,
     ...questionFields(change.spec),
-    ...(prior.prediction === undefined ? {} : { prediction: prior.prediction }),
-    revealed: false,
-    trail: [],
+    ...(!sameQuestion(prior.spec, change.spec) || prior.prediction === undefined
+      ? {}
+      : { prediction: prior.prediction }),
+    revealed: sameQuestion(prior.spec, change.spec) && prior.revealed,
+    trail: compatibleTrail(prior, change.spec),
     readouts: [],
     added: addedIds(prior.spec, change.spec),
     display: prior.display,
@@ -73,7 +76,10 @@ export function nextVersion(
 /** A figure with a question reveals only after its prediction: on the version, or as a recorded prediction node. */
 export function assertPredicted(project: ProjectFile, version: FigureVersion): void {
   if (version.question === undefined || version.prediction !== undefined) return;
-  if (liveNodes(project).some((n) => n.kind === "prediction" && n.figure === version.figure))
+  if (
+    version.version === 1 &&
+    liveNodes(project).some((n) => n.kind === "prediction" && n.figure === version.figure)
+  )
     return;
   throw new ToolFailure(
     `Fig. ${String(version.figure)} asks "${version.question}". Record the person's prediction first ` +

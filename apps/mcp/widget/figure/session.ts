@@ -1,8 +1,10 @@
+import type { CameraPose } from "../../src/shared/types.js";
+import { shownParams } from "./shown.js";
 // One painted figure version: the 2D scene, the external engines in its slots, its controls and readouts. The shell
 // opens a session per figure:version and talks to it only through this surface; a new version disposes the old one.
-import { controlsOf, type SceneControl } from "@aporia/scene-runtime";
+import { presentationState, controlsOf, type SceneControl } from "@aporia/scene-runtime";
 
-import type { ShowMeta, TrailStep } from "../../src/shared/types.js";
+import type { FigureViewState, ShowMeta, TrailStep } from "../../src/shared/types.js";
 import type { Text } from "../shared/i18n.js";
 import { themeSnapshot } from "../shared/theme.js";
 import type { AssetSource } from "./engines/chunks.js";
@@ -29,6 +31,7 @@ export interface SessionOptions {
   readonly onChange: () => void;
   readonly onParamInput?: (param: string, value: number) => void;
   readonly onParamSettle?: (param: string, value: number) => void;
+  readonly onView?: (slot: string, pose: CameraPose) => void;
   readonly onSelect: (id: string) => void;
   readonly onDegrade: (reason: string) => void;
 }
@@ -44,6 +47,9 @@ export function assetsOf(
 export interface FigureSession {
   readonly hasSpatial: boolean;
   resetView(): void;
+  present?(id: string | undefined, animate: boolean): void;
+  restoreView?(view: FigureViewState): void;
+  highlight?(ids: readonly string[]): void;
   readonly scene: Scene2d;
   readonly controls: readonly SceneControl[];
   /** Scene readouts and sandbox values, in that order. O(primitives + derived). */
@@ -86,6 +92,7 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
   });
   const restored = paramsFromTrail(o.meta.trail, first.instance.params);
   if (Object.keys(restored).length > 0) first.setParams(restored);
+  first.setParams(shownParams(o.meta, first.instance.params));
   return sessionOf(first, o);
 }
 
@@ -139,6 +146,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   const sandboxRows = new Map<string, ReadoutRow>();
   let stages = stagesOf(o.phase);
   const externals: Externals = mountExternals(scene.instance.externals, o.width, o.height, {
+    ...externalState(o),
     layer: o.layer,
     assets: o.assets,
     localization: o.meta.localization,
@@ -148,13 +156,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     theme: () => themeSnapshot(o.layer.ownerDocument),
     ...contentSizing(scene, o),
     onReadout: (decl, value) => {
-      sandboxRows.set(decl.key, {
-        key: decl.key,
-        label: decl.label,
-        value,
-        provenance: "code",
-        ...(decl.unit ? { unit: decl.unit } : {}),
-      });
+      writeSandboxReadout(sandboxRows, decl, value);
       o.onChange();
     },
     ...dragCallbacks(o, () => stages.includes("answer")),
@@ -164,6 +166,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   return {
     hasSpatial: scene.instance.externals.some((slot) => slot.type === "space3d"),
     resetView: externals.reset,
+    ...viewCommands(externals, o),
     scene,
     controls: controlsOf(o.meta.spec),
     readouts: () => combinedReadouts(scene, o, sandboxRows),
@@ -191,6 +194,48 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     dispose: () => {
       externals.dispose();
       scene.dispose();
+    },
+  };
+}
+
+function externalState(
+  o: SessionOptions,
+): Pick<ExternalsOptions, "presentation" | "cameras" | "view" | "onView"> {
+  return {
+    ...(o.meta.presentation === undefined ? {} : { presentation: o.meta.presentation }),
+    cameras: presentationState(o.meta.spec, o.meta.presentation)?.cameras ?? {},
+    ...(o.meta.view === undefined ? {} : { view: o.meta.view }),
+    ...(o.onView === undefined ? {} : { onView: o.onView }),
+  };
+}
+
+function writeSandboxReadout(
+  rows: Map<string, ReadoutRow>,
+  decl: { key: string; label: string; unit?: string },
+  value: string | number | boolean,
+): void {
+  rows.set(decl.key, {
+    key: decl.key,
+    label: decl.label,
+    value,
+    provenance: "code",
+    ...(decl.unit ? { unit: decl.unit } : {}),
+  });
+}
+
+function viewCommands(
+  externals: Externals,
+  o: SessionOptions,
+): Pick<FigureSession, "present" | "restoreView" | "highlight"> {
+  return {
+    present: (id, animate) => {
+      externals.present(id, presentationState(o.meta.spec, id)?.cameras ?? {}, animate);
+    },
+    restoreView: (view) => {
+      externals.restore(view);
+    },
+    highlight: (ids) => {
+      externals.highlight(ids);
     },
   };
 }

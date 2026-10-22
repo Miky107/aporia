@@ -1,6 +1,8 @@
+import type { LiveState } from "../shared/types.js";
 // The display state of the figure on screen (decision 003): every change the agent asks of a figure already shown (a
 // reveal, a tour step, a highlight, a new version) advances the figure's `live` revision, which an open view polls through
 // figure_state and applies in place. Only the latest version of a figure has a display state.
+import { presentationOf, presentationState, type PresentationState } from "@aporia/scene-runtime";
 import { figureEntry, nextLive, withLive } from "../domain/figures.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
 import type { StoreTx } from "../ports/store.js";
@@ -32,19 +34,38 @@ export async function saveLive(
   change: Shown & { readonly fresh?: boolean },
 ): Promise<ProjectFile> {
   const next = recordLive(project, version, change);
-  if (next !== project) await tx.save(next);
+  if (next !== project) {
+    const live = figureEntry(next, version.figure)?.live;
+    await tx.saveFigure({ ...version, ...(live ? { live } : {}) });
+    await tx.save(next);
+  }
   return next;
 }
 
 /** What the view should show of `version` now: the figure's display state when it is the latest version, else nothing. */
 export function liveShown(project: ProjectFile, version: FigureVersion): Shown {
-  const live = isLatest(project, version) ? figureEntry(project, version.figure)?.live : undefined;
+  const live = isLatest(project, version)
+    ? figureEntry(project, version.figure)?.live
+    : version.live;
+  const defaults = defaultShown(version.spec, live?.presentation);
+  return { ...defaults, ...liveFields(live), ...mergedShownSet(defaults.set, live?.set) };
+}
+function defaultShown(spec: unknown, id: string | undefined): Shown {
+  const presentation = id ?? presentationOf(spec)?.initial;
+  const state = presentationState(spec, presentation);
+  return { ...(presentation === undefined ? {} : { presentation }), ...stateDefaults(state) };
+}
+function stateDefaults(state: PresentationState | undefined): Shown {
+  if (!state) return {};
   return {
-    ...(live?.set === undefined ? {} : { set: { ...live.set } }),
-    ...(live?.focus === undefined ? {} : { focus: [...live.focus] }),
+    ...(state.params === undefined ? {} : { set: state.params }),
+    ...(state.focus === undefined ? {} : { focus: state.focus }),
   };
 }
-
-/** The display revision of a version's figure; 0 before any change. O(figures). */
-export const liveRev = (project: ProjectFile, version: FigureVersion): number =>
-  figureEntry(project, version.figure)?.live?.rev ?? 0;
+function liveFields(live: LiveState | undefined): Shown {
+  if (!live) return {};
+  return Object.fromEntries(Object.entries(live).filter(([key]) => key !== "rev"));
+}
+function mergedShownSet(a: Shown["set"], b: Shown["set"]): Shown {
+  return a === undefined && b === undefined ? {} : { set: { ...a, ...b } };
+}

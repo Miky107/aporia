@@ -1,3 +1,4 @@
+import type { CameraPose } from "../../../../src/shared/types.js";
 // Shell side of the sandbox engine: a nested `<iframe sandbox="allow-scripts" srcdoc>` (opaque origin, no network, no
 // access to the shell or the host) driven over a private MessageChannel. Startup is bounded; failures degrade the figure.
 import {
@@ -26,6 +27,7 @@ export interface SandboxMountOptions {
   readonly aspect: number;
   readonly init: Omit<SandboxInit, "type" | "size">;
   readonly scripts: SandboxScripts;
+  readonly onCamera?: (pose: CameraPose) => void;
   readonly onReadout: (key: string, value: ReadoutValue) => void;
   readonly onHeight?: (height: number) => void;
   readonly onParam?: (key: string, value: number, settled: boolean) => void;
@@ -79,6 +81,7 @@ function messageHandlers(
   fail: (reason: string) => void,
 ) {
   return {
+    camera: (m: { pose: CameraPose }) => opts.onCamera?.(m.pose),
     ready: () => {
       clearTimeout(timer);
       opts.onReady?.();
@@ -144,6 +147,7 @@ export function mountSandbox(container: HTMLElement, opts: SandboxMountOptions):
     dispose: () => {
       clearTimeout(timer);
       observer.disconnect();
+      send({ type: "dispose" });
       channel.port1.close();
       frame.remove();
     },

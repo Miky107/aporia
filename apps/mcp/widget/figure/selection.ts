@@ -33,9 +33,15 @@ export class SelectionFlow {
     const layout = host.layout();
     this.picked = { id, label };
     layout.stage.markSelected([id]);
-    host.session()?.focus([id]);
+    host.session()?.highlight?.([id]);
     layout.live.announce(host.text().t("widget.selected", { target: label }));
     this.hooks.changed();
+  }
+
+  restore(id: string, label = id): void {
+    this.picked = { id, label };
+    this.host.layout().stage.markSelected([id]);
+    this.host.session()?.highlight?.([id]);
   }
 
   /** Forgets the selection, as when its session goes away. */

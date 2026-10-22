@@ -28,6 +28,8 @@ export const shownParams = (meta: ShowMeta, known: Numbers): Record<string, numb
 
 /** What the view last applied of the asked state, so a live update re-applies only what changed. */
 export interface Applied {
+  readonly presentation?: string;
+  readonly view?: string;
   readonly phase: string;
   readonly set: string;
   readonly focus: string;
@@ -37,6 +39,8 @@ export const NOTHING_APPLIED: Applied = { phase: "", set: "", focus: "" };
 
 /** The asked state of `meta` as comparable keys. O(set + focus). */
 export const appliedOf = (meta: ShowMeta): Applied => ({
+  presentation: meta.presentation ?? "",
+  view: JSON.stringify(meta.view ?? {}),
   phase: meta.state,
   set: JSON.stringify(meta.set ?? {}),
   focus: JSON.stringify(meta.focus ?? []),

@@ -1,6 +1,9 @@
 // aporia_update: changes the figure already on screen, in place (decision 003). It reveals it once the prediction is
 // recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
 // swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
+import { presentationOf, presentationState } from "@aporia/scene-runtime";
+import { compatibleLive } from "../scenes/continuity.js";
+import { withLive } from "../domain/figures.js";
 import { z } from "zod";
 import { figureEntry, stateOf } from "../domain/figures.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
@@ -27,6 +30,14 @@ import { type Shown, updateText } from "./figure-view.js";
 const shape = {
   project: z.string().min(1).describe("Slug of the project the figure belongs to."),
   figure: z.number().int().min(1).describe("The figure already on screen, by number (Fig. N)."),
+  presentation: z
+    .string()
+    .min(1)
+    .max(60)
+    .optional()
+    .describe(
+      "Agent-chosen presentation state id. Applies its parameters, focus and camera; creates no reader controls.",
+    ),
   reveal: z
     .boolean()
     .optional()
@@ -62,7 +73,9 @@ type Input = z.infer<z.ZodObject<typeof shape>>;
 
 /** Refuses a call that asks for nothing. */
 function requireChange(input: Input): void {
-  const asked = [input.reveal, input.set, input.focus, input.patch].some((v) => v !== undefined);
+  const asked = [input.reveal, input.set, input.focus, input.patch, input.presentation].some(
+    (v) => v !== undefined,
+  );
   if (!asked)
     throw new ToolFailure("aporia_update needs at least one of reveal, set, focus or patch");
 }
@@ -93,12 +106,16 @@ function changed(
 
 /** The set and focus the call asks for, checked against the version on screen. */
 function askedOf(input: Input, version: FigureVersion): Shown {
-  const problems = setProblems(version.spec, input.set ?? {}, stateOf(version) === "exploring");
+  const state = askedState(input, version);
+  const set = { ...state?.params, ...input.set };
+  const problems = setProblems(version.spec, set, stateOf(version) === "exploring");
   if (problems.length > 0)
     throw new ToolFailure(`set cannot be shown on this figure:\n${problems.join("\n")}`);
+  const focus = input.focus ?? state?.focus;
   return {
-    ...(input.set === undefined ? {} : { set: { ...input.set } }),
-    ...(input.focus === undefined ? {} : { focus: [...input.focus] }),
+    ...(input.presentation === undefined ? {} : { presentation: input.presentation }),
+    ...(Object.keys(set).length === 0 ? {} : { set }),
+    ...(focus === undefined ? {} : { focus: [...focus] }),
   };
 }
 
@@ -109,6 +126,7 @@ function doneOf(base: FigureVersion, version: FigureVersion, asked: Shown): stri
       ? ""
       : `v${String(version.version)} now on screen (v${String(base.version)} kept)`,
     version.revealed && !base.revealed ? "revealed on screen" : "",
+    asked.presentation === undefined ? "" : `presentation ${asked.presentation} applied`,
     asked.set === undefined ? "" : "set applied",
     asked.focus === undefined ? "" : asked.focus.length === 0 ? "focus cleared" : "focus applied",
   ].filter((p) => p !== "");
@@ -124,11 +142,14 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
     const base = await latestOf(tx, project, input.figure);
     const version = changed(project, base, input, now);
     const asked = askedOf(input, version);
-    const saved = version === base ? project : await saveFigure(tx, project, version, now);
+    const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
+    const carried =
+      version === base || !retained ? project : withLive(project, input.figure, retained);
+    const saved = version === base ? carried : await saveFigure(tx, carried, version, now);
     const fresh = version.version !== base.version;
     const live = await linkFigureAct(
       tx,
-      await saveLive(tx, saved, version, { ...asked, fresh }),
+      await saveLive(tx, saved, version, { ...asked, fresh: fresh && !retained }),
       version,
       asked.focus,
     );
@@ -140,6 +161,7 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
         figure: version.figure,
         version: version.version,
         state: stateOf(version),
+        ...(asked.presentation === undefined ? {} : { presentation: asked.presentation }),
         rev: figureEntry(live, version.figure)?.live?.rev ?? 0,
       },
     });
@@ -153,9 +175,24 @@ export const updateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     title: "Update the figure on screen",
     description:
       "Change a figure already on screen, in place: reveal it (refused until the person's prediction is recorded with " +
-      "aporia_record), show a tour step (set), highlight parts (focus), or save a patch as a new version the card " +
+      "aporia_record), choose an authored presentation state (presentation), set parameters, highlight parts (focus), or save a patch as a new version the card " +
       "switches to. Opens no new card; use it instead of calling aporia_show again. Returns a short status and, once " +
       "revealed, the readings.",
     shape,
     handler: (input) => update(deps, input),
   });
+
+function askedState(input: Input, version: FigureVersion) {
+  if (input.presentation !== undefined && stateOf(version) !== "exploring")
+    throw new ToolFailure(
+      "presentation changes require the open prediction to be recorded and revealed first",
+    );
+  if (
+    input.presentation !== undefined &&
+    !Object.hasOwn(presentationOf(version.spec)?.states ?? {}, input.presentation)
+  )
+    throw new ToolFailure("unknown presentation state");
+  return input.presentation === undefined
+    ? undefined
+    : presentationState(version.spec, input.presentation);
+}

@@ -64,8 +64,19 @@ export interface ShowStructured extends FigureRef {
  * The display state of a figure's latest version, kept per figure on the server (decision 003): what the agent last asked
  * the figure already on screen to show. `rev` grows by one on every change, so an open view knows when to apply it.
  */
+export interface CameraPose {
+  readonly position: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+}
+export interface FigureViewState {
+  readonly selection?: readonly string[] | undefined;
+  readonly cameras?: Readonly<Record<string, CameraPose>> | undefined;
+}
+
 export interface LiveState {
   readonly rev: number;
+  readonly presentation?: string;
+  readonly view?: FigureViewState;
   /** Param values the agent asked to show (a narrated tour step). */
   readonly set?: Readonly<Record<string, number>>;
   /** Parts or targets the agent asked to highlight. */
@@ -83,6 +94,8 @@ export interface ShowMeta extends FigureRef {
   /** `fullscreen` marks a figure as large: the view offers Expand. It never changes the display mode by itself. */
   display: "inline" | "fullscreen";
   localization: Localization;
+  presentation?: string;
+  view?: FigureViewState;
   /** Param values the agent asked to show (a narrated tour step); applied over the restored trail. */
   set?: Record<string, number>;
   /** Parts or targets the agent asked to highlight. */
@@ -98,6 +111,7 @@ export interface ShowMeta extends FigureRef {
  * `latest` (with no figure) reads the figure this server last showed or updated, in `project` when given.
  */
 export interface FigureStateInput extends FigureRef {
+  view?: FigureViewState;
   trail?: TrailStep[];
   readouts?: Readout[];
   follow?: boolean;

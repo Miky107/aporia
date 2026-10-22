@@ -1,9 +1,19 @@
+import type { CameraPose } from "../../../../src/shared/types.js";
 // Messages between the figure shell and a sandboxed figure program (docs/SCENES.md §5). They travel over a private
 // MessageChannel handed to the sandbox once; everything received is validated before use.
 
 export type ThemeMode = "light" | "dark";
 
+export interface PresentationChange {
+  readonly id: string | undefined;
+  readonly from?: string | undefined;
+  readonly animate: boolean;
+}
 export interface SandboxInit {
+  readonly selection?: readonly string[];
+  readonly camera?: CameraPose;
+  readonly presentation?: string;
+  readonly locale?: string;
   readonly type: "init";
   readonly params: Readonly<Record<string, number>>;
   readonly revealed: boolean;
@@ -15,6 +25,12 @@ export interface SandboxInit {
 /** Shell → sandbox. */
 export type ToSandbox =
   | SandboxInit
+  | { readonly type: "presentation"; readonly change: PresentationChange }
+  | { readonly type: "visibility"; readonly visible: boolean }
+  | { readonly type: "dispose" }
+  | { readonly type: "camera"; readonly pose: CameraPose }
+  | { readonly type: "selection"; readonly ids: readonly string[] }
+  | { readonly type: "focus"; readonly ids: readonly string[] }
   | { readonly type: "params"; readonly params: Readonly<Record<string, number>> }
   | { readonly type: "reveal" }
   | { readonly type: "theme"; readonly theme: SandboxInit["theme"] }
@@ -24,6 +40,7 @@ export type ReadoutValue = string | number | boolean;
 
 /** Sandbox → shell. */
 export type FromSandbox =
+  | { readonly type: "camera"; readonly pose: CameraPose }
   | { readonly type: "ready" }
   | { readonly type: "height"; readonly value: number }
   | { readonly type: "readout"; readonly key: string; readonly value: ReadoutValue }
@@ -60,7 +77,22 @@ const isValue = (v: unknown): v is ReadoutValue =>
   typeof v === "boolean" ||
   (typeof v === "string" && v.length <= MAX_TEXT);
 
+function cameraPose(value: unknown): CameraPose | undefined {
+  if (!isRecord(value)) return undefined;
+  const vector = (v: unknown): v is [number, number, number] =>
+    Array.isArray(v) &&
+    v.length === 3 &&
+    v.every((n) => typeof n === "number" && Number.isFinite(n));
+  return vector(value["position"]) && vector(value["target"])
+    ? { position: value["position"], target: value["target"] }
+    : undefined;
+}
+
 const READERS: Readonly<Record<FromSandbox["type"], (d: Rec) => FromSandbox | undefined>> = {
+  camera: (d) => {
+    const pose = cameraPose(d["pose"]);
+    return pose ? { type: "camera", pose } : undefined;
+  },
   ready: () => ({ type: "ready" }),
   height: (d) =>
     typeof d["value"] === "number" &&

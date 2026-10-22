@@ -2,6 +2,8 @@
 // once the person's prediction is recorded. `set` and `focus` show it in a state the agent narrates (a tour step); the view
 // only draws. The model reads the short text; the widget reads _meta (docs/DESIGN.md §3.1, decision 002).
 import { z } from "zod";
+import { compatibleLive } from "../scenes/continuity.js";
+import { withLive } from "../domain/figures.js";
 import { figureEntry, nextFigure, stateOf } from "../domain/figures.js";
 import { checkSpec, patchedVersion } from "./figure-patch.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
@@ -207,16 +209,20 @@ async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
     if (input.figure === undefined) {
       const created = newVersion(deps, input, nextFigure(project), now);
       const version = input.reveal === true ? revealed(project, created) : created;
-      const shown = shownOf(input, version);
+      const shown = { ...liveShown(project, version), ...shownOf(input, version) };
       const saved = await saveFigure(tx, project, version, now);
       const live =
         Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
       const linked = await linkFigureAct(tx, live, version, shown.focus);
       noteShown(linked.slug, version.figure);
-      return withNextLine(figureResult(deps, linked, version, shown), linked, {
-        now: deps.clock.now(),
-        except: version.figure,
-      });
+      return withNextLine(
+        figureResult(deps, linked, version, { ...liveShown(linked, version), ...shown }),
+        linked,
+        {
+          now: deps.clock.now(),
+          except: version.figure,
+        },
+      );
     }
     const { base, version } = await changedVersion(tx, project, {
       figure: input.figure,
@@ -224,10 +230,14 @@ async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
       now,
     });
     const asked = shownOf(input, version);
-    const saved = version === base ? project : await saveFigure(tx, project, version, now);
+    const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
+    const carried = retained ? withLive(project, input.figure, retained) : project;
+    const saved = version === base ? carried : await saveFigure(tx, carried, version, now);
     const changed = version !== base || Object.keys(asked).length > 0;
     const fresh = version.version !== base.version;
-    const live = changed ? await saveLive(tx, saved, version, { ...asked, fresh }) : saved;
+    const live = changed
+      ? await saveLive(tx, saved, version, { ...asked, fresh: fresh && !retained })
+      : saved;
     const linked = await linkFigureAct(tx, live, version, asked.focus);
     noteShown(linked.slug, version.figure);
     return withNextLine(

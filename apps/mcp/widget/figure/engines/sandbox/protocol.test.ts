@@ -88,3 +88,12 @@ it("bounds content height messages", () => {
   for (const value of [-1, 0, NaN, Infinity, 4001, "275"])
     expect(readFromSandbox({ type: "height", value })).toBeUndefined();
 });
+
+it("accepts finite camera poses and rejects malformed program state", () => {
+  const pose = { position: [1, 2, 3], target: [0, 0, 0] };
+  expect(readFromSandbox({ type: "camera", pose })).toEqual({ type: "camera", pose });
+  expect(readFromSandbox({ type: "camera", pose: { ...pose, target: [0, 0] } })).toBeUndefined();
+  expect(
+    readFromSandbox({ type: "camera", pose: { ...pose, position: [Infinity, 0, 0] } }),
+  ).toBeUndefined();
+});

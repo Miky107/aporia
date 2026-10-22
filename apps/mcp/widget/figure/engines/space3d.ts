@@ -22,11 +22,17 @@ export interface Space3dSlotOptions {
   readonly t: Translate;
   readonly width: number;
   readonly height: number;
+  readonly onView?: Space3dOptions["onView"];
   readonly onSelect?: (objectId: string | null) => void;
 }
 
 /** One mounted slot, whatever the rung; every method is safe after `dispose`. */
 export interface Space3dSlot {
+  frame?: Space3dHandle["frame"];
+  select?: Space3dHandle["select"];
+  highlight?: Space3dHandle["highlight"];
+  snapshot?: Space3dHandle["snapshot"];
+  setVisible?: Space3dHandle["setVisible"];
   reset?(): void;
   readonly rung: Space3dRung;
   readonly reason?: string;
@@ -145,31 +151,42 @@ function isoSlot(
   };
 }
 
-const webglSlot = (h: Space3dHandle): Space3dSlot => ({
-  rung: "webgl",
-  reset: () => {
-    h.reset?.();
-  },
-  update: (scope) => {
-    h.update(scope);
-  },
-  focus: (ids) => {
-    h.focus(ids);
-  },
-  resize: (w, height) => {
-    h.resize(w, height);
-  },
-  describe: () => safe(() => h.describe(), ""),
-  dispose: () => {
-    h.dispose();
-  },
-});
+const webglSlot = (h: Space3dHandle): Space3dSlot => {
+  const snapshot = h.snapshot?.bind(h);
+  return {
+    rung: "webgl",
+    select: (ids) => {
+      h.select?.(ids);
+    },
+    frame: (cue, animate) => h.frame?.(cue, animate),
+    highlight: (ids) => h.highlight?.(ids),
+    ...(snapshot === undefined ? {} : { snapshot }),
+    setVisible: (visible) => h.setVisible?.(visible),
+    reset: () => {
+      h.reset?.();
+    },
+    update: (scope) => {
+      h.update(scope);
+    },
+    focus: (ids) => {
+      h.focus(ids);
+    },
+    resize: (w, height) => {
+      h.resize(w, height);
+    },
+    describe: () => safe(() => h.describe(), ""),
+    dispose: () => {
+      h.dispose();
+    },
+  };
+};
 
 function mountOptions(o: Space3dSlotOptions) {
   return {
     ...(o.drags === undefined ? {} : { drags: o.drags }),
     ...(o.onParamInput === undefined ? {} : { onParamInput: o.onParamInput }),
     ...(o.onParamSettle === undefined ? {} : { onParamSettle: o.onParamSettle }),
+    ...(o.onView === undefined ? {} : { onView: o.onView }),
     navigation: false,
     scope: o.scope,
     reducedMotion: o.reducedMotion,
