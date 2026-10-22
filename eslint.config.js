@@ -48,6 +48,23 @@ export default tseslint.config(
               except: ["./scene-runtime", "./core"],
               message: "scene-runtime depends only on core",
             },
+            {
+              target: "./packages/scene-3d",
+              from: "./packages",
+              except: ["./scene-3d", "./core"],
+              message: "scene-3d depends only on core",
+            },
+            {
+              target: "./apps/mcp/src",
+              from: "./apps/mcp/widget",
+              message: "the server never imports widget code",
+            },
+            {
+              target: "./apps/mcp/widget",
+              from: "./apps/mcp/src",
+              except: ["./shared"],
+              message: "widgets share only src/shared with the server",
+            },
           ],
         },
       ],
