@@ -3,7 +3,7 @@ type: sandbox
 version: 1
 status: experimental
 family: structure
-description: "Code for what layers 1 and 2 cannot draw (fluids, automata, rule games, custom simulations). The module default-exports setup(ctx) and reads ctx.params, writes ctx.setReadout(key, value); controls stay scene interactions. Runs with no network, storage, host or shell access; its readouts are hidden until revealed and marked as computed by the figure's code (not verified). scene-runtime draws nothing: it reserves the region; if the code fails or is slow the figure falls back to `fallback`."
+description: "A custom programmed composition for responsive layouts, linked SVG/canvas/3D views, direct manipulation or simulations whose behavior needs code. The module default-exports setup(ctx) and reads ctx.params, writes ctx.setReadout(key, value); controls stay scene interactions. Runs with no network, storage, host or shell access; its readouts are hidden until revealed and marked as computed by the figure's code (not verified). scene-runtime draws nothing: it reserves the region; if the code fails or is slow the figure falls back to `fallback`."
 renderer: external
 frame: self
 tags: [spatial, continuous]

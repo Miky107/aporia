@@ -1,4 +1,5 @@
 // aporia_guide: one topic per call, so the assistant reads only what the moment needs.
+import { allPrimitives, primitiveEntry } from "../scenes/registry.js";
 import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
 import { examplesOf } from "./examples.js";
@@ -16,6 +17,7 @@ export const GUIDE_TOPICS: readonly string[] = [
   "scenes",
   ...SHARED,
   ...REPRESENTATIONS.map((rep) => `scenes.${rep.id}`),
+  ...allPrimitives().map((entry) => `primitive.${entry.type}`),
   ...FLOWS,
   ...Object.keys(ALIASES),
 ];
@@ -70,10 +72,25 @@ export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
   const shared = SHARED.find((section) => section === name);
   if (shared !== undefined) return deps.playbooks.shared(shared);
   if (name === "scenes") return scenesOverview(deps.library);
+  const primitive = /^primitive\.(.+)$/.exec(name)?.[1];
+  if (primitive !== undefined) return primitiveText(primitive);
   const scene = /^scenes\.(.+)$/.exec(name)?.[1];
   if (scene !== undefined) {
     const rep = representationOf(scene);
     return rep === undefined ? undefined : representationText(rep, deps.library);
   }
   return deps.playbooks.flow(name);
+}
+
+/** Targeted, complete catalog metadata, without truncating nested authoring fields. */
+function primitiveText(type: string): string | undefined {
+  const entry = primitiveEntry(type);
+  if (!entry) return undefined;
+  return [
+    `# Primitive ${entry.type}`,
+    "Catalog metadata: property descriptions, nested schemas, bindings and examples. This is not a complete scene spec; place an instance under primitives and follow its frame requirements.",
+    "```json",
+    JSON.stringify(entry.meta, null, 2),
+    "```",
+  ].join("\n");
 }

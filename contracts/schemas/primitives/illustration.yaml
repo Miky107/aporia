@@ -3,7 +3,7 @@ type: illustration
 version: 1
 status: experimental
 family: structure
-description: "A recognisable object drawn with SVG shapes (path, rect, circle, ellipse, polygon, polyline, line, text, group) and rigged: each part may rotate, move, scale, fade or appear with the params; anchors follow their part; links (ligaments, cables, belts, springs) are redrawn between anchors. Named materials give shading and dark mode; the drawing is an approximate schematic and says so in its caption."
+description: "An authored SVG composition of mathematical objects, diagrams, source fragments or physical parts, drawn with path, rect, circle, ellipse, polygon, polyline, line, text and group. Parts may rotate, move, scale, fade or appear with params; anchors follow their part and links are redrawn between anchors. Named materials include semantic ink, accent and tension as well as physical surfaces. Use a caption to identify an approximate physical schematic when applicable."
 renderer: svg
 frame: self
 tags: [spatial, continuous, discrete]

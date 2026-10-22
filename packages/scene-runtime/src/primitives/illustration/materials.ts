@@ -1,6 +1,6 @@
 import { parseTextExpr, evalTextExpr } from "@aporia/core";
 import { h, type AttrInput, type VNode } from "../../vdom/index.js";
-import { TEXT_INK, TEXT_MUTED, themed } from "../shared/tones.js";
+import { TEXT_INK, TEXT_MUTED, color, themed } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 
 /** SCENES §4.2: the author names a material, the runtime owns its colours (gradient, edge, shadow, dark mode). */
@@ -128,14 +128,21 @@ export interface LookInput {
   readonly prefix: string;
 }
 
-/** O(1) Paint attributes of a text part: ink, paper-white for a label set on a dark fill, or the material's edge. */
+/** Semantic marks use the scene palette so labels and outlines remain legible in either theme. */
+const semanticColor = (m: Material): string | undefined =>
+  m === "accent" || m === "tension" ? color(m) : undefined;
+
+const outlineColor = (m: Ramped): string => semanticColor(m) ?? stopColor(m, "lo");
+
+/** O(1) Text uses semantic scene colors, paper-white contrast or a physical material edge. */
 export const textLook = (m: Material): AttrInput => ({
   fill:
-    m === "ink" || m === "ghost"
+    semanticColor(m) ??
+    (m === "ink" || m === "ghost"
       ? TEXT_INK
       : m === "muted"
         ? TEXT_MUTED
-        : stopColor(m, m === "paper" ? "hi" : "edge"),
+        : stopColor(m, m === "paper" ? "hi" : "edge")),
 });
 
 export const hatchId = (prefix: string): string => `${prefix}-hatch`;
@@ -173,7 +180,7 @@ export function lookOf({ material: m, filled, strokeWidth, prefix }: LookInput):
   if (!filled)
     return {
       fill: "none",
-      stroke: stopColor(m, "lo"),
+      stroke: outlineColor(m),
       "stroke-width": strokeWidth ?? 2,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",

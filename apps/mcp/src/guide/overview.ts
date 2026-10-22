@@ -16,6 +16,7 @@ const ANATOMY: readonly string[] = [
   '  - model.derived: {name: "<expression>"}: values computed from the params; {expr, label, unit, chip: true} also draws it as a chip at the top of the figure.',
   "  - model.checks: optional, [] when absent; assertions that must hold, e.g. [{at: {x: 0}, expect: {y: 1}}].",
   '- primitives (required): [{type, id, ...props}], 1 to 12. ids are lowercase: a-z, 0-9, "-" and "_". A mark on axes says on: "<axes id>".',
+  '- layout: {arrange: "row"|"column", regions: [{id, primitives: ["<primitive id>"]}]}. Keep each frame and its overlays in the same region. For authored coordinates inside one drawing, use illustration or sandbox.',
   '- interaction: optional, at most 6 controls: [{kind: slider|stepper|toggle|select|play, label, sets: "<param>"}]; range and step come from the param.',
   '  - {kind: "drag", capture: "<point id>", sets: "<param>", setsY?: "<param>", label}: the person moves the mark itself (setsY: in 2D); up to 8 drags, not counted as controls.',
   "- question: optional, the prediction asked in chat: {text, expects: {kind: direction|value|order|shape|choice_free|span_ref|form|stance}, probe?}.",
@@ -37,7 +38,7 @@ const ANATOMY: readonly string[] = [
   JSON.stringify(MINIMAL_SPEC),
   "```",
   "",
-  'Each aporia_guide(topic="scenes.<representation>") lists its primitives with their prop shapes and one complete example.',
+  'Each aporia_guide(topic="scenes.<representation>") lists relevant primitives and an API example. For exact property meanings and unabridged nested fields, read aporia_guide(topic="primitive.<type>"), such as primitive.grid or primitive.illustration.',
 ];
 
 const tableLines = (): string[] => [

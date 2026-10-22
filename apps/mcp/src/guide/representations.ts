@@ -20,7 +20,7 @@ export const GENERAL_RULES: readonly string[] = [
   "Independent views occupy separate layout.regions (arrange row or column). Primitives otherwise share the entire canvas; coordinates do not create panels.",
   "A region's weight sets its share and a group nests regions the other way; without weights, text and tables take the height they need and plots share the rest, and a narrow row stacks on a phone.",
   "Inspect aporia_preview before showing a draft: initial/revealed states, narrow width and representative control values. Validation is not visual review.",
-  "The simplest layer that shows the mechanism.",
+  "Choose by expressive fit: layers describe capabilities, not quality ranks or a requirement to exhaust canned scenes first.",
   "The real object before a metaphor.",
   "Expose only meaningful controls and readings; zero controls is valid and linked phenomena may need several inputs. Keep controls below the drawing.",
   "Predict before reveal.",
@@ -51,7 +51,7 @@ export const REPRESENTATIONS: readonly Representation[] = [
     id: "geometry",
     title: "Geometry",
     layer: 1,
-    when: "A shape or a geometric measure.",
+    when: "Shapes, coordinates, mathematical arrays and geometric measures.",
     rules: [
       "Draw the shape with its real measures.",
       "A grid takes rows and cols from params, tints cells with cellFill even without axes, names its axes with xTitle and yTitle, and counts rows upward with origin: bottom.",
@@ -125,9 +125,10 @@ export const REPRESENTATIONS: readonly Representation[] = [
     id: "table",
     title: "Table",
     layer: 1,
-    when: "Data, measures or alternatives with provenance.",
+    when: "A dataset or alternatives whose rows and columns are the actual object of comparison.",
     rules: [
-      "Every datum says where it comes from: measured, assumed or source.",
+      "Use this for data comparison, not as the default for a mathematical matrix or a list of worked calculations. Preserve the geometry of mathematical objects with grid, illustration or a custom composition.",
+      "Distinguish computed results from assumed inputs; provenance does not make a redundant table explanatory.",
       "Bars only when comparing magnitudes.",
     ],
     primitives: ["table", "bar", "matrix-heat", "label-readout", "highlight"],
@@ -149,10 +150,11 @@ export const REPRESENTATIONS: readonly Representation[] = [
   },
   {
     id: "device",
-    title: "Articulated illustration",
+    title: "Authored SVG and assembled objects",
     layer: 2,
-    when: "A recognisable object with parts that move: anatomy, machines, organisms, apparatus.",
+    when: "A custom 2D composition of mathematical objects, diagrams, source material or articulated physical parts.",
     rules: [
+      "Use illustration for authored SVG shapes, brackets, mathematical marks and linked arrangements; it is not limited to anatomy or machines. Read primitive.illustration for all nested fields and transforms.",
       "Name the parts the way the field names them.",
       "Connected parts must move together where the mechanism requires it; emphasize only the part relevant to the current question.",
       "Assembly: showGhost toggles ghost pieces, visible hides a piece, keepPivot keeps a written pivot exact, tautTone colours a taut band. Illustration: pattern: hatch marks a cut; text in paper reads white on a dark fill.",
@@ -175,7 +177,7 @@ export const REPRESENTATIONS: readonly Representation[] = [
     id: "sandbox",
     title: "Sandbox",
     layer: 3,
-    when: "Something with its own rules that fits none of the others: a fluid, an automaton, a game.",
+    when: "A responsive custom composition, linked SVG/canvas/3D views, direct manipulation or a simulation needing a program.",
     rules: [
       "For cinematic 2D/3D handoffs, read aporia_guide motion for ctx.presentation, ctx.motion, persistence and cleanup. Author explicit correspondences and absolute final states.",
       "Use native primitives when they express the mechanism faithfully. Use a sandbox for a custom linked composition, crafted geometry or behavior that those primitives cannot express; inspect the real browser output.",

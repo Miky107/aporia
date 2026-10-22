@@ -66,6 +66,7 @@ const skillBody = (): string[] => [
   ),
   "- `references/shared.md` combines those sections for hosts that need one file; prefer the relevant individual section.",
   "- `references/flows/<flow>.md`: course, stuck, explanation, review, defense and urgency.",
+  "- `references/primitives/<type>.md`: complete catalog metadata, including nested fields and expression scopes; also available as aporia_guide primitive.<type>.",
   "- `references/scenes/overview.md`: how to choose a scene representation; `references/scenes/<representation>.md` gives one in detail.",
 ];
 
@@ -101,7 +102,13 @@ export async function buildSkill(
   const references = join(skillDir, "references");
   const playbooks = createPlaybooks(root);
   await writeModes(playbooks, references);
-  await writeScenes({ playbooks, library: loadLibrary(root) }, references);
+  const deps = { playbooks, library: loadLibrary(root) };
+  await writeScenes(deps, references);
+  for (const topic of GUIDE_TOPICS.filter((name) => name.startsWith("primitive."))) {
+    const text = guideTopic(topic, deps);
+    if (text !== undefined)
+      await write(join(references, "primitives", `${topic.slice(10)}.md`), text);
+  }
   const frontmatter = [
     "---",
     "name: aporia",

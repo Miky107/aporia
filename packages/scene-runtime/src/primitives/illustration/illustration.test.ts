@@ -133,7 +133,7 @@ describe("illustration links and materials", () => {
     );
     expect(pointsAt(30)).not.toBe(pointsAt(0));
     expect(paint([HINGE], 30).svg).toMatch(/data-link="closer"[^>]*--scene-mat-steel-lo/);
-    expect(paint([HINGE], 70).svg).toMatch(/data-link="closer"[^>]*--scene-mat-tension-lo/);
+    expect(paint([HINGE], 70).svg).toMatch(/data-link="closer"[^>]*--scene-tension,/);
   });
 
   it("paints closed shapes with the themed ramp of their material and fits the drawing inside the region", () => {

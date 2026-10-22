@@ -21,6 +21,12 @@ do not render identical screenshots every conversational turn.
 
 ## Check meaning separately from appearance
 
+First check the actual visual argument: point to the marks or spatial relation
+that answers the request. If the preview merely lists calculations that could
+be pasted into chat, redesign it before checking typography. A readable table
+can still be the wrong figure. For mathematical arrays, check preserved row/column
+positions and correspondence across views, not only correct printed arithmetic.
+
 Before polishing, identify what the person already knows, what is new in this
 state, and what inference they should be able to make from the picture. Reject a
 view that only names the steps or requires several unfamiliar notations at once.

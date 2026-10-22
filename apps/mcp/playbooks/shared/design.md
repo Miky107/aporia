@@ -21,6 +21,37 @@ Choose one meaningful action, with a visible instruction in the person's languag
 
 Inspect intermediate values as well as endpoints. Check pointer, touch and keyboard, selected/focused states, play/pause only for actual evolution, reduced motion and narrow screens. Camera rotation lets someone inspect an object; it does not by itself explain its mechanism. Use a quiet, accessible upper-right icon for camera reset and similar secondary actions; keep numerical controls below the scene. Without a question, controls are available immediately. With a question, preserve the withheld state until the prediction is recorded; do not expose the answer through another primitive or manipulation.
 
+## Choose a visual operation before an API example
+
+Privately name the inference and how the marks expose it: alignment of matching
+positions, superposition, partition, a traced dependency, a change of shape or
+correspondence between representations. Decide the geometry, emphasis and
+shared data before choosing primitives. API examples teach syntax; their layout
+is not a default design. Layer numbers describe capabilities, not quality ranks.
+
+For matrix addition, preserve the arrays as mathematical objects with rows and
+columns in matching positions. A selected coordinate can correspond across the
+inputs and result, with the two contributions and their sum visually linked.
+Show which positions can carry values and which remain zero. For multiplication,
+the correspondence changes to row, column and dot product; an entrywise table
+would teach the wrong operation. Numeric marks are useful; a ledger containing
+all the arithmetic usually adds nothing beyond the chat.
+
+Use native frames when they fit the intended layout. Use illustration for a
+custom SVG composition of mathematical marks, brackets, shapes or source
+fragments; it is not restricted to devices. Use a sandbox when responsive layout,
+linked representations or direct manipulation need code. Read primitive.<type>
+for complete catalog metadata, including nested properties and expression
+scopes, instead of guessing fields from a minimal example. Static SVG is a valid
+first explanation; movement and controls must earn their place.
+
+Before publishing, compare the drawing with an ordinary chat table. What visible
+inference would disappear if the figure were replaced by that table? If none,
+redesign a requested visual explanation. For a plain data comparison that may
+instead mean no figure is necessary. Reading every equation in the cells should
+not be the only way to notice the relation. Review this separately from spacing,
+fonts, light/dark themes and a successful preview response.
+
 ## 3D and crafted objects
 
 The useful lessons from Anatomy are planning the mechanism, purposeful parts, an intentional camera, material hierarchy, correctly attached geometry, and checking the finished image and motion. Do not copy its fixed part counts or turn every subject into a decorative machine. The craft of 3Blue1Brown is consistent mathematical identity and choreography; a black background is not the craft.

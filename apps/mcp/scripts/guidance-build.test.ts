@@ -60,12 +60,13 @@ it("ships every mode with the shared files it names", async () => {
 it("ships the scene guides and a skill whose links resolve", async () => {
   const out = await built();
   for (const topic of GUIDE_TOPICS.filter(
-    (name) => name === "scenes" || name.startsWith("scenes."),
+    (name) => name === "scenes" || name.startsWith("scenes.") || name.startsWith("primitive."),
   )) {
-    const name = topic === "scenes" ? "overview" : topic.slice("scenes.".length);
-    expect((await read(out, "references", "scenes", `${name}.md`)).trimEnd()).toBe(
-      guideTopic(topic, deps)?.trimEnd(),
-    );
+    const primitive = topic.startsWith("primitive.");
+    const name = topic === "scenes" ? "overview" : topic.slice(primitive ? 10 : 7);
+    expect(
+      (await read(out, "references", primitive ? "primitives" : "scenes", `${name}.md`)).trimEnd(),
+    ).toBe(guideTopic(topic, deps)?.trimEnd());
   }
   const skill = await readFile(join(out, "SKILL.md"), "utf8");
   for (const rule of RULES) expect(skill).toContain(rule);

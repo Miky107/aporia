@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { loadLibrary } from "../scenes/library.js";
 import { GUIDE_TOPICS, guideTopic } from "./index.js";
 import { createPlaybooks } from "./playbooks.js";
+import { allPrimitives } from "../scenes/registry.js";
 import { REPRESENTATIONS } from "./representations.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -55,4 +56,16 @@ describe("guide topics", () => {
     expect(guideTopic("no-such-topic", deps)).toBeUndefined();
     expect(guideTopic("scenes.no-such-representation", deps)).toBeUndefined();
   });
+});
+
+it.each(allPrimitives())("serves complete catalog metadata for $type", (entry) => {
+  const topic = `primitive.${entry.type}`;
+  expect(GUIDE_TOPICS).toContain(topic);
+  const text = guideTopic(topic, deps) ?? "";
+  const block = /```json\n([\s\S]*?)\n```/.exec(text)?.[1];
+  expect(JSON.parse(block ?? "null")).toEqual(entry.meta);
+});
+
+it("refuses a primitive topic outside the catalog", () => {
+  expect(guideTopic("primitive.missing", deps)).toBeUndefined();
 });
