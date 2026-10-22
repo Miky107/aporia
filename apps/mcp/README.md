@@ -77,6 +77,14 @@ claude plugin install aporia@aporia
 
 **Codex (ChatGPT Desktop):**
 
+Si el repositorio sigue siendo privado, usa SSH:
+
+```bash
+codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace
+```
+
+Si el repositorio ya es público, también funciona la forma corta:
+
 ```bash
 codex plugin marketplace add miguelcsx/aporia --ref marketplace
 ```
@@ -87,8 +95,8 @@ codex plugin add aporia@aporia
 
 Para actualizar Codex a mano: `codex plugin marketplace upgrade aporia`. Claude refresca sus marketplaces solo.
 
-Mientras el repositorio sea privado, Codex clona por HTTPS sin credenciales y falla; usa la dirección SSH:
-`codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace` (comprobado). Claude sí instala
+Mientras el repositorio sea privado, la forma corta hace que Codex clone por HTTPS sin credenciales y falla. La
+dirección SSH anterior está comprobada. Claude sí instala
 con `miguelcsx/aporia` en una máquina con acceso a GitHub (comprobado con Claude Code). En general cada máquina necesita
 acceso de lectura a GitHub (SSH o `gh auth login`), y
 claude.ai puede no ver el repositorio si tu cuenta de GitHub no está conectada (sin comprobar). Con el repositorio

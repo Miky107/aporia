@@ -39,6 +39,14 @@ jobs:
       - run: pnpm --dir apps/mcp release
         env:
           APORIA_BUILD: ${{ github.run_number }}
+      - name: Verify generated Codex marketplace
+        run: |
+          test -f apps/mcp/dist/github-marketplace/.agents/plugins/marketplace.json
+          test -f apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json
+          test -f apps/mcp/dist/github-marketplace/plugins/aporia/mcp.json
+          test -f apps/mcp/dist/github-marketplace/plugins/aporia/assets/aporia.svg
+          node -e 'const fs=require("fs"); const p="apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json"; const m=JSON.parse(fs.readFileSync(p,"utf8")); const i=m.extensions?.["com.openai"]?.interface; if (!i?.composerIcon || !i?.logo) throw new Error("Codex icons are missing");'
+          node apps/mcp/dist/github-marketplace/plugins/aporia/server/main.js </dev/null
       - name: Publish generated marketplace branch
         run: |
           cd apps/mcp/dist/github-marketplace

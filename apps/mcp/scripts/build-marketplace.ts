@@ -1,6 +1,7 @@
 // Stages a complete Git marketplace for Claude and Codex. CI publishes this directory as the `marketplace` branch, and
 // people install from GitHub with no zip and no npm:
-// - Codex:  codex plugin marketplace add miguelcsx/aporia --ref marketplace
+// - Codex (public repo):  codex plugin marketplace add miguelcsx/aporia --ref marketplace
+// - Codex (private repo): codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace
 // - Claude: add the repository miguelcsx/aporia as a marketplace (its main branch points here; see MAIN_CATALOG).
 // One plugin folder serves both hosts: Codex reads plugin.json and mcp.json, Claude reads .claude-plugin/plugin.json and
 // .mcp.json, and both start the same bundled server. Run `pnpm plugin` first (it stages the Claude manifests).
@@ -67,7 +68,9 @@ const README = `# Aporia plugin marketplace
 
 Generated from https://github.com/miguelcsx/aporia by CI. Do not edit by hand.
 
-- Codex: \`codex plugin marketplace add miguelcsx/aporia --ref marketplace\`, then \`codex plugin add aporia@aporia\`.
+- Codex, public repo: \`codex plugin marketplace add miguelcsx/aporia --ref marketplace\`.
+- Codex, private repo: \`codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace\`.
+- Then install with \`codex plugin add aporia@aporia\`.
 - Claude (Desktop, claude.ai, Code): add the repository \`miguelcsx/aporia\` as a plugin marketplace and install \`aporia\`.
 `;
 

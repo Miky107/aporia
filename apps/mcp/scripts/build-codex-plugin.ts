@@ -12,6 +12,7 @@ const MCPB_STAGE = join(ROOT, "dist", "mcpb");
 export const CODEX_STAGE = join(ROOT, "dist", "codex-plugin");
 const OUT = join(ROOT, "dist", "aporia-codex-plugin.zip");
 const SERVER_FILES = ["server", "node_modules", "playbooks", "library", "dist", "package.json"];
+const ICON = "./assets/aporia.svg";
 
 const manifestOf = (version: string): object => ({
   $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
@@ -28,12 +29,24 @@ const manifestOf = (version: string): object => ({
       onboardingSkill: "./skills/aporia/SKILL.md",
       interface: {
         displayName: "Aporia",
-        shortDescription: "Understand by predicting before seeing.",
+        shortDescription: "Predict, reveal, understand",
         longDescription:
           "A local-first method for learning and problem solving with interactive figures and project memory.",
         developerName: "Miguel Cárdenas",
         category: "Education",
-        capabilities: ["Read", "Write"],
+        capabilities: ["Interactive figures", "Local learning projects"],
+        websiteURL: "https://github.com/miguelcsx/aporia",
+        supportURL: "https://github.com/miguelcsx/aporia/issues",
+        defaultPrompt: [
+          "Help me understand how MLIR works.",
+          "Guide me through a difficult concept with an interactive figure.",
+        ],
+        brandColor: "#597E8C",
+        brandColorDark: "#8EAFB4",
+        composerIcon: ICON,
+        composerIconDark: ICON,
+        logo: ICON,
+        logoDark: ICON,
       },
     },
   },
@@ -60,6 +73,7 @@ async function requireBuilt(path: string, hint: string): Promise<void> {
 export async function buildCodexPlugin(): Promise<void> {
   await requireBuilt(join(MCPB_STAGE, "server", "main.js"), "pnpm mcpb");
   await requireBuilt(join(ROOT, "skills", "aporia", "SKILL.md"), "pnpm skill");
+  await requireBuilt(join(ROOT, "assets", "aporia.svg"), "restore the Aporia icon");
   const version = await releaseVersion(ROOT);
 
   await rm(CODEX_STAGE, { recursive: true, force: true });
@@ -70,6 +84,7 @@ export async function buildCodexPlugin(): Promise<void> {
   );
   await writeFile(join(CODEX_STAGE, "mcp.json"), `${JSON.stringify(mcpConfig, null, 2)}\n`);
   await cp(join(ROOT, "skills"), join(CODEX_STAGE, "skills"), { recursive: true });
+  await cp(join(ROOT, "assets"), join(CODEX_STAGE, "assets"), { recursive: true });
   for (const name of SERVER_FILES)
     await cp(join(MCPB_STAGE, name), join(CODEX_STAGE, name), { recursive: true });
 
