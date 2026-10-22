@@ -36,7 +36,9 @@ surfaces easier to inspect. Fixed-camera views still support picking and
 leave page scrolling available. Authored piece drags update bounded model
 parameters; the background still orbits. The widget renders navigation and
 primary controls below the scene. No topic-specific objects or data were
-added to the engine.
+added to the engine. The authored bridge was also corrected so cables meet
+tower crossbars, hangers follow the curved deck and the load sits on it;
+independent contact tests check those relations across the load range.
 
 ## Who chooses the next view
 
@@ -144,7 +146,7 @@ committed in `screenshots/`. Capturing is not equivalent to aesthetic approval;
 review included rendered screenshots, individual complex states and
 interactive checks, with revisions after failures were found.
 
-Verified suites: core 307 tests, scene-runtime 553, scene-3d 148 and MCP 481.
+Verified suites: core 307 tests, scene-runtime 553, scene-3d 148 and MCP 481, plus four bridge contact invariants.
 The root test command also passed the 59 contract-codegen tests.
 Types, lint, contracts, widget budget, server build, plugin packaging and
 stdio/HTTP smoke flows were checked. These checks support implementation

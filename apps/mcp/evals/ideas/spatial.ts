@@ -28,10 +28,18 @@ docking.push(
 docking.push(
   o("caption", "label", "ink", { position: [0, 2.1, 0], text: "Bolsillo + ligando · esquema" }),
 );
+const deckXs = Array.from({ length: 17 }, (_, i) => -4 + i / 2);
+const deckTop = (x: number): string => `-$load*${String(0.12 * (1 - (x / 4) ** 2))}`;
+const cableHeight = (x: number): number =>
+  Math.abs(x) <= 2.4 ? 0.35 + 1.95 * (x / 2.4) ** 2 : 0.1 + (2.2 * (4 - Math.abs(x))) / 1.6;
 const bridge: Json[] = [
-  o("deck", "box", "metal", {
-    size: [8, 0.18, 1.1],
-    position: [0, "-$load*0.12", 0],
+  o("deck", "extrude", "metal", {
+    outline: [
+      ...deckXs.map((x) => [x, deckTop(x)]),
+      ...deckXs.toReversed().map((x) => [x, `${deckTop(x)}-0.18`]),
+    ],
+    depth: 1.1,
+    position: [0, 0, -0.55],
     label: "Tablero",
   }),
 ];
@@ -53,10 +61,9 @@ for (const x of [-2.4, 2.4]) {
   );
 }
 for (const z of [-0.55, 0.55]) {
-  const path = Array.from({ length: 17 }, (_, i) => {
-    const x = -4 + i / 2;
-    return [x, 0.35 + 0.13 * x * x, z];
-  });
+  const path = [-4, -3.5, -3, -2.4, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.4, 3, 3.5, 4].map(
+    (x) => [x, cableHeight(x), z],
+  );
   bridge.push(
     o(`cable${String(bridge.length)}`, "tube", "steel", {
       path,
@@ -69,8 +76,8 @@ for (const z of [-0.55, 0.55]) {
       o(`hanger${String(bridge.length)}`, "tube", "metal", {
         radius: 0.018,
         path: [
-          [i, "-$load*0.12", z],
-          [i, 0.35 + 0.13 * i * i, z],
+          [i, deckTop(i), z],
+          [i, cableHeight(i), z],
         ],
         label: "Péndola",
       }),
@@ -78,7 +85,7 @@ for (const z of [-0.55, 0.55]) {
 }
 bridge.push(
   o("weight", "box", "accent", {
-    position: [0, "0.5-$load*0.12", 0],
+    position: [0, "0.35-$load*0.12", 0],
     size: [0.7, 0.7, 0.7],
     label: "Carga ilustrativa",
   }),
