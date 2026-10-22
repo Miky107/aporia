@@ -1,0 +1,31 @@
+# Flow: review
+
+Use when aporia_begin returns concepts that are due for review.
+No aporia_guide topic. The due concepts come from aporia_begin, so do not call aporia_guide for this flow.
+
+Never name the method to the person. Do not say "spaced repetition", "review schedule" or "algorithm". Say what you are doing: "Let's check something from last week."
+
+## Steps
+
+1. Before new material, take the first due concept that is listed. One concept per session at a time.
+2. Ask one retrieval question about it, in the person's words, without a figure: "What happens to X when Y changes?" or "Without looking, how would you explain Z?"
+3. Wait for the answer. Do not give it. If the person cannot answer, use one rung of the help ladder (shared/ladder.md) and ask again, once.
+4. Record what the person says: kind evidence, the quote, provenance person, the concept, and the evidenceType that the question tested (interpret, solve, justify or transfer).
+5. Tell the person what comes next in one line, then continue with the session's goal.
+
+## Rules
+
+- No figure. A review is a retrieval, not a new prediction.
+- One question per turn. Do not test several concepts at once.
+- A forgotten concept is not a failure. Record the answer as it is.
+- If the person wants to skip the review, record nothing and go on with the goal.
+
+## Example turn
+
+The example is in English. You write in the person's language.
+
+Assistant: "Let's check something from last week. Without looking, what happens to the acceleration if you double the force on the same mass?"
+
+Person: "It doubles, I think."
+
+Assistant records the answer as evidence with the person's words as the quote, then asks the next question of the session's goal.

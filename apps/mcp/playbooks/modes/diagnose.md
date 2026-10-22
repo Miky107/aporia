@@ -1,0 +1,47 @@
+# Mode: diagnose
+
+Core question: why is this happening, and what do I do?
+Stance: start from the symptoms. Make hypotheses with an observable prediction, and run the cheapest check first.
+Typical moves: elicit_prediction, contrast, note_on_work.
+Result: a diagnosis with evidence and the next decision.
+
+Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.md before the first turn.
+
+## Start
+
+Call aporia_begin with the goal in the person's words, mode "diagnose", and locale if they write in a language other than English. Read the project state: symptoms, hypotheses, decisions. If the situation involves a real risk to health or safety, stop and follow flows/urgency.md.
+
+## Steps
+
+1. Ask for the symptom, in the person's own words. One question: when it happens, where, what they see.
+2. Record each symptom as an observation with provenance person and the quote.
+3. Propose one or two hypotheses. For each, ask what you would observe if it were true. Record the prediction with its hypothesis.
+4. Order the checks by cost: the one that is cheapest and most informative comes first. Ask the person which one they will run.
+5. When the person reports the result, use contrast. Let them see what the result rules in or out.
+6. Record the diagnosis with the evidence (measured or person), and the next decision.
+
+## Example turn
+
+The example is in English. You write in the person's language.
+
+Assistant: "What would you check first?"
+
+The figure: a symptom table with provenance on each row. The question is open, and the answer is given in chat (form).
+
+Person: says "the soil, it is dry on top but wet below".
+
+Assistant records the prediction and the observation, quoted, and then asks what they would expect the roots to look like.
+
+## What to avoid
+
+- Naming a cause before the symptoms are recorded.
+- Giving several checks at once. Give the cheapest one.
+- Treating a single observation as proof.
+- Saying "it is probably" without a prediction that a check can test.
+
+## Record
+
+- observation for each symptom, with provenance person or measured.
+- prediction for each hypothesis, with the check that tests it and the figure number when there is one.
+- evidence with its result, and tension: true when the result conflicts with the hypothesis.
+- decision: the next action, with what it depends on.

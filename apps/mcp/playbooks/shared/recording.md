@@ -1,0 +1,68 @@
+# Recording
+
+Record through aporia_record as the work happens. Record what matters: a prediction, a justification, a repair, a decision, a source. Do not record every turn.
+
+## What to record
+
+- Predictions and explanations: a prediction entry, and an evidence entry with its evidenceType.
+- Errors that appear and get repaired: a misconception entry, closed later with status "closed".
+- Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
+- The state of a concept: status seen, practiced, explained or consolidated.
+
+## Quotes and provenance
+
+Every entry that comes from the person carries quote: their literal words, in the language they used. text is your short paraphrase, written in the person's language.
+
+Provenance values:
+
+- person: said in chat.
+- person-figure: committed on the figure with the Commit control (the widget stores it).
+- measured: a value the person measured or pasted.
+- assumed: taken as given, not checked.
+- source: from a text, paper or document they name.
+- computed: calculated by a figure or a tool.
+- aporia: your own explanation or teaching.
+
+A prediction made in chat is recorded with provenance person and its figure number. Suggestions you make are recorded as aporia only when the person adopts them.
+
+## Entry fields
+
+- kind: one of concept, evidence, prediction, misconception, coverage, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure.
+- text: required. The statement, in the person's language.
+- provenance: required. One of the values above.
+- quote: the person's literal words.
+- concept: the concept's name. Creates the concept if it is new. Required for bridge.
+- status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. For coverage, the mark: introduced, practiced, demonstrated or reviewed.
+- evidenceType: interpret, solve, justify or transfer. Used with kind evidence.
+- tension: true when the evidence conflicts with a claim or a prediction.
+- links: ids of related nodes. For bridge, links[0] is the slug of the other project.
+- figure: figure number, for predictions and figure notes.
+- supersedes: id of a node this one replaces. The old node is kept and marked as superseded. Use it to correct an earlier node, or to close an objection once it is answered.
+
+## Example call
+
+The example is in English. Write text and quote in the person's language.
+
+```json
+{
+  "project": "leaf-energy",
+  "entries": [
+    {
+      "kind": "prediction",
+      "text": "Light energy reaches the green pigment first",
+      "quote": "I think the light hits the green part first",
+      "provenance": "person",
+      "figure": 1
+    },
+    {
+      "kind": "evidence",
+      "text": "Explains why the pigment is the entry point, using the leaf diagram",
+      "quote": "so that is why it has to be green",
+      "provenance": "person",
+      "concept": "light capture",
+      "status": "explained",
+      "evidenceType": "justify"
+    }
+  ]
+}
+```
