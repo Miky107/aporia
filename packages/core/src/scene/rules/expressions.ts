@@ -1,13 +1,12 @@
+import type { SceneSpec } from "../../contracts.js";
 import { parse, referencedParams } from "../../expression/index.js";
 import { derivedSources } from "../model-fields.js";
 import { declaredParams } from "./params.js";
+import { nestedSources, PRIMITIVE_REFERENCE } from "./nested.js";
 import { indexed, violation, type Rule, type Violation } from "../violation.js";
 
 /** Props whose string value is an expression (besides the literal `model`), plus any `$param` string. */
 const EXPRESSION_PROPS: ReadonlySet<string> = new Set(["of", "value"]);
-
-/** `<primitiveId>.<prop>` (e.g. `r.value` in a riemann-area scene) reads another primitive, not an expression. */
-const PRIMITIVE_REFERENCE = /^[a-z][a-z0-9_-]*\.[A-Za-z_][\w.]*$/;
 
 const isExpressionProp = (name: string, value: unknown): value is string =>
   typeof value === "string" &&
@@ -25,18 +24,23 @@ export const modelExprParses: Rule = {
   },
 };
 
+/** O(props + nested values) Top-level expression props, then the expressions nested inside parts, objects and items. */
+const propSources = (spec: SceneSpec): { path: string; source: string }[] => [
+  ...indexed(spec).flatMap(({ p, path }) =>
+    Object.entries(p).flatMap(([name, value]) =>
+      isExpressionProp(name, value) ? [{ path: `${path}.${name}`, source: value }] : [],
+    ),
+  ),
+  ...nestedSources(spec),
+];
+
 export const propExprParses: Rule = {
   id: "prop-expr-parses",
   check: (spec) =>
-    indexed(spec).flatMap(({ p, path }) =>
-      Object.entries(p).flatMap(([name, value]): Violation[] => {
-        if (!isExpressionProp(name, value)) return [];
-        const parsed = parse(value);
-        return parsed.ok
-          ? []
-          : [violation("prop-expr-parses", `${path}.${name}`, parsed.error.message)];
-      }),
-    ),
+    propSources(spec).flatMap(({ path, source }): Violation[] => {
+      const parsed = parse(source);
+      return parsed.ok ? [] : [violation("prop-expr-parses", path, parsed.error.message)];
+    }),
 };
 
 const paramsIn = (source: string): string[] => {
@@ -54,11 +58,7 @@ export const paramsDeclared: Rule = {
         path: `model.derived.${name}`,
         source,
       })),
-      ...indexed(spec).flatMap(({ p, path }) =>
-        Object.entries(p).flatMap(([name, value]) =>
-          isExpressionProp(name, value) ? [{ path: `${path}.${name}`, source: value }] : [],
-        ),
-      ),
+      ...propSources(spec),
     ];
     return sources.flatMap(({ path, source }) =>
       paramsIn(source)
