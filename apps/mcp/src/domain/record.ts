@@ -1,0 +1,197 @@
+// aporia_record: turns what the person said or did into project changes. One handler per entry kind, no branching chains.
+import type { ConceptStatus, NodeKind, Provenance } from "../shared/types.js";
+import {
+  closingMisconception,
+  ensureConcept,
+  misconceptionId,
+  updateConcept,
+  withEvidence,
+  withMisconception,
+  withStatus,
+} from "./concepts.js";
+import { confirmBridge, markCoverage } from "./coverage.js";
+import { addNode, link, supersede } from "./nodes.js";
+import { conceptKey } from "./slug.js";
+import {
+  CONCEPT_STATUSES,
+  COVERAGE_MARKS,
+  type CoverageMark,
+  type EvidenceType,
+  type ProjectFile,
+} from "./types.js";
+
+export type RecordKind = NodeKind | "misconception" | "coverage" | "bridge";
+
+export interface RecordEntry {
+  readonly kind: RecordKind;
+  readonly text: string;
+  readonly quote?: string | undefined;
+  readonly provenance: Provenance;
+  readonly concept?: string | undefined;
+  readonly status?: string | undefined;
+  readonly evidenceType?: EvidenceType | undefined;
+  readonly tension?: boolean | undefined;
+  readonly links?: readonly string[] | undefined;
+  readonly figure?: number | undefined;
+  readonly supersedes?: string | undefined;
+}
+
+export interface FigurePrediction {
+  readonly figure: number;
+  readonly label: string;
+  readonly provenance: Provenance;
+}
+
+export interface Applied {
+  readonly project: ProjectFile;
+  readonly created: readonly string[];
+  readonly predictions: readonly FigurePrediction[];
+}
+
+export class RecordError extends Error {}
+
+type Handler = (project: ProjectFile, entry: RecordEntry, now: string) => Applied;
+
+const need = <T>(value: T | undefined, message: string): T => {
+  if (value === undefined) throw new RecordError(message);
+  return value;
+};
+
+/** Adds the entry as a node, then its links and the node it replaces. */
+function asNode(
+  project: ProjectFile,
+  entry: RecordEntry,
+  now: string,
+): { project: ProjectFile; id: string } {
+  const kind = entry.kind as NodeKind;
+  const added = addNode(
+    project,
+    {
+      kind,
+      text: entry.text,
+      provenance: entry.provenance,
+      ...(entry.quote === undefined ? {} : { quote: entry.quote }),
+      ...(entry.status === undefined ? {} : { status: entry.status }),
+      ...(entry.concept === undefined ? {} : { concept: conceptKey(entry.concept) }),
+      ...(entry.figure === undefined ? {} : { figure: entry.figure }),
+      ...(entry.evidenceType === undefined ? {} : { evidenceType: entry.evidenceType }),
+    },
+    now,
+  );
+  let next = link(added.project, added.node.id, entry.links ?? []);
+  if (entry.supersedes !== undefined) next = supersede(next, entry.supersedes, added.node.id);
+  if (entry.concept !== undefined) next = ensureConcept(next, entry.concept).project;
+  return { project: next, id: added.node.id };
+}
+
+const plainNode: Handler = (project, entry, now) => {
+  const { project: next, id } = asNode(project, entry, now);
+  return { project: next, created: [id], predictions: [] };
+};
+
+const conceptStatus = (status: string | undefined): ConceptStatus | undefined => {
+  if (status === undefined) return undefined;
+  const found = CONCEPT_STATUSES.find((s) => s === status);
+  return need(found, `invalid concept status "${status}"; use ${CONCEPT_STATUSES.join(", ")}`);
+};
+
+const concept: Handler = (project, entry, now) => {
+  const name = entry.concept ?? entry.text;
+  const status = conceptStatus(entry.status);
+  const ensured = ensureConcept(project, name);
+  const next =
+    status === undefined
+      ? ensured
+      : updateConcept(ensured.project, name, withStatus(status, entry.quote, entry.figure));
+  const node = asNode(next.project, { ...entry, concept: name }, now);
+  return { project: node.project, created: [next.concept.id, node.id], predictions: [] };
+};
+
+const evidence: Handler = (project, entry, now) => {
+  const name = need(entry.concept, "evidence needs concept (the concept key)");
+  const type = need(
+    entry.evidenceType,
+    "evidence needs evidenceType: interpret, solve, justify or transfer",
+  );
+  const node = asNode(project, entry, now);
+  const tension = entry.tension ?? false;
+  const updated = updateConcept(
+    node.project,
+    name,
+    withEvidence({ type, node: node.id, at: now, tension }),
+  );
+  return { project: updated.project, created: [node.id], predictions: [] };
+};
+
+const prediction: Handler = (project, entry, now) => {
+  const node = asNode(project, entry, now);
+  const predictions =
+    entry.figure === undefined
+      ? []
+      : [{ figure: entry.figure, label: entry.quote ?? entry.text, provenance: entry.provenance }];
+  return { project: node.project, created: [node.id], predictions };
+};
+
+const misconception: Handler = (project, entry, now) => {
+  const name = need(entry.concept, "misconception needs concept");
+  if (entry.status === "closed") {
+    const closed = updateConcept(project, name, closingMisconception(entry.text, now));
+    return { project: closed.project, created: [], predictions: [] };
+  }
+  const { project: next, id } = misconceptionId(project);
+  const opened = updateConcept(next, name, withMisconception(id, entry.text, now, entry.quote));
+  return { project: opened.project, created: [id], predictions: [] };
+};
+
+const coverage: Handler = (project, entry) => {
+  const mark = COVERAGE_MARKS.find((m) => m === entry.status);
+  const valid: CoverageMark = need(mark, `coverage needs status: ${COVERAGE_MARKS.join(", ")}`);
+  return { project: markCoverage(project, entry.text, valid), created: [], predictions: [] };
+};
+
+const bridge: Handler = (project, entry, now) => {
+  const name = need(entry.concept, "bridge needs concept");
+  const other = need(entry.links?.[0], "bridge needs links: [slug of the other project]");
+  const next = confirmBridge(project, {
+    concept: conceptKey(name),
+    project: other,
+    confirmedAt: now,
+  });
+  return { project: next, created: [], predictions: [] };
+};
+
+const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
+  concept,
+  evidence,
+  prediction,
+  misconception,
+  coverage,
+  bridge,
+  question: plainNode,
+  hypothesis: plainNode,
+  assumption: plainNode,
+  decision: plainNode,
+  objection: plainNode,
+  claim: plainNode,
+  source: plainNode,
+  figure: plainNode,
+};
+
+/** Applies every entry in order; the first invalid one aborts the whole batch. */
+export function applyRecord(
+  project: ProjectFile,
+  entries: readonly RecordEntry[],
+  now: string,
+): Applied {
+  return entries.reduce<Applied>(
+    (acc, entry) => {
+      const applied = HANDLERS[entry.kind](acc.project, entry, now);
+      return {
+        project: applied.project,
+        created: [...acc.created, ...applied.created],
+        predictions: [...acc.predictions, ...applied.predictions],
+      };
+    },
+    { project, created: [], predictions: [] },
+  );
+}
