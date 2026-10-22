@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "aporia": {
+      "command": "node",
+      "args": ["apps/mcp/dist/main.js"]
+    }
+  }
+}
