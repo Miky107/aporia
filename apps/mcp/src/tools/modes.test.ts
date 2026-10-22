@@ -80,7 +80,11 @@ it("switches the mode and returns only the new mode's delta, with the way back a
   const text = textOf(switched);
   expect(switched.structuredContent).toMatchObject({ mode: "learn" });
   expect(text).toContain("Mode is now learn (was diagnose)");
-  expect(text).toContain("Stance: a tutor");
+  const stances = (value: string) =>
+    value.split("\n").filter((line) => line.startsWith("Stance: "));
+  const expectedStance = stances(deps.playbooks.mode("learn"));
+  expect(expectedStance).toHaveLength(1);
+  expect(stances(text)).toEqual(expectedStance);
   expect(text).toContain("Progress here:");
   expect(text).not.toContain("## Steps");
   expect(text).toContain("return to diagnosing when it is closed");
