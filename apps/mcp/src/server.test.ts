@@ -1,0 +1,101 @@
+// The server as a client sees it: the tool list with its visibility, the instructions and the widget resources. A linked
+// in-memory pair stands in for the transport, so the test runs the real SDK protocol without a socket.
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFsStore } from "./adapters/fs-store.js";
+import { INSTRUCTIONS, createAporiaServer } from "./server.js";
+import { RESOURCE, TOOL } from "./shared/types.js";
+import { uiDomain } from "./ui/index.js";
+
+const APP_ONLY = [TOOL.figureCommit, TOOL.figureState, TOOL.projectGet];
+const MODEL_TOOLS = [TOOL.begin, TOOL.guide, TOOL.show, TOOL.record, TOOL.project, TOOL.recall];
+
+type ToolMeta = { ui?: { visibility?: string[] } } | undefined;
+/** The visibility a tool declares in _meta.ui; undefined when it declares none, which means the model sees it. */
+const visibilityOf = (tool: { _meta?: unknown } | undefined): string[] | undefined =>
+  (tool?._meta as ToolMeta)?.ui?.visibility;
+
+let home: string;
+let client: Client;
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "aporia-server-"));
+  const server = createAporiaServer({
+    store: createFsStore(home),
+    clock: { now: () => new Date() },
+    home,
+  });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  client = new Client({ name: "aporia-test", version: "0.0.0" });
+  await client.connect(clientSide);
+});
+
+afterEach(async () => {
+  await client.close();
+  await rm(home, { recursive: true, force: true });
+});
+
+describe("server instructions", () => {
+  it("stay within 512 characters and name the first tool to call", () => {
+    expect(INSTRUCTIONS.length).toBeLessThanOrEqual(512);
+    expect(INSTRUCTIONS).toContain(TOOL.begin);
+    expect(client.getInstructions()).toBe(INSTRUCTIONS);
+  });
+});
+
+describe("tool list", () => {
+  it("offers the six model tools and nothing else to the model", async () => {
+    const { tools } = await client.listTools();
+    const visibleToModel = tools
+      .filter((tool) => visibilityOf(tool)?.includes("model") !== false)
+      .map((tool) => tool.name);
+    expect(visibleToModel.sort()).toEqual([...MODEL_TOOLS].sort());
+  });
+
+  it("marks the three widget tools as app-only", async () => {
+    const { tools } = await client.listTools();
+    for (const name of APP_ONLY) {
+      const tool = tools.find((candidate) => candidate.name === name);
+      expect(visibilityOf(tool)).toEqual(["app"]);
+    }
+  });
+
+  it("gives every tool a title and a description", async () => {
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(MODEL_TOOLS.length + APP_ONLY.length);
+    for (const tool of tools) {
+      expect(tool.title?.trim()).toBeTruthy();
+      expect(tool.description?.trim()).toBeTruthy();
+    }
+  });
+});
+
+describe("widget resources", () => {
+  it("registers the figure and project pages under ui://aporia/", async () => {
+    const { resources } = await client.listResources();
+    const uris = resources.map((resource) => resource.uri);
+    expect(uris).toContain(RESOURCE.figure);
+    expect(uris).toContain(RESOURCE.project);
+  });
+
+  it("declares the sandbox domain of the connector URL on the views when a public URL is set", async () => {
+    const publicUrl = "https://aporia.example/mcp";
+    const server = createAporiaServer({
+      store: createFsStore(home),
+      clock: { now: () => new Date() },
+      home,
+      publicUrl,
+    });
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const remote = new Client({ name: "aporia-test", version: "0.0.0" });
+    await remote.connect(clientSide);
+    const { contents } = await remote.readResource({ uri: RESOURCE.figure });
+    await remote.close();
+    expect(contents[0]).toMatchObject({ _meta: { ui: { domain: uiDomain(publicUrl) } } });
+  });
+});
