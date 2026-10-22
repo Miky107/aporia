@@ -21,6 +21,7 @@ import type { PickPort, RenderPort } from "./render/ports.js";
 
 /** Everything one mounted scene holds while it is alive. The selection and the highlight change over time. */
 export interface Session {
+  readonly stopDrags?: () => void;
   readonly host: HTMLElement;
   readonly onKey: (event: KeyboardEvent) => void;
   readonly graph: SceneGraph;
@@ -77,6 +78,15 @@ export function applyEmphasis(s: Session): void {
 function commit(s: Session, next: SelectionState, message?: string): void {
   const changed = next.selected !== s.selection.selected;
   s.selection = next;
+  const label = s.host.querySelector("[data-space-selection]");
+  const selected = next.selected ?? next.focused;
+  if (label)
+    label.textContent =
+      selected === undefined
+        ? ""
+        : s.tr.t(next.selected === undefined ? "describe.focus" : "describe.selected", {
+            name: nodeName(s, selected),
+          });
   if (changed) s.options.onSelect?.(next.selected ?? null);
   applyEmphasis(s);
   if (message !== undefined) s.live.textContent = message;

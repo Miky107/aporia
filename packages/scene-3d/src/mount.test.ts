@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { Space3dProps } from "@aporia/core/generated";
 import { expect, test, vi } from "vitest";
+import type { RenderPort } from "./render/ports.js";
 import { MESSAGES } from "./a11y/messages.js";
 import type { Space3dOptions } from "./api.js";
 import { mountWith, type MountDeps } from "./mount.js";
@@ -21,7 +22,7 @@ const OPTS: Space3dOptions = { scope: { w: 2 }, reducedMotion: false, text: { lo
 /** Browser parts replaced by fakes: a render port that records calls, a queue of frames, and a size observer. */
 function fakes() {
   const queue: Array<() => void> = [];
-  const renderer = { setSize: vi.fn(), draw: vi.fn(), dispose: vi.fn() };
+  const renderer = { setSize: vi.fn(), draw: vi.fn<RenderPort["draw"]>(), dispose: vi.fn() };
   const pick = vi.fn((): string | undefined => undefined);
   const stopSizing = vi.fn();
   let resize: ((width: number, height: number) => void) | undefined;
@@ -108,7 +109,7 @@ test("arrow keys move focus through the objects and announce each one", () => {
 test("Enter selects the focused object and Escape clears the selection", () => {
   const host = document.createElement("div");
   const onSelect = vi.fn();
-  mountWith(host, SMALL, { ...OPTS, onSelect }, fakes().deps);
+  mountWith(host, SMALL, { ...OPTS, onSelect, navigation: true }, fakes().deps);
   key(host, "ArrowRight");
   key(host, "Enter");
   expect(onSelect).toHaveBeenLastCalledWith("femur");
@@ -149,7 +150,7 @@ test("a tap selects the object under the pointer, and empty space clears the sel
   const host = document.createElement("div");
   const onSelect = vi.fn();
   const { deps, pick } = fakes();
-  mountWith(host, SMALL, { ...OPTS, onSelect }, deps);
+  mountWith(host, SMALL, { ...OPTS, onSelect, navigation: true }, deps);
   const canvas = canvasOf(host);
   pick.mockReturnValue("ball");
   canvas.dispatchEvent(pointer("pointerdown", 5, 5));
@@ -218,4 +219,71 @@ test("a scene over the limits is refused before the host is touched", () => {
   expect(() => mountWith(host, boxes(401), OPTS, fakes().deps)).toThrow(Space3dLimitError);
   expect(host.children).toHaveLength(0);
   expect(host.getAttribute("role")).toBeNull();
+});
+
+test("fixed cameras still allow pointer selection and leave wheel scrolling available", () => {
+  const host = document.createElement("div");
+  const { deps, pick } = fakes();
+  pick.mockReturnValue("femur");
+  const onSelect = vi.fn();
+  const handle = mountWith(
+    host,
+    { ...SMALL, camera: { orbit: false } },
+    { ...OPTS, onSelect, navigation: true },
+    deps,
+  );
+  const canvas = canvasOf(host);
+  canvas.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 5 }));
+  expect(onSelect).toHaveBeenCalledWith("femur");
+  const wheel = new WheelEvent("wheel", { deltaY: 10, cancelable: true });
+  canvas.dispatchEvent(wheel);
+  expect(wheel.defaultPrevented).toBe(false);
+  expect(host.textContent).toContain("Tap a part");
+  handle.dispose();
+});
+
+test("the view exposes manipulation instructions and a reset that restores its camera", () => {
+  const host = document.createElement("div");
+  const { deps, renderer, flush } = fakes();
+  const handle = mountWith(host, SMALL, { ...OPTS, navigation: true }, deps);
+  flush();
+  const camera = renderer.draw.mock.calls[0]?.[1];
+  if (!camera) throw new Error("missing camera");
+  const initial = camera.position.clone();
+  key(host, "ArrowRight", true);
+  flush();
+  expect(camera.position.distanceTo(initial)).toBeGreaterThan(0);
+  expect(host.textContent).toContain("Drag to rotate");
+  host.querySelector<HTMLButtonElement>("button")?.click();
+  flush();
+  expect(camera.position.distanceTo(initial)).toBeLessThan(1e-8);
+  handle.dispose();
+  expect(host.querySelector("[data-space-navigation]")).toBeNull();
+});
+
+test("dragging a declared piece changes its parameter instead of orbiting the view", () => {
+  const host = document.createElement("div");
+  const { deps, pick } = fakes();
+  pick.mockReturnValue("femur");
+  const onParamInput = vi.fn();
+  const onParamSettle = vi.fn();
+  const handle = mountWith(
+    host,
+    SMALL,
+    {
+      ...OPTS,
+      drags: [{ target: "femur", param: "w", min: 1, max: 5, step: 0.1 }],
+      onParamInput,
+      onParamSettle,
+    },
+    deps,
+  );
+  const canvas = canvasOf(host);
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect;
+  canvas.dispatchEvent(pointer("pointerdown", 20, 20));
+  canvas.dispatchEvent(pointer("pointermove", 120, 20));
+  canvas.dispatchEvent(pointer("pointerup", 120, 20));
+  expect(onParamInput).toHaveBeenLastCalledWith("w", 4);
+  expect(onParamSettle).toHaveBeenLastCalledWith("w", 4);
+  handle.dispose();
 });

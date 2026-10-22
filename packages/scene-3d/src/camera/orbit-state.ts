@@ -52,8 +52,15 @@ export const zoomOrbit = (s: OrbitState, factor: number): OrbitState => ({
 });
 
 /** Fallback view: three-quarter, slightly above, far enough to see a sphere of `radius` with this field of view. */
-export function fitView(center: V3, radius: number, fovDeg: number): { position: V3; target: V3 } {
-  const distance = (Math.max(radius, 0.5) / Math.sin((fovDeg * Math.PI) / 360)) * 1.15;
+export function fitView(
+  center: V3,
+  radius: number,
+  fovDeg: number,
+  aspect = 1,
+): { position: V3; target: V3 } {
+  const vertical = (fovDeg * Math.PI) / 360;
+  const horizontal = Math.atan(Math.tan(vertical) * Math.max(aspect, 0.01));
+  const distance = (Math.max(radius, 0.5) / Math.sin(Math.min(vertical, horizontal))) * 1.15;
   const dir: V3 = [0.62, 0.48, 0.62];
   const norm = Math.hypot(...dir);
   return {

@@ -101,3 +101,12 @@ test("detaching removes every listener", () => {
   expect(sink.onPress).not.toHaveBeenCalled();
   expect(sink.onWheel).not.toHaveBeenCalled();
 });
+
+test("a stationary two-finger gesture never selects an object when released", () => {
+  const { el, sink } = surface();
+  el.dispatchEvent(pointer("pointerdown", 1, 0, 0));
+  el.dispatchEvent(pointer("pointerdown", 2, 10, 0));
+  el.dispatchEvent(pointer("pointerup", 1, 0, 0));
+  el.dispatchEvent(pointer("pointerup", 2, 10, 0));
+  expect(sink.onTap).not.toHaveBeenCalled();
+});

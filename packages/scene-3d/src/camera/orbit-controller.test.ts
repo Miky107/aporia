@@ -1,8 +1,9 @@
+// @vitest-environment jsdom
 import { expect, test } from "vitest";
 import { createOrbit } from "./orbit-controller.js";
 
 /** Keys only: with `interactive: false` the controller never touches the element. */
-const NO_ELEMENT = {} as HTMLElement;
+const NO_ELEMENT = document.createElement("div");
 
 function orbit(damping: boolean) {
   const changes = { count: 0 };

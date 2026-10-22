@@ -39,13 +39,35 @@ function boundsOf(root: Object3D): Box3 | undefined {
   return box.isEmpty() ? undefined : box;
 }
 
+/** Fit the projected box rather than its bounding sphere, which wastes space for long mechanisms. */
+function fitBounds(box: Box3, center: Vector3, fovDeg: number, aspect: number) {
+  const direction = new Vector3(0.62, 0.48, 0.62).normalize();
+  const right = new Vector3(direction.z, 0, -direction.x).normalize();
+  const up = new Vector3().crossVectors(direction, right).normalize();
+  const vertical = Math.tan((fovDeg * Math.PI) / 360);
+  const horizontal = vertical * Math.max(0.01, aspect);
+  let distance = MIN_RADIUS;
+  for (const x of [box.min.x, box.max.x])
+    for (const y of [box.min.y, box.max.y])
+      for (const z of [box.min.z, box.max.z]) {
+        const point = new Vector3(x, y, z).sub(center);
+        const depth = point.dot(direction);
+        distance = Math.max(
+          distance,
+          depth + Math.abs(point.dot(right)) / horizontal,
+          depth + Math.abs(point.dot(up)) / vertical,
+        );
+      }
+  const position = center.clone().addScaledVector(direction, distance * 1.12);
+  return { position: position.toArray() as V3, target: center.toArray() as V3 };
+}
+
 /** O(objects) A view that frames the scene's bounds at `fovDeg`, or the origin when nothing is drawn. */
-function framedView(root: Object3D, fovDeg: number): { position: V3; target: V3 } {
+function framedView(root: Object3D, fovDeg: number, aspect: number): { position: V3; target: V3 } {
   const box = boundsOf(root);
-  if (box === undefined) return fitView(ORIGIN, EMPTY_RADIUS, fovDeg);
+  if (box === undefined) return fitView(ORIGIN, EMPTY_RADIUS, fovDeg, aspect);
   const centre = box.getCenter(new Vector3());
-  const radius = Math.max(box.getSize(new Vector3()).length() / 2, MIN_RADIUS);
-  return fitView([centre.x, centre.y, centre.z], radius, fovDeg);
+  return fitBounds(box, centre, fovDeg, aspect);
 }
 
 /**
@@ -61,7 +83,7 @@ export function createCamera(
   const ctx: EvalCtx = { scope };
   const spec = props.camera;
   const fov = evalNum(spec?.fov, DEFAULT_FOV, ctx, "camera.fov");
-  const framed = framedView(root, fov);
+  const framed = framedView(root, fov, aspect);
   const position = evalVec3(spec?.position, framed.position, ctx, "camera.position");
   const target = evalVec3(spec?.target, framed.target, ctx, "camera.target");
   const camera = new PerspectiveCamera(fov, aspect, NEAR, FAR);
@@ -70,12 +92,16 @@ export function createCamera(
   return { camera, start: { position, target }, interactive: spec?.orbit !== false };
 }
 
-/** O(1) Lights, the optional grid and axes, and `root`. The background stays transparent so the host shows through. */
+/** O(1) Three-point lighting, the optional grid and axes, and `root`. The background stays transparent so the host shows through. */
 export function createScene(props: Space3dProps, root: Object3D, theme: Space3dTheme): Scene {
   const scene = new Scene();
   const key = new DirectionalLight(0xffffff, 1.4);
   key.position.set(3, 5, 4);
-  scene.add(new AmbientLight(0xffffff, 0.7), key);
+  const fill = new DirectionalLight(0xffffff, 0.9);
+  fill.position.set(-4, 2, 3);
+  const rim = new DirectionalLight(0xd5e8f2, 0.7);
+  rim.position.set(1, 4, -3);
+  scene.add(new AmbientLight(0xffffff, 0.7), key, fill, rim);
   if (props.grid === true)
     scene.add(new GridHelper(10, 10, flatColor("ink", theme), flatColor("muted", theme)));
   if (props.axes === true) scene.add(new AxesHelper(1.5));
@@ -100,7 +126,7 @@ export function readTheme(host: HTMLElement): Space3dTheme {
     muted?: string;
     surface?: string;
   } = {
-    dark: prefersDark(),
+    dark: style.colorScheme === "dark" || (style.colorScheme !== "light" && prefersDark()),
   };
   THEME_FIELDS.forEach((field) => {
     const value = style.getPropertyValue(`--scene-${field}`).trim();

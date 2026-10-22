@@ -60,7 +60,15 @@ const dragVelocity = (dx: number, dy: number): Velocity => ({
 
 /** Wires pointer, pinch and wheel to `actions` when the orbit is interactive; returns the detach. O(1). */
 function bindGestures(el: HTMLElement, options: OrbitOptions, actions: GestureActions): () => void {
-  if (!options.interactive) return () => undefined;
+  if (!options.interactive) {
+    const tap = (event: MouseEvent): void => {
+      options.onTap(event.clientX, event.clientY);
+    };
+    el.addEventListener("click", tap);
+    return () => {
+      el.removeEventListener("click", tap);
+    };
+  }
   return attachGestures(el, {
     onPress: actions.press,
     onDrag: actions.drag,

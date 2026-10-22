@@ -31,6 +31,7 @@ export function attachGestures(el: HTMLElement, sink: GestureSink): () => void {
   const pointers = new Map<number, Point>();
   let pinch = 0;
   let travel = 0;
+  let multiTouch = false;
 
   const pinchStep = (): void => {
     const distance = separation(pointers);
@@ -40,7 +41,10 @@ export function attachGestures(el: HTMLElement, sink: GestureSink): () => void {
   const onDown = (e: PointerEvent): void => {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     pinch = separation(pointers);
-    travel = 0;
+    if (pointers.size === 1) {
+      travel = 0;
+      multiTouch = false;
+    } else multiTouch = true;
     sink.onPress();
     el.setPointerCapture(e.pointerId);
   };
@@ -59,7 +63,7 @@ export function attachGestures(el: HTMLElement, sink: GestureSink): () => void {
     if (!pointers.delete(e.pointerId)) return;
     pinch = separation(pointers);
     if (pointers.size > 0) return;
-    if (e.type === "pointerup" && travel <= TAP_PX) sink.onTap(e.clientX, e.clientY);
+    if (e.type === "pointerup" && !multiTouch && travel <= TAP_PX) sink.onTap(e.clientX, e.clientY);
     sink.onRelease();
   };
   const onWheel = (e: WheelEvent): void => {

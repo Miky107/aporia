@@ -3,6 +3,7 @@ import type { Scene } from "three";
 import { translator, type Translator } from "./a11y/i18n.js";
 import type { Space3dHandle, Space3dOptions } from "./api.js";
 import { createOrbit } from "./camera/orbit-controller.js";
+import { bindPieceDrags } from "./interaction/drag.js";
 import { pickAt } from "./interaction/pick.js";
 import { EMPTY_SELECTION } from "./interaction/selection.js";
 import { flatColor, type Space3dTheme } from "./materials/resolve.js";
@@ -110,6 +111,7 @@ function buildParts(
   const sceneCam = createCamera(props, graph.root, options.scope, size.width / size.height);
   const scene = createScene(props, graph.root, theme);
   const canvas = makeCanvas();
+  if (!sceneCam.interactive) canvas.style.touchAction = "auto";
   const renderer = deps.createRenderer(canvas);
   renderer.setSize(size.width, size.height);
   const tr = translator(options.text);
@@ -167,16 +169,54 @@ function startSession(
     highlight: new Set(),
   };
   host.addEventListener("keydown", onKey);
+  if (options.navigation === true) host.append(navigation(session));
+  Object.assign(session, { stopDrags: bindPieceDrags(session) });
   return session;
+}
+
+/** Visible affordances for manipulation; these controls belong to the object. */
+function navigation(s: Session): HTMLElement {
+  const bar = document.createElement("div");
+  bar.dataset["spaceNavigation"] = "";
+  bar.style.cssText =
+    "position:relative;padding:10px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;font:12px system-ui;color:var(--scene-text-muted,#5b6670);pointer-events:none";
+  const hint = document.createElement("span");
+  const selectable = s.graph.entries.some((e) => e.node.pick);
+  hint.textContent = s.interactive
+    ? s.tr.t(selectable ? "pointer.help" : "pointer.rotate")
+    : selectable
+      ? s.tr.t("pointer.fixed")
+      : "";
+  bar.append(hint);
+  const selected = document.createElement("span");
+  selected.dataset["spaceSelection"] = "";
+  bar.append(selected);
+  if (s.interactive) {
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.textContent = s.tr.t("view.reset");
+    reset.style.cssText =
+      "pointer-events:auto;min-height:36px;padding:6px 10px;border:1px solid var(--scene-line,#dde3e8);border-radius:8px;background:var(--scene-surface,#fff);color:var(--scene-ink,#141a21);font:inherit;cursor:pointer";
+    reset.addEventListener("click", () => {
+      s.orbit.reset();
+    });
+    reset.addEventListener("keydown", (event) => {
+      event.stopPropagation();
+    });
+    bar.append(reset);
+  }
+  return bar;
 }
 
 /** O(entries) Stops the loop and input, frees the renderer and every object, and removes what the mount added. */
 function teardown(s: Session): void {
   s.loop.stop();
   s.orbit.dispose();
+  s.stopDrags?.();
   s.host.removeEventListener("keydown", s.onKey);
   s.renderer.dispose();
   disposeGraph(s.graph);
+  s.host.querySelector("[data-space-navigation]")?.remove();
   s.canvas.remove();
   s.live.remove();
   unmarkHost(s.host);
@@ -186,6 +226,9 @@ function teardown(s: Session): void {
 function handleOf(session: Session, stopSizing: () => void): Space3dHandle {
   let disposed = false;
   return {
+    reset: () => {
+      if (!disposed) session.orbit.reset();
+    },
     update: (scope) => {
       if (disposed) return;
       updateGraph(session.graph, scope);

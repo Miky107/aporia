@@ -4,6 +4,10 @@
  */
 export const MESSAGES: Readonly<Record<string, string>> = {
   "space.name": "3D scene",
+  "pointer.help": "Drag to rotate · Scroll or pinch to zoom · Tap a part to select",
+  "pointer.rotate": "Drag to rotate · Scroll or pinch to zoom",
+  "pointer.fixed": "Tap a part to select",
+  "view.reset": "Reset view",
   "unit.object.one": "{count} object",
   "unit.object.other": "{count} objects",
   "describe.empty": "{space} with no objects.",

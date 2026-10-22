@@ -12,6 +12,17 @@ export interface Text {
 }
 
 export interface Space3dOptions {
+  /** Optional controls in normal flow below the canvas; hosts may provide their own. */
+  readonly navigation?: boolean;
+  readonly drags?: readonly {
+    readonly target: string;
+    readonly param: string;
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+  }[];
+  readonly onParamInput?: (param: string, value: number) => void;
+  readonly onParamSettle?: (param: string, value: number) => void;
   readonly scope: Scope;
   readonly reducedMotion: boolean;
   readonly text: Text;
@@ -21,6 +32,7 @@ export interface Space3dOptions {
 
 /** A live 3D view mounted in a host element; every method is safe to call after `dispose`. */
 export interface Space3dHandle {
+  reset?(): void;
   /** Re-evaluates only the objects whose expressions read a changed name. */
   update(scope: Scope): void;
   /** Highlights the given object ids (empty clears) and eases the camera toward them. */
