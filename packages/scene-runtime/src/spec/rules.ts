@@ -11,7 +11,7 @@ import {
 import { MAX_REGIONS } from "../layout/regions.js";
 import type { SpecExtensions } from "../spec-extensions.js";
 
-/** Core rules the v2 fields replace: one frame, params only from the control, bindings only on the control param. */
+/** Core rules the extension fields replace: one frame, params declared, bindings only on a drivable param. */
 const REPLACED: ReadonlySet<string> = new Set([
   "one-frame",
   "params-declared",
@@ -26,7 +26,6 @@ const v = (rule: string, path: string, message: string): Violation => ({ rule, p
 
 const declaredParams = (spec: SceneSpec, ext: SpecExtensions): ReadonlySet<string> =>
   new Set([
-    ...(spec.control ? [spec.control.param] : []),
     ...Object.keys(ext.params),
     ...Object.keys(spec.model.params ?? {}),
     ...Object.keys(ext.derived),
@@ -66,7 +65,7 @@ function expressionSources(
 
 const PRIMITIVE_REF = /^[a-z][a-z0-9_-]*\.[A-Za-z_][\w.]*$/;
 
-/** `$name` must be declared (control, model.params, ext params, interaction sets); derived refs are not expressions. */
+/** `$name` must be declared (model.params, ext params, interaction sets); derived refs are not expressions. */
 const paramsDeclaredV2 = (ext: SpecExtensions): Rule => ({
   id: "params-declared-v2",
   check(spec) {

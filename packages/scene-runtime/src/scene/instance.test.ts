@@ -165,27 +165,15 @@ describe("reveal gating", () => {
 });
 
 describe("interactions", () => {
-  it("emits an evidence event and patches the tree", () => {
-    const events: unknown[] = [];
-    const instance = createSceneInstance(springScene(), {
-      momentId: "m1",
-      now: () => 42,
-      onEvidence: (e) => events.push(e),
-    });
+  it("returns the event and patches the tree", () => {
+    const instance = createSceneInstance(springScene());
     const { event, patches } = instance.interact("t-slider", 2.5);
-    expect(event).toMatchObject({
-      momentId: "m1",
-      interactionId: "t-slider",
-      kind: "slider",
-      value: 2.5,
-      atMs: 42,
-    });
-    expect(events).toEqual([event]);
+    expect(event).toMatchObject({ interactionId: "t-slider", kind: "slider", value: 2.5 });
     expect(patches.length).toBeGreaterThan(0);
     expect(instance.params["t"]).toBe(2.5);
   });
 
-  it("keeps the legacy control working as one slider named control", () => {
+  it("drives a declared slider by its id", () => {
     const instance = createSceneInstance(sineSpec());
     const { event } = instance.interact("control", 1.5);
     expect(event.interactionId).toBe("control");

@@ -5,13 +5,13 @@ import { controlsOf } from "../scene/visible.js";
 const base = riemannSpec();
 const v2 = (extra: Record<string, unknown>): Record<string, unknown> => {
   const rest = Object.fromEntries(
-    Object.entries(base).filter(([key]) => key !== "control" && key !== "bindings"),
+    Object.entries(base).filter(([key]) => key !== "interaction" && key !== "bindings"),
   );
   return { ...rest, ...extra };
 };
 
 describe("controlsOf", () => {
-  it("turns the legacy control into a slider with its range and initial value", () => {
+  it("draws a declared slider with its param's range and initial value", () => {
     const [control] = controlsOf(base);
     expect(control).toMatchObject({
       kind: "slider",

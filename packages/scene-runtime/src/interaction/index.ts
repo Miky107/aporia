@@ -1,12 +1,10 @@
 export { controlsOfSpec, paramsRead, type SceneControl } from "./controls.js";
-export { interactionsFromSpec, type LegacyControl } from "./alias.js";
 export { InteractionError, type InteractionErrorCode } from "./errors.js";
-export { AS_TEST_TYPE, KINDS, MAX_DRAW_POINTS, testTypeOf, type KindDef } from "./kinds.js";
+export { KINDS, MAX_DRAW_POINTS, type KindDef } from "./kinds.js";
 export { createInteractionRuntime } from "./runtime.js";
 export type {
-  EvidenceEvent,
-  EvidenceValue,
+  InteractionEvent,
   InteractionHost,
   InteractionRuntime,
-  TestType,
+  InteractionValue,
 } from "./types.js";

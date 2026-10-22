@@ -105,7 +105,10 @@ describe("shape radius bound to a parameter", () => {
     });
     return {
       ...spec,
-      model: { ...spec.model, params: { r: { init: 2, range: [0.5, 3], step: 0.5 } } },
+      model: {
+        ...spec.model,
+        params: { ...spec.model.params, r: { init: 2, range: [0.5, 3], step: 0.5 } },
+      },
       bindings: [...(spec.bindings ?? []), { param: "r", to: ["c.radius"] }],
     };
   };

@@ -1,6 +1,6 @@
 import type { InteractionKind, InteractionSpec } from "../spec-extensions.js";
 import { InteractionError } from "./errors.js";
-import type { EvidenceValue, TestType } from "./types.js";
+import type { InteractionValue } from "./types.js";
 
 /** Hard ceiling of points kept from a `draw` gesture. */
 export const MAX_DRAW_POINTS = 512;
@@ -53,7 +53,7 @@ function toggle(spec: InteractionSpec, raw: unknown): number {
 }
 
 /** O(1) number clamped into range, or a [x, y] pair clamped per axis. */
-function drag(spec: InteractionSpec, raw: unknown): EvidenceValue {
+function drag(spec: InteractionSpec, raw: unknown): InteractionValue {
   const [lo, hi] = boundsOf(spec);
   if (Array.isArray(raw)) {
     if (raw.length !== 2) throw bad(spec, "expected a [x, y] pair");
@@ -111,39 +111,18 @@ function draw(spec: InteractionSpec, raw: unknown): readonly number[] {
 }
 
 export interface KindDef {
-  readonly normalise: (spec: InteractionSpec, raw: unknown) => EvidenceValue;
-  /** ADR-008 class used when the spec has no known `as`. */
-  readonly testType: TestType;
+  readonly normalise: (spec: InteractionSpec, raw: unknown) => InteractionValue;
 }
 
-/** Declarative table: kind -> normaliser + default evidence class. */
+/** Declarative table: kind -> normaliser. `play` scrubs like a slider. */
 export const KINDS: Readonly<Record<InteractionKind, KindDef>> = {
-  slider: { normalise: slider, testType: "I" },
-  stepper: { normalise: stepper, testType: "I" },
-  toggle: { normalise: toggle, testType: "I" },
-  drag: { normalise: drag, testType: "I" },
-  select: { normalise: select, testType: "R" },
-  order: { normalise: order, testType: "R" },
-  type: { normalise: type, testType: "J" },
-  draw: { normalise: draw, testType: "R" },
-  play: { normalise: slider, testType: "I" },
+  slider: { normalise: slider },
+  stepper: { normalise: stepper },
+  toggle: { normalise: toggle },
+  drag: { normalise: drag },
+  select: { normalise: select },
+  order: { normalise: order },
+  type: { normalise: type },
+  draw: { normalise: draw },
+  play: { normalise: slider },
 };
-
-/**
- * Conventional `as` names -> ADR-008 class (R-11 §3 table: prediction is Interpretar, justification is Justificar):
- * prediction -> I (the learner interprets before seeing), answer -> R, justification -> J,
- * probe -> T (the learner applies the model to a value it was not shown). `as` is a free name in the contract,
- * so any other name keeps the kind default.
- */
-export const AS_TEST_TYPE: ReadonlyMap<string, TestType> = new Map<string, TestType>([
-  ["prediction", "I"],
-  ["answer", "R"],
-  ["justification", "J"],
-  ["probe", "T"],
-]);
-
-/** O(1) evidence class of an interaction: a conventional `as` wins over the kind default. */
-export function testTypeOf(spec: InteractionSpec): TestType {
-  const byAs = spec.as === undefined ? undefined : AS_TEST_TYPE.get(spec.as);
-  return byAs ?? KINDS[spec.kind].testType;
-}

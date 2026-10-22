@@ -1,6 +1,6 @@
 import { runChecks, validateScene, type SceneSpec } from "@aporia/core";
+import { catalog } from "./catalog/index.js";
 import { rulesFor } from "./spec/rules.js";
-import { extendedCatalog } from "./spec/catalog-ext.js";
 import { asString } from "./props/read.js";
 import { NO_EXTENSIONS, type SpecExtensions } from "./spec-extensions.js";
 
@@ -20,7 +20,7 @@ function checkedModel(model: SceneSpec["model"], ext: SpecExtensions): SceneSpec
 }
 
 function problemsOf(spec: SceneSpec, ext: SpecExtensions, extended: boolean): string[] {
-  const rules = validateScene(spec, extendedCatalog, {
+  const rules = validateScene(spec, catalog, {
     rules: rulesFor(ext, extended),
   }).violations.map((v) => `${v.path}: ${v.message}`);
   const aliases = spec.primitives.filter((p) => p.type === "curve").map((p) => asString(p.id, ""));

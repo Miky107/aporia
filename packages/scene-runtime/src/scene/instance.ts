@@ -1,11 +1,10 @@
 import { SceneSpecSchema } from "../catalog/index.js";
-import { resolveParamsV2, numericParams } from "../bindings/index.js";
+import { numericParams, resolveParams } from "../bindings/index.js";
 import { messageOf } from "../degrade/index.js";
 import { compileGraph } from "../graph/index.js";
 import {
   createInteractionRuntime,
-  interactionsFromSpec,
-  type EvidenceEvent,
+  type InteractionEvent,
   type InteractionRuntime,
 } from "../interaction/index.js";
 import type { Params } from "../model/index.js";
@@ -21,6 +20,7 @@ import { modelOf, tableRung } from "./ladder.js";
 import { paintScene, type Inputs } from "./paint-scene.js";
 import { visibleSpec } from "./visible.js";
 import { settingsOf, type RenderOptions, type RenderResult, type Settings } from "./settings.js";
+import type { ExternalSlot } from "./externals.js";
 import type { Snapshot } from "./snapshot.js";
 
 /** A live scene: set params or reveal stages and get the patches that turn the previous tree into the new one. */
@@ -30,17 +30,18 @@ export interface SceneInstance extends RenderResult {
   readonly a11yText: string;
   readonly degradation: Degradation;
   readonly live: readonly LiveRegion[];
+  readonly externals: readonly ExternalSlot[];
   /** The current param values. */
   readonly params: Params;
   /** Merges `partial` into the params and repaints only what depends on them. O(affected nodes + samples). */
   setParams(partial: Readonly<Record<string, number>>): PatchOp[];
   /** Declares the stages passed (`prediction`, `answer`), replacing the previous ones. O(gated nodes + dependents). */
   reveal(stages: readonly string[]): PatchOp[];
-  /** Dispatches a learner interaction: applies its `sets`, emits the evidence event, returns it with the patches. */
+  /** Dispatches a reader's interaction: applies its `sets` and returns the event with the patches. */
   interact(
     id: string,
     value: unknown,
-  ): { readonly event: EvidenceEvent; readonly patches: PatchOp[] };
+  ): { readonly event: InteractionEvent; readonly patches: PatchOp[] };
   /** Releases caches; later updates are no-ops. */
   dispose(): void;
 }
@@ -101,7 +102,7 @@ function build(
     };
   }
   const { spec, ext } = visibleSpec(parsed.data, split.ext);
-  const params = resolveParamsV2(spec, ext, settings.params);
+  const params = resolveParams(ext, settings.params);
   const problems = specProblems(spec, ext, split.extended);
   if (problems.length > 0)
     return { engine: ladderEngine(spec.model, spec, problems, settings), params };
@@ -119,10 +120,7 @@ function interactionsOf(
   compiled: Compiled | undefined,
   host: Parameters<typeof createInteractionRuntime>[1],
 ): InteractionRuntime {
-  const specs = compiled
-    ? interactionsFromSpec(compiled.ext, compiled.spec.control ?? undefined)
-    : [];
-  return createInteractionRuntime(specs, host);
+  return createInteractionRuntime(compiled?.ext.interaction ?? [], host, compiled?.ext.params);
 }
 
 /**
@@ -146,12 +144,9 @@ export function createSceneInstance(input: unknown, options: RenderOptions = {})
     move({ params: { ...state.params, ...numericParams(partial) }, revealed: state.revealed });
 
   const interactions = interactionsOf(compiled, {
-    momentId: options.momentId ?? "moment",
-    now: options.now ?? Date.now,
     setParams: (partial) => {
       pending = [...pending, ...setParams(partial)];
     },
-    emit: (event) => options.onEvidence?.(event),
   });
 
   return {
@@ -169,6 +164,9 @@ export function createSceneInstance(input: unknown, options: RenderOptions = {})
     },
     get live() {
       return state.result.live;
+    },
+    get externals() {
+      return state.result.externals;
     },
     get params() {
       return state.params;
