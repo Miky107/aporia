@@ -1,5 +1,7 @@
 import { asString, type Props } from "../../props/read.js";
 import { apply, type Bounds, type Pt } from "../assembly/geometry.js";
+import { placeAssembly } from "../assembly/draw.js";
+import { modelOf } from "../assembly/index.js";
 import { codeBoxOf } from "../code/place.js";
 import { placeIllustration, pointOf, type Side } from "../illustration/place.js";
 import type { Box } from "../shared/boxes.js";
@@ -9,6 +11,7 @@ import type { RenderCtx } from "../types.js";
 import { hostOf, STRUCTURE_TYPES } from "./column.js";
 import { COLUMN_GAP, rightGutter } from "./items.js";
 import { plotGutter, plotOf } from "./plot.js";
+import { axisMarkOf, plotAnchor } from "./plot-anchor.js";
 import { structureLanding } from "./structure.js";
 
 /** Where one callout lands in its target. */
@@ -28,7 +31,10 @@ export interface Landing {
   readonly right: Bounds;
   /** A band under the target (a wide graph): absent for every other landing. */
   readonly below?: Bounds;
-  at(piece: string): Spot;
+  /** Drawn boxes leaders go around (a structure's nodes); absent for the other landings. */
+  readonly obstacles?: readonly Box[];
+  /** Where `piece` of the primitive `owner` lands; `owner` matters only where several primitives share one landing (a plot). */
+  at(piece: string, owner?: string): Spot;
 }
 
 /** Space kept above and below a block's callout column. */
@@ -74,6 +80,26 @@ function illustrationLanding(props: Props, ctx: RenderCtx): Landing {
   };
 }
 
+/** O(P*V + J + C) The assembly's own columns, shared with its callouts; leaders land on each piece's anchor. */
+function assemblyLanding(props: Props, ctx: RenderCtx): Landing {
+  const a = modelOf(props, ctx);
+  const { s, frame, sideAt } = placeAssembly(a, ctx);
+  return {
+    left: frame.left,
+    right: frame.right,
+    at: (piece) => {
+      const anchor = s.anchors.get(piece);
+      const state = s.states.get(piece);
+      return {
+        anchor: anchor && apply(frame.fit, anchor),
+        side: sideAt(piece),
+        found: piece === "" || anchor !== undefined,
+        dim: state?.dim ?? false,
+      };
+    },
+  };
+}
+
 /** O(1) A block with a right column: leaders land on the right edge of the box `boxOf` finds for a piece. */
 function blockLanding(
   owner: string,
@@ -112,15 +138,25 @@ function freeLanding(owner: string, ctx: RenderCtx, props: Props | undefined): L
 }
 
 /**
- * O(primitives + callouts) Free badges in the column the frame `frameId` left beside its plot (`plotGutter`), shared by
- * the frame and every mark on it. They are named whole: a plot has no pieces to point at, as in core.
+ * O(primitives + callouts) The column the frame `frameId` left beside its plot (`plotGutter`), shared by the frame and
+ * every mark on it. Leaders land on an axis mark of the frame (`x=2`) or on a point, segment or vector named whole; any
+ * other mark gets a free badge.
  */
 function plotLanding(frameId: string, ctx: RenderCtx): Landing {
   const frame = ctx.primitives.find((p) => p["id"] === frameId);
   return {
     left: NO_COLUMN,
-    right: columnOf(plotGutter(frame, ctx.primitives, ctx.width), ctx),
-    at: (piece) => ({ anchor: undefined, side: "right", found: piece === "", dim: false }),
+    right: columnOf(plotGutter(frame, ctx.primitives, ctx.width, ctx.height), ctx),
+    at: (piece, owner = frameId) => {
+      const props = ctx.primitives.find((p) => p["id"] === owner);
+      const onAxis = owner === frameId && axisMarkOf(piece) !== undefined;
+      return {
+        anchor: plotAnchor(props, piece, ctx),
+        side: "right",
+        found: piece === "" || onAxis,
+        dim: false,
+      };
+    },
   };
 }
 
@@ -139,6 +175,7 @@ function drawnLanding(host: string, ctx: RenderCtx): Landing {
     left: NO_COLUMN,
     right: landing.right,
     ...(landing.below ? { below: landing.below } : {}),
+    obstacles: landing.obstacles,
     at: (piece) => {
       const drawn = piece === "" ? undefined : landing.at(piece);
       return {
@@ -165,6 +202,8 @@ export function landingOf(owner: string, ctx: RenderCtx): Landing {
   switch (props["type"]) {
     case "illustration":
       return illustrationLanding(props, ctx);
+    case "assembly":
+      return assemblyLanding(props, ctx);
     case "code":
       return blockLanding(owner, ctx, (piece) => codeBoxOf(props, piece, ctx));
     case "table":

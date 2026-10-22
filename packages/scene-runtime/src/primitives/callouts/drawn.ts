@@ -114,3 +114,11 @@ export function drawnPiece(
   const middle = edge && edgeMiddle(edge);
   return edge && middle ? { anchor: middle, dim: isDim(edge) } : undefined;
 }
+
+/** O(nodes) The bodies of a drawn structure's nodes (`node:` and `part:` groups), which leaders go around. */
+export function bodyBoxes(nodes: readonly VNode[]): Box[] {
+  return nodes
+    .flatMap(walk)
+    .filter((n) => n.tag === "g" && /^(node|part):/.test(String(n.attrs["data-key"] ?? "")))
+    .flatMap((n) => bodyBox(n) ?? []);
+}

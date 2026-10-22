@@ -34,7 +34,7 @@ export const guessesOf = (label: string): string[] => {
  * names, so its leader still reaches what it talks about; else a free badge.
  */
 function spotOf(ref: CalloutRef, landing: Landing): ReturnType<Landing["at"]> {
-  const spot = landing.at(ref.piece);
+  const spot = landing.at(ref.piece, ref.owner);
   if (ref.piece !== "" || spot.anchor !== undefined) return spot;
   const guessed = guessesOf(ref.label)
     .map((piece) => landing.at(piece))

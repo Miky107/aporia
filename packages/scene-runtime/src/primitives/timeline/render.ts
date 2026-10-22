@@ -1,11 +1,13 @@
 import { asString, type Props } from "../../props/read.js";
 import { h, type VNode } from "../../vdom/index.js";
 import { monoText } from "../shared/text.js";
-import { color, SURFACE } from "../shared/tones.js";
+import { color } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { PAD } from "../text-frame/layout.js";
 import { eventsOf, formatAt, scaleOf, type Scale, type TimelineEvent } from "./events.js";
+import { drawLanes } from "./lanes.js";
 import { placeLabels, ROW_H, type Placed } from "./place.js";
+import { styleOf } from "./style.js";
 
 const TOP = 8;
 const BOTTOM = 8;
@@ -71,66 +73,79 @@ function tickNodes(scale: Scale, width: number, axisY: number, height: number): 
   });
 }
 
+/** The stem keeps its quiet grey unless the state carries meaning. */
+const stemColor = (state: TimelineEvent["state"]): string =>
+  state === "missed" ? color("tension") : state === "done" ? color("ink") : color("muted");
+
 /** The side of the axis an event's label sits on, and the axis row. */
 interface Anchor {
   readonly side: Side;
   readonly axisY: number;
 }
 
-function eventNode(p: Placed, anchor: Anchor, selected: boolean, isDate: boolean): VNode {
-  const { side, axisY } = anchor;
-  const labelY = labelYOf(p, side, axisY);
-  const stemEnd = side === "above" ? labelY + 2 : labelY - 10;
-  const ink = color("ink");
-  const marker = selected
+/** O(1) The dot on the axis in the event's state, ringed when selected. */
+function markerOf(p: Placed, axisY: number, selected: boolean): VNode[] {
+  const look = styleOf(p.event.state ?? "plain", selected);
+  const ring = selected
     ? [
         h("circle", {
           cx: p.x,
           cy: axisY,
           r: 7,
           fill: "none",
-          stroke: color("accent"),
+          stroke: look.stroke,
           "stroke-width": 2,
         }),
-        h("circle", { cx: p.x, cy: axisY, r: 4, fill: color("accent") }),
       ]
-    : [
-        h("circle", {
-          cx: p.x,
-          cy: axisY,
-          r: 4,
-          fill: SURFACE,
-          stroke: ink,
-          "stroke-width": 1.5,
-        }),
-      ];
-  const label =
-    p.text === ""
-      ? []
-      : [
-          monoText(
-            {
-              x: p.labelX,
-              y: labelY,
-              fill: ink,
-              "font-weight": selected ? 700 : 400,
-              "text-decoration": selected ? "underline" : undefined,
-            },
-            p.text,
-          ),
-        ];
-  return h("g", { "data-key": p.event.id, "data-selected": selected ? "true" : "false" }, [
+    : [];
+  const dot = h("circle", {
+    cx: p.x,
+    cy: axisY,
+    r: 4,
+    fill: look.fill,
+    stroke: selected ? undefined : look.stroke,
+    "stroke-width": selected ? undefined : 1.5,
+    "stroke-dasharray": look.dash,
+  });
+  return [...ring, dot];
+}
+
+/** O(1) The event's label, bold and underlined when selected; nothing when the placement dropped it. */
+function labelOf(p: Placed, labelY: number, selected: boolean): VNode[] {
+  if (p.text === "") return [];
+  const attrs = {
+    x: p.labelX,
+    y: labelY,
+    fill: color("ink"),
+    "font-weight": selected ? 700 : 400,
+    "text-decoration": selected ? "underline" : undefined,
+  };
+  return [monoText(attrs, p.text)];
+}
+
+function eventNode(p: Placed, anchor: Anchor, selected: boolean, isDate: boolean): VNode {
+  const { side, axisY } = anchor;
+  const labelY = labelYOf(p, side, axisY);
+  const stemEnd = side === "above" ? labelY + 2 : labelY - 10;
+  const state = p.event.state ?? "plain";
+  const stem = h("line", {
+    x1: p.x,
+    y1: axisY,
+    x2: p.x,
+    y2: stemEnd,
+    stroke: selected ? color("accent") : stemColor(p.event.state),
+    "stroke-dasharray": selected ? undefined : "2 2",
+  });
+  const attrs = {
+    "data-key": p.event.id,
+    "data-selected": selected ? "true" : "false",
+    "data-state": state === "plain" ? undefined : state,
+  };
+  return h("g", attrs, [
     h("title", {}, [`${p.event.label} (${formatAt(p.event.at, isDate)})`]),
-    h("line", {
-      x1: p.x,
-      y1: axisY,
-      x2: p.x,
-      y2: stemEnd,
-      stroke: selected ? color("accent") : color("muted"),
-      "stroke-dasharray": selected ? undefined : "2 2",
-    }),
-    ...marker,
-    ...label,
+    stem,
+    ...markerOf(p, axisY, selected),
+    ...labelOf(p, labelY, selected),
   ]);
 }
 
@@ -138,11 +153,22 @@ function eventNode(p: Placed, anchor: Anchor, selected: boolean, isDate: boolean
 export function renderTimeline(props: Props, ctx: RenderCtx): VNode[] {
   const { events, isDate } = eventsOf(props, ctx);
   const scale = scaleOf(props, events, isDate);
+  const id = asString(props["id"], "timeline");
+  const selected = asString(props["selected"], "");
+  if (events.some((e) => (e.lane ?? "") !== "")) {
+    const body = drawLanes(events, scale, ctx, selected);
+    return [
+      h(
+        "g",
+        { "data-key": id, "data-primitive": "timeline", "data-id": id, "data-layout": "lanes" },
+        body,
+      ),
+    ];
+  }
   const geo = geometry(ctx.height);
   const visible = events
     .filter((e) => e.at >= scale.lo && e.at <= scale.hi)
     .map((event) => ({ event, x: xOf(event.at, scale, ctx.width) }));
-  const selected = asString(props["selected"], "");
   const sides = splitSides(visible, geo);
   const nodesOf = (side: Side, rows: number): VNode[] =>
     placeLabels(sides[side], ctx.width, rows).map((p) =>
@@ -156,7 +182,6 @@ export function renderTimeline(props: Props, ctx: RenderCtx): VNode[] {
     stroke: color("ink"),
     "stroke-width": 1.5,
   });
-  const id = asString(props["id"], "timeline");
   const body = [
     axis,
     ...tickNodes(scale, ctx.width, geo.axisY, ctx.height),

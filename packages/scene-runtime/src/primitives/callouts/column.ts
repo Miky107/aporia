@@ -35,11 +35,14 @@ export const membersOf = (host: string, ctx: Scene): Props[] =>
   );
 
 /** O(primitives x callouts) Pixels the host leaves on its right for the callouts at it or its members, gap included. */
-export function hostGutter(host: string, ctx: Pick<RenderCtx, "primitives" | "width">): number {
+export function hostGutter(
+  host: string,
+  ctx: Pick<RenderCtx, "primitives" | "width"> & { readonly height?: number },
+): number {
   const items = membersOf(host, ctx).flatMap((m) =>
     calloutsAt(ctx.primitives, asString(m["id"], "")),
   );
-  return gutterFor(items, ctx.width);
+  return gutterFor(items, ctx.width, ctx.height);
 }
 
 /** Structures whose callouts may sit in a band under them, when the canvas is wide and the structure runs left to right. */

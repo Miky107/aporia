@@ -22,6 +22,7 @@ export function plotGutter(
   frame: Props | undefined,
   primitives: readonly Props[],
   width: number,
+  height = Infinity,
 ): number {
   if (frame === undefined) return 0;
   const id = asString(frame["id"], "");
@@ -31,5 +32,5 @@ export function plotGutter(
   const items = primitives
     .filter((p) => p["type"] === "callouts")
     .flatMap((p) => itemsOf(p).filter((item) => drawn.has(item.owner)));
-  return gutterFor(items, width);
+  return gutterFor(items, width, height);
 }

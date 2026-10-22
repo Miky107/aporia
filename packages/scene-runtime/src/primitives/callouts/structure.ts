@@ -11,7 +11,8 @@ import { timeline } from "../timeline/index.js";
 import { tree } from "../tree/index.js";
 import type { PrimitiveDef, RenderCtx } from "../types.js";
 import { hostBand, hostGutter, membersOf } from "./column.js";
-import { drawnPiece } from "./drawn.js";
+import { bodyBoxes, drawnPiece } from "./drawn.js";
+import type { Box } from "../shared/boxes.js";
 import { COLUMN_GAP } from "./items.js";
 
 /** The structures a callout can point into, by type; each paints narrowed by its callout column (`structureCtx`). */
@@ -46,6 +47,8 @@ export interface StructureLanding {
   readonly below: Bounds | undefined;
   /** Where the piece is drawn; undefined when it is not (missing, folded, hidden or out of range). */
   readonly at: (piece: string) => ReturnType<typeof drawnPiece>;
+  /** The drawn node bodies, which the leaders go around. */
+  readonly obstacles: readonly Box[];
 }
 
 /**
@@ -70,5 +73,6 @@ export function structureLanding(host: string, ctx: RenderCtx): StructureLanding
         ? { x: MARGIN, y: ctx.height - band, w: Math.max(ctx.width - 2 * MARGIN, 0), h: band }
         : undefined,
     at: (piece) => drawnPiece(drawn, piece, band > 0 ? "bottom" : "right"),
+    obstacles: bodyBoxes(drawn),
   };
 }

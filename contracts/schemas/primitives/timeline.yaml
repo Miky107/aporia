@@ -9,7 +9,35 @@ frame: self
 tags: [temporal, discrete]
 factual: [events]
 props:
-  events: { type: array, items: { type: object, required: [id, at, label], properties: { id: { type: string }, at: { type: string, description: ISO 8601 or number }, label: { type: string } } }, maxItems: 60 }
+  events:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [id, at, label],
+          properties:
+            {
+              id: { type: string },
+              at: { type: string, description: ISO 8601 or number },
+              label: { type: string },
+              end:
+                { type: string, description: "end of a span, ISO 8601 or number; drawn as a bar" },
+              lane:
+                {
+                  type: string,
+                  maxLength: 40,
+                  description: "named row; any event with a lane switches to one row per lane",
+                },
+              state:
+                {
+                  enum: [plain, done, pending, missed],
+                  description: "done solid, pending dashed and hollow, missed in tension",
+                },
+            },
+        },
+      maxItems: 60,
+    }
   range: { type: array, minItems: 2, maxItems: 2 }
   selected: { type: string }
 bindable: [selected, range]
@@ -20,3 +48,19 @@ a11y:
 degradesTo: table
 examples:
   - { type: timeline, id: tl, events: [{ id: e1, at: "1789-07-14", label: Bastille }] }
+  - {
+      type: timeline,
+      id: plan,
+      events:
+        [
+          { id: d, at: "2026-01-05", end: "2026-02-10", label: Design, lane: Team A, state: done },
+          {
+            id: b,
+            at: "2026-02-12",
+            end: "2026-04-01",
+            label: Build,
+            lane: Team B,
+            state: pending,
+          },
+        ],
+    }

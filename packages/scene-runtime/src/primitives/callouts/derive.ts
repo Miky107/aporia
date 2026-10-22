@@ -9,7 +9,7 @@ export function deriveCallouts(props: Props, ctx: RenderCtx): Derived {
   const refs = itemsOf(props);
   const placed = [...byLanding(refs, ctx)].reduce((sum, [key, group]) => {
     const landing = landingOf(key, ctx);
-    return sum + group.filter((ref) => landing.at(ref.piece).found).length;
+    return sum + group.filter((ref) => landing.at(ref.piece, ref.owner).found).length;
   }, 0);
   return { count: refs.length, placed };
 }
