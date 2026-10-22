@@ -1,8 +1,9 @@
 // Dragging a mark along its param (an interaction `drag` with `capture`, or a point bound to a slider's param): on
 // pointer down the mark's position is sampled across the param's range, then the pointer sets the value whose position
 // is nearest, between the two closest samples. Arrow keys do the same from the keyboard. The value settles on release.
-import type { Draggable } from "./targets.js";
-import { snapped } from "./targets.js";
+// A 2D drag samples each of its params on its own (the other held still) and follows the pointer on both at once.
+import type { DragAxis, Draggable } from "./targets.js";
+import { axesOf, snapped } from "./targets.js";
 
 export interface Pt {
   readonly x: number;
@@ -44,7 +45,11 @@ export function nearestValue(samples: readonly Sample[], pt: Pt): number | undef
 }
 
 /** The keyboard's move for a key: one step, or the ends; undefined for keys a drag ignores. O(1). */
-export function keyMove(d: Draggable, key: string, value: number): number | undefined {
+export function keyMove(
+  d: Omit<DragAxis, "param">,
+  key: string,
+  value: number,
+): number | undefined {
   const step = d.step > 0 ? d.step : (d.max - d.min) / 20;
   const moves: Readonly<Record<string, number>> = {
     ArrowRight: value + step,
@@ -59,6 +64,24 @@ export function keyMove(d: Draggable, key: string, value: number): number | unde
   const next = moves[key];
   return next === undefined ? undefined : snapped(d, next);
 }
+
+const VERTICAL = new Set(["ArrowUp", "ArrowDown"]);
+
+/** The param a key moves: up and down move the second param of a 2D drag, every other key the first. O(1). */
+export const keyAxis = (d: Draggable, key: string): DragAxis =>
+  d.y && VERTICAL.has(key) ? d.y : d;
+
+/** The drag seen as a drag of one of its params, for the words that name its value. O(1). */
+const alongAxis = (d: Draggable, a: DragAxis): Draggable =>
+  a === d
+    ? d
+    : { target: d.target, label: a.param, param: a.param, min: a.min, max: a.max, step: a.step };
+
+/** The words for the values a drag sets, one per param. O(1). */
+export const sayAll = (d: Draggable, values: readonly number[], h: Pick<DragHost, "say">): string =>
+  axesOf(d)
+    .map((a, k) => h.say(alongAxis(d, a), values[k] ?? 0))
+    .join(" · ");
 
 export interface DragHost {
   readonly host: HTMLElement;
@@ -85,23 +108,46 @@ function centreOf(host: HTMLElement, target: string): Pt | undefined {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-/** O(SAMPLES x paint) The mark's position at evenly spaced values; the param is restored after. */
-function sample(d: Draggable, h: DragHost): Sample[] {
-  const now = h.value(d.param);
+/** O(SAMPLES x paint) The mark's position at evenly spaced values of one param; the param is restored after. */
+function sample(target: string, a: DragAxis, h: DragHost): Sample[] {
+  const now = h.value(a.param);
   const out = Array.from({ length: SAMPLES }, (_, k): Sample[] => {
-    const v = d.min + ((d.max - d.min) * k) / (SAMPLES - 1);
-    h.input(d.param, v);
-    const p = centreOf(h.host, d.target);
+    const v = a.min + ((a.max - a.min) * k) / (SAMPLES - 1);
+    h.input(a.param, v);
+    const p = centreOf(h.host, target);
     return p ? [{ v, p }] : [];
   }).flat();
-  h.input(d.param, now);
+  h.input(a.param, now);
   return out;
+}
+
+interface Active {
+  readonly d: Draggable;
+  /** One sample set per param the drag sets. */
+  readonly samples: readonly (readonly Sample[])[];
+  values: number[];
+}
+
+/** O(params x samples) Moves every param of the active drag to the value nearest the pointer; false if none moved. */
+function follow(active: Active, pt: Pt, h: DragHost): boolean {
+  const axes = axesOf(active.d);
+  const next = axes.map((a, k) => {
+    const v = nearestValue(active.samples[k] ?? [], pt);
+    return v === undefined ? undefined : snapped(a, v);
+  });
+  if (next.every((v) => v === undefined)) return false;
+  active.values = axes.map((a, k) => {
+    const v = next[k] ?? active.values[k] ?? h.value(a.param);
+    h.input(a.param, v);
+    return v;
+  });
+  return true;
 }
 
 /** Binds pointer and keyboard drags for `drags` on the stage host; returns the unbinding. */
 export function bindDrags(drags: readonly Draggable[], h: DragHost): () => void {
   const byTarget = new Map(drags.map((d) => [d.target, d] as const));
-  let active: { d: Draggable; samples: Sample[]; value: number } | undefined;
+  let active: Active | undefined;
   const dragOf = (e: Event): Draggable | undefined => {
     const node = e.target instanceof Element ? e.target.closest("[data-draggable]") : null;
     return node ? byTarget.get(node.getAttribute("data-id") ?? "") : undefined;
@@ -111,30 +157,36 @@ export function bindDrags(drags: readonly Draggable[], h: DragHost): () => void 
     if (!d) return;
     e.preventDefault();
     h.host.setPointerCapture(e.pointerId);
-    active = { d, samples: sample(d, h), value: h.value(d.param) };
+    const axes = axesOf(d);
+    active = {
+      d,
+      samples: axes.map((a) => sample(d.target, a, h)),
+      values: axes.map((a) => h.value(a.param)),
+    };
   };
   const move = (e: PointerEvent): void => {
     if (!active) return;
-    const v = nearestValue(active.samples, { x: e.clientX, y: e.clientY });
-    if (v === undefined) return;
-    active.value = snapped(active.d, v);
-    h.input(active.d.param, active.value);
+    if (!follow(active, { x: e.clientX, y: e.clientY }, h)) return;
     const box = h.host.getBoundingClientRect();
-    h.tip(h.say(active.d, active.value), { x: e.clientX - box.left, y: e.clientY - box.top });
+    h.tip(sayAll(active.d, active.values, h), { x: e.clientX - box.left, y: e.clientY - box.top });
   };
   const up = (): void => {
     if (!active) return;
-    h.settle(active.d.param, active.value);
+    const { d, values } = active;
+    axesOf(d).forEach((a, k) => {
+      h.settle(a.param, values[k] ?? h.value(a.param));
+    });
     h.tip(undefined);
     active = undefined;
   };
   const key = (e: KeyboardEvent): void => {
     const d = dragOf(e);
-    const v = d ? keyMove(d, e.key, h.value(d.param)) : undefined;
-    if (!d || v === undefined) return;
+    const a = d ? keyAxis(d, e.key) : undefined;
+    const v = a ? keyMove(a, e.key, h.value(a.param)) : undefined;
+    if (!a || v === undefined) return;
     e.preventDefault();
-    h.input(d.param, v);
-    h.settle(d.param, v);
+    h.input(a.param, v);
+    h.settle(a.param, v);
   };
   h.host.addEventListener("pointerdown", down);
   h.host.addEventListener("pointermove", move);
@@ -190,6 +242,13 @@ export function markDrags(
     node.setAttribute("aria-valuemin", String(d.min));
     node.setAttribute("aria-valuemax", String(d.max));
     node.setAttribute("aria-valuenow", String(v));
-    node.setAttribute("aria-valuetext", h.say(d, v));
+    node.setAttribute(
+      "aria-valuetext",
+      sayAll(
+        d,
+        axesOf(d).map((a) => h.value(a.param)),
+        h,
+      ),
+    );
   }
 }

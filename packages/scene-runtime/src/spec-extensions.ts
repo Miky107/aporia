@@ -7,7 +7,7 @@ import {
   type Simulation,
 } from "@aporia/core/generated";
 import { z } from "zod";
-import { derivedSources } from "@aporia/core";
+import { derivedChips, derivedSources, type DerivedChip } from "@aporia/core";
 
 /**
  * SceneSpec v2 extension fields, read from `@aporia/core/generated` (ADR-019: contracts are the source of truth).
@@ -50,6 +50,8 @@ export type SimulationSpec = Simulation;
 export interface SpecExtensions {
   params: Record<string, ParamDecl>;
   derived: Record<string, string>;
+  /** `model.derived` values marked `chip: true`, drawn as chips in the figure; absent when there are none. */
+  chips?: readonly DerivedChip[];
   simulation?: SimulationSpec;
   interaction: InteractionSpec[];
   layout?: LayoutSpec;
@@ -68,9 +70,11 @@ export const NO_EXTENSIONS: SpecExtensions = {
 
 /** Applies the defaults to a parsed `ExtensionsSchema` result. O(fields). */
 export function withDefaults(parsed: z.infer<typeof ExtensionsSchema>): SpecExtensions {
+  const chips = derivedChips(parsed.derived);
   return {
     params: parsed.params ?? {},
     derived: derivedSources(parsed.derived),
+    ...(chips.length === 0 ? {} : { chips }),
     ...(parsed.simulation === undefined ? {} : { simulation: parsed.simulation }),
     interaction: parsed.interaction ?? [],
     ...(parsed.layout === undefined ? {} : { layout: parsed.layout }),

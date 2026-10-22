@@ -1,6 +1,13 @@
 import type { SceneControl } from "@aporia/scene-runtime";
 import { describe, expect, it } from "vitest";
-import { draggablesOf, neighboursOf, nodeOfKey, snapped, stepOfTap } from "./targets.js";
+import {
+  dragAxisOf,
+  draggablesOf,
+  neighboursOf,
+  nodeOfKey,
+  snapped,
+  stepOfTap,
+} from "./targets.js";
 
 const graph = {
   primitives: [
@@ -62,5 +69,47 @@ describe("direct manipulation targets", () => {
     expect(snapped(slider, 1.3)).toBe(1.5);
     expect(snapped(slider, 9)).toBe(4);
     expect(snapped({ ...slider, step: 0 }, 2.34)).toBe(2.34);
+  });
+});
+
+describe("2D drags and drags past the control cap", () => {
+  it("drags a point in 2D when its x and y each read a slider param", () => {
+    const sliderY = { ...slider, id: "t", param: "y0", label: "y₀", min: -1, max: 1, step: 0.1 };
+    const spec = { primitives: [{ type: "point", id: "p", at: { x: "$x0", y: "2 * $y0" } }] };
+    expect(draggablesOf(spec, [slider, sliderY])).toEqual([
+      {
+        target: "p",
+        param: "x0",
+        min: 0,
+        max: 4,
+        step: 0.5,
+        label: "x₀",
+        y: { param: "y0", min: -1, max: 1, step: 0.1 },
+      },
+    ]);
+  });
+
+  it("takes the model's range for a declared drag whose params have no control", () => {
+    const spec = {
+      model: {
+        params: { a: { init: 0, range: [0, 10] }, b: { init: 1, range: [0, 2], step: 0.5 } },
+      },
+      primitives: [{ type: "point", id: "s1", at: { x: "$a", y: "$b" } }],
+      interaction: [{ kind: "drag", capture: "s1", sets: "a", setsY: "b", label: "Shot 1" }],
+    };
+    expect(draggablesOf(spec, [])).toEqual([
+      {
+        target: "s1",
+        param: "a",
+        min: 0,
+        max: 10,
+        step: 0,
+        label: "Shot 1",
+        y: { param: "b", min: 0, max: 2, step: 0.5 },
+      },
+    ]);
+    expect(dragAxisOf(draggablesOf(spec, []), "b")).toMatchObject({ min: 0, max: 2 });
+    const unknown = { ...spec, interaction: [{ ...spec.interaction[0], setsY: "ghost" }] };
+    expect(draggablesOf(unknown, [])).toEqual([]);
   });
 });

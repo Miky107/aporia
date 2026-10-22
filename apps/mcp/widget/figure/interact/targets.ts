@@ -3,17 +3,30 @@
 // Defaults make even a minimal spec explorable: a staged graph steps by tapping, a point bound to a ranged param drags.
 import type { SceneControl } from "@aporia/scene-runtime";
 
-import { isRecord, listAt, str, type Rec } from "../../shared/read.js";
+import { isRecord, listAt, num, recordAt, str, type Rec } from "../../shared/read.js";
 
-/** A mark the person drags to set `param`, within the control's range and step. */
-export interface Draggable {
-  readonly target: string;
+/** One param a drag sets, with its range and step. */
+export interface DragAxis {
   readonly param: string;
   readonly min: number;
   readonly max: number;
   readonly step: number;
-  readonly label: string;
 }
+
+/** A mark the person drags to set `param` (and `y.param` when it moves in 2D), within each range and step. */
+export interface Draggable extends DragAxis {
+  readonly target: string;
+  readonly label: string;
+  /** The second param of a 2D drag: it follows the pointer's other direction. */
+  readonly y?: DragAxis;
+}
+
+/** The params a drag sets: the first, then the second of a 2D drag. O(1). */
+export const axesOf = (d: Draggable): DragAxis[] => (d.y ? [d, d.y] : [d]);
+
+/** The range and step of `param` across the drags, for drags whose param has no control. O(drags). */
+export const dragAxisOf = (drags: readonly Draggable[], param: string): DragAxis | undefined =>
+  drags.flatMap(axesOf).find((a) => a.param === param);
 
 const primitivesOf = (spec: unknown): Rec[] => listAt(spec, "primitives").filter(isRecord);
 const PARAM = /\$([A-Za-z_]\w*)/g;
@@ -56,44 +69,94 @@ export function stepOfTap(
   return param !== undefined && typeof stage === "number" ? { param, value: stage } : undefined;
 }
 
-/** A drag the composer declared: `kind: drag`, `capture` names the mark, `sets` the param. O(1). */
-function declared(i: Rec, controls: ReadonlyMap<string, SceneControl>): Draggable[] {
-  const target = str(i["capture"]);
-  const param = str(i["sets"]);
-  const control = param === undefined ? undefined : controls.get(param);
-  if (i["kind"] !== "drag" || target === undefined || !control) return [];
-  return [draggable(target, control, str(i["label"]))];
+type Axes = ReadonlyMap<string, DragAxis & { readonly label: string; readonly slider: boolean }>;
+
+/** O(params) The range of every param a drag may set: its control, else the model's ranged param (no step: continuous). */
+function axesFrom(spec: unknown, controls: readonly SceneControl[]): Axes {
+  const params = Object.entries(recordAt(recordAt(spec, "model"), "params")).flatMap(
+    ([param, decl]) => {
+      const [min, max] = listAt(decl, "range").map(num);
+      if (min === undefined || max === undefined || !(max > min)) return [];
+      const step = num(isRecord(decl) ? decl["step"] : undefined) ?? 0;
+      return [[param, { param, min, max, step, label: param, slider: false }] as const];
+    },
+  );
+  const fromControls = controls.map(
+    (c) =>
+      [
+        c.param,
+        {
+          param: c.param,
+          min: c.min,
+          max: c.max,
+          step: c.step,
+          label: c.label,
+          slider: c.kind === "slider",
+        },
+      ] as const,
+  );
+  return new Map([...params, ...fromControls]);
 }
 
-const draggable = (target: string, c: SceneControl, label?: string): Draggable => ({
-  target,
-  param: c.param,
-  min: c.min,
-  max: c.max,
-  step: c.step,
-  label: label ?? (c.label !== "" ? c.label : c.param),
-});
+const axis = (a: DragAxis): DragAxis => ({ param: a.param, min: a.min, max: a.max, step: a.step });
 
-/** Marks drawn at a point bound to exactly one ranged param: a point whose `at` reads one `$param` the figure controls. */
-function implied(spec: unknown, controls: ReadonlyMap<string, SceneControl>): Draggable[] {
+/** A drag the composer declared: `kind: drag`, `capture` names the mark, `sets` the param, `setsY` a second one. O(1). */
+function declared(i: Rec, axes: Axes): Draggable[] {
+  const target = str(i["capture"]);
+  const x = axes.get(str(i["sets"]) ?? "");
+  const setsY = str(i["setsY"]);
+  const y = setsY === undefined ? undefined : axes.get(setsY);
+  if (i["kind"] !== "drag" || target === undefined || !x || (setsY !== undefined && !y)) return [];
+  return [draggable(target, x, { label: str(i["label"]), y })];
+}
+
+function draggable(
+  target: string,
+  x: DragAxis & { readonly label: string },
+  more: { readonly label?: string | undefined; readonly y?: DragAxis | undefined } = {},
+): Draggable {
+  return {
+    target,
+    ...axis(x),
+    label: more.label ?? (x.label !== "" ? x.label : x.param),
+    ...(more.y ? { y: axis(more.y) } : {}),
+  };
+}
+
+/** The slider param one coordinate reads alone, if any. O(text). */
+function sliderOf(v: unknown, axes: Axes): (DragAxis & { readonly label: string }) | undefined {
+  const names = [...new Set(paramsIn(v))];
+  const a = names.length === 1 ? axes.get(names[0] ?? "") : undefined;
+  return a?.slider ? a : undefined;
+}
+
+/**
+ * Marks drawn at a point bound to ranged params: a point whose `at` reads one slider `$param` drags along it; when its
+ * `x` and its `y` each read a different one alone, it drags in 2D.
+ */
+function implied(spec: unknown, axes: Axes): Draggable[] {
   return primitivesOf(spec).flatMap((p) => {
     const id = str(p["id"]);
-    const names = [...new Set(paramsIn(p["at"]))];
-    const control = names.length === 1 ? controls.get(names[0] ?? "") : undefined;
-    return p["type"] === "point" && id !== undefined && control?.kind === "slider"
-      ? [draggable(id, control)]
-      : [];
+    if (p["type"] !== "point" || id === undefined) return [];
+    const at = recordAt(p, "at");
+    const [x, y] = [sliderOf(at["x"], axes), sliderOf(at["y"], axes)];
+    if (x && y && x.param !== y.param) return [draggable(id, x, { y })];
+    const one = sliderOf(p["at"], axes);
+    return one ? [draggable(id, one)] : [];
   });
 }
 
-/** Every mark the person can drag: the declared drags, then points bound to a slider's param, one per mark. O(spec). */
+/**
+ * Every mark the person can drag: the declared drags (a param past the control cap takes the model's range), then points
+ * bound to slider params, one per mark. O(spec).
+ */
 export function draggablesOf(spec: unknown, controls: readonly SceneControl[]): Draggable[] {
-  const byParam = new Map(controls.map((c) => [c.param, c] as const));
+  const axes = axesFrom(spec, controls);
   const all = [
     ...listAt(spec, "interaction")
       .filter(isRecord)
-      .flatMap((i) => declared(i, byParam)),
-    ...implied(spec, byParam),
+      .flatMap((i) => declared(i, axes)),
+    ...implied(spec, axes),
   ];
   return all.filter((d, k) => all.findIndex((o) => o.target === d.target) === k);
 }

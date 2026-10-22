@@ -40,6 +40,14 @@ export type {
 } from "./primitives/index.js";
 export { RenderError } from "./props/read.js";
 export {
+  fillText,
+  resolveDynamicProps,
+  resolveToneWhen,
+  toneWhenOf,
+  type DynamicCtx,
+  type ToneWhen,
+} from "./props/dynamic.js";
+export {
   type SceneControl,
   createInteractionRuntime,
   InteractionError,

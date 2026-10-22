@@ -20,10 +20,12 @@ const REPLACED: ReadonlySet<string> = new Set([
   "binding-param-is-control",
 ]);
 
-const MAX_DERIVED = 8;
+const MAX_DERIVED = 24;
 /** As many setters as the figure may show controls (the catalog's `maxControls`). */
 const MAX_SETS = CATALOG_RULES.rules.maxControls;
 const MAX_CAPTURES = 1;
+/** Marks moved by hand (`kind: drag`); they are not controls and do not count as setters. */
+const MAX_DRAGS = 8;
 
 const v = (rule: string, path: string, message: string): Violation => ({ rule, path, message });
 
@@ -32,7 +34,9 @@ const declaredParams = (spec: SceneSpec, ext: SpecExtensions): ReadonlySet<strin
     ...Object.keys(ext.params),
     ...Object.keys(spec.model.params ?? {}),
     ...Object.keys(ext.derived),
-    ...ext.interaction.flatMap((i) => (i.sets === undefined ? [] : [i.sets])),
+    ...ext.interaction.flatMap((i) =>
+      [i.sets, i.setsY].filter((n): n is string => n !== undefined),
+    ),
   ]);
 
 /** Every expression source in the spec with its path (model, derived, simulation, expression-valued props). */
@@ -178,7 +182,8 @@ const interactionLimits = (ext: SpecExtensions): Rule => ({
       ]),
     );
     const count = (key: "sets" | "capture"): number =>
-      ext.interaction.filter((i) => i[key] !== undefined).length;
+      ext.interaction.filter((i) => i.kind !== "drag" && i[key] !== undefined).length;
+    const drags = ext.interaction.filter((i) => i.kind === "drag").length;
     const over = (n: number, max: number, what: string): Violation[] =>
       n > max
         ? [v("interaction-limits", "interaction", `${String(n)} ${what}, at most ${String(max)}`)]
@@ -197,6 +202,7 @@ const interactionLimits = (ext: SpecExtensions): Rule => ({
     return [
       ...over(count("sets"), MAX_SETS, "interactions that set params"),
       ...over(count("capture"), MAX_CAPTURES, "capture interactions"),
+      ...over(drags, MAX_DRAGS, "drag interactions"),
       ...captures,
     ];
   },

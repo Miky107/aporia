@@ -56,6 +56,15 @@ export function validRange(range: Pair, what: string): Pair {
   return lo === hi ? [lo - 1, hi + 1] : range;
 }
 
+/** O(n) Explicit ticks inside the range, in order; undefined when the axis gives none, so the scale picks its own. */
+export function explicitTicks(value: unknown, [lo, hi]: Pair): number[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ticks = (value as unknown[]).filter(
+    (v): v is number => typeof v === "number" && v >= lo && v <= hi,
+  );
+  return ticks.length > 0 ? [...new Set(ticks)].sort((a, b) => a - b) : undefined;
+}
+
 function buildAxis(props: Props, name: "x" | "y", pixels: Pair): Axis {
   const raw = axisProps(props, name);
   const range = validRange(requirePair(raw["range"], `axes.${name}.range`), `axes.${name}`);
@@ -66,7 +75,7 @@ function buildAxis(props: Props, name: "x" | "y", pixels: Pair): Axis {
     range,
     kind,
     scale: makeScale(kind, range, pixels),
-    ticks: ticksFor(kind, range),
+    ticks: explicitTicks(raw["ticks"], range) ?? ticksFor(kind, range),
     label,
     unit,
   };

@@ -29,6 +29,7 @@ const RUNTIME = {
   "trend.rising": "rising",
   "trend.falling": "falling",
   "trend.mixed": "with ups and downs",
+  "prediction.yours": "your prediction {value}",
   "prediction.differs": "your prediction {value} differs (Δ {delta})",
   "prediction.matches": "your prediction {value} matches (Δ {delta})",
   "prediction.shapeDiffers": "your drawing strays from the curve (gap {delta})",

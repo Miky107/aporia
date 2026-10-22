@@ -15,6 +15,7 @@ const CARD = `
   border-radius: var(--scene-radius-sm); }
 .svg-host, .externals { position: absolute; inset: 0; }
 .svg-host > svg { display: block; width: 100%; height: 100%; }
+.svg-host text[font-family^="JetBrains"] { font-family: var(--scene-font-mono); font-variant-ligatures: none; }
 .stage-box.skeleton .svg-host, .stage-box.skeleton .externals { visibility: hidden; }
 .externals { pointer-events: none; }
 .external { position: absolute; pointer-events: auto; overflow: hidden; border-radius: var(--scene-radius-sm); }

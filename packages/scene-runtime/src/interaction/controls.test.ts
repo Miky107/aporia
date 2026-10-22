@@ -76,6 +76,33 @@ describe("controlsOf — implied controls", () => {
     expect(controlsOf(spec)).toMatchObject([{ param: "n", label: "Rectangles" }]);
   });
 
+  it("draws no slider for the params of several drags or of a 2D drag", () => {
+    const params = { n: { init: 4, range: [1, 12], step: 1 }, m: { init: 1, range: [0, 2] } };
+    const drags = [
+      { kind: "drag", sets: "n", label: "A", capture: "r" },
+      { kind: "drag", sets: "m", label: "B", capture: "r" },
+    ];
+    const read = {
+      type: "label-readout",
+      id: "mm",
+      value: "$m * $n",
+      label: "mn",
+      corner: "top-left",
+    };
+    const spec = v2({
+      model: { ...base.model, params },
+      primitives: [...base.primitives, read],
+      interaction: drags,
+    });
+    expect(controlsOf(spec)).toEqual([]);
+    const plane = v2({
+      model: { ...base.model, params },
+      primitives: [...base.primitives, read],
+      interaction: [{ kind: "drag", sets: "n", setsY: "m", label: "A", capture: "r" }],
+    });
+    expect(controlsOf(plane)).toEqual([]);
+  });
+
   it("draws no control for a param that only a readout repeating it reads", () => {
     const spec = v2({
       model: { ...base.model, params: { k: { init: 1, range: [0, 4], step: 1 } } },

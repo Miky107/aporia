@@ -74,9 +74,9 @@ describe("descriptions per primitive — readout chips", () => {
       { ...readout, id: "half", value: "$n / 8", corner: "top-right" },
     );
     const result = renderScene(spec, { params: { n: 4 } });
-    expect(result.derived["third"]?.["chip"]).toBe("share ≈ 1.33 °");
-    expect(result.derived["half"]?.["chip"]).toBe("share = 0.50 °");
-    expect(toSvgString(result.tree)).toContain('data-chip="share ≈ 1.33 °"');
+    expect(result.derived["third"]?.["chip"]).toBe("share ≈ 1.33°");
+    expect(result.derived["half"]?.["chip"]).toBe("share = 0.50°");
+    expect(toSvgString(result.tree)).toContain('data-chip="share ≈ 1.33°"');
     expect(result.derived["sum"]?.["chip"]).toBeUndefined();
   });
 });

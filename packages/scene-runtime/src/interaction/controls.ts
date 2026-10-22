@@ -182,6 +182,18 @@ function implied(
     });
 }
 
+/**
+ * O(interactions) The params several declared drags set: each mark is its own keyboard slider, so they get no implied
+ * slider (one drag alone keeps a named slider beside it). 2D drags always count: two sliders would split one gesture.
+ */
+function draggedParams(all: SpecExtensions["interaction"]): string[] {
+  const drags = all.filter((i) => i.kind === "drag");
+  const many = drags.length > 1;
+  return drags
+    .flatMap((i) => (many || i.setsY !== undefined ? [i.sets, i.setsY] : []))
+    .filter((n): n is string => n !== undefined);
+}
+
 /** O(spec) The controls of a parsed spec: declared numeric setters that drive something, then implied sliders, capped by the catalog. */
 export function controlsOfSpec(spec: SceneSpec, ext: SpecExtensions): SceneControl[] {
   const read = paramsRead(spec, ext);
@@ -194,7 +206,7 @@ export function controlsOfSpec(spec: SceneSpec, ext: SpecExtensions): SceneContr
     ),
   );
   const live = declared.filter((c) => read.has(c.param));
-  const taken = new Set(declared.map((c) => c.param));
+  const taken = new Set([...declared.map((c) => c.param), ...draggedParams(all)]);
   const extra = implied(src, read, taken, labels).flatMap((i, k) =>
     controlOf(src, i, live.length + k),
   );

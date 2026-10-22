@@ -2,6 +2,7 @@ import { fallbackFor } from "./degrade/index.js";
 import { hidingDerived } from "./i18n/locale.js";
 import type { Derived, PrimitiveDef, RenderCtx, RendererMap } from "./primitives/types.js";
 import { renderAnnotations } from "./annotations/index.js";
+import { resolveDynamicProps } from "./props/dynamic.js";
 import { asString, RenderError, type Props } from "./props/read.js";
 import { isWithheld } from "./reveal.js";
 import { h, type VNode } from "./vdom/index.js";
@@ -80,7 +81,8 @@ function paintWith(def: PrimitiveDef, { id, props, ctx }: Painter): Omit<Piece, 
  * Paints one primitive, falling back to its `degradesTo` target when it throws or its renderer is not loaded (its chunk
  * failed or was never requested). Cost: that of the primitive.
  */
-export function paintNode(props: Props, ctx: RenderCtx, renderers: RendererMap): Piece {
+export function paintNode(written: Props, ctx: RenderCtx, renderers: RendererMap): Piece {
+  const props = resolveDynamicProps(written, ctx);
   const type = asString(props["type"], "");
   const id = asString(props["id"], "");
   try {

@@ -6,8 +6,7 @@ import type { ShowMeta, TrailStep } from "../../src/shared/types.js";
 import type { Text } from "../shared/i18n.js";
 import { themeSnapshot } from "../shared/theme.js";
 import type { AssetSource } from "./engines/chunks.js";
-import { snapped } from "./interact/targets.js";
-import { draggablesOf } from "./interact/targets.js";
+import { dragAxisOf, draggablesOf, snapped } from "./interact/targets.js";
 import { mountExternals, type Externals, type ExternalsOptions } from "./engines/externals.js";
 import { loadScene2d, paintScene2d, type Scene2d } from "./engines/scene2d.js";
 import type { Phase } from "./state/machine.js";
@@ -91,14 +90,18 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
 }
 
 function dragCallbacks(o: SessionOptions, allowed: () => boolean) {
+  const drags = draggablesOf(o.meta.spec, controlsOf(o.meta.spec));
+  // A drag past the control cap has no control: its range comes from the drag itself.
+  const rangeOf = (param: string) =>
+    controlsOf(o.meta.spec).find((c) => c.param === param) ?? dragAxisOf(drags, param);
   return {
-    drags: draggablesOf(o.meta.spec, controlsOf(o.meta.spec)),
+    drags,
     ...(o.onParamInput === undefined
       ? {}
       : {
           onParamInput: (param: string, value: number) => {
             if (allowed()) {
-              const control = controlsOf(o.meta.spec).find((c) => c.param === param);
+              const control = rangeOf(param);
               if (control) o.onParamInput?.(param, snapped(control, value));
             }
           },
@@ -108,7 +111,7 @@ function dragCallbacks(o: SessionOptions, allowed: () => boolean) {
       : {
           onParamSettle: (param: string, value: number) => {
             if (allowed()) {
-              const control = controlsOf(o.meta.spec).find((c) => c.param === param);
+              const control = rangeOf(param);
               if (control) o.onParamSettle?.(param, snapped(control, value));
             }
           },

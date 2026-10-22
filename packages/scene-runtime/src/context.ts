@@ -75,7 +75,7 @@ function initialEvaluator(input: ContextInput, aliases: ReadonlySet<string>): Ex
 export function createContext(input: ContextInput): RenderCtx {
   const { model: spec, props, params, width, height, reducedMotion } = input;
   const framing = props.find((p) => isFrameType(p["type"]));
-  const frame = frameOf(framing, width - plotGutter(framing, props, width), height);
+  const frame = frameOf(framing, width - plotGutter(framing, props, width, height), height);
   const clipId = input.clipId ?? CLIP_ID;
   const aliases = new Set([...DEFAULT_ALIASES, ...idsOfType(props, "curve")]);
   const memos = new Map<string, unknown>();
