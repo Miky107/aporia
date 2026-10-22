@@ -104,7 +104,7 @@ function candidates(joint: Joint, c: Contact): Pt[] {
  * steadiest one when it at least halves the composer's drift; otherwise the composer's pivot stays.
  */
 function pivotFor(a: Assembly, joint: Joint): Pt {
-  if (joint.kind !== "rotate" || joint.pivotAt !== undefined) return joint.pivot;
+  if (joint.kind !== "rotate" || joint.pivotAt !== undefined || joint.keepPivot) return joint.pivot;
   const c = contactOf(a, joint);
   if (c === undefined) return joint.pivot;
   const values = sweepValues(joint);
@@ -175,7 +175,17 @@ const keyOf = (a: Assembly): string =>
       p.fromJoint,
       p.toJoint,
     ]),
-    a.joints.map((j) => [j.id, j.kind, j.pivot, j.pivotAt, j.path, j.min, j.max, j.parent]),
+    a.joints.map((j) => [
+      j.id,
+      j.kind,
+      j.pivot,
+      j.pivotAt,
+      j.keepPivot,
+      j.path,
+      j.min,
+      j.max,
+      j.parent,
+    ]),
   ]);
 
 /** O(1) amortised; O(J * P^2 V^2) the first time a geometry is seen. The assembly with its joints attached. */

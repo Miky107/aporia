@@ -128,10 +128,31 @@ export interface LookInput {
   readonly prefix: string;
 }
 
-/** O(1) Paint attributes of a text part: ink, or the material's edge for a coloured label. */
+/** O(1) Paint attributes of a text part: ink, paper-white for a label set on a dark fill, or the material's edge. */
 export const textLook = (m: Material): AttrInput => ({
-  fill: m === "ink" || m === "ghost" ? TEXT_INK : m === "muted" ? TEXT_MUTED : stopColor(m, "edge"),
+  fill:
+    m === "ink" || m === "ghost"
+      ? TEXT_INK
+      : m === "muted"
+        ? TEXT_MUTED
+        : stopColor(m, m === "paper" ? "hi" : "edge"),
 });
+
+export const hatchId = (prefix: string): string => `${prefix}-hatch`;
+
+/** O(1) Diagonal lines a `pattern: hatch` shape lays over its fill (a cut, a hidden or removed part). */
+const hatch = (prefix: string): VNode =>
+  h(
+    "pattern",
+    {
+      id: hatchId(prefix),
+      width: 6,
+      height: 6,
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)",
+    },
+    [h("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: TEXT_MUTED, "stroke-width": 1.2 })],
+  );
 
 /** O(1) Paint attributes of a shape in a material. */
 export function lookOf({ material: m, filled, strokeWidth, prefix }: LookInput): AttrInput {
@@ -177,8 +198,8 @@ const gradient = (prefix: string, m: Ramped): VNode =>
 
 const isRamped = (m: Material): m is Ramped => m !== "ink" && m !== "ghost";
 
-/** O(materials) One gradient per filled material in use and the soft contact shadow. */
-export function materialDefs(prefix: string, used: ReadonlySet<Material>): VNode {
+/** O(materials) One gradient per filled material in use, the soft contact shadow and the hatch when a shape asks for it. */
+export function materialDefs(prefix: string, used: ReadonlySet<Material>, hatched = false): VNode {
   const ramps = [...used]
     .filter(isRamped)
     .sort()
@@ -191,5 +212,5 @@ export function materialDefs(prefix: string, used: ReadonlySet<Material>): VNode
       style: "flood-color:var(--scene-shadow, #1b2630);flood-opacity:0.22",
     }),
   ]);
-  return h("defs", {}, [...ramps, shadow]);
+  return h("defs", {}, [...ramps, shadow, ...(hatched ? [hatch(prefix)] : [])]);
 }

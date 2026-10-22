@@ -47,6 +47,12 @@ export function paintOf(piece: Piece, state: PieceState): Paint | undefined {
   return state.lit ? "lit" : piece.material;
 }
 
+/** O(1) The paint of a taut band: its `tautTone`, or its own paint when that is `plain`. */
+export function tautPaint(piece: Piece, paint: Paint): Paint {
+  if (piece.tautTone === "plain") return paint;
+  return piece.tautTone === "accent" ? "lit" : "tension";
+}
+
 const ellipsePoints = (c: Pt, r: readonly [number, number]): Pt[] =>
   Array.from({ length: ELLIPSE_SAMPLES }, (_, i) => ({
     x: c.x + r[0] * Math.cos((2 * Math.PI * i) / ELLIPSE_SAMPLES),
@@ -177,7 +183,7 @@ function bandMarks(
   const posed = band(a, b, rest);
   const width = stretchedWidth(piece.width * o.frame.scale, Math.hypot(b.x - a.x, b.y - a.y), rest);
   const tense = paint !== undefined && (taut ?? posed.taut);
-  return strap(posed.d, width, tense ? "tension" : paint);
+  return strap(posed.d, width, tense ? tautPaint(piece, paint) : paint);
 }
 
 /** O(V) The marks of one piece in pixels, untransformed (bands are already posed). */

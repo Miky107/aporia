@@ -2,6 +2,7 @@ import type { VNode } from "../../vdom/index.js";
 import { monoText } from "../shared/text.js";
 import { TEXT_MUTED } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
+import { calloutsAt, needOf } from "../callouts/items.js";
 import { columnNeed, drawCallouts, type CalloutItem } from "./callouts.js";
 import { drawFlow } from "./flows.js";
 import { drawForces, forceReach } from "./forces.js";
@@ -16,6 +17,7 @@ import {
   litFrame,
   paintOf,
   posedBand,
+  tautPaint,
   posedSamples,
   type DrawOptions,
   type PieceState,
@@ -70,9 +72,10 @@ function paintsUsed(a: Assembly, s: Solved): Set<Paint> {
   const paints = new Set<Paint>();
   for (const p of a.pieces) {
     const paint = paintOf(p, s.states.get(p.id) ?? { lit: false, dim: false, active: false });
-    if (paint !== undefined) paints.add(paint);
+    if (paint === undefined) continue;
+    paints.add(paint);
     if (p.shape === "band" && (s.states.get(p.id)?.taut ?? posedBand(p, s.pose).taut))
-      paints.add("tension");
+      paints.add(tautPaint(p, paint));
   }
   return paints;
 }
@@ -103,7 +106,7 @@ const flowVisible = (f: Flow, step: number | undefined, ctx: RenderCtx): boolean
 function flows(a: Assembly, s: Solved, o: DrawOptions, ctx: RenderCtx): VNode[] {
   return a.flows.flatMap((f, i) => {
     const piece = a.pieces.find((p) => p.id === f.along);
-    if (!piece || !flowVisible(f, a.step, ctx)) return [];
+    if (!piece || !flowVisible(f, a.step, ctx) || !shown(a, piece, ctx)) return [];
     const path = posedSamples(piece, s.pose).map((p) => toPx(o.frame, p));
     return [
       drawFlow(
@@ -133,31 +136,65 @@ const notes = (a: Assembly, frame: Frame): VNode[] =>
     );
   });
 
-/** O(P*V + C log C + F) The whole assembly in pixels: shaded pieces, lit frame, flows, force arrows, notes and callouts. */
-export function drawAssembly(a: Assembly, ctx: RenderCtx, prefix: string): VNode[] {
+/** O(expr) Whether a piece shows: its `visible` holds (absent, it does) and, for a ghost, the assembly's `showGhost`. */
+export function shown(a: Assembly, piece: Piece, ctx: RenderCtx): boolean {
+  const on = (v: unknown, what: string): boolean => v === undefined || holds(v, ctx, what);
+  return (
+    on(piece.visible, `piece ${piece.id} visible`) &&
+    (piece.material !== "ghost" || on(a.showGhost, "showGhost"))
+  );
+}
+
+/** The solved pose, the assembly's own callouts and the frame that holds them with every outside callout at its pieces. */
+export interface PlacedAssembly {
+  readonly s: Solved;
+  readonly items: readonly Omit<CalloutItem, "anchor">[];
+  readonly frame: Frame;
+  /** The column of an outside callout at a piece: the side its piece is on. */
+  readonly sideAt: (piece: string) => "left" | "right";
+}
+
+/** O(P*V + J + C) Pose, own callouts and frame; the columns are as wide as every text a callout here may show asks. */
+export function placeAssembly(a: Assembly, ctx: RenderCtx): PlacedAssembly {
   const s = solve(a, ctx);
   const items = calloutItems(a, s, ctx);
+  const xs = [...s.anchors.values()].map((p) => p.x);
+  const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const sideAt = (piece: string): "left" | "right" =>
+    (s.anchors.get(piece)?.x ?? middle) < middle ? "left" : "right";
+  const outside = calloutsAt(ctx.primitives, a.id);
   // Every text a callout can show counts, so a variant swapping in never resizes the figure.
-  const need = (side: "left" | "right"): number =>
-    columnNeed(
-      items.flatMap((it, i) =>
-        it.side === side ? [it.text, ...(a.callouts[i]?.variants.map((v) => v.text) ?? [])] : [],
-      ),
+  const need = (side: "left" | "right"): number => {
+    const own = items.flatMap((it, i) =>
+      it.side === side ? [it.text, ...(a.callouts[i]?.variants.map((v) => v.text) ?? [])] : [],
     );
+    const theirs = outside.filter((ref) => sideAt(ref.piece) === side);
+    return Math.max(columnNeed(own), needOf(theirs));
+  };
   const frame = frameFor(a, ctx.width, ctx.height, {
     left: need("left"),
     right: need("right"),
     extra: forceReach(a, ctx),
   });
+  return { s, items, frame, sideAt };
+}
+
+/** O(P*V + C log C + F) The whole assembly in pixels: shaded pieces, lit frame, flows, force arrows, notes and callouts. */
+export function drawAssembly(a: Assembly, ctx: RenderCtx, prefix: string): VNode[] {
+  const { s, items, frame } = placeAssembly(a, ctx);
   const o: DrawOptions = { prefix, frame, pose: s.pose, motion: !ctx.reducedMotion };
-  const pieces = a.pieces.map((p) =>
+  const visible = a.pieces.filter((p) => shown(a, p, ctx));
+  const hidden = new Set(a.pieces.filter((p) => !visible.includes(p)).map((p) => p.id));
+  const pieces = visible.map((p) =>
     drawPiece(p, s.states.get(p.id) ?? { lit: false, dim: false, active: false }, o),
   );
-  const lit = a.pieces.filter((p) => s.states.get(p.id)?.lit).map((p) => litFrame(p, o));
-  const placed: CalloutItem[] = items.map((it, i) => ({
-    ...it,
-    anchor: toPx(frame, s.anchors.get(a.callouts[i]?.target ?? "") ?? { x: 50, y: 50 }),
-  }));
+  const lit = visible.filter((p) => s.states.get(p.id)?.lit).map((p) => litFrame(p, o));
+  const placed: CalloutItem[] = items
+    .map((it, i) => ({
+      ...it,
+      anchor: toPx(frame, s.anchors.get(a.callouts[i]?.target ?? "") ?? { x: 50, y: 50 }),
+    }))
+    .filter((it) => !hidden.has(it.target));
   return [
     materialDefs(prefix, paintsUsed(a, s)),
     ...pieces,

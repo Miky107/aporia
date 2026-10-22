@@ -203,3 +203,24 @@ describe("illustration limits and fallback", () => {
     }
   });
 });
+
+describe("illustration fills", () => {
+  it("lays a hatch over a shape that asks for one, and sets paper text white on a dark fill", () => {
+    const cut = {
+      id: "cut",
+      el: "rect",
+      x: 10,
+      y: 10,
+      width: 60,
+      height: 30,
+      material: "accent",
+      pattern: "hatch",
+    };
+    const label = { id: "tag", el: "text", x: 20, y: 30, text: "Cut", tone: "paper" };
+    const { svg } = paint([{ ...HINGE, parts: [...HINGE.parts, cut, label] }], 0);
+    expect(svg).toContain('id="ill-hinge-hatch"');
+    expect(svg).toContain('fill="url(#ill-hinge-hatch)"');
+    expect(svg).toMatch(/fill="var\(--scene-mat-paper-hi, #ffffff\)"[^>]*>Cut</);
+    expect(paint([HINGE], 0).svg).not.toContain("hatch");
+  });
+});

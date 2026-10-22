@@ -6,7 +6,7 @@ import { uiText } from "../shared/text.js";
 import { TEXT_MUTED } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 import { shapeAttrs } from "./geometry.js";
-import { lookOf, materialDefs, textLook, toneOf, type Material } from "./materials.js";
+import { hatchId, lookOf, materialDefs, textLook, toneOf, type Material } from "./materials.js";
 import { flatten, type Part } from "./parts.js";
 import { placeIllustration, restRig, type PlacedIllustration, type Rig } from "./place.js";
 import { isOn, springPoints, type LinkLine } from "./rig.js";
@@ -24,6 +24,8 @@ interface Paint {
   readonly prefix: string;
   /** Materials painted with a gradient, collected while painting so `<defs>` holds only those. */
   readonly used: Set<Material>;
+  /** Whether a shape asked for the hatch, so `<defs>` holds it. */
+  hatched: boolean;
 }
 
 const r2 = (v: number): string => String(Math.round(v * 100) / 100);
@@ -33,6 +35,22 @@ const sameMatrix = (a: Matrix, b: Matrix): boolean =>
   a.every((v, i) => Math.abs(v - (b[i] ?? 0)) < 1e-6);
 
 const tagOf = (part: Part): string => (part.el === "group" ? "g" : part.el);
+
+/** O(1) The leaf again, filled with diagonal lines and unstroked, laid over its own paint; never hit. */
+function hatchOver(part: Part, attrs: AttrInput, paint: Paint): VNode[] {
+  if (part.props["pattern"] !== "hatch" || part.el === "text") return [];
+  paint.hatched = true;
+  return [
+    h(tagOf(part), {
+      ...shapeAttrs(part, paint.rig.read),
+      transform: attrs["transform"],
+      opacity: attrs["opacity"],
+      fill: `url(#${hatchId(paint.prefix)})`,
+      stroke: "none",
+      "pointer-events": "none",
+    }),
+  ];
+}
 
 /** O(1) A leaf's shape in its material: the gradient for closed shapes, a stroke for open ones, ink for text. */
 function leafNode(part: Part, attrs: AttrInput, paint: Paint): VNode {
@@ -59,7 +77,7 @@ function partNode(part: Part, paint: Paint): VNode[] {
     transform: isIdentity(posed.local) ? undefined : cssMatrix(posed.local),
     opacity: posed.opacity < 1 ? posed.opacity : undefined,
   };
-  if (part.el !== "group") return [leafNode(part, attrs, paint)];
+  if (part.el !== "group") return [leafNode(part, attrs, paint), ...hatchOver(part, attrs, paint)];
   return [
     h(
       "g",
@@ -128,12 +146,17 @@ function ghostLayer(props: Props, placed: PlacedIllustration, ctx: RenderCtx): V
   return [h("g", { "data-layer": "ghost", ...decorative, ...look }, shapes)];
 }
 
-/** O(1) The one-line caption under the drawing, muted and cut to the region's width. */
+/** O(1) The one-line caption under the drawing and its callout columns, muted and cut to the region's width. */
 function captionNode(props: Props, placed: PlacedIllustration, ctx: RenderCtx): VNode[] {
   const caption = asString(props["caption"], "");
   if (caption === "") return [];
   const max = charsFitting(ctx.width - 24, CAPTION_CHAR_W);
-  const y = placed.drawing.y + placed.drawing.h + 16;
+  // Under the callout columns when there are any, so it never runs into their text; else right under the drawing.
+  const columns = placed.left.w > 0 || placed.right.w > 0;
+  const bottom = columns
+    ? Math.max(placed.left.y + placed.left.h, placed.right.y + placed.right.h)
+    : 0;
+  const y = Math.max(placed.drawing.y + placed.drawing.h, bottom) + 16;
   return [
     uiText(
       { x: ctx.width / 2, y, "text-anchor": "middle", "font-size": 11, fill: TEXT_MUTED },
@@ -149,7 +172,13 @@ function captionNode(props: Props, placed: PlacedIllustration, ctx: RenderCtx): 
 export function renderIllustration(props: Props, ctx: RenderCtx): VNode[] {
   const placed = placeIllustration(props, ctx);
   const id = asString(props["id"], "");
-  const paint: Paint = { rig: placed.rig, ctx, prefix: `ill-${id}`, used: new Set() };
+  const paint: Paint = {
+    rig: placed.rig,
+    ctx,
+    prefix: `ill-${id}`,
+    used: new Set(),
+    hatched: false,
+  };
   const parts = placed.rig.parts.flatMap((part) => partNode(part, paint));
   const links = placed.rig.links.flatMap((link) => linkNode(link, paint));
   const drawing = h("g", { transform: cssMatrix(placed.fit) }, [
@@ -159,7 +188,7 @@ export function renderIllustration(props: Props, ctx: RenderCtx): VNode[] {
   ]);
   return [
     h("g", { "data-primitive": "illustration", "data-id": id }, [
-      materialDefs(paint.prefix, paint.used),
+      materialDefs(paint.prefix, paint.used, paint.hatched),
       drawing,
       ...captionNode(props, placed, ctx),
     ]),

@@ -131,6 +131,13 @@ describe("attached joints", () => {
     expect(pivot?.y).toBeCloseTo(68.75, 6);
   });
 
+  it("never moves a pivot written with keepPivot", () => {
+    expect(pivotOf(parseAssembly(hinged({ joint: { keepPivot: true } })), "hinge")).toEqual({
+      x: 50,
+      y: 56,
+    });
+  });
+
   it("keeps the composer's pivot when nothing touches the moving piece", () => {
     expect(pivotOf(parseAssembly(lever), "hinge")).toEqual({ x: 50, y: 48 });
   });

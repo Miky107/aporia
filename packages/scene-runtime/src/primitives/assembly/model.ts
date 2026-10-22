@@ -28,6 +28,8 @@ export type Shape = (typeof SHAPES)[number];
 const JOINT_KINDS = ["rotate", "slide", "scale"] as const;
 export type JointKind = (typeof JOINT_KINDS)[number];
 export type ActiveTone = "accent" | "tension";
+/** How a taut band shows: in tension, in accent, or in its own material. */
+export type TautTone = ActiveTone | "plain";
 export type FlowTone = "accent" | "tension" | "ink";
 
 /** A piece in box units (0..100, one unit on both axes). */
@@ -60,6 +62,9 @@ export interface Piece {
   readonly stage?: number | undefined;
   readonly active?: unknown;
   readonly activeTone: ActiveTone;
+  readonly tautTone: TautTone;
+  /** Boolean or expression; false hides the piece and its callouts. */
+  readonly visible?: unknown;
 }
 
 export interface Joint {
@@ -73,6 +78,8 @@ export interface Joint {
   readonly parent?: string | undefined;
   /** `piece.from`, `piece.to` or `piece`: the pivot sits on that spot of that piece and is never re-centred. */
   readonly pivotAt?: string | undefined;
+  /** The written pivot is exact: attachment never moves it. */
+  readonly keepPivot: boolean;
 }
 
 export interface Variant {
@@ -129,6 +136,8 @@ export interface Assembly {
   readonly notes: readonly Note[];
   readonly forces: readonly Force[];
   readonly step?: number | undefined;
+  /** Boolean or expression: whether `ghost` pieces show (a toggle); absent, they always do. */
+  readonly showGhost?: unknown;
 }
 
 const optNumber = (v: unknown): number | undefined => (isFiniteNumber(v) ? v : undefined);
@@ -216,6 +225,8 @@ function parsePiece(r: Props): Piece {
     stage: optNumber(r["stage"]),
     active: r["active"],
     activeTone: oneOf(r["activeTone"], ["accent", "tension"] as const, "tension"),
+    tautTone: oneOf(r["tautTone"], ["tension", "accent", "plain"] as const, "tension"),
+    visible: r["visible"],
   };
   assertShape(piece);
   return piece;
@@ -239,6 +250,7 @@ function parseJoint(r: Props): Joint {
     max: optNumber(r["max"]),
     parent: optString(r["parent"]),
     pivotAt: optString(r["pivotAt"]),
+    keepPivot: asBoolean(r["keepPivot"], false),
   };
 }
 
@@ -318,6 +330,7 @@ export function parseAssembly(props: Props): Assembly {
       .filter((n): n is Note => n !== undefined),
     forces: recordsOf(props["forces"]).map(parseForce),
     step: optNumber(props["step"]),
+    showGhost: props["showGhost"],
   };
   assertLinked(assembly);
   return attachAssembly(assembly);

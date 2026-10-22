@@ -117,6 +117,12 @@ props:
             description: 'material override that may follow the params: a material name or a text expression such as "$flexion > 25 ? ''muted'' : ''accent''"',
           }
         fill: { type: boolean, description: "false draws the outline only" }
+        pattern:
+          {
+            type: string,
+            enum: [hatch],
+            description: "hatch lays diagonal lines over the fill (a section cut, a removed or hidden part); a text part set in `paper` reads white on a dark fill",
+          }
         strokeWidth: { type: number, minimum: 0, maximum: 40 }
         transform:
           type: object

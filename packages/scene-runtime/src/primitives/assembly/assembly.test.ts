@@ -278,6 +278,56 @@ describe("assembly stages, references and fallbacks", () => {
   });
 });
 
+describe("assembly visibility and band tone", () => {
+  const pieceIds = (node: VNode): string[] =>
+    find(node, (n) => n.attrs["data-piece"] !== undefined).map((n) =>
+      String(n.attrs["data-piece"]),
+    );
+  const withPieces = (change: (p: Props) => Props, extra: Props = {}): Props => ({
+    ...linkage,
+    ...extra,
+    pieces: (linkage["pieces"] as Props[]).map(change),
+  });
+
+  it("hides a piece whose visible is false, with its callout and flow", () => {
+    const node = render(
+      withPieces((p) => (p["id"] === "channel" ? { ...p, visible: "$angle > 30" } : p)),
+    );
+    expect(pieceIds(node)).not.toContain("channel");
+    expect(svgOf(node)).not.toContain("-flow-0");
+    const shownNow = render(
+      withPieces((p) => (p["id"] === "channel" ? { ...p, visible: "$angle > 30" } : p)),
+      {
+        angle: 40,
+      },
+    );
+    expect(pieceIds(shownNow)).toContain("channel");
+  });
+
+  it("toggles ghost pieces with showGhost", () => {
+    expect(
+      pieceIds(render({ ...linkage, showGhost: "$ghost" }, { angle: 0, ghost: 0 })),
+    ).not.toContain("rest");
+    expect(pieceIds(render({ ...linkage, showGhost: "$ghost" }, { angle: 0, ghost: 1 }))).toContain(
+      "rest",
+    );
+    expect(pieceIds(render(linkage))).toContain("rest");
+  });
+
+  it("paints a taut band in its tautTone", () => {
+    const strap = (tone?: string): string =>
+      svgOf(
+        render(
+          withPieces((p) =>
+            p["id"] === "strap" ? { ...p, taut: true, ...(tone ? { tautTone: tone } : {}) } : p,
+          ),
+        ),
+      );
+    expect(strap()).toContain("#9e3a22");
+    expect(strap("plain")).not.toContain("#9e3a22");
+  });
+});
+
 describe("assembly in a scene", () => {
   beforeAll(loadAllRenderers);
 

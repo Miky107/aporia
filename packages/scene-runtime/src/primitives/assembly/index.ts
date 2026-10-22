@@ -14,7 +14,8 @@ function withStep(a: Assembly, props: Props, ctx: RenderCtx): Assembly {
   return typeof raw === "string" ? { ...a, step: Math.round(valueOf(raw, ctx, "step")) } : a;
 }
 
-const modelOf = (props: Props, ctx: RenderCtx): Assembly =>
+/** O(P+J) The assembly as written, its step read at the params. */
+export const modelOf = (props: Props, ctx: RenderCtx): Assembly =>
   withStep(parseAssembly(props), props, ctx);
 
 /** O(P*V + J + C log C + F) Shaded pieces posed by their joints, with flows and numbered callouts; RenderError when it cannot be drawn. */

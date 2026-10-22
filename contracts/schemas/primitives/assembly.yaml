@@ -171,9 +171,21 @@ props:
             description: "expression over $params; when true the piece takes activeTone (contracting, loaded, open)",
           }
         activeTone: { type: string, enum: [accent, tension], default: tension }
+        tautTone:
+          {
+            type: string,
+            enum: [tension, accent, plain],
+            default: tension,
+            description: "band: how it shows when taut; plain keeps its material (a ligament that is simply holding)",
+          }
+        visible:
+          {
+            type: [boolean, number, string],
+            description: "boolean or expression over $params; false hides the piece, its callouts and its flows",
+          }
   joints:
     type: array
-    maxItems: 8
+    maxItems: 16
     description: "how pieces move; a joint with a parent moves with it (kinematic chain)"
     items:
       type: object
@@ -202,6 +214,12 @@ props:
             type: string,
             description: 'pin the pivot to a spot on a piece instead of a point: "piece.from" or "piece.to" (a capsule''s cap centre, a band or tube end) or "piece" (its centre); the joint where two parts meet sits at their shared contact',
           }
+        keepPivot:
+          {
+            type: boolean,
+            default: false,
+            description: "the written pivot is exact; otherwise a pivot a few units off the contact is moved onto it",
+          }
         path:
           {
             type: array,
@@ -223,7 +241,7 @@ props:
       required: [target]
       properties:
         target: { type: string, description: "piece id" }
-        text: { type: string, maxLength: 48, description: "label; defaults to the piece label" }
+        text: { type: string, maxLength: 60, description: "label; defaults to the piece label" }
         variants:
           type: array
           maxItems: 3
@@ -234,7 +252,7 @@ props:
             required: [when, text]
             properties:
               when: { type: string, description: "expression over $params" }
-              text: { type: string, maxLength: 48 }
+              text: { type: string, maxLength: 60 }
   flows:
     type: array
     maxItems: 6
@@ -336,7 +354,12 @@ props:
       type: [number, string],
       description: "current stage, number or $param; the pieces with this stage are lit and later ones dimmed",
     }
-bindable: [step]
+  showGhost:
+    {
+      type: [boolean, string],
+      description: "whether `ghost` pieces show; a boolean or an expression such as $ghost (a toggle); absent, they always do",
+    }
+bindable: [step, showGhost]
 derived:
   {
     pieces: "number of pieces",

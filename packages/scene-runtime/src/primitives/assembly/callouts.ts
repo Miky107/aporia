@@ -3,7 +3,9 @@ import { charsFitting, wrapLines } from "../shared/ellipsis.js";
 import { color, SURFACE, TEXT_INK, TEXT_MUTED } from "../shared/tones.js";
 import { uiText } from "../shared/text.js";
 import { drawBand } from "./callout-band.js";
+import type { Box } from "../shared/boxes.js";
 import type { Bounds, Pt } from "./geometry.js";
+import { routeOf } from "./route.js";
 
 export type CalloutSide = "left" | "right" | "below";
 
@@ -29,28 +31,42 @@ export interface CalloutItem {
 export const BADGE_R = 9;
 /** Distance from the badge centre to the near edge of its text. */
 export const TEXT_GAP = 14;
+/** Column width a callout's text cannot use: the badge (2px off the edge), the gap after it, and a margin at the end. */
+const TEXT_INSET = BADGE_R + TEXT_GAP + 6;
 const FONT = 12;
 /** Estimated advance of 12px semibold UI text. */
 export const CHAR_W = 6.9;
 /** Estimated advance of the 11px regular sub text. */
 export const SUB_CHAR_W = 6.25;
 export const LINE_H = 15;
+/** Most lines a sub may wrap to when the column has room for them; fewer when it does not. */
+export const MAX_SUB_LINES = 4;
+/** Most lines a sub may take in a tall column with few callouts, so a long note is read whole. */
+const ROOMY_SUB_LINES = 6;
 const SLOT_PAD = 10;
-export const MAX_LINES = 2;
+export const MAX_LINES = 3;
 /** A column never shrinks below this many characters of label. */
 const MIN_CHARS = 8;
+/** A label up to this long stays on one line; a longer one wraps, never onto a line shorter than this. */
+const ONE_LINE = 22;
+/** A sub up to this long stays on one line; a longer one wraps onto up to MAX_SUB_LINES. */
+const SUB_ONE_LINE = 26;
+
+/** O(1) Characters per line a text of `length` asks for: all of it when short, else an even share of `lines` lines. */
+const charsFor = (length: number, short: number, lines: number): number =>
+  length <= short ? length : Math.max(short, Math.ceil(length / lines) + 3);
 
 /**
- * O(n) The pixel width a column needs for its labels: the longest label on one line, or about half of it when it would
- * wrap onto two. 0 when the column holds no callout.
+ * O(n) The pixel width a column needs: the longest label on one line, or an even share of three lines when it would wrap;
+ * a quieter sub wraps onto up to four lines, so a long one never widens the column much. 0 when the column holds no callout.
  */
-export function columnNeed(texts: readonly string[]): number {
-  if (texts.length === 0) return 0;
-  const chars = Math.max(
-    MIN_CHARS,
-    ...texts.map((t) => (t.length <= 22 ? t.length : Math.ceil(t.length / MAX_LINES) + 3)),
-  );
-  return BADGE_R * 2 + TEXT_GAP + chars * CHAR_W;
+export function columnNeed(texts: readonly string[], subs: readonly string[] = []): number {
+  if (texts.length === 0 && subs.length === 0) return 0;
+  const label =
+    Math.max(MIN_CHARS, ...texts.map((t) => charsFor(t.length, ONE_LINE, MAX_LINES))) * CHAR_W;
+  const sub =
+    Math.max(0, ...subs.map((t) => charsFor(t.length, SUB_ONE_LINE, MAX_SUB_LINES))) * SUB_CHAR_W;
+  return BADGE_R * 2 + TEXT_GAP + Math.max(label, sub);
 }
 
 export interface Placed extends CalloutItem {
@@ -91,20 +107,45 @@ function spread(
   return ys;
 }
 
-/** Most lines a sub may wrap to when the column has room for them; fewer when it does not. */
-export const MAX_SUB_LINES = 4;
-
-/** O(1) Lines each sub may take in a column `height` tall holding `count` callouts: at least two, at most four. */
+/** O(1) Lines each sub may take in a column `height` tall holding `count` callouts: at least two, at most six. */
 export const subLinesFor = (height: number, count: number): number =>
   Math.min(
-    MAX_SUB_LINES,
-    Math.max(MAX_LINES, Math.floor((height / Math.max(count, 1) - SLOT_PAD) / LINE_H) - 1),
+    ROOMY_SUB_LINES,
+    Math.max(2, Math.floor((height / Math.max(count, 1) - SLOT_PAD) / LINE_H) - 1),
   );
+
+/**
+ * O(n x text) Whether callouts with these labels and subs, wrapped to a column `width` wide, stack inside
+ * `height` with their sub lines whole: the test that keeps a narrow column narrow only when nothing is cut.
+ */
+export function fitsColumn(
+  items: readonly { readonly label: string; readonly sub: string }[],
+  width: number,
+  height: number,
+): boolean {
+  const w = width - TEXT_INSET;
+  const max = charsFitting(w, CHAR_W);
+  const subMax = charsFitting(w, SUB_CHAR_W);
+  const lines = subLinesFor(height, items.length);
+  const rows = items.reduce(
+    (sum, it) =>
+      sum +
+      wrapLines(it.label, max, Number.MAX_SAFE_INTEGER).length +
+      wrapLines(it.sub, subMax, Number.MAX_SAFE_INTEGER).length,
+    0,
+  );
+  const cut = items.some(
+    (it) =>
+      wrapLines(it.label, max, Number.MAX_SAFE_INTEGER).length > MAX_LINES ||
+      wrapLines(it.sub, subMax, Number.MAX_SAFE_INTEGER).length > lines,
+  );
+  return !cut && rows * LINE_H + items.length * SLOT_PAD <= height - 24;
+}
 
 /** O(n log n) One column's callouts, ordered by anchor height so leaders do not cross, wrapped to its width. */
 function placeColumn(items: readonly CalloutItem[], column: Bounds): Placed[] {
-  const max = charsFitting(column.w - TEXT_GAP - 4, CHAR_W);
-  const subMax = charsFitting(column.w - TEXT_GAP - 4, SUB_CHAR_W);
+  const max = charsFitting(column.w - TEXT_INSET, CHAR_W);
+  const subMax = charsFitting(column.w - TEXT_INSET, SUB_CHAR_W);
   const subLines = subLinesFor(column.h, items.length);
   const sorted = [...items]
     .sort((a, b) => a.anchor.y - b.anchor.y)
@@ -126,11 +167,26 @@ const leaderStart = (it: Placed, bx: number, up: boolean): Pt =>
     ? { x: bx, y: it.y - BADGE_R }
     : { x: bx + (Math.sign(it.anchor.x - bx) || 1) * BADGE_R, y: it.y };
 
-/** O(1) The leader to the piece, its anchor dot and the numbered badge. */
-export function marker(it: Placed, bx: number, ink: string, up = false): VNode[] {
-  const from = leaderStart(it, bx, up);
+/** How a leader leaves its badge: from its top (`up`, a band), and the drawn boxes it must go around, by the gutter at `gutterX`. */
+export interface Via {
+  readonly up?: boolean;
+  readonly obstacles?: readonly Box[] | undefined;
+  readonly gutterX?: number;
+}
+
+/** O(obstacles) The leader's points: straight, or bent around the boxes in its way. */
+function leaderPoints(it: Placed, bx: number, via: Via): string {
+  const from = leaderStart(it, bx, via.up === true);
+  const boxes = via.up === true ? [] : (via.obstacles ?? []);
+  const points =
+    boxes.length === 0 ? [from, it.anchor] : routeOf(from, it.anchor, boxes, via.gutterX ?? from.x);
+  return points.map((p) => `${String(p.x)},${String(p.y)}`).join(" ");
+}
+
+/** O(obstacles) The leader to the piece, its anchor dot and the numbered badge. */
+export function marker(it: Placed, bx: number, ink: string, via: Via = {}): VNode[] {
   const leader = h("polyline", {
-    points: `${String(from.x)},${String(from.y)} ${String(it.anchor.x)},${String(it.anchor.y)}`,
+    points: leaderPoints(it, bx, via),
     fill: "none",
     stroke: ink,
     "stroke-width": it.hot ? 1 : 0.7,
@@ -220,18 +276,33 @@ export const calloutGroup = (it: Placed, key: string, children: VNode[]): VNode 
 export const inkOf = (it: Pick<CalloutItem, "hot" | "dim">): string =>
   it.hot ? color("accent") : it.dim ? TEXT_MUTED : TEXT_INK;
 
-function drawOne(it: Placed, column: Bounds, key: string): VNode {
+function drawOne(
+  it: Placed,
+  column: Bounds,
+  key: string,
+  obstacles: readonly Box[] | undefined,
+): VNode {
   const left = it.side === "left";
   const bx = left ? column.x + column.w - BADGE_R - 2 : column.x + BADGE_R + 2;
   const tx = left ? bx - TEXT_GAP : bx + TEXT_GAP;
   // A stage not reached yet mutes its badge and leader only: the label keeps full ink, so it never reads as disabled.
-  return calloutGroup(it, key, [...marker(it, bx, inkOf(it)), ...labelLines(it, tx)]);
+  const gutterX = left ? column.x + column.w + 2 : column.x - 2;
+  return calloutGroup(it, key, [
+    ...marker(it, bx, inkOf(it), { obstacles, gutterX }),
+    ...labelLines(it, tx),
+  ]);
 }
 
 /** O(n log n) Numbered badges in the side columns with leaders to their pieces; badges and text never overlap. */
 export function drawCallouts(
   items: readonly CalloutItem[],
-  columns: { readonly left: Bounds; readonly right: Bounds; readonly below?: Bounds },
+  columns: {
+    readonly left: Bounds;
+    readonly right: Bounds;
+    readonly below?: Bounds;
+    /** Drawn boxes the leaders go around (a structure's nodes); none for the other landings. */
+    readonly obstacles?: readonly Box[];
+  },
   key: string,
 ): VNode[] {
   const band = columns.below
@@ -248,7 +319,7 @@ export function drawCallouts(
       return placeColumn(
         items.filter((it) => it.side === side),
         column,
-      ).map((it) => drawOne(it, column, key));
+      ).map((it) => drawOne(it, column, key, columns.obstacles));
     }),
   ];
 }

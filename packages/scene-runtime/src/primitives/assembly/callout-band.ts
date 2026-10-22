@@ -71,7 +71,7 @@ export function drawBand(items: readonly CalloutItem[], band: Bounds, key: strin
       };
       const up = it.free !== true;
       return calloutGroup(placed, key, [
-        ...marker(placed, bx, inkOf(it), up),
+        ...marker(placed, bx, inkOf(it), { up }),
         ...labelLines(placed, bx + TEXT_GAP),
       ]);
     });
