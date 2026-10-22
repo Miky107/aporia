@@ -1,0 +1,36 @@
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { loadLibrary } from "../scenes/library.js";
+import { GUIDE_TOPICS, guideTopic } from "./index.js";
+import { createPlaybooks } from "./playbooks.js";
+import { REPRESENTATIONS } from "./representations.js";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const FLOWS = ["course", "stuck", "explanation", "review", "defense", "urgency"];
+const deps = { playbooks: createPlaybooks(ROOT), library: loadLibrary(ROOT) };
+
+describe("guide topics", () => {
+  it("answers the illustration and space3d aliases with their representations", () => {
+    expect(guideTopic("illustration", deps)).toBe(guideTopic("scenes.device", deps));
+    expect(guideTopic("space3d", deps)).toBe(guideTopic("scenes.space", deps));
+  });
+
+  it("lists every representation and every flow as a topic", () => {
+    for (const rep of REPRESENTATIONS) expect(GUIDE_TOPICS).toContain(`scenes.${rep.id}`);
+    for (const flow of FLOWS) expect(GUIDE_TOPICS).toContain(flow);
+  });
+
+  it("returns the text of every flow", () => {
+    for (const flow of FLOWS) expect(guideTopic(flow, deps)).toBeTruthy();
+  });
+
+  it("names every representation in the scenes overview", () => {
+    const overview = guideTopic("scenes", deps) ?? "";
+    for (const rep of REPRESENTATIONS) expect(overview).toContain(`\`${rep.id}\``);
+  });
+
+  it("returns undefined for a topic that does not exist", () => {
+    expect(guideTopic("no-such-topic", deps)).toBeUndefined();
+    expect(guideTopic("scenes.no-such-representation", deps)).toBeUndefined();
+  });
+});

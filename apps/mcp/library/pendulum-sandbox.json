@@ -1,0 +1,35 @@
+{
+  "title": "Pendulum in a sandbox",
+  "representation": "sandbox",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [0, 1],
+      "params": { "length": { "init": 1, "range": [0.2, 3], "step": 0.1 } },
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }]
+    },
+    "primitives": [
+      {
+        "type": "sandbox",
+        "id": "sim",
+        "aspect": 1.5,
+        "code": "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('period', 2 * Math.PI * Math.sqrt(p.length / 9.81))); }",
+        "fallback": "A pendulum swings; its period grows with the square root of its length.",
+        "libs": [],
+        "readouts": [{ "key": "period", "label": "Period", "unit": "s" }]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-length",
+        "label": "Length (m)",
+        "sets": "length",
+        "range": [0.2, 3],
+        "step": 0.1
+      }
+    ]
+  }
+}

@@ -1,0 +1,159 @@
+// The representations an assistant chooses by what must be understood (docs/SCENES.md §6). Each names the primitives it
+// suggests; the cheat-sheet describes them from @aporia/core meta, so nothing about a primitive is written by hand here.
+import type { PrimitiveType } from "@aporia/core/generated";
+import type { Layer } from "../scenes/registry.js";
+
+export interface Representation {
+  readonly id: string;
+  readonly title: string;
+  readonly layer: Layer;
+  /** What must be understood, in one line (docs/SCENES.md §6). */
+  readonly when: string;
+  readonly rules: readonly string[];
+  readonly primitives: readonly PrimitiveType[];
+}
+
+/** Rules that hold for every representation (docs/SCENES.md §6). */
+export const GENERAL_RULES: readonly string[] = [
+  "The simplest layer that shows the mechanism.",
+  "The real object before a metaphor.",
+  "One control; three readings at most.",
+  "Predict before reveal.",
+  "Provenance on every datum.",
+];
+
+export const REPRESENTATIONS: readonly Representation[] = [
+  {
+    id: "graph",
+    title: "Graph",
+    layer: 1,
+    when: "A quantity that changes with another.",
+    rules: ["The axis and its units come from the problem."],
+    primitives: [
+      "axes",
+      "curve",
+      "area",
+      "point",
+      "bar",
+      "scatter",
+      "label-readout",
+      "prediction-overlay",
+      "highlight",
+      "callouts",
+    ],
+  },
+  {
+    id: "geometry",
+    title: "Geometry",
+    layer: 1,
+    when: "A shape or a geometric measure.",
+    rules: ["Draw the shape with its real measures."],
+    primitives: [
+      "grid",
+      "shape",
+      "segment",
+      "vector",
+      "point",
+      "axes",
+      "number-line",
+      "label-readout",
+      "callouts",
+    ],
+  },
+  {
+    id: "simulation",
+    title: "Simulation",
+    layer: 1,
+    when: "A process that unfolds over time; with `play` it visibly advances.",
+    rules: ["One time or input control only.", "If the mechanism is complex, move up to layer 3."],
+    primitives: [
+      "axes",
+      "curve",
+      "point",
+      "vector",
+      "particle-flow",
+      "state-machine",
+      "label-readout",
+    ],
+  },
+  {
+    id: "structure",
+    title: "Structure",
+    layer: 1,
+    when: "Relations, causes, arguments or dependencies.",
+    rules: [
+      "Nodes carry their text; edges carry their direction.",
+      "A missing edge is a question, not a datum.",
+    ],
+    primitives: ["graph-nodes", "tree", "argument-map", "label-readout", "callouts", "highlight"],
+  },
+  {
+    id: "annotated_source",
+    title: "Annotated text",
+    layer: 1,
+    when: "A text, a quotation or a ticket that must be read closely.",
+    rules: [
+      "Quotations are literal; never rewrite them.",
+      "Callouts point at a specific fragment.",
+    ],
+    primitives: ["annotated-text", "text-frame", "callouts", "highlight"],
+  },
+  {
+    id: "program",
+    title: "Code",
+    layer: 1,
+    when: "A program or a function that must be followed.",
+    rules: ["Show the fragment that matters, not the whole file."],
+    primitives: ["code", "callouts", "highlight", "label-readout"],
+  },
+  {
+    id: "table",
+    title: "Table",
+    layer: 1,
+    when: "Data, measures or alternatives with provenance.",
+    rules: [
+      "Every datum says where it comes from: measured, assumed or source.",
+      "Bars only when comparing magnitudes.",
+    ],
+    primitives: ["table", "bar", "matrix-heat", "label-readout", "highlight"],
+  },
+  {
+    id: "space",
+    title: "3D",
+    layer: 1,
+    when: "An object in space: a molecule, a part, a structure.",
+    rules: ["One view by default."],
+    primitives: ["space3d", "label-readout", "callouts"],
+  },
+  {
+    id: "device",
+    title: "Articulated illustration",
+    layer: 2,
+    when: "A recognisable object with parts that move: anatomy, machines, organisms, apparatus.",
+    rules: ["Name the parts the way the field names them.", "The rig moves one part at a time."],
+    primitives: ["illustration", "assembly", "parts-map", "callouts", "label-readout"],
+  },
+  {
+    id: "timeline",
+    title: "Timeline",
+    layer: 1,
+    when: "Facts or steps that matter by their order.",
+    rules: ["The order is the content.", "Every event carries its source or provenance."],
+    primitives: ["timeline", "callouts", "highlight", "label-readout"],
+  },
+  {
+    id: "sandbox",
+    title: "Sandbox",
+    layer: 3,
+    when: "Something with its own rules that fits none of the others: a fluid, an automaton, a game.",
+    rules: ["If a layer 1 representation is enough, do not use a sandbox."],
+    primitives: ["sandbox"],
+  },
+];
+
+const BY_ID: ReadonlyMap<string, Representation> = new Map(
+  REPRESENTATIONS.map((rep) => [rep.id, rep]),
+);
+
+/** The representation with this id, if any. */
+export const representationOf = (id: string): Representation | undefined => BY_ID.get(id);

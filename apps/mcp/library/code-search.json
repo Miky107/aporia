@@ -1,0 +1,26 @@
+{
+  "title": "Binary search: the midpoint",
+  "representation": "program",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [0, 1],
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }]
+    },
+    "primitives": [
+      {
+        "type": "code",
+        "id": "bs",
+        "lang": "python",
+        "title": "search.py",
+        "text": "def search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo",
+        "spans": [
+          { "id": "loop", "line": 3 },
+          { "id": "midpoint", "line": 4, "from": 8, "to": 28, "label": "Midpoint" }
+        ]
+      }
+    ]
+  }
+}

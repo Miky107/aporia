@@ -1,0 +1,49 @@
+{
+  "title": "Water molecule in three dimensions",
+  "representation": "space",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [0, 1],
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }]
+    },
+    "primitives": [
+      {
+        "type": "space3d",
+        "id": "water",
+        "axes": false,
+        "grid": false,
+        "pick": true,
+        "camera": { "fov": 40, "orbit": true, "position": [3, 2, 4], "target": [0, 0, 0] },
+        "objects": [
+          {
+            "id": "o",
+            "shape": "sphere",
+            "radius": 0.6,
+            "position": [0, 0, 0],
+            "material": "accent",
+            "label": "O"
+          },
+          {
+            "id": "h1",
+            "shape": "sphere",
+            "radius": 0.35,
+            "position": [0.75, 0.6, 0],
+            "material": "bone",
+            "label": "H"
+          },
+          {
+            "id": "h2",
+            "shape": "sphere",
+            "radius": 0.35,
+            "position": [-0.75, 0.6, 0],
+            "material": "bone",
+            "label": "H"
+          }
+        ]
+      }
+    ]
+  }
+}
