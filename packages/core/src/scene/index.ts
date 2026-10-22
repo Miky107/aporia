@@ -13,3 +13,5 @@ export {
   type DerivedDecl,
   type TourStepDecl,
 } from "./model-fields.js";
+
+export { calloutPieces } from "./rules/callouts.js";

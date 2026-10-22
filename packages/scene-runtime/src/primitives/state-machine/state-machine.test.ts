@@ -311,3 +311,15 @@ describe("state-machine canvas and golden", () => {
     await expect(drawn.svg).toMatchFileSnapshot("__golden__/state-machine.svg");
   });
 });
+
+it("renders localized state labels while retaining ids for transitions", () => {
+  const tree = renderOf({
+    ...example,
+    states: [
+      { id: "q0", label: "Inicio" },
+      { id: "q1", label: "Identificador", accepting: true },
+    ],
+  });
+  expect(texts(tree)).toContain("Inicio");
+  expect(texts(tree)).toContain("Identificador");
+});

@@ -17,7 +17,8 @@ import {
   textResult,
 } from "./context.js";
 import { figureView } from "./figure-view.js";
-import { liveShown } from "./figure-live.js";
+import { settledParams } from "./settled-params.js";
+import { saveLive, liveShown } from "./figure-live.js";
 import { saveFigure } from "./figure-version.js";
 import { latestShown } from "./recent.js";
 
@@ -120,7 +121,12 @@ async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
     const found = requireProject(await tx.load(), target.project);
     const base = await savedVersion(tx, found, target);
     const version = withWidgetState(base, input);
-    const project = version === base ? found : await saveFigure(tx, found, version, now);
+    const saved = version === base ? found : await saveFigure(tx, found, version, now);
+    const params = input.version === version.version ? settledParams(base, input.trail) : {};
+    const project =
+      Object.keys(params).length === 0
+        ? saved
+        : await saveLive(tx, saved, version, { set: params });
     const view = figureView(deps, project, version, liveShown(project, version));
     const result: FigureStateResult = {
       ...view.meta,

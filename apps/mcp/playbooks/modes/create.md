@@ -43,6 +43,15 @@ The assistant records the position as a decision, with the person's words as the
 
 ## Record
 
+- decision with status intention: what the work is for and who it is for, in the person's words. Keep it; check later choices against it.
 - decision: each choice, with the reason in the person's words (quote).
 - objection or open question about the work, when the person raises one.
 - figure notes, when a figure shows an effect the person wants to keep.
+
+## Progress
+
+The person's intention, kept (a decision with status intention, in their words), and decisions with their reasons quoted. Never the amount of work written.
+
+## When the intent moves
+
+At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

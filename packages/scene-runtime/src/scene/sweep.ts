@@ -144,9 +144,35 @@ interface Probe {
   readonly broken: number | undefined;
 }
 
+const PARAM_REF = /\$([A-Za-z_]\w*)/g;
+
+/**
+ * O(external props) What the external engines (3D, sandbox) are handed that a control can move: for each slot, the scope
+ * values its props name with `$` (a sandbox reads every param, so its whole scope). The SVG tree only reserves their
+ * box, so a control that moves only a 3D object changes this and nothing painted.
+ */
+export function externalSignature(scene: SceneInstance): string {
+  return JSON.stringify(
+    scene.externals.map((slot) => {
+      const names =
+        slot.type === "sandbox"
+          ? Object.keys(slot.scope)
+          : [...JSON.stringify(slot.props).matchAll(PARAM_REF)].map((m) => m[1] ?? "");
+      return [slot.id, slot.props, ...[...new Set(names)].sort().map((n) => slot.scope[n])];
+    }),
+  );
+}
+
 /** A primitive was replaced by its fallback, or the whole figure by a table or text. */
 const degraded = (scene: SceneInstance): boolean =>
   scene.degradation.rung !== "none" || scene.degradation.replaced.length > 0;
+
+function curveSpreads(scene: SceneInstance, curves: readonly string[]): [string, number][] {
+  return curves.flatMap((id) => {
+    const spread = spreadOf(scene, id);
+    return spread === undefined ? [] : [[id, spread] as [string, number]];
+  });
+}
 
 /** O(stops * repaint) Moves one control through its stops on a fresh instance, noting what changes. */
 function probe(
@@ -162,18 +188,19 @@ function probe(
   const sound = !degraded(scene);
   let broken: number | undefined;
   let before = scene.tree;
+  let engines = externalSignature(scene);
   for (const value of stopsOf(control)) {
     const ops = scene.setParams({ [control.param]: value });
     if (sound && broken === undefined && degraded(scene)) broken = value;
+    const now = externalSignature(scene);
+    if (now !== engines) moved ||= broken === undefined;
+    engines = now;
     if (ops.length > 0 && broken === undefined) {
       moved = true;
       labels.push(...changedLabels(before, scene.tree, []));
       before = scene.tree;
     }
-    for (const id of curves) {
-      const spread = spreadOf(scene, id);
-      if (spread !== undefined) spreads.push([id, spread]);
-    }
+    spreads.push(...curveSpreads(scene, curves));
   }
   return { labels, moved, spreads, broken };
 }

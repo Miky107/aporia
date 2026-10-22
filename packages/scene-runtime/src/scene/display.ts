@@ -5,6 +5,7 @@ import { paramsRead } from "../interaction/index.js";
 import { splitSpec } from "../spec/index.js";
 import type { SpecExtensions } from "../spec-extensions.js";
 import type { VNode } from "../vdom/index.js";
+import { compositionProblems } from "./display-composition.js";
 import { looseJoints, strandedPieces, unusedJoints } from "./display-loose.js";
 import { meaningProblems, type Series } from "./display-meaning.js";
 import type { DisplayProblem } from "./display-types.js";
@@ -155,6 +156,7 @@ export function displayReport(input: unknown, options: DisplayCheckOptions = {})
     width,
     height,
     reducedMotion: true,
+    revealed: ["prediction", "answer"],
     ...(options.locale === undefined ? {} : { locale: options.locale }),
     ...(options.messages === undefined ? {} : { messages: options.messages }),
   };
@@ -179,6 +181,7 @@ export function displayReport(input: unknown, options: DisplayCheckOptions = {})
   const sweep = sweepFigure(input, settings, series.curves);
   const problems = [
     ...replaced,
+    ...compositionProblems(parsed.data, split.ext.layout, width, height),
     ...unboundParams(parsed.data, split.ext),
     ...unboundReadouts(parsed.data),
     ...paintedProblems(tree, idsIn(input), width, height),

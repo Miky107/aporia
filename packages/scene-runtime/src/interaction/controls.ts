@@ -9,7 +9,7 @@ import type { InteractionSpec, SpecExtensions } from "../spec-extensions.js";
  */
 export interface SceneControl {
   readonly id: string;
-  readonly kind: "slider" | "stepper" | "toggle";
+  readonly kind: "slider" | "stepper" | "toggle" | "select";
   readonly param: string;
   readonly label: string;
   readonly min: number;
@@ -17,6 +17,8 @@ export interface SceneControl {
   readonly step: number;
   /** Discrete values for a stepper, in order; empty for sliders and toggles. */
   readonly values: readonly number[];
+  readonly labels?: readonly string[];
+  readonly visibleAt?: { readonly param: string; readonly values: readonly number[] };
   readonly init: number;
   /** True when a play button may run the control through its range (processes, time, discrete stages). */
   readonly playable: boolean;
@@ -26,7 +28,7 @@ export interface SceneControl {
 const MAX_STOPS = 24;
 const SLIDER_STOPS = 100;
 const PARAM_REF = /\$([A-Za-z_]\w*)/g;
-const TIME_PARAMS: ReadonlySet<string> = new Set(["t", "time", "step", "stage", "phase", "frame"]);
+const TIME_PARAMS: ReadonlySet<string> = new Set(["t", "time"]);
 
 /** O(size of spec) Params something paints from: `$name` in primitives, model, derived or simulation, and bindings. */
 export function paramsRead(spec: SceneSpec, ext: SpecExtensions): ReadonlySet<string> {
@@ -42,7 +44,10 @@ export function paramsRead(spec: SceneSpec, ext: SpecExtensions): ReadonlySet<st
     .filter((b) => b.to.some((t) => ids.has(t.split(".")[0] ?? "")))
     .map((b) => b.param);
   const time = ext.simulation === undefined ? [] : ["t"];
-  return new Set([...named, ...bound, ...time]);
+  const sandbox = spec.primitives.some((p) => p.type === "sandbox")
+    ? Object.keys(resolveParams(ext))
+    : [];
+  return new Set([...named, ...bound, ...time, ...sandbox]);
 }
 
 const ordered = (a: number, b: number): readonly [number, number] => (a <= b ? [a, b] : [b, a]);
@@ -63,6 +68,8 @@ function stopsOf(
   [min, max]: readonly [number, number],
   step: number,
 ): number[] {
+  if (i.kind === "select" && i.values?.every((v) => typeof v === "string"))
+    return i.values.map((_, index) => index);
   const declared = (i.values ?? []).filter(
     (v): v is number => typeof v === "number" && Number.isFinite(v),
   );
@@ -78,7 +85,7 @@ interface Source {
   readonly init: Readonly<Record<string, number>>;
 }
 
-const SETTERS: ReadonlySet<string> = new Set(["slider", "stepper", "toggle", "select"]);
+const SETTERS: ReadonlySet<string> = new Set(["slider", "stepper", "toggle", "select", "play"]);
 
 /** O(1) The step a control moves by: the interaction's, the param's, else a hundredth of the range. */
 const stepOf = (
@@ -91,6 +98,7 @@ const stepOf = (
 /** O(1) How the host draws it: a switch, a stepper when it has stops to step through, else a slider. */
 function kindOf(i: InteractionSpec, values: readonly number[]): SceneControl["kind"] {
   if (i.kind === "toggle") return "toggle";
+  if (i.kind === "select" && i.values?.every((v) => typeof v === "string")) return "select";
   return i.kind !== "slider" && values.length > 1 ? "stepper" : "slider";
 }
 
@@ -115,8 +123,11 @@ const endsOf = (
 ): readonly [number, number] => [values[0] ?? range[0], values[values.length - 1] ?? range[1]];
 
 /** O(1) A play button runs steppers, time-like params and simulations through their range. */
-const playableOf = (src: Source, kind: SceneControl["kind"], param: string): boolean =>
-  kind === "stepper" || TIME_PARAMS.has(param) || src.ext.simulation !== undefined;
+const playableOf = (src: Source, interaction: InteractionSpec, param: string): boolean =>
+  interaction.kind === "play" || (TIME_PARAMS.has(param) && src.ext.simulation !== undefined);
+
+const visibilityOf = (i: InteractionSpec): Pick<SceneControl, "visibleAt"> =>
+  i.visibleAt === undefined ? {} : { visibleAt: i.visibleAt };
 
 /** O(stops) One drawable control from an interaction, or none when its kind is not a numeric setter. */
 function controlOf(src: Source, i: InteractionSpec, index: number): SceneControl[] {
@@ -126,7 +137,7 @@ function controlOf(src: Source, i: InteractionSpec, index: number): SceneControl
   if (i.kind === "select" && values.length === 0) return [];
   const kind = kindOf(i, values);
   const [lo, hi] = endsOf(values, range);
-  const stops = kind === "stepper" ? values : [];
+  const stops = kind === "stepper" || kind === "select" ? values : [];
   return [
     {
       id: i.id ?? `control-${String(index)}`,
@@ -137,8 +148,10 @@ function controlOf(src: Source, i: InteractionSpec, index: number): SceneControl
       max: hi,
       step,
       values: stops,
+      ...visibilityOf(i),
+      ...(kind === "select" ? { labels: i.values as string[] } : {}),
       init: src.init[param] ?? lo,
-      playable: playableOf(src, kind, param),
+      playable: playableOf(src, i, param),
     },
   ];
 }

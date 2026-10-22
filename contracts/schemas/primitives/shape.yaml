@@ -27,10 +27,10 @@ props:
   points:
     {
       type: array,
-      items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+      items: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 },
       minItems: 3,
       maxItems: 64,
-      description: "polygon vertices as [x, y] pairs",
+      description: "polygon vertices as [x, y] pairs in model units, numbers or expressions of $params (a vertex that reads one param can be dragged)",
     }
   tone: { type: string, enum: [accent, tension, muted], default: accent }
   fill:

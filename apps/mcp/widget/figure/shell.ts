@@ -7,7 +7,7 @@ import type { SceneControl } from "@aporia/scene-runtime";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { mount } from "../shared/dom.js";
-import { applyHostContext, type HostPort } from "../shared/host.js";
+import { applyHostContext } from "../shared/host.js";
 import { applyLocale, localizationOf, textFor, type Text } from "../shared/i18n.js";
 import { figureStateOf, showStructuredOf, type ToolResultLike } from "../shared/tool-result.js";
 import { figureContext } from "./context/figure-context.js";
@@ -15,9 +15,9 @@ import { DisplayFlow } from "./display.js";
 import { buildLayout, type Layout } from "./layout.js";
 import { SelectionFlow } from "./selection.js";
 import { assetsOf, openSession, type FigureSession } from "./session.js";
-import type { ShellHost } from "./shell-host.js";
+import type { ShellHost, ShellOptions } from "./shell-host.js";
 import { InteractFlow } from "./interact/flow.js";
-import { resultShape, type Diag } from "./live/diag.js";
+import { resultShape } from "./live/diag.js";
 import { LiveFollow } from "./live/follow.js";
 import { readBack, type FigureHint } from "./live/recover.js";
 import {
@@ -43,15 +43,6 @@ import { controlsView, type ControlsView } from "./view/controls.js";
 import type { ReadoutRow } from "./view/readouts.js";
 import { drawnHeight, fittedHeight, shrinks } from "./view/fit.js";
 import { figureHeight } from "./view/stage.js";
-
-export interface ShellOptions {
-  readonly doc: Document;
-  readonly port: HostPort;
-  readonly reducedMotion: boolean;
-  readonly timers?: Timers;
-  /** Diagnostics for the server log (view_log); nothing by default. */
-  readonly diag?: Diag;
-}
 
 /** Identity of a painted figure version. O(1). */
 export const versionKey = (m: ShowMeta): string =>
@@ -289,8 +280,19 @@ export class FigureShell {
       phase: this.model.phase,
       width,
       height: this.height,
+      onHeight: (height) => {
+        this.height = Math.max(180, Math.min(1200, height));
+        stage.setHeight(this.height);
+        this.session?.resize(stage.width(), this.height);
+      },
       onChange: () => {
         this.afterParams();
+      },
+      onParamInput: (param, value) => {
+        this.setParams({ [param]: value });
+      },
+      onParamSettle: (param, value) => {
+        this.settleParam(param, value);
       },
       onSelect: (id) => {
         this.selection.select(id, id);
@@ -360,8 +362,15 @@ export class FigureShell {
   }
 
   private mountControls(s: FigureSession): void {
-    if (s.controls.length === 0) return;
+    if (s.controls.length === 0 && !s.hasSpatial) return;
     const view = controlsView(s.controls, {
+      ...(s.hasSpatial
+        ? {
+            onResetView: () => {
+              s.resetView();
+            },
+          }
+        : {}),
       text: this.text,
       reducedMotion: this.o.reducedMotion,
       onInput: (param, value) => {

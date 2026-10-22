@@ -1,6 +1,7 @@
 import { childrenOf, type CallNode, type IntervalNode, type Node } from "./ast.js";
 import { ExprError } from "./errors.js";
 import { lookupFunction, type FunctionDef } from "./functions/index.js";
+import { EXPRESSION_FUNCTIONS } from "../../generated/expression.js";
 
 /** Identifiers that are always bound; they never count as free variables. */
 export const CONSTANTS: Readonly<Record<string, number>> = { pi: Math.PI, e: Math.E };
@@ -11,18 +12,37 @@ export interface ResolvedCall {
   readonly variable: string | undefined;
 }
 
+const SIGNATURES: ReadonlyMap<string, string> = new Map(
+  EXPRESSION_FUNCTIONS.flatMap((f) =>
+    f.signature === undefined ? [] : [[f.name, f.signature] as const],
+  ),
+);
+
+/** O(1) An arity error that shows how the call is written, so a composer fixes it in one try. */
+const arityError = (name: string, why: string): ExprError => {
+  const signature = SIGNATURES.get(name);
+  return new ExprError(
+    "arity",
+    signature === undefined ? `${name} ${why}` : `${name} ${why}; write ${signature}`,
+  );
+};
+
 /** Looks up the function and validates arity and argument shape; throws unknown_identifier | arity. */
 export function resolveCall(node: CallNode): ResolvedCall {
   const def = lookupFunction(node.name);
   if (!def) throw new ExprError("unknown_identifier", `unknown function '${node.name}'`);
   if (node.args.length !== def.arity) {
-    throw new ExprError("arity", `${node.name} expects ${String(def.arity)} arguments, got ${String(node.args.length)}`);
+    throw arityError(
+      node.name,
+      `expects ${String(def.arity)} arguments, got ${String(node.args.length)}`,
+    );
   }
   if (def.kind === "scalar") return { def, variable: undefined };
   const variable = node.args[1];
-  if (variable?.kind !== "ident") throw new ExprError("arity", `${node.name} needs a variable name as second argument`);
+  if (variable?.kind !== "ident")
+    throw arityError(node.name, "needs a variable name as second argument");
   if (def.intervalArg && node.args[2]?.kind !== "interval") {
-    throw new ExprError("arity", `${node.name} needs an interval [a, b] as third argument`);
+    throw arityError(node.name, "needs an interval [a, b] as third argument");
   }
   return { def, variable: variable.name };
 }
@@ -33,7 +53,8 @@ export function valueArgs(node: CallNode, resolved: ResolvedCall): readonly Node
 }
 
 /** Flattens a rest argument: an interval contributes its two bounds. */
-export const flattenInterval = (arg: Node): readonly Node[] => (arg.kind === "interval" ? [arg.lo, arg.hi] : [arg]);
+export const flattenInterval = (arg: Node): readonly Node[] =>
+  arg.kind === "interval" ? [arg.lo, arg.hi] : [arg];
 
 type Pick = (n: Node) => string | undefined;
 
@@ -42,15 +63,25 @@ function collect(node: Node, bound: ReadonlySet<string>, out: Set<string>, pick:
   if (picked !== undefined && !(node.kind === "ident" && bound.has(picked))) out.add(picked);
   const def = node.kind === "call" ? lookupFunction(node.name) : undefined;
   if (node.kind === "call" && def?.kind === "binder") collectBinder(node, bound, out, pick);
-  else childrenOf(node).forEach((c) => { collect(c, bound, out, pick); });
+  else
+    childrenOf(node).forEach((c) => {
+      collect(c, bound, out, pick);
+    });
 }
 
 /** The variable (second argument) is bound inside the body (first argument) only. */
-function collectBinder(node: CallNode, bound: ReadonlySet<string>, out: Set<string>, pick: Pick): void {
+function collectBinder(
+  node: CallNode,
+  bound: ReadonlySet<string>,
+  out: Set<string>,
+  pick: Pick,
+): void {
   const [body, variable, ...rest] = node.args;
   const inner = variable?.kind === "ident" ? new Set([...bound, variable.name]) : bound;
   if (body) collect(body, inner, out, pick);
-  rest.forEach((c) => { collect(c, bound, out, pick); });
+  rest.forEach((c) => {
+    collect(c, bound, out, pick);
+  });
 }
 
 const sorted = (set: ReadonlySet<string>): string[] => [...set].sort();
@@ -58,7 +89,9 @@ const sorted = (set: ReadonlySet<string>): string[] => [...set].sort();
 /** Names used as variables (excluding bound variables of integral/sum/... and constants). */
 export function freeVariables(ast: Node): string[] {
   const out = new Set<string>();
-  collect(ast, new Set(), out, (n) => (n.kind === "ident" && !Object.hasOwn(CONSTANTS, n.name) ? n.name : undefined));
+  collect(ast, new Set(), out, (n) =>
+    n.kind === "ident" && !Object.hasOwn(CONSTANTS, n.name) ? n.name : undefined,
+  );
   return sorted(out);
 }
 
@@ -74,7 +107,8 @@ export function checkCalls(ast: Node): void {
   const allowed = new Set<IntervalNode>();
   const visit = (node: Node): void => {
     if (node.kind === "call") markIntervals(node, allowed);
-    if (node.kind === "interval" && !allowed.has(node)) throw new ExprError("syntax", "interval [a, b] not allowed here");
+    if (node.kind === "interval" && !allowed.has(node))
+      throw new ExprError("syntax", "interval [a, b] not allowed here");
     childrenOf(node).forEach(visit);
   };
   visit(ast);

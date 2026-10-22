@@ -1,6 +1,7 @@
 // Runs INSIDE the sandboxed iframe (bundled on its own as an IIFE). Waits for the shell's channel, builds the `ctx` of
 // docs/SCENES.md §5 and calls the program's default export. Nothing here can reach the shell except through the port.
 import { CONNECT, type FromSandbox, type SandboxInit, type ToSandbox } from "./protocol.js";
+import { preserveFocus } from "./focus.js";
 import { SETUP_GLOBAL } from "./srcdoc.js";
 
 type Listener<T> = (value: T) => void;
@@ -18,6 +19,7 @@ export interface SandboxCtx {
   onTheme(cb: Listener<SandboxInit["theme"]>): void;
   onResize(cb: Listener<SandboxInit["size"]>): void;
   setReadout(key: string, value: string | number | boolean): void;
+  setParam(key: string, value: number, settled?: boolean): void;
   select(id: string): void;
 }
 
@@ -37,12 +39,18 @@ function listeners<T>(): { add: (cb: Listener<T>) => void; emit: (v: T) => void 
   return {
     add: (cb) => set.push(cb),
     emit: (v) => {
-      set.forEach((cb) => {
-        cb(v);
+      preserveFocus(document, () => {
+        set.forEach((cb) => {
+          cb(v);
+        });
       });
     },
   };
 }
+
+const lib = Object.fromEntries(
+  Object.entries({ three: globals.THREE, d3: globals.d3 }).filter((e) => e[1] !== undefined),
+);
 
 function makeCtx(
   port: MessagePort,
@@ -55,9 +63,6 @@ function makeCtx(
   const reveal = listeners<undefined>();
   const theme = listeners<SandboxInit["theme"]>();
   const resize = listeners<SandboxInit["size"]>();
-  const lib = Object.fromEntries(
-    Object.entries({ three: globals.THREE, d3: globals.d3 }).filter((e) => e[1] !== undefined),
-  );
   const ctx: SandboxCtx = {
     root: document.getElementById("root") ?? document.body,
     size: init.size,
@@ -72,6 +77,9 @@ function makeCtx(
     onResize: resize.add,
     setReadout: (key, value) => {
       send({ type: "readout", key, value });
+    },
+    setParam: (key, value, settled = true) => {
+      send({ type: "param", key, value, settled });
     },
     select: (id) => {
       send({ type: "select", id });
@@ -104,6 +112,29 @@ function makeCtx(
   return { ctx, on };
 }
 
+/** Content changes need not leave the controls below a mostly empty frame. */
+function observeContent(root: HTMLElement, port: MessagePort): void {
+  let last = 0;
+  const measure = (): void => {
+    const top = root.getBoundingClientRect().top;
+    const bottom = Math.max(
+      top,
+      ...Array.from(root.children).map((child) => child.getBoundingClientRect().bottom),
+    );
+    const height = Math.ceil(bottom - top);
+    if (height < 1 || height === last) return;
+    last = height;
+    port.postMessage({ type: "height", value: height });
+  };
+  new MutationObserver(measure).observe(root, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
+  new ResizeObserver(measure).observe(root);
+  measure();
+}
+
 async function start(port: MessagePort, init: SandboxInit): Promise<void> {
   const send = (m: FromSandbox): void => {
     port.postMessage(m);
@@ -119,6 +150,7 @@ async function start(port: MessagePort, init: SandboxInit): Promise<void> {
   };
   try {
     await setup(ctx);
+    observeContent(ctx.root, port);
     send({ type: "ready" });
   } catch (error) {
     send({ type: "error", message: error instanceof Error ? error.message : String(error) });

@@ -246,7 +246,7 @@ export const showTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.show,
     title: "Show a figure",
     description:
-      "Put a NEW figure on screen: one from spec or scene (library), or a saved one by figure when it is not on screen any " +
+      "First inspect the draft with aporia_preview. Put a NEW figure on screen: one from spec or scene (library), or a saved one by figure when it is not on screen any " +
       "more. Each call opens a new card in the chat. The view only draws; the conversation is yours. A figure with a " +
       "question opens without its answer: ask the question in chat, record the person's reply with aporia_record (kind " +
       "prediction, figure, their literal quote), then reveal it with aporia_update. To reveal, step a tour (set), " +

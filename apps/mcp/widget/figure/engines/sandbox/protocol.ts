@@ -25,7 +25,14 @@ export type ReadoutValue = string | number | boolean;
 /** Sandbox → shell. */
 export type FromSandbox =
   | { readonly type: "ready" }
+  | { readonly type: "height"; readonly value: number }
   | { readonly type: "readout"; readonly key: string; readonly value: ReadoutValue }
+  | {
+      readonly type: "param";
+      readonly key: string;
+      readonly value: number;
+      readonly settled: boolean;
+    }
   | { readonly type: "select"; readonly id: string }
   | { readonly type: "error"; readonly message: string };
 
@@ -52,9 +59,23 @@ const isValue = (v: unknown): v is ReadoutValue =>
 
 const READERS: Readonly<Record<FromSandbox["type"], (d: Rec) => FromSandbox | undefined>> = {
   ready: () => ({ type: "ready" }),
+  height: (d) =>
+    typeof d["value"] === "number" &&
+    Number.isFinite(d["value"]) &&
+    d["value"] >= 1 &&
+    d["value"] <= 4000
+      ? { type: "height", value: d["value"] }
+      : undefined,
   readout: (d) =>
     short(d["key"]) && isValue(d["value"])
       ? { type: "readout", key: d["key"], value: d["value"] }
+      : undefined,
+  param: (d) =>
+    short(d["key"]) &&
+    typeof d["value"] === "number" &&
+    Number.isFinite(d["value"]) &&
+    typeof d["settled"] === "boolean"
+      ? { type: "param", key: d["key"], value: d["value"], settled: d["settled"] }
       : undefined,
   select: (d) => (short(d["id"]) ? { type: "select", id: d["id"] } : undefined),
   error: (d) => ({

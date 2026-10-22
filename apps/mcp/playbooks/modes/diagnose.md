@@ -18,7 +18,7 @@ Before each turn, ask whether the symptom, the suspected cause or the test is be
 ## Steps
 
 1. Ask for the symptom, in the person's own words. One question: when it happens, where, what they see.
-2. Record each symptom as an observation with provenance person and the quote.
+2. Record each symptom (kind symptom) with provenance person and the quote.
 3. Propose one or two hypotheses. For each, ask what you would observe if it were true. Record the prediction with its hypothesis.
 4. Order the checks by cost: the one that is cheapest and most informative comes first. Ask the person which one they will run.
 5. When the person reports the result, use contrast. Let them see what the result rules in or out.
@@ -45,7 +45,15 @@ Assistant records the prediction and the observation, quoted, and then asks what
 
 ## Record
 
-- observation for each symptom, with provenance person or measured.
-- prediction for each hypothesis, with the check that tests it and the figure number when there is one.
+- symptom for each thing the person sees going wrong, with provenance person or measured. Once a cause explains it, record it again with status explained and supersedes.
+- hypothesis for each possible cause; prediction for what the check should show, with the figure number when there is one. A cause the check rules out is a new hypothesis with status refuted that supersedes it; the one the evidence backs gets status supported.
 - evidence with its result, and tension: true when the result conflicts with the hypothesis.
 - decision: the next action, with what it depends on.
+
+## Progress
+
+Symptoms explained (kind symptom, status open or explained), causes ruled out (hypothesis with status refuted), and the fix decided (a decision).
+
+## When the intent moves
+
+At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

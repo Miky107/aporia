@@ -14,7 +14,15 @@ import {
 } from "../src/guide/playbooks.js";
 import { GUIDE_TOPICS, guideTopic, type GuideDeps } from "../src/guide/index.js";
 import { loadLibrary } from "../src/scenes/library.js";
-import { DESCRIPTION, OVERVIEW, RULES, START, toolTable } from "./guidance.js";
+import {
+  DESCRIPTION,
+  MODE_CHECK,
+  OVERVIEW,
+  RULES,
+  START,
+  modeTable,
+  toolTable,
+} from "./guidance.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
 const SKILL_DIR = join(ROOT, "skills", "aporia");
@@ -35,13 +43,21 @@ const skillBody = (): string[] => [
   "",
   START,
   "",
+  "## Mode",
+  "",
+  "Infer the mode from the goal and pass it to aporia_begin. Weigh the signals in this order:",
+  "",
+  ...modeTable(),
+  "",
+  MODE_CHECK,
+  "",
   "## Tools",
   "",
   ...toolTable(),
   "",
   "## Rules",
   "",
-  ...RULES.map((rule) => `- ${rule}`),
+  ...RULES.filter((rule) => rule !== MODE_CHECK).map((rule) => `- ${rule}`),
   "",
   "## Reference",
   "",

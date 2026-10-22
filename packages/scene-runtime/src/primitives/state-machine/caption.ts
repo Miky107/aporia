@@ -23,7 +23,16 @@ export function inputText(input: string | undefined, locale: Locale): string {
 /** O(N*T) "start q0 · input abba · accepted"; the verdict is omitted when no word was given. */
 export function captionText(a: Automaton, locale: Locale): string {
   const parts = [
-    message("automaton.start", { state: a.start ?? templateOf(locale, "word.none") }, locale),
+    message(
+      "automaton.start",
+      {
+        state:
+          a.states.find((s) => s.id === a.start)?.label ??
+          a.start ??
+          templateOf(locale, "word.none"),
+      },
+      locale,
+    ),
     message("automaton.input", { word: inputText(a.input, locale) }, locale),
   ];
   if (a.input !== undefined)

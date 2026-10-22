@@ -125,7 +125,11 @@ export type NodeKind =
   | "objection"
   | "claim"
   | "source"
-  | "figure";
+  | "figure"
+  /** What the person sees going wrong (diagnose); status open or explained. */
+  | "symptom"
+  /** What a design must do (build); status open, met or unmet. */
+  | "requirement";
 
 export type CoverageMark = "introduced" | "practiced" | "demonstrated" | "reviewed";
 
@@ -148,6 +152,7 @@ export const TOOL = {
   begin: "aporia_begin",
   guide: "aporia_guide",
   show: "aporia_show",
+  preview: "aporia_preview",
   update: "aporia_update",
   record: "aporia_record",
   project: "aporia_project",

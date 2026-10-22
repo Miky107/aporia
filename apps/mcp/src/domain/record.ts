@@ -11,6 +11,7 @@ import {
 } from "./concepts.js";
 import { confirmBridge, markCoverage } from "./coverage.js";
 import { linkConcepts } from "./figure-concepts.js";
+import { switchMode } from "./modes.js";
 import { addNode, link, supersede } from "./nodes.js";
 import { conceptKey } from "./slug.js";
 import {
@@ -18,10 +19,11 @@ import {
   COVERAGE_MARKS,
   type CoverageMark,
   type EvidenceType,
+  type Mode,
   type ProjectFile,
 } from "./types.js";
 
-export type RecordKind = NodeKind | "misconception" | "coverage" | "bridge";
+export type RecordKind = NodeKind | "misconception" | "coverage" | "bridge" | "mode";
 
 export interface RecordEntry {
   readonly kind: RecordKind;
@@ -37,6 +39,8 @@ export interface RecordEntry {
   /** For a prediction: the number the person said, when they said one. */
   readonly value?: number | undefined;
   readonly supersedes?: string | undefined;
+  /** For kind mode: the mode the person's intent moved to; text is the reason. */
+  readonly mode?: Mode | undefined;
 }
 
 /** A prediction on a figure, as the chat brought it: the person's literal quote and, when they gave one, a number. */
@@ -182,6 +186,20 @@ const bridge: Handler = (project, entry, now) => {
   return { project: next, created: [], predictions: [] };
 };
 
+/** A change of mode: the person's intent moved; text is the reason and quote the words that showed it. */
+const mode: Handler = (project, entry, now) => {
+  const next = need(
+    entry.mode,
+    "a mode entry needs mode: learn, discover, create, build or diagnose",
+  );
+  const quote = need(
+    entry.quote,
+    "a mode entry needs quote: the person's words that changed the intent of the turn",
+  );
+  const switched = switchMode(project, { mode: next, reason: entry.text, quote }, now);
+  return { project: switched, created: [], predictions: [] };
+};
+
 const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   concept,
   evidence,
@@ -189,6 +207,7 @@ const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   misconception,
   coverage,
   bridge,
+  mode,
   question: plainNode,
   hypothesis: plainNode,
   assumption: plainNode,
@@ -197,9 +216,17 @@ const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   claim: plainNode,
   source: plainNode,
   figure: plainNode,
+  symptom: plainNode,
+  requirement: plainNode,
 };
 
-/** Applies every entry in order; the first invalid one aborts the whole batch. */
+/** One more aporia_record call: the Skill records once per person turn, so this counts turns. */
+const counted = (project: ProjectFile): ProjectFile => ({
+  ...project,
+  turns: (project.turns ?? 0) + 1,
+});
+
+/** Applies every entry in order, as one turn; the first invalid one aborts the whole batch. */
 export function applyRecord(
   project: ProjectFile,
   entries: readonly RecordEntry[],
@@ -214,6 +241,6 @@ export function applyRecord(
         predictions: [...acc.predictions, ...applied.predictions],
       };
     },
-    { project, created: [], predictions: [] },
+    { project: counted(project), created: [], predictions: [] },
   );
 }

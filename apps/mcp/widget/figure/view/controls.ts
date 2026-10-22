@@ -11,6 +11,8 @@ type Params = Readonly<Record<string, number>>;
 export interface ControlsOptions {
   readonly text: Text;
   readonly reducedMotion: boolean;
+  readonly precisionOnly?: boolean;
+  readonly onResetView?: () => void;
   /** Every intermediate value while the person drags or plays. */
   readonly onInput: (param: string, value: number) => void;
   /** The value the person settled on: one trail step. */
@@ -56,7 +58,7 @@ function slider(c: SceneControl, o: ControlsOptions): Built {
   const out = el("output", { class: "ctl-value" });
   const input = el("input", {
     attrs: {
-      type: "range",
+      type: o.precisionOnly === true ? "number" : "range",
       min: c.min,
       max: c.max,
       step: c.step > 0 ? c.step : "any",
@@ -157,9 +159,36 @@ function toggle(c: SceneControl, o: ControlsOptions): Built {
   return { node: sw, sync };
 }
 
+function select(c: SceneControl, o: ControlsOptions): Built {
+  const input = el(
+    "select",
+    { attrs: { "aria-label": nameOf(c) } },
+    c.values.map((v, index) =>
+      el("option", {
+        attrs: { value: String(v) },
+        text: c.labels?.[index] ?? String(v),
+      }),
+    ),
+  );
+  input.value = String(c.init);
+  input.addEventListener("change", () => {
+    o.onInput(c.param, Number(input.value));
+    o.onSettle(c, Number(input.value));
+  });
+  return {
+    node: el("label", { class: "ctl ctl-select" }, [
+      el("span", { class: "ctl-label", text: nameOf(c) }),
+      input,
+    ]),
+    sync: (value) => {
+      input.value = String(value);
+    },
+  };
+}
+
 const BUILDERS: Readonly<
   Record<SceneControl["kind"], (c: SceneControl, o: ControlsOptions) => Built>
-> = { slider, stepper, toggle };
+> = { slider, stepper, toggle, select };
 
 /** A play button that walks `c` through its stops; one run at a time per view. */
 function player(
@@ -169,11 +198,15 @@ function player(
   stopAll: () => void,
 ): { node: HTMLButtonElement; stop: () => void } {
   let timer: ReturnType<typeof setInterval> | undefined;
+  let last = c.init;
   const btn = button(
     "",
     () => {
       if (timer === undefined) start();
-      else stop();
+      else {
+        stop();
+        o.onSettle(c, last);
+      }
     },
     { class: "icon-btn ctl-play" },
   );
@@ -197,6 +230,7 @@ function player(
     face(true);
     timer = setInterval(() => {
       const v = stops[i] ?? c.max;
+      last = v;
       built.sync(v);
       o.onInput(c.param, v);
       i += 1;
@@ -209,39 +243,164 @@ function player(
   return { node: btn, stop };
 }
 
-/** Builds the controls of a figure. O(controls). */
+interface Part {
+  c: SceneControl;
+  built: Built;
+  play: HTMLButtonElement | undefined;
+}
+
+function processControl(
+  p: Part,
+  o: ControlsOptions,
+  stopAll: () => void,
+): { node: HTMLElement; sync(v: number): void } {
+  const dots = p.c.values.map((value) =>
+    button(
+      "●",
+      () => {
+        stopAll();
+        o.onInput(p.c.param, value);
+        o.onSettle(p.c, value);
+      },
+      {
+        class: "stage-dot",
+        attrs: { "aria-label": `${nameOf(p.c)} ${o.text.num(value)}`, "data-value": value },
+      },
+    ),
+  );
+  const value = el("output", { class: "seg-value ctl-value" });
+  const node = el(
+    "div",
+    { class: "direct-control ctl-stepper", attrs: { role: "group", "aria-label": nameOf(p.c) } },
+    [
+      el("div", { class: "process-heading" }, [
+        el("span", { class: "ctl-label", text: nameOf(p.c) }),
+        value,
+      ]),
+      el("div", { class: "process-actions" }, [p.play, ...dots]),
+    ],
+  );
+  value.textContent = stopText(p.c, p.c.init, o.text);
+  dots.forEach((dot) => {
+    dot.setAttribute("aria-pressed", String(Number(dot.dataset["value"]) === p.c.init));
+  });
+  return {
+    node,
+    sync: (v) => {
+      value.textContent = stopText(p.c, v, o.text);
+      dots.forEach((dot) => {
+        dot.setAttribute("aria-pressed", String(Number(dot.dataset["value"]) === v));
+      });
+    },
+  };
+}
+
+function controlParts(
+  controls: readonly SceneControl[],
+  o: ControlsOptions,
+  stops: (() => void)[],
+): Part[] {
+  const stopAll = (): void => {
+    stops.forEach((stop) => {
+      stop();
+    });
+  };
+  return controls.map((c) => {
+    const built = BUILDERS[c.kind](c, {
+      ...o,
+      onInput: (param, value) => {
+        stopAll();
+        o.onInput(param, value);
+      },
+    });
+    const play = c.playable && !o.reducedMotion ? player(c, o, built, stopAll) : undefined;
+    if (play) stops.push(play.stop);
+    return { c, built, play: play?.node };
+  });
+}
+
+function controlsContent(fieldset: HTMLElement, o: ControlsOptions): HTMLElement {
+  return o.precisionOnly === true
+    ? el("details", { class: "precision-menu" }, [
+        el("summary", { text: o.text.t("widget.precise") }),
+        fieldset,
+      ])
+    : fieldset;
+}
+
+function processesOf(parts: Part[], o: ControlsOptions, stopAll: () => void) {
+  return new Map(
+    parts
+      .filter((p) => p.c.kind === "stepper")
+      .map((p) => [p.c.param, processControl(p, o, stopAll)]),
+  );
+}
+
+function interactionHint(o: ControlsOptions): HTMLElement {
+  return el("span", {
+    class: "interaction-hint",
+    text: o.text.t(o.precisionOnly === true ? "widget.directHint" : "widget.manipulateHint"),
+  });
+}
+
+/** Necessary controls live below the drawing; only drag-led figures need a precision disclosure. */
 export function controlsView(controls: readonly SceneControl[], o: ControlsOptions): ControlsView {
   const stops: (() => void)[] = [];
   const stopAll = (): void => {
-    stops.forEach((s) => {
-      s();
+    stops.forEach((stop) => {
+      stop();
     });
   };
-  const parts = controls.map((c) => {
-    const built = BUILDERS[c.kind](c, o);
-    const play = c.playable && !o.reducedMotion ? player(c, o, built, stopAll) : undefined;
-    if (play) stops.push(play.stop);
-    return { c, built, row: el("div", { class: "ctl-row" }, [built.node, play?.node]) };
-  });
+  const parts = controlParts(controls, o, stops);
+  const processes = processesOf(parts, o, stopAll);
+  const rows = parts.map(
+    (p) =>
+      processes.get(p.c.param)?.node ?? el("div", { class: "ctl-row" }, [p.built.node, p.play]),
+  );
   const fieldset = el("fieldset", { class: "controls" }, [
     el("legend", { class: "sr", text: o.text.t("widget.controls") }),
-    ...parts.map((p) => p.row),
+    ...rows,
   ]);
-  const root = el("div", { class: "controls-wrap" }, [fieldset]);
+  const content = controlsContent(fieldset, o);
+  const reset = o.onResetView
+    ? button(o.text.t("widget.resetView"), o.onResetView, { class: "reset-view" })
+    : undefined;
+  const hint = interactionHint(o);
+  const root = el("div", { class: "controls-wrap" }, [hint, content, reset]);
+  let hintTimer: ReturnType<typeof setTimeout> | undefined;
+  let hinted = false;
+  let available = false;
   root.hidden = true;
   return {
     el: root,
     sync: (params) => {
-      for (const p of parts) {
-        const v = params[p.c.param];
-        if (v !== undefined) p.built.sync(v);
-      }
+      parts.forEach((p, index) => {
+        const condition = p.c.visibleAt;
+        const row = rows[index];
+        if (row)
+          row.hidden =
+            condition !== undefined && !condition.values.includes(params[condition.param] ?? 0);
+        const v = params[p.c.param] ?? p.c.init;
+        p.built.sync(v);
+        processes.get(p.c.param)?.sync(v);
+      });
+      root.hidden = !available || (rows.every((row) => row.hidden) && !reset);
     },
-    setAvailable: (available) => {
+    setAvailable: (next) => {
+      available = next;
       if (!available) stopAll();
+      if (available && !hinted) {
+        hinted = true;
+        hintTimer = setTimeout(() => {
+          hint.style.visibility = "hidden";
+        }, 4500);
+      }
       fieldset.disabled = !available;
-      root.hidden = !available || controls.length === 0;
+      root.hidden = !available || (rows.every((row) => row.hidden) && !reset);
     },
-    dispose: stopAll,
+    dispose: () => {
+      stopAll();
+      clearTimeout(hintTimer);
+    },
   };
 }

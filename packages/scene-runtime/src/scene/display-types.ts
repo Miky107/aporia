@@ -8,6 +8,7 @@ export type DisplayProblemCode =
   | "text_outside"
   | "text_overlap"
   | "flat_series"
+  | "view_overlap"
   | "table_cut"
   | "dead_control";
 

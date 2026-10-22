@@ -53,6 +53,8 @@ export const NODE_KINDS = [
   "claim",
   "source",
   "figure",
+  "symptom",
+  "requirement",
 ] as const satisfies readonly NodeKind[];
 
 export const PROVENANCES = [
@@ -144,6 +146,20 @@ export interface ProjectLocalization {
   readonly messages?: Readonly<Record<string, string>>;
 }
 
+/** One entry of the mode timeline: the mode the work moved to, when, why, and the person's words that moved it. */
+export interface ModeChange {
+  readonly mode: Mode;
+  /** The mode before; absent on the first entry. */
+  readonly from?: Mode;
+  readonly at: string;
+  readonly reason: string;
+  readonly quote?: string;
+  /** project.seq when the change happened: ids allocated after it belong to this mode. */
+  readonly seq: number;
+  /** project.turns when the change happened. */
+  readonly turn: number;
+}
+
 export interface ProjectFile {
   readonly schemaVersion: 1;
   readonly slug: string;
@@ -160,6 +176,10 @@ export interface ProjectFile {
   readonly coverage: readonly CoverageSection[];
   readonly bridges: readonly Bridge[];
   readonly seq: number;
+  /** The mode timeline, oldest first; absent in projects older than it (their whole history is `mode`). */
+  readonly modeHistory?: readonly ModeChange[];
+  /** aporia_record calls so far: one per person turn, by the Skill's recording rule. */
+  readonly turns?: number;
 }
 
 /** figures/fig-N/vM.json: everything needed to reopen a version identically. */

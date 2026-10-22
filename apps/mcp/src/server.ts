@@ -17,6 +17,7 @@ import { guideTool } from "./tools/guide.js";
 import { projectTool } from "./tools/project.js";
 import { recallTool } from "./tools/recall.js";
 import { recordTool } from "./tools/record.js";
+import { previewTool } from "./tools/preview.js";
 import { showTool } from "./tools/show.js";
 import { updateTool } from "./tools/update.js";
 import { viewLogTool } from "./tools/view-log.js";
@@ -128,6 +129,7 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
   const logged: Logged = { log, client };
   register(mcp, beginTool(deps), logged);
   register(mcp, guideTool(deps), logged);
+  register(mcp, previewTool(deps), logged);
   register(mcp, showTool(deps), logged);
   register(mcp, updateTool(deps), logged);
   register(mcp, recordTool(deps), logged);

@@ -1,0 +1,135 @@
+// Automatic mode selection end to end: begin infers the mode, record kind mode switches it with a short delta, and
+// aporia_project tells progress per mode and the timeline.
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFsStore } from "../adapters/fs-store.js";
+import { createPlaybooks } from "../guide/playbooks.js";
+import type { Clock } from "../ports/clock.js";
+import { beginTool } from "./begin.js";
+import { type ToolDeps, type ToolResult, invoke } from "./context.js";
+import { projectTool } from "./project.js";
+import { recordTool } from "./record.js";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const clock: Clock = { now: () => new Date("2026-10-21T12:00:00.000Z") };
+
+let home: string;
+let deps: ToolDeps;
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "aporia-modes-"));
+  deps = {
+    store: createFsStore(home),
+    clock,
+    home,
+    playbooks: createPlaybooks(ROOT),
+    library: new Map(),
+  };
+});
+
+afterEach(async () => {
+  await rm(home, { recursive: true, force: true });
+});
+
+const textOf = (result: ToolResult): string => result.content.map((part) => part.text).join("\n");
+
+const begin = (args: Record<string, unknown>): Promise<ToolResult> => invoke(beginTool(deps), args);
+
+const record = (project: string, entries: Record<string, unknown>[]): Promise<ToolResult> =>
+  invoke(recordTool(deps), { project, entries });
+
+const modeEntry = (mode: string, reason: string, quote: string): Record<string, unknown> => ({
+  kind: "mode",
+  mode,
+  text: reason,
+  quote,
+  provenance: "person",
+});
+
+describe("aporia_begin mode inference", () => {
+  it("infers diagnose from an error message and says which signal it used", async () => {
+    const result = await begin({ goal: "TypeError: cannot read properties of undefined" });
+    expect(result.structuredContent).toMatchObject({ mode: "diagnose", inferred: true });
+    expect(textOf(result)).toContain('Mode inferred: diagnose, from "typeerror"');
+    expect(textOf(result)).toContain("# Mode: diagnose");
+  });
+
+  it("keeps the agent's mode and does not claim an inference", async () => {
+    const result = await begin({ goal: "TypeError in my code", mode: "learn" });
+    expect(result.structuredContent).toMatchObject({ mode: "learn" });
+    expect(result.structuredContent?.inferred).toBeUndefined();
+    expect(textOf(result)).not.toContain("Mode inferred");
+  });
+
+  it("falls back to learn only when nothing matches", async () => {
+    const result = await begin({ goal: "las mareas" });
+    expect(result.structuredContent).toMatchObject({ mode: "learn" });
+    expect(textOf(result)).toContain("learn is the default");
+  });
+});
+
+it("switches the mode and returns only the new mode's delta, with the way back as Next", async () => {
+  const begun = await begin({ goal: "¿Por qué falla mi función de caché?" });
+  const slug = String(begun.structuredContent?.project);
+  const switched = await record(slug, [
+    modeEntry("learn", "the person does not know what a closure is", "¿qué es un closure?"),
+  ]);
+  const text = textOf(switched);
+  expect(switched.structuredContent).toMatchObject({ mode: "learn" });
+  expect(text).toContain("Mode is now learn (was diagnose)");
+  expect(text).toContain("Stance: a tutor");
+  expect(text).toContain("Progress here:");
+  expect(text).not.toContain("## Steps");
+  expect(text).toContain("return to diagnosing when it is closed");
+});
+
+it("refuses a mode entry without the person's words", async () => {
+  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  const refused = await record(slug, [
+    { kind: "mode", mode: "build", text: "wants to build", provenance: "person" },
+  ]);
+  expect(refused.isError).toBe(true);
+  expect(textOf(refused)).toContain("needs quote");
+});
+
+it("notes flapping past two switches in three turns", async () => {
+  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  await record(slug, [modeEntry("build", "a", "a")]);
+  await record(slug, [modeEntry("learn", "b", "b")]);
+  const third = await record(slug, [modeEntry("build", "c", "c")]);
+  expect(textOf(third)).toContain("changed 3 times in the last 3 turns");
+});
+
+it("reports progress per mode used and the timeline in aporia_project and on reopen", async () => {
+  const slug = String((await begin({ goal: "my app crashes on save" })).structuredContent?.project);
+  await record(slug, [
+    {
+      kind: "symptom",
+      text: "crash on save",
+      quote: "se cierra al guardar",
+      provenance: "person",
+    },
+  ]);
+  await record(slug, [modeEntry("learn", "the gap in file locks showed up", "¿qué es un lock?")]);
+  await record(slug, [
+    { kind: "concept", text: "file locks", status: "explained", provenance: "person" },
+  ]);
+  await record(slug, [modeEntry("diagnose", "the gap in locks was closed", "ya entiendo")]);
+  const read = textOf(await invoke(projectTool(deps), { project: slug }));
+  expect(read).toContain("- diagnosing: 1 symptom(s), 0 explained");
+  expect(read).toContain("- learning: 1 concept(s): 'file locks' explained");
+  expect(read).toContain(
+    "Mode timeline: started diagnosing; switched to learning when the gap in file locks showed up",
+  );
+  const reopened = textOf(await begin({ project: slug }));
+  expect(reopened).toContain("back to diagnosing when the gap in locks was closed");
+});
+
+it("records a mode set on reopen in the timeline", async () => {
+  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  const reopened = textOf(await begin({ project: slug, mode: "build" }));
+  expect(reopened).toContain("switched to building when the agent reopened it in this mode");
+});

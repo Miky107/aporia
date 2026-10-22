@@ -45,7 +45,16 @@ Assistant: records the prediction (figure 1, quote "about twice as much", value 
 
 ## Record
 
-- assumption or source for each requirement, with its provenance.
+- requirement for each thing the design must do, with its provenance; once a check settles it, a new requirement with status met or unmet that supersedes it.
+- alternatives the person weighs, each with status alternative.
 - decision for each design change, with the check that supports it.
 - measured values the person pastes or reads from the figure, with provenance measured.
 - a short project log: requirement, check, result, decision.
+
+## Progress
+
+Requirements met or unmet (kind requirement, status open, met or unmet), alternatives compared (status alternative), and the decisions taken with their checks.
+
+## When the intent moves
+
+At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

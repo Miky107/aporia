@@ -1,3 +1,4 @@
+import type { Diag } from "./live/diag.js";
 // What the shell lends to the flows it delegates to (reveal, display): the host port, the clock, and read access to the
 // current model, text, layout and session, plus the two ways to act on them. Reads are functions because the shell
 // replaces its layout and session over its lifetime.
@@ -19,4 +20,13 @@ export interface ShellHost {
   readonly session: () => FigureSession | undefined;
   readonly dispatch: (e: FigureEvent) => void;
   readonly render: () => void;
+}
+
+export interface ShellOptions {
+  readonly doc: Document;
+  readonly port: HostPort;
+  readonly reducedMotion: boolean;
+  readonly timers?: Timers;
+  /** Diagnostics for the server log (view_log); nothing by default. */
+  readonly diag?: Diag;
 }

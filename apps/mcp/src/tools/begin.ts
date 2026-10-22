@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
 import { isLocaleTag } from "../domain/localization.js";
+import { inferenceText, inferMode } from "../domain/mode-signals.js";
+import { switchMode } from "../domain/modes.js";
 import { createProject } from "../domain/project.js";
 import { projectText } from "../domain/snapshot.js";
 import { uniqueSlug } from "../domain/slug.js";
@@ -33,7 +35,10 @@ const shape = {
   mode: z
     .enum(MODE_NAMES)
     .optional()
-    .describe("learn (default), discover, create, build or diagnose."),
+    .describe(
+      "learn, discover, create, build or diagnose, inferred from the goal by the Skill's signals. Without it the " +
+        "server infers it from the goal's words and says which signal it used.",
+    ),
   project: z
     .string()
     .min(1)
@@ -56,12 +61,33 @@ const checkLocale = (locale: string | undefined): string => {
   return tag;
 };
 
+/** How a new project got its mode: the agent's choice, or the signal the server read in the goal. */
+interface ModeChoice {
+  readonly mode: Mode;
+  readonly reason: string;
+  /** The sentence the briefing adds when the server inferred the mode. */
+  readonly note?: string;
+}
+
+const MODE_CHECK =
+  "Modes are internal: never name them to the person or ask which one. At every person turn, check whether its intent " +
+  "still fits; when it moves, record kind mode with aporia_record.";
+
+/** The mode the agent passed, or the one the goal's words point to. */
+function chooseMode(goal: string, mode: Mode | undefined): ModeChoice {
+  if (mode !== undefined) return { mode, reason: "chosen by the agent from the goal" };
+  const inferred = inferMode(goal);
+  const note = inferenceText(inferred);
+  return { mode: inferred.mode, reason: note, note };
+}
+
 /** The text the model reads back: the header, the mode's playbook and the project so far. */
-function briefing(deps: ToolDeps, project: ProjectFile, created: boolean): ToolResult {
+function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolResult {
+  const { created, note } = opening;
   const header = `${created ? "Started" : "Reopened"} project ${project.slug} (${project.mode}).`;
   const next = nextLine(project, { now: deps.clock.now() });
   const parts = [
-    header,
+    [header, ...(note === undefined ? [] : [note]), MODE_CHECK].join(" "),
     deps.playbooks.mode(project.mode),
     projectText(project, "map"),
     ...(next === undefined ? [] : [next]),
@@ -71,9 +97,15 @@ function briefing(deps: ToolDeps, project: ProjectFile, created: boolean): ToolR
       project: project.slug,
       mode: project.mode,
       created,
+      ...(note === undefined ? {} : { inferred: true }),
       locale: project.localization.locale,
     },
   });
+}
+
+interface Opening {
+  readonly created: boolean;
+  readonly note?: string | undefined;
 }
 
 /** A changed language or mode is saved; old stored translations are dropped with the language. */
@@ -85,24 +117,26 @@ function applyChanges(
   const { locale = project.localization.locale, mode = project.mode } = change;
   if (locale === project.localization.locale && mode === project.mode) return project;
   const localization = locale === project.localization.locale ? project.localization : { locale };
-  return { ...project, mode, localization, updatedAt: now };
+  const switched = switchMode(project, { mode, reason: "the agent reopened it in this mode" }, now);
+  return { ...switched, localization, updatedAt: now };
 }
 
 async function start(
   deps: ToolDeps,
   goal: string,
-  mode: Mode,
+  choice: ModeChoice,
   locale: string,
 ): Promise<ToolResult> {
   const now = deps.clock.now().toISOString();
   const slug = uniqueSlug(goal, new Set(await deps.store.slugs()));
-  const project = createProject({ slug, goal, mode, locale }, now);
+  const { mode, reason: modeReason } = choice;
+  const project = createProject({ slug, goal, mode, locale, modeReason }, now);
   await deps.store.transact(slug, async (tx) => {
     if ((await tx.load()) !== undefined)
       throw new ToolFailure(`project "${slug}" was created meanwhile; call aporia_begin again`);
     await tx.save(project);
   });
-  return briefing(deps, project, true);
+  return briefing(deps, project, { created: true, note: choice.note });
 }
 
 async function reopen(
@@ -116,7 +150,7 @@ async function reopen(
     const current = requireProject(await tx.load(), slug);
     const next = applyChanges(current, { locale, mode: input.mode }, now);
     if (next !== current) await tx.save(next);
-    return briefing(deps, next, false);
+    return briefing(deps, next, { created: false });
   });
 }
 
@@ -136,6 +170,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
           "aporia_begin needs goal to start a project, or project to reopen one",
         );
       }
-      return start(deps, input.goal, input.mode ?? "learn", checkLocale(input.locale));
+      const choice = chooseMode(input.goal, input.mode);
+      return start(deps, input.goal, choice, checkLocale(input.locale));
     },
   });

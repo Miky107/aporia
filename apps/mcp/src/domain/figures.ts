@@ -43,10 +43,14 @@ export interface LiveChange {
   readonly fresh?: boolean;
 }
 
+function mergedSet(prior: LiveState["set"], change: LiveChange["set"]): LiveState["set"] {
+  return change === undefined ? prior : { ...prior, ...change };
+}
+
 /** The figure's display state after one change: the next revision, the new set and focus over the kept ones. O(set + focus). */
 export function nextLive(prior: LiveState | undefined, change: LiveChange): LiveState {
   const kept = change.fresh === true ? undefined : prior;
-  const set = change.set ?? kept?.set;
+  const set = mergedSet(kept?.set, change.set);
   const focus = change.focus ?? kept?.focus;
   return {
     rev: (prior?.rev ?? 0) + 1,

@@ -23,7 +23,7 @@ describe("controlsOf", () => {
     });
   });
 
-  it("draws a v2 stepper with its stops and a play button", () => {
+  it("draws a v2 stepper with its stops without meaningless autoplay", () => {
     const spec = v2({
       model: { ...base.model, params: { n: { init: 4, range: [1, 8], step: 1 } } },
       interaction: [{ kind: "stepper", sets: "n", label: "rectangles", values: [1, 2, 4, 8] }],
@@ -34,7 +34,7 @@ describe("controlsOf", () => {
       param: "n",
       values: [1, 2, 4, 8],
       init: 4,
-      playable: true,
+      playable: false,
     });
   });
 
@@ -86,5 +86,21 @@ describe("controlsOf — implied controls", () => {
       interaction: [{ kind: "stepper", sets: "k", label: "Stage" }],
     });
     expect(controlsOf(spec).map((c) => c.param)).not.toContain("k");
+  });
+});
+
+it("preserves named representations as an accessible select, without autoplay", () => {
+  const spec = v2({
+    model: { ...base.model, params: { n: { init: 1, range: [0, 2], step: 1 } } },
+    interaction: [
+      { kind: "select", sets: "n", label: "Representation", values: ["Word", "Token", "Vector"] },
+    ],
+  });
+  expect(controlsOf(spec)[0]).toMatchObject({
+    kind: "select",
+    values: [0, 1, 2],
+    labels: ["Word", "Token", "Vector"],
+    init: 1,
+    playable: false,
   });
 });

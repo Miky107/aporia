@@ -3,6 +3,7 @@ import { recordsOf } from "../shared/records.js";
 
 export interface State {
   readonly id: string;
+  readonly label?: string;
   readonly accepting: boolean;
 }
 
@@ -29,7 +30,11 @@ const text = (value: unknown): string => asString(value, "");
 /** O(S+T) Lenient read of the props: malformed entries are skipped, so derive and describe never throw. */
 export function readAutomaton(props: Props): Automaton {
   const states = recordsOf(props["states"])
-    .map((s): State => ({ id: text(s["id"]), accepting: asBoolean(s["accepting"], false) }))
+    .map((s): State => ({
+      id: text(s["id"]),
+      label: text(s["label"]) || text(s["id"]),
+      accepting: asBoolean(s["accepting"], false),
+    }))
     .filter((s) => s.id !== "");
   const transitions = recordsOf(props["transitions"])
     .map((t): Transition => ({ from: text(t["from"]), on: text(t["on"]), to: text(t["to"]) }))

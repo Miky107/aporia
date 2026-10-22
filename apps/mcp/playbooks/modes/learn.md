@@ -17,12 +17,12 @@ Before each turn, ask whether the question or the person's answer is better seen
 
 ## Steps
 
-1. Ask what the person already knows about the idea. One question.
+1. Infer the starting point from the request and saved evidence. Ask one concrete question only if it is still unclear; do not repeat an assessment the person has already answered.
 2. Choose the simplest representation that shows the mechanism (shared/figures.md). When there is something to predict, make a figure with an open question.
 3. Ask the figure's question in the chat and let the person predict there. Record the prediction with their literal quote, then reveal.
 4. Contrast the prediction with the truth. Then use elicit_justification with a concrete anchor on the figure.
 5. If an error shows up, record it as a misconception. When there is no progress, go up the ladder (shared/ladder.md).
-6. Reapply the idea to a new case, with a new prediction. Record the evidence with its evidenceType and the concept's status: seen, practiced, explained or consolidated.
+6. After independent understanding, raise one dimension of difficulty (shared/ladder.md), reducing support gradually. Reapply the idea to a new case, with a new prediction. Record the evidence with its evidenceType and the concept's status: seen, practiced, explained or consolidated.
 
 ## Example turn
 
@@ -45,6 +45,10 @@ The assistant does not state the frequency before the reveal. The figure compute
 - Moving to a new concept while the current one has no evidence yet.
 - Recording every reply. Record the prediction, the justification and the repair.
 
-## Start a new mode
+## Progress
 
-Modes are inferred from the message, not chosen as profiles, and they can change in the middle of a project. When the activity changes, follow the rules of the new mode from that turn.
+Concepts with their status (seen, practiced, explained, consolidated) and the evidence types each has (interpret, solve, justify, transfer); misconceptions still open. aporia_project says it per concept, never as a percentage.
+
+## When the intent moves
+
+At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

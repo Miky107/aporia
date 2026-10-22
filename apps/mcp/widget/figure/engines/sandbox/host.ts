@@ -27,6 +27,8 @@ export interface SandboxMountOptions {
   readonly init: Omit<SandboxInit, "type" | "size">;
   readonly scripts: SandboxScripts;
   readonly onReadout: (key: string, value: ReadoutValue) => void;
+  readonly onHeight?: (height: number) => void;
+  readonly onParam?: (key: string, value: number, settled: boolean) => void;
   readonly onSelect: (id: string) => void;
   /** Called once: the program failed to load, threw, or did not start in time. */
   readonly onFail: (reason: string) => void;
@@ -81,8 +83,14 @@ function messageHandlers(
       clearTimeout(timer);
       opts.onReady?.();
     },
+    height: (m: { value: number }) => {
+      opts.onHeight?.(m.value);
+    },
     readout: (m: { key: string; value: ReadoutValue }) => {
       opts.onReadout(m.key, m.value);
+    },
+    param: (m: { key: string; value: number; settled: boolean }) => {
+      opts.onParam?.(m.key, m.value, m.settled);
     },
     select: (m: { id: string }) => {
       opts.onSelect(m.id);

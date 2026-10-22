@@ -69,3 +69,21 @@ describe("sandbox document", () => {
     expect(html.indexOf(SETUP_GLOBAL)).toBeLessThan(html.indexOf("rt.js"));
   });
 });
+
+it("accepts finite gesture params and rejects malformed input", () => {
+  expect(readFromSandbox({ type: "param", key: "angle", value: 35, settled: true })).toEqual({
+    type: "param",
+    key: "angle",
+    value: 35,
+    settled: true,
+  });
+  for (const value of [NaN, Infinity, "35", null])
+    expect(readFromSandbox({ type: "param", key: "angle", value, settled: true })).toBeUndefined();
+  expect(readFromSandbox({ type: "param", key: "angle", value: 35 })).toBeUndefined();
+});
+
+it("bounds content height messages", () => {
+  expect(readFromSandbox({ type: "height", value: 275 })).toEqual({ type: "height", value: 275 });
+  for (const value of [-1, 0, NaN, Infinity, 4001, "275"])
+    expect(readFromSandbox({ type: "height", value })).toBeUndefined();
+});

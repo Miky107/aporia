@@ -46,6 +46,14 @@ Assistant: reveals the hidden node, then says: "You tapped the edge from sleep t
 ## Record
 
 - source for each document the person names.
-- hypothesis, with the test that would falsify it.
+- hypothesis, with the test that would falsify it; its verdict later as a new hypothesis with status supported or refuted that supersedes it.
 - claim and objection, linked to the evidence that supports or weakens it.
 - decision, with what supports it and what is still to check.
+
+## Progress
+
+Questions recorded; hypotheses formulated, tested (an evidence node links to it, or it has a verdict) and refuted. A verdict is a new hypothesis node with status supported or refuted that supersedes the open one.
+
+## When the intent moves
+
+At the start of every person turn, check in one line whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.

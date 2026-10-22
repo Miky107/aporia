@@ -10,6 +10,7 @@ const STRUCTURES: ReadonlySet<unknown> = new Set([
   "state-machine",
   "timeline",
   "argument-map",
+  "table",
   "callouts",
 ]);
 /** Room kept around the drawing, and the least saving worth a second layout. */

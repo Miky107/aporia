@@ -10,8 +10,18 @@ tags: [relational, discrete]
 factual: [nodes]
 props:
   root: { type: string }
-  nodes: { type: array, items: { type: object, required: [id], properties: { id: { type: string }, label: { type: string }, parent: { type: string } } }, maxItems: 80 }
-  collapsedBelow: { type: integer }
+  nodes:
+    {
+      type: array,
+      items:
+        {
+          type: object,
+          required: [id],
+          properties: { id: { type: string }, label: { type: string }, parent: { type: string } },
+        },
+      maxItems: 80,
+    }
+  collapsedBelow: { type: [integer, string] }
 bindable: [collapsedBelow]
 derived: { depth: "tree depth", leaves: "leaf count" }
 a11y:

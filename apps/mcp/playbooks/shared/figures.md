@@ -31,12 +31,20 @@ The tool results end with "Next, if it fits: …" when the project leaves someth
 
 ## Composing a figure
 
-1. Read aporia_guide with topic "scenes": the spec anatomy, the representations and the library. If a library scene fits, call aporia_show with scene=<id>; there is nothing to compose.
+1. Read aporia_guide with topic "scenes": the spec anatomy, the representations and the library. If a library scene fits, call aporia_show with scene=<id>; there is nothing to compose, but it still needs visual inspection for this use.
 2. Otherwise read aporia_guide with topic "scenes.<representation>" and start from its complete example: change the labels, values and question to the person's case, and keep the rest. The simplest spec that shows the mechanism is the right one; version and model may be left out when there is no math.
 3. If aporia_show refuses, it lists every problem with its path and the minimal shape of the primitives involved. Fix those paths and call again, up to 3 times, before you fall back to words.
 4. Compose in silence. Never narrate the figure's preparation, your retries, the validator's errors or the spec's details ("preparing the figure", "the validator asked for…", "third attempt"). The person sees only the figure and your normal turn.
 5. If every retry fails, say in one sentence that the figure could not be shown, and go on in words.
 6. Never paste spec code or JSON to the person. They see the figure, not its source.
+
+## Visual quality before publication
+
+Before aporia_show or an aporia_update patch, call aporia_preview with the draft spec (or library scene) and inspect the returned PNG. It does not save or publish a figure. Check light and dark themes, the initial and revealed states, a narrow width (320), and meaningful control values. Repair and preview again when labels collide, objects obscure each other, whitespace dominates, or the mechanism cannot be seen. External 3D/sandbox engines need inspection in the browser dev host; the SVG preview cannot capture them. Never claim to have visually inspected a figure from its JSON or accessibility text alone.
+
+Aim for the explanatory craft of 3Blue1Brown: show mathematical objects, preserve their identity through consistent colors, and make the relation or transformation visible one step at a time. A table of products is supporting evidence, not a visual explanation of matrix multiplication. For diagonal matrices, show a vector or basis arrows being scaled by B and then A; connect the two transformations to the resulting diagonal entries. Do not substitute a decorative heatmap for this mechanism.
+
+All primitives share the full canvas unless assigned to separate layout.regions. Put independent drawings and tables in distinct regions with arrange row or column, or split them into separate figures. Keep related overlays with their own frame. A valid spec only passes structural and geometric checks; it does not establish visual or pedagogical quality.
 
 ## Choosing a representation
 
@@ -76,6 +84,10 @@ When the answer is easier to show than to say ("where does it bend?"), the perso
 | choice_free  | One option or element, by name or callout number.     |
 | span_ref     | The line or fragment, quoted or by line number.       |
 | form, stance | Their own words.                                      |
+
+## Reuse in another conversation
+
+Find the project with aporia_recall and reopen it with aporia_begin. Use aporia_project with project and figure to recover the exact saved spec, trail and live state for editing. Reopen the saved figure with aporia_show figure when it is no longer on screen; modify it with aporia_update. Preview the revised design first. A patch replaces whole arrays: recover the source before changing primitives, preserving its ids and intended content.
 
 ## One live figure
 

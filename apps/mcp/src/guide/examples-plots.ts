@@ -182,9 +182,7 @@ export const PLOT_EXAMPLES: readonly GuideExample[] = [
           id: "ball",
           aspect: 1.5,
           libs: [],
-          code:
-            "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); " +
-            "ctx.onParams((p) => ctx.setReadout('third', 2 * Math.pow(p.e, 6))); }",
+          code: 'export default function setup(ctx) { function draw() { const heights=[0,1,2,3].map(n=>2*Math.pow(ctx.params.e,2*n)),ink=ctx.theme.mode===\'dark\'?\'#edf2f5\':\'#17212b\'; ctx.root.innerHTML=\'<svg viewBox="0 0 400 250" role="img" aria-label="Successive bounce heights"><path d="M20 215H380" stroke="\'+ink+\'"/>\'+heights.map((h,i)=>\'<line x1="\'+(60+90*i)+\'" x2="\'+(60+90*i)+\'" y1="215" y2="\'+(215-80*h)+\'" stroke="#159987" stroke-width="3"/><circle cx="\'+(60+90*i)+\'" cy="\'+(215-80*h)+\'" r="9" fill="#159987"/><text x="\'+(35+90*i)+\'" y="240" fill="\'+ink+\'" font-family="system-ui" font-size="13">\'+h.toFixed(2)+\' m</text>\').join(\'\')+\'</svg>\';ctx.setReadout(\'third\',heights[3]); } ctx.onParams(draw);ctx.onTheme(draw);draw(); }',
           readouts: [{ key: "third", label: "Height after 3 bounces", unit: "m" }],
           fallback:
             "A ball dropped from 2 m bounces; each bounce keeps a fixed fraction of its speed.",

@@ -90,7 +90,9 @@ describe("validateScene", () => {
 
   describe.each(RULES.map((r) => r.id))("rule %s", (id) => {
     const rule = RULES.find((r) => r.id === id);
-    const env = { catalog, sources: SOURCES, facts: FACTS };
+    const ruleCatalog =
+      id === "max-tones" ? { ...catalog, rules: { ...catalog.rules, maxTones: 1 } } : catalog;
+    const env = { catalog: ruleCatalog, sources: SOURCES, facts: FACTS };
 
     it("passes on a valid spec", () => {
       expect(rule?.check(riemannSpec, env)).toEqual([]);
@@ -174,4 +176,11 @@ describe("question.probe", () => {
     expect(messages({ readout: "sum", param: "n" })).toHaveLength(1);
     expect(messages({})).toHaveLength(1);
   });
+});
+
+it("keeps neutral grey outside the hue budget", () => {
+  const spec = withPrimitives(tone("neutral", "muted"), tone("conflict", "tension"));
+  expect(validateScene(spec, catalog).violations.some((v) => v.rule === "max-tones")).toBe(false);
+  const strict = { ...catalog, rules: { ...catalog.rules, maxTones: 1 } };
+  expect(validateScene(spec, strict).violations.some((v) => v.rule === "max-tones")).toBe(true);
 });

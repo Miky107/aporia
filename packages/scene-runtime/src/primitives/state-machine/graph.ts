@@ -5,7 +5,7 @@ import type { Automaton } from "./automaton.js";
 export function automatonGraph(a: Automaton): Graph {
   const nodes = a.states.map((s): NodeInput => ({
     id: s.id,
-    label: s.id,
+    label: s.label ?? s.id,
     tone: "ink",
     ring: s.accepting,
   }));

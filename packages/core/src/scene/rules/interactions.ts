@@ -1,8 +1,14 @@
 import type { SceneSpec } from "../../contracts.js";
+import { calloutPieces } from "./callouts.js";
 import { violation, type Rule, type Violation } from "../violation.js";
 
 const primitiveIds = (spec: SceneSpec): ReadonlySet<string> =>
-  new Set(spec.primitives.map((p) => p.id));
+  new Set(
+    spec.primitives.flatMap((p) => [
+      p.id,
+      ...calloutPieces(p, spec).map((piece) => `${p.id}.${piece}`),
+    ]),
+  );
 
 type Interaction = NonNullable<SceneSpec["interaction"]>[number];
 

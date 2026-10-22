@@ -7,18 +7,44 @@
       "kind": "function",
       "expr": "x",
       "domain": [0, 1],
-      "params": { "length": { "init": 1, "range": [0.2, 3], "step": 0.1 } },
-      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }]
+      "params": {
+        "length": {
+          "init": 1,
+          "range": [0.2, 3],
+          "step": 0.1
+        },
+        "time": {
+          "init": 0,
+          "range": [0, 10],
+          "step": 0.05
+        }
+      },
+      "checks": [
+        {
+          "at": {
+            "x": 1
+          },
+          "expect": {
+            "y": 1
+          }
+        }
+      ]
     },
     "primitives": [
       {
         "type": "sandbox",
         "id": "sim",
         "aspect": 1.5,
-        "code": "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('period', 2 * Math.PI * Math.sqrt(p.length / 9.81))); }",
+        "code": "export default function setup(ctx) {\n function draw(){const L=ctx.params.length,t=ctx.params.time||0,T=2*Math.PI*Math.sqrt(L/9.81),a=0.25*Math.cos(2*Math.PI*t/T),r=45+55*L,x=200+r*Math.sin(a),y=35+r*Math.cos(a),ink=ctx.theme.mode==='dark'?'#e6edf3':'#17212b';ctx.root.innerHTML='<svg viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"Small-angle pendulum\"><text x=\"20\" y=\"26\" fill=\"'+ink+'\" font-family=\"system-ui\" font-size=\"16\">Small-angle pendulum: '+L.toFixed(1)+' m</text><path d=\"M150 35H250M200 35L'+x+' '+y+'\" fill=\"none\" stroke=\"'+ink+'\" stroke-width=\"3\"/><circle cx=\"'+x+'\" cy=\"'+y+'\" r=\"14\" fill=\"#159987\"/><text x=\"20\" y=\"280\" fill=\"'+ink+'\" font-family=\"system-ui\" font-size=\"15\">Period = '+T.toFixed(2)+' s</text></svg>';ctx.setReadout('period',T);}\n ctx.onParams(draw);ctx.onTheme(draw);ctx.onReveal(draw);draw();\n}",
         "fallback": "A pendulum swings; its period grows with the square root of its length.",
         "libs": [],
-        "readouts": [{ "key": "period", "label": "Period", "unit": "s" }]
+        "readouts": [
+          {
+            "key": "period",
+            "label": "Period",
+            "unit": "s"
+          }
+        ]
       }
     ],
     "interaction": [
@@ -29,6 +55,13 @@
         "sets": "length",
         "range": [0.2, 3],
         "step": 0.1
+      },
+      {
+        "kind": "play",
+        "label": "Time (s)",
+        "sets": "time",
+        "range": [0, 10],
+        "step": 0.05
       }
     ]
   }

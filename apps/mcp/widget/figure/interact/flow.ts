@@ -3,6 +3,7 @@
 // marks bound to a param drag along it. What the person does reaches the model through the shell (context and trail).
 import type { FigureSession } from "../session.js";
 import type { ShellHost } from "../shell-host.js";
+import { bindSweep } from "./sweep.js";
 import { bindDrags, markDrags, type DragHost, type Pt } from "./drag.js";
 import { draggablesOf, neighboursOf, nodeOfKey, stepOfTap, type Draggable } from "./targets.js";
 import { tipText, tipView, type TipView } from "./tip.js";
@@ -42,7 +43,16 @@ export class InteractFlow {
     const box = stage.host.parentElement ?? stage.host;
     this.tip = tipView(box);
     this.drags = draggablesOf(spec, session.controls);
-    this.unbind = [this.bindHover(stage.host), bindDrags(this.drags, this.dragHost(stage.host))];
+    this.unbind = [
+      this.bindHover(stage.host),
+      bindDrags(this.drags, this.dragHost(stage.host)),
+      bindSweep(stage.host, session.controls, {
+        ...this.hooks,
+        input: (param, value) => {
+          this.hooks.input({ [param]: value });
+        },
+      }),
+    ];
     this.refresh();
   }
 

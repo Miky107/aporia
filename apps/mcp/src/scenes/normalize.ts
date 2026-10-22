@@ -1,7 +1,10 @@
 // Fills the boilerplate a SceneSpec needs before validation, so a figure without math can be written as just its
 // primitives: version "2", a neutral model (kind custom, domain [0, 1], no checks), `model.checks` [], a custom model's
-// domain [0, 1], primitive ids, and a slider's range and step from the param it sets. A version "1" that uses v2 fields is
+// domain [0, 1], primitive ids, a slider's range and step from the param it sets, and a table row's provenance word in
+// the contract's spelling (provenance.ts). A version "1" that uses v2 fields is
 // written "2": v2 is a superset of v1, so this is always valid. Otherwise nothing given is changed; the result is stored.
+
+import { withProvenance } from "./provenance.js";
 
 type Json = Record<string, unknown>;
 
@@ -56,7 +59,8 @@ function primitivesOf(primitives: unknown): unknown {
   const taken = new Set(
     primitives.flatMap((p) => (isObject(p) && typeof p["id"] === "string" ? [p["id"]] : [])),
   );
-  return primitives.map((p: unknown, index) => {
+  return primitives.map((given: unknown, index) => {
+    const p = withProvenance(given);
     if (!isObject(p) || p["id"] !== undefined) return p;
     const id = freeId(taken, index);
     taken.add(id);

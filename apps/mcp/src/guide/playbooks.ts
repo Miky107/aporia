@@ -10,11 +10,11 @@ export type Flow = (typeof FLOWS)[number];
 const isFlow = (value: string): value is Flow => FLOWS.some((flow) => flow === value);
 
 /** Shared rules every mode relies on, in reading order. */
-export const SHARED = ["moves", "ladder", "recording", "figures"] as const;
+export const SHARED = ["moves", "ladder", "recording", "figures", "design", "research"] as const;
 
 export interface Playbooks {
   mode(mode: Mode): string;
-  shared(): string;
+  shared(section?: (typeof SHARED)[number]): string;
   /** The flow playbook for this name, or undefined when there is no flow by that name. */
   flow(name: string): string | undefined;
 }
@@ -39,7 +39,10 @@ export function createPlaybooks(root: string): Playbooks {
   };
   return {
     mode: (mode) => load(`modes/${mode}.md`),
-    shared: () => SHARED.map((name) => load(`shared/${name}.md`)).join("\n\n"),
+    shared: (section) =>
+      (section === undefined ? SHARED : [section])
+        .map((name) => load(`shared/${name}.md`))
+        .join("\n\n"),
     flow: (name) => (isFlow(name) ? load(`flows/${name}.md`) : undefined),
   };
 }

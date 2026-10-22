@@ -8,6 +8,8 @@ Record through aporia_record as the work happens. Record what matters: a predict
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
 - The state of a concept: status seen, practiced, explained or consolidated.
+- Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
+- A change of mode: kind mode, when the intent of a person turn moves to another mode.
 
 ## Quotes and provenance
 
@@ -26,7 +28,7 @@ Every prediction is made in chat and recorded with provenance person, its figure
 
 ## Entry fields
 
-- kind: one of concept, evidence, prediction, misconception, coverage, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure.
+- kind: one of concept, evidence, prediction, misconception, coverage, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure, symptom, requirement, mode.
 - text: required. The statement, in the person's language.
 - provenance: required. One of the values above.
 - quote: the person's literal words. Required for a prediction.
@@ -37,6 +39,7 @@ Every prediction is made in chat and recorded with provenance person, its figure
 - links: ids of related nodes. For bridge, links[0] is the slug of the other project.
 - figure: figure number. Required for a prediction; also for figure notes.
 - value: for a prediction, the number the person said, when they said one. The figure draws it on the reveal.
+- mode: for kind mode, the mode the intent moved to (learn, discover, create, build, diagnose). text is the reason, quote the person's words that showed it; both are required.
 - supersedes: id of a node this one replaces. The old node is kept and marked as superseded. Use it to correct an earlier node, or to close an objection once it is answered.
 
 ## Example call

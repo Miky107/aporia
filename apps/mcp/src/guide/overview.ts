@@ -21,7 +21,11 @@ const ANATOMY: readonly string[] = [
   '  - probe {readout, param, from, to} lets the server compute the truth; that readout carries revealAfter: "prediction".',
   "",
   'Expressions: "$name" reads a param or a derived value (radius: "$r", value: "$area"); "<id>.<value>" reads a value a primitive computes ("sim.v" for a simulation state). Expressions use x, $params, pi, + - * / ^ and the functions ' +
-    `${EXPRESSION_FUNCTIONS.map((f) => f.name).join(", ")}.`,
+    `${EXPRESSION_FUNCTIONS.filter((f) => f.signature === undefined)
+      .map((f) => f.name)
+      .join(", ")}.`,
+  `Functions with several arguments: ${EXPRESSION_FUNCTIONS.flatMap((f) => (f.signature === undefined ? [] : [f.signature])).join(", ")}. ` +
+    'Over the model\'s own curve and domain, riemann_left($n), trapezoid($n) and integral are shorthands (e.g. derived: {"est": "riemann_left($n)"}).',
   "",
   "Minimal valid spec (shows as is):",
   "",

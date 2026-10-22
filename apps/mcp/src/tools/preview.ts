@@ -1,0 +1,69 @@
+import { z } from "zod";
+import { renderScene, toSvgString } from "@aporia/scene-runtime";
+import { previewPng } from "../preview/png.js";
+import { ensureRenderers } from "../scenes/renderers.js";
+import { checkedSpec, problemsText } from "../scenes/validate.js";
+import { withheldSpec } from "../scenes/truth.js";
+import { TOOL } from "../shared/types.js";
+import { defineTool, ToolFailure, type ToolDeps, type ToolSpec } from "./context.js";
+
+const shape = {
+  spec: z.record(z.string(), z.unknown()).optional(),
+  scene: z.string().min(1).optional(),
+  width: z.number().int().min(320).max(1600).default(640),
+  height: z.number().int().min(240).max(1000).default(400),
+  locale: z.string().default("en"),
+  theme: z.enum(["light", "dark"]).default("light"),
+  revealed: z.boolean().default(false),
+  set: z.record(z.string(), z.number()).optional(),
+};
+
+type Input = z.infer<z.ZodObject<typeof shape>>;
+
+function draftOf(deps: ToolDeps, input: Input): unknown {
+  if ((input.spec === undefined) === (input.scene === undefined))
+    throw new ToolFailure("pass exactly one of spec or scene");
+  if (input.scene === undefined) return input.spec;
+  const library = deps.library.get(input.scene);
+  if (library === undefined) throw new ToolFailure("unknown library scene");
+  return library.spec;
+}
+
+export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
+  defineTool({
+    name: TOOL.preview,
+    title: "Inspect a figure draft",
+    description:
+      "Render a draft as a PNG for your visual inspection BEFORE aporia_show or an aporia_update patch. Saves nothing and opens no figure card. Inspect hierarchy, spacing, labels and whether the mechanism is visible. Preview the initial state and revealed state, and representative set values. External 3D/sandbox engines require the browser dev host instead.",
+    shape,
+    handler: async (input) => {
+      const draft = draftOf(deps, input);
+      await ensureRenderers();
+      const checked = checkedSpec(draft);
+      if (checked.problems.length > 0)
+        throw new ToolFailure(problemsText(checked.problems, checked.spec));
+      const spec = input.revealed ? checked.spec : withheldSpec(checked.spec);
+      const rendered = renderScene(spec, {
+        width: input.width,
+        height: input.height,
+        locale: input.locale,
+        params: input.set ?? {},
+        revealed: input.revealed ? ["prediction", "answer"] : [],
+        reducedMotion: true,
+      });
+      if (rendered.externals.length > 0)
+        throw new ToolFailure("use the browser dev host to inspect external 3D/sandbox engines");
+      if (rendered.degradation.rung !== "none")
+        throw new ToolFailure("preview degraded; repair the draft before showing it");
+      const png = await previewPng(toSvgString(rendered.tree), input.theme);
+      return {
+        content: [
+          {
+            type: "text",
+            text: "Draft preview only. Inspect the image; fix visual problems before showing the same spec. This is not an aesthetic approval.",
+          },
+          { type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" },
+        ],
+      };
+    },
+  });

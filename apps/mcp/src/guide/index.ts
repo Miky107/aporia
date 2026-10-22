@@ -14,6 +14,8 @@ const ALIASES: Readonly<Record<string, string>> = {
 
 export const GUIDE_TOPICS: readonly string[] = [
   "scenes",
+  "design",
+  "research",
   ...REPRESENTATIONS.map((rep) => `scenes.${rep.id}`),
   ...FLOWS,
   ...Object.keys(ALIASES),
@@ -66,6 +68,8 @@ const representationText = (
 /** The guide text for a topic, or undefined when there is no such topic. */
 export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
   const name = ALIASES[topic] ?? topic;
+  if (name === "research") return deps.playbooks.shared("research");
+  if (name === "design") return deps.playbooks.shared("design");
   if (name === "scenes") return scenesOverview(deps.library);
   const scene = /^scenes\.(.+)$/.exec(name)?.[1];
   if (scene !== undefined) {

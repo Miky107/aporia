@@ -64,3 +64,10 @@ describe("figures", () => {
     expect(figureEntry(next, 1)?.latest).toBe(2);
   });
 });
+
+it("keeps earlier parameter values when a later step changes a different parameter", () => {
+  expect(nextLive({ rev: 1, set: { x: 2, y: 3 } }, { set: { y: 4 } })).toEqual({
+    rev: 2,
+    set: { x: 2, y: 4 },
+  });
+});

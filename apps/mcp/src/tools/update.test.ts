@@ -168,3 +168,19 @@ describe("view_log", () => {
     expect(lines).toEqual(["2026-10-21T12:00:00.000Z codex/2 view connected host=codex"]);
   });
 });
+
+it("reopens with the person's last gesture rather than the agent's earlier set", async () => {
+  const project = await riemannProject();
+  await predict(project);
+  await invoke(updateTool(deps), { project, figure: 1, reveal: true, set: { n: 8 } });
+  const trail = [{ control: "n", value: 12, at: "2026-10-21T12:01:00Z" }];
+  const saved = await state(project, { trail });
+  expect(saved.structuredContent?.set).toEqual({ n: 12 });
+  const reopened = await invoke(showTool({ ...deps, store: createFsStore(home) }), {
+    project,
+    figure: 1,
+  });
+  expect(reopened._meta?.set).toEqual({ n: 12 });
+  const rev = saved.structuredContent?.rev;
+  expect((await state(project, { trail })).structuredContent?.rev).toBe(rev);
+});

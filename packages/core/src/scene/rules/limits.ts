@@ -53,13 +53,16 @@ export const maxPredictionOverlays: Rule = {
     ]),
 };
 
-/** Distinct explicit tones, not counting the base `ink`. */
+/** Neutral tones: the base ink and the muted grey carry no hue, so they never count against the palette. */
+const NEUTRAL_TONES: ReadonlySet<unknown> = new Set(["ink", "muted"]);
+
+/** Distinct explicit hued tones (accent, tension, …), not counting the neutral `ink` and `muted`. */
 export const maxTones: Rule = {
   id: "max-tones",
   check(spec, { catalog }) {
     const tones = new Set(
       indexed(spec).flatMap(({ p }) =>
-        typeof p["tone"] === "string" && p["tone"] !== "ink" ? [p["tone"]] : [],
+        typeof p["tone"] === "string" && !NEUTRAL_TONES.has(p["tone"]) ? [p["tone"]] : [],
       ),
     );
     return tooMany("max-tones", "primitives", `tones (${[...tones].join(", ")})`, [

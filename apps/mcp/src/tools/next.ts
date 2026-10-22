@@ -25,6 +25,6 @@ export function withNextLine(
   o: { readonly now: Date; readonly except?: number },
 ): ToolResult {
   const [first, ...rest] = result.content;
-  if (!first || result.isError === true) return result;
+  if (!first || first.type !== "text" || result.isError === true) return result;
   return { ...result, content: [{ ...first, text: withNext(first.text, project, o) }, ...rest] };
 }

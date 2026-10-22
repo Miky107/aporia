@@ -1,8 +1,9 @@
 // The "Next:" line some tool results end with (aporia_begin, aporia_show, aporia_update, aporia_record): what the project's
 // content leaves open, offered as options, never as a quota. A figure whose question waits for its prediction, a
 // prediction waiting for its reveal, a revealed figure with no explanation recorded, a concept with no figure yet, a
-// review that is due. Nothing when nothing is open, and never in create mode (the person leads there).
+// review that is due, and what the last switch of mode left open. Nothing when nothing is open, and never in create mode (the person leads there).
 import { isDue } from "./review.js";
+import { transitionNudges } from "./transitions.js";
 import type { FigureEntry, ProjectFile } from "./types.js";
 
 export interface NudgeOptions {
@@ -50,6 +51,7 @@ const RULES: readonly Rule[] = [
       (f) =>
         `${fig(f)} is revealed with no explanation recorded; ask what explains the difference and record it`,
     ),
+  (p) => transitionNudges(p),
   (p) =>
     p.concepts
       .filter((c) => c.figure === undefined)

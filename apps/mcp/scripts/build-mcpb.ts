@@ -23,7 +23,7 @@ const CJS_SHIM =
  * zod stays outside the bundle. Bundled with the MCP SDK, zod 4 leaves ZodLazy undefined at module start ("ZodLazy is not
  * a constructor"); loaded as a package it works, and the tsup build already keeps it external.
  */
-const EXTERNAL = ["zod", "zod/*"];
+const EXTERNAL = ["zod", "zod/*", "@resvg/resvg-wasm"];
 
 /**
  * The extension manifest. `manifest_version` 0.3 is the spec's current version (MANIFEST.md in modelcontextprotocol/mcpb,
@@ -87,6 +87,11 @@ async function main(): Promise<void> {
     logLevel: "warning",
   });
   await copyZod();
+  const resvg = createRequire(join(ROOT, "package.json")).resolve("@resvg/resvg-wasm");
+  await cp(dirname(resvg), join(STAGE, "node_modules", "@resvg", "resvg-wasm"), {
+    recursive: true,
+    dereference: true,
+  });
   await writeFile(
     join(STAGE, "package.json"),
     `${JSON.stringify({ name: "aporia", version, private: true, type: "module" }, null, 2)}\n`,

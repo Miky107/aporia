@@ -42,14 +42,9 @@ export function buildLayout(text: Text, h: LayoutHandlers): Layout {
   const controlsSlot = el("div", { class: "controls-slot" });
   const live = liveView();
   const error = errorBanner(text);
+  stage.el.append(controlsSlot);
   stage.el.append(el("figcaption", { class: "fig-foot" }, [caption.el]));
-  const main = el("main", { class: "fig-main" }, [
-    stage.el,
-    error,
-    notices.el,
-    controlsSlot,
-    live.el,
-  ]);
+  const main = el("main", { class: "fig-main" }, [stage.el, error, notices.el, live.el]);
   const root = el("div", { class: "fig-app" }, [main]);
   return { root, stage, caption, notices, controlsSlot, live, error };
 }

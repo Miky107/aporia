@@ -16,6 +16,10 @@ const WIDGET: Readonly<Record<string, string>> = {
   "widget.pause": "Pausa",
   "widget.decrease": "Disminuir",
   "widget.increase": "Aumentar",
+  "widget.precise": "Valores precisos y controles de teclado",
+  "widget.directHint": "Explora la figura · ⋯ para valores precisos",
+  "widget.resetView": "Restablecer vista",
+  "widget.manipulateHint": "Explora la figura o usa los controles.",
   "widget.controls": "Controles de la figura",
   "widget.selected": "Seleccionado: {target}",
   "widget.3d.unavailable": "Motor 3D no disponible",
@@ -145,6 +149,11 @@ const DESCRIBE: Readonly<Record<string, string>> = {
 };
 
 const SPACE_3D: Readonly<Record<string, string>> = {
+  "pointer.help":
+    "Arrastra para girar · Rueda o pellizca para acercar · Toca una parte para seleccionarla",
+  "pointer.rotate": "Arrastra para girar · Rueda o pellizca para acercar",
+  "pointer.fixed": "Toca una parte para seleccionarla",
+  "view.reset": "Restablecer vista",
   "space.name": "Escena 3D",
   "unit.object.one": "{count} objeto",
   "unit.object.other": "{count} objetos",

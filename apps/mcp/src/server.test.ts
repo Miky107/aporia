@@ -16,6 +16,7 @@ const MODEL_TOOLS = [
   TOOL.begin,
   TOOL.guide,
   TOOL.show,
+  TOOL.preview,
   TOOL.update,
   TOOL.record,
   TOOL.project,
@@ -57,7 +58,7 @@ describe("server instructions", () => {
 });
 
 describe("tool list", () => {
-  it("offers the seven model tools and nothing else to the model", async () => {
+  it("offers the model tools and nothing else to the model", async () => {
     const { tools } = await client.listTools();
     const visibleToModel = tools
       .filter((tool) => visibilityOf(tool)?.includes("model") !== false)

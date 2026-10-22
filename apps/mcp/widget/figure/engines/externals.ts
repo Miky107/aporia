@@ -1,6 +1,7 @@
 // Regions of the figure another engine fills (scene-runtime `ExternalSlot`): a positioned layer per slot over the SVG,
 // placed by its box in viewBox units, so it follows the figure at any width. space3d loads its engine on demand;
 // sandbox runs the figure's code in a nested sandboxed iframe. A failure degrades the slot and is reported, never thrown.
+import type { Space3dOptions, Space3dEngine } from "@aporia/scene-3d";
 import type { ExternalSlot } from "@aporia/scene-runtime";
 
 import type { Localization } from "../../../src/shared/types.js";
@@ -29,7 +30,11 @@ export interface ExternalsOptions {
   readonly reducedMotion: boolean;
   readonly revealed: boolean;
   readonly theme: () => SandboxInit["theme"];
+  readonly onHeight?: (height: number) => void;
   readonly onReadout: (decl: SandboxReadoutDecl, value: ReadoutValue) => void;
+  readonly drags?: Space3dOptions["drags"];
+  readonly onParamInput?: Space3dOptions["onParamInput"];
+  readonly onParamSettle?: Space3dOptions["onParamSettle"];
   readonly onSelect: (id: string) => void;
   /** A slot fell to a simpler rung; `reason` is already in the person's language. */
   readonly onDegrade: (reason: string) => void;
@@ -37,6 +42,7 @@ export interface ExternalsOptions {
 
 /** The mounted slots of one figure. */
 export interface Externals {
+  readonly reset: () => void;
   /** New scopes after a param change; slots are matched by id. O(slots). */
   update(slots: readonly ExternalSlot[]): void;
   reveal(): void;
@@ -48,6 +54,7 @@ export interface Externals {
 }
 
 interface Mounted {
+  reset?(): void;
   update(scope: Scope): void;
   reveal(): void;
   retheme(): void;
@@ -98,33 +105,69 @@ function fallbackText(el: HTMLElement, text: string): void {
 }
 
 /** A space3d slot: the engine loads in the background; until then the box shows the skeleton. */
+function dragOptions(o: ExternalsOptions, id: string) {
+  return {
+    drags: (o.drags ?? [])
+      .filter((d) => d.target.startsWith(`${id}.`))
+      .map((d) => ({ ...d, target: d.target.slice(id.length + 1) })),
+    ...(o.onParamInput === undefined ? {} : { onParamInput: o.onParamInput }),
+    ...(o.onParamSettle === undefined ? {} : { onParamSettle: o.onParamSettle }),
+  };
+}
+
 function space3dSlot(el: HTMLElement, slot: ExternalSlot, o: ExternalsOptions): Mounted {
   let mounted: Space3dSlot | undefined;
+  let engine: Space3dEngine | undefined;
   let scope = slot.scope;
+  let focused: readonly string[] = [];
+  let size = {
+    width: Math.max(1, el.clientWidth || slot.box.width),
+    height: Math.max(1, el.clientHeight || slot.box.height),
+  };
   let disposed = false;
-  void loadSpace3d(o.assets, el.ownerDocument).then((engine) => {
+  const mount = (): void => {
     if (disposed) return;
+    mounted?.dispose();
+    el.replaceChildren();
     mounted = mountSpace3dSlot(el, engine, slot.props, {
+      ...dragOptions(o, slot.id),
       scope,
       reducedMotion: o.reducedMotion,
       localization: o.localization,
       t: o.t,
-      width: Math.max(1, el.clientWidth || slot.box.width),
-      height: Math.max(1, el.clientHeight || slot.box.height),
+      width: size.width,
+      height: size.height,
       onSelect: (id) => {
-        if (id) o.onSelect(id);
+        if (id) o.onSelect(`${slot.id}.${id}`);
       },
     });
+    mounted.focus(focused);
     if (mounted.reason) o.onDegrade(mounted.reason);
+  };
+  void loadSpace3d(o.assets, el.ownerDocument).then((next) => {
+    engine = next;
+    mount();
   });
   return {
     ...NOOP,
+    reset: () => {
+      mounted?.reset?.();
+    },
     update: (next) => {
       scope = next;
       mounted?.update(next);
     },
-    focus: (ids) => mounted?.focus(ids),
-    resize: (w, h) => mounted?.resize(w, h),
+    focus: (ids) => {
+      focused = ids.map((id) => (id.startsWith(`${slot.id}.`) ? id.slice(slot.id.length + 1) : id));
+      mounted?.focus(focused);
+    },
+    retheme: () => {
+      if (mounted) mount();
+    },
+    resize: (w, h) => {
+      size = { width: w, height: h };
+      mounted?.resize(w, h);
+    },
     dispose: () => {
       disposed = true;
       mounted?.dispose();
@@ -145,9 +188,15 @@ function sandboxOptions(slot: ExternalSlot, o: ExternalsOptions, fail: (reason: 
       reducedMotion: o.reducedMotion,
       theme: o.theme(),
     },
+    ...(o.onHeight ? { onHeight: o.onHeight } : {}),
     onReadout: (key: string, value: ReadoutValue) => {
       const decl = decls.get(key);
       if (decl) o.onReadout(decl, value);
+    },
+    onParam: (key: string, value: number, settled: boolean) => {
+      if (!(key in slot.scope)) return;
+      o.onParamInput?.(key, value);
+      if (settled) o.onParamSettle?.(key, value);
     },
     onSelect: o.onSelect,
     onFail: fail,
@@ -164,16 +213,34 @@ function sandboxSlot(el: HTMLElement, slot: ExternalSlot, o: ExternalsOptions): 
     fallbackText(el, str(slot.props["fallback"]) ?? o.t("widget.sandbox.failed"));
     o.onDegrade(`${o.t("widget.sandbox.failed")} (${reason})`);
   };
+  let scope = slot.scope;
+  let revealed = o.revealed;
   const opts = sandboxOptions(slot, o, fail);
   void sandboxScripts(opts.libs, o.assets).then((scripts) => {
     if (disposed) return;
     if (!scripts) fail("runtime");
-    else handle = mountSandbox(el, { ...opts, scripts });
+    else
+      handle = mountSandbox(el, {
+        ...opts,
+        init: { ...opts.init, params: scope, revealed, theme: o.theme() },
+        scripts,
+        onReady: () => {
+          handle?.setParams(scope);
+          handle?.send({ type: "theme", theme: o.theme() });
+          if (revealed) handle?.send({ type: "reveal" });
+        },
+      });
   });
   return {
     ...NOOP,
-    update: (scope) => handle?.setParams(scope),
-    reveal: () => handle?.send({ type: "reveal" }),
+    update: (next) => {
+      scope = next;
+      handle?.setParams(next);
+    },
+    reveal: () => {
+      revealed = true;
+      handle?.send({ type: "reveal" });
+    },
     retheme: () => handle?.send({ type: "theme", theme: o.theme() }),
     dispose: () => {
       disposed = true;
@@ -188,6 +255,13 @@ const MOUNTERS: Readonly<
   space3d: space3dSlot,
   sandbox: sandboxSlot,
 };
+
+function disposeEntries(entries: readonly { mounted: Mounted; el: HTMLElement }[]): void {
+  for (const entry of entries) {
+    entry.mounted.dispose();
+    entry.el.remove();
+  }
+}
 
 /** Mounts every slot of a figure laid out at `width` × `height`. O(slots) plus each engine's first paint. */
 export function mountExternals(
@@ -211,6 +285,11 @@ export function mountExternals(
     });
   };
   return {
+    reset: () => {
+      each((m) => {
+        m.reset?.();
+      });
+    },
     update: (next) => {
       for (const e of entries) {
         const s = next.find((n) => n.id === e.slot.id);
@@ -241,11 +320,6 @@ export function mountExternals(
         m.focus(ids);
       });
     },
-    dispose: () => {
-      each((m) => {
-        m.dispose();
-      });
-      for (const e of entries) e.el.remove();
-    },
+    dispose: disposeEntries.bind(undefined, entries),
   };
 }

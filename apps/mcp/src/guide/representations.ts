@@ -15,6 +15,10 @@ export interface Representation {
 
 /** Rules that hold for every representation (docs/SCENES.md §6). */
 export const GENERAL_RULES: readonly string[] = [
+  "Show the mechanism: objects, their relationships, and a visible change. A table of arithmetic alone does not explain a transformation.",
+  "Use consistent colors for mathematical roles, direct labels, clear hierarchy and deliberate whitespace, as in 3Blue1Brown visual explanations. Dark backgrounds alone do not provide this quality.",
+  "Independent views occupy separate layout.regions (arrange row or column). Primitives otherwise share the entire canvas; coordinates do not create panels.",
+  "Inspect aporia_preview before showing a draft: initial/revealed states, narrow width and representative control values. Validation is not visual review.",
   "The simplest layer that shows the mechanism.",
   "The real object before a metaphor.",
   "One control; three readings at most.",
@@ -122,7 +126,13 @@ export const REPRESENTATIONS: readonly Representation[] = [
     title: "3D",
     layer: 1,
     when: "An object in space: a molecule, a part, a structure.",
-    rules: ["One view by default."],
+    rules: [
+      "One view by default; choose a camera exposing the mechanism and check narrow screens.",
+      "Plan silhouette, purposeful parts, contacts/pivots, material hierarchy and occlusion before writing geometry. A few boxes are a schematic, not detailed anatomy.",
+      "Use groups and shared coordinates for connected moving parts; all geometry/readouts follow the same parameters.",
+      "Enable pick and name selectable parts. Orbit is inspection, not a mechanism; add a meaningful model control when the explanation needs change.",
+      "Inspect the real WebGL widget, its controls and alternate camera angles. aporia_preview cannot capture external engines.",
+    ],
     primitives: ["space3d", "label-readout", "callouts"],
   },
   {

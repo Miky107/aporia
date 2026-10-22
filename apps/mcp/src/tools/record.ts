@@ -5,10 +5,13 @@
 import { z } from "zod";
 import { touch } from "../domain/project.js";
 import { figureEntry, indexFigure } from "../domain/figures.js";
+import { switchText } from "../domain/mode-delta.js";
+import { flapNote, historyOf } from "../domain/modes.js";
 import { type FigurePrediction, applyRecord } from "../domain/record.js";
 import {
   CONCEPT_STATUSES,
   EVIDENCE_TYPES,
+  MODE_NAMES,
   NODE_KINDS,
   PROVENANCES,
   type ProjectFile,
@@ -27,13 +30,14 @@ import {
 import { withPrediction } from "./figure-version.js";
 import { withNextLine } from "./next.js";
 
-const RECORD_KINDS = [...NODE_KINDS, "misconception", "coverage", "bridge"] as const;
+const RECORD_KINDS = [...NODE_KINDS, "misconception", "coverage", "bridge", "mode"] as const;
 
 const entry = z.object({
   kind: z
     .enum(RECORD_KINDS)
     .describe(
-      "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal.",
+      "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal. A mode entry " +
+        "(mode, text: the reason, quote: the person's words) records that the turn's intent moved to another mode.",
     ),
   text: z
     .string()
@@ -98,6 +102,12 @@ const entry = z.object({
     .min(1)
     .optional()
     .describe("Id of the node this one replaces. The old node stays in the history."),
+  mode: z
+    .enum(MODE_NAMES)
+    .optional()
+    .describe(
+      "For kind mode: the mode the person's intent moved to. Internal: never say it to the person.",
+    ),
 });
 
 const shape = {
@@ -157,6 +167,17 @@ function summaryOf(
   return [ids, ...states, ...next].join(" ");
 }
 
+/** What the batch's switches of mode tell the agent: each new mode's short playbook, and a note when it flaps. */
+function switchesOf(deps: ToolDeps, before: ProjectFile, after: ProjectFile): string[] {
+  const switched = historyOf(after).slice(historyOf(before).length);
+  if (switched.length === 0) return [];
+  const note = flapNote(after);
+  return [
+    ...switched.map((change) => switchText(change, (mode) => deps.playbooks.mode(mode))),
+    ...(note === undefined ? [] : [note]),
+  ];
+}
+
 async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
   const now = deps.clock.now().toISOString();
   return deps.store.transact(input.project, async (tx) => {
@@ -166,8 +187,16 @@ async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
     for (const prediction of applied.predictions)
       current = await attachPrediction(tx, current, prediction, now);
     await tx.save(current);
-    const result = textResult(summaryOf(applied.created, applied.predictions, current), {
-      structuredContent: { project: input.project, created: [...applied.created] },
+    const text = [
+      summaryOf(applied.created, applied.predictions, current),
+      ...switchesOf(deps, project, current),
+    ].join("\n");
+    const result = textResult(text, {
+      structuredContent: {
+        project: input.project,
+        created: [...applied.created],
+        mode: current.mode,
+      },
     });
     // A reveal waiting is already the next move; otherwise the content-based options.
     const predicted = applied.predictions.some(
@@ -185,7 +214,9 @@ export const recordTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources, coverage and " +
       "bridges. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal " +
       "quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. " +
-      "Add figure to an entry about what a figure shows: it links the concept to that figure.",
+      "Add figure to an entry about what a figure shows: it links the concept to that figure. When a person turn's intent " +
+      "moves to another mode, record kind mode with mode, the reason in text and the person's words in quote; the result " +
+      "gives that mode's stance and what progress means there.",
     shape,
     handler: (input) => record(deps, input),
   });

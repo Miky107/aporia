@@ -11,7 +11,7 @@ functions:
   - { name: asin, arity: 1 }
   - { name: acos, arity: 1 }
   - { name: atan, arity: 1 }
-  - { name: atan2, arity: 2 }
+  - { name: atan2, arity: 2, signature: "atan2(y, x)" }
   - { name: exp, arity: 1 }
   - { name: ln, arity: 1, domain: "x > 0" }
   - { name: log10, arity: 1, domain: "x > 0" }
@@ -25,14 +25,24 @@ functions:
   - { name: max, arity: 2 }
   - { name: clamp, arity: 3, signature: "clamp(x, lo, hi)" }
   - { name: lerp, arity: 3, signature: "lerp(a, b, t)" }
-  - { name: pow, arity: 2 }
+  - { name: pow, arity: 2, signature: "pow(base, exponent)" }
   - { name: sum, arity: 4, signature: "sum(expr, var, from, to)", note: integer range }
-  - { name: integral, arity: 4, signature: "integral(expr, var, a, b)", numeric: { method: simpson, n: 256 } }
-  - { name: derivative, arity: 3, signature: "derivative(expr, var, at)", numeric: { method: central, h: 1e-6 } }
-  - { name: riemann_left, arity: 4, signature: "riemann_left(expr, var, interval, n)" }
-  - { name: riemann_right, arity: 4 }
-  - { name: riemann_mid, arity: 4 }
-  - { name: trapezoid, arity: 4 }
+  - {
+      name: integral,
+      arity: 4,
+      signature: "integral(expr, var, a, b)",
+      numeric: { method: simpson, n: 256 },
+    }
+  - {
+      name: derivative,
+      arity: 3,
+      signature: "derivative(expr, var, at)",
+      numeric: { method: central, h: 1e-6 },
+    }
+  - { name: riemann_left, arity: 4, signature: "riemann_left(expr, var, [a, b], n)" }
+  - { name: riemann_right, arity: 4, signature: "riemann_right(expr, var, [a, b], n)" }
+  - { name: riemann_mid, arity: 4, signature: "riemann_mid(expr, var, [a, b], n)" }
+  - { name: trapezoid, arity: 4, signature: "trapezoid(expr, var, [a, b], n)" }
   - { name: dot, arity: 2 }
   - { name: norm, arity: 1 }
   - { name: angle, arity: 2 }
@@ -40,7 +50,16 @@ functions:
   - { name: binomial_pmf, arity: 3, signature: "binomial_pmf(k, n, p)" }
 units:
   base: [m, s, kg, A, K, mol, cd, rad, "1"]
-  derived: { N: "kg·m/s^2", J: "N·m", W: "J/s", Hz: "1/s", V: "W/A", deg: "rad*0.017453292519943295", "%": "0.01" }
+  derived:
+    {
+      N: "kg·m/s^2",
+      J: "N·m",
+      W: "J/s",
+      Hz: "1/s",
+      V: "W/A",
+      deg: "rad*0.017453292519943295",
+      "%": "0.01",
+    }
   dimensionalCheck: true
 limits:
   maxDepth: 24

@@ -13,6 +13,8 @@ import { loadLibrary } from "../scenes/library.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { beginTool } from "./begin.js";
 import { type ToolDeps, type ToolResult, invoke } from "./context.js";
+import { projectTool } from "./project.js";
+import { updateTool } from "./update.js";
 import { showTool } from "./show.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -115,5 +117,33 @@ describe("aporia_show with a minimal spec", () => {
     const slug = await startProject("ja");
     const shown = await invoke(showTool(deps), { project: slug, spec: PIPELINE });
     expect(shown._meta?.["localization"]).toEqual({ locale: "ja" });
+  });
+});
+
+describe("continuation in another conversation", () => {
+  it("recovers the exact source from a reopened store, patches it and retains the earlier version", async () => {
+    const slug = await startProject();
+    await invoke(showTool(deps), { project: slug, spec: PIPELINE });
+    const reopened = { ...deps, store: createFsStore(home) };
+    const source = await invoke(projectTool(reopened), { project: slug, figure: 1 });
+    expect(source.structuredContent?.spec).toMatchObject(PIPELINE);
+    const spec = source.structuredContent?.spec as { primitives: Record<string, unknown>[] };
+    const patch = {
+      primitives: spec.primitives.map((p) => ({
+        ...p,
+        nodes: [
+          { id: "a", label: "Source" },
+          { id: "b", label: "Result" },
+        ],
+      })),
+    };
+    const changed = await invoke(updateTool(reopened), { project: slug, figure: 1, patch });
+    expect(changed.isError).not.toBe(true);
+    const latest = await invoke(projectTool(reopened), { project: slug, figure: 1 });
+    expect(latest.structuredContent?.version).toBe(2);
+    const original = await invoke(projectTool(reopened), { project: slug, figure: 1, version: 1 });
+    expect(original.structuredContent?.spec).toMatchObject(PIPELINE);
+    const shown = await invoke(showTool(reopened), { project: slug, figure: 1 });
+    expect(shown.structuredContent?.version).toBe(2);
   });
 });

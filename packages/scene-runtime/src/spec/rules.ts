@@ -1,5 +1,7 @@
+import { CATALOG_RULES } from "../catalog/index.js";
 import {
   familyOf,
+  calloutPieces,
   parse,
   referencedParams,
   RULES,
@@ -19,7 +21,8 @@ const REPLACED: ReadonlySet<string> = new Set([
 ]);
 
 const MAX_DERIVED = 8;
-const MAX_SETS = 1;
+/** As many setters as the figure may show controls (the catalog's `maxControls`). */
+const MAX_SETS = CATALOG_RULES.rules.maxControls;
 const MAX_CAPTURES = 1;
 
 const v = (rule: string, path: string, message: string): Violation => ({ rule, path, message });
@@ -168,7 +171,12 @@ const derivedLimit = (ext: SpecExtensions): Rule => ({
 const interactionLimits = (ext: SpecExtensions): Rule => ({
   id: "interaction-limits",
   check(spec) {
-    const ids = new Set(spec.primitives.map((p) => p.id));
+    const ids = new Set(
+      spec.primitives.flatMap((p) => [
+        p.id,
+        ...calloutPieces(p, spec).map((piece) => `${p.id}.${piece}`),
+      ]),
+    );
     const count = (key: "sets" | "capture"): number =>
       ext.interaction.filter((i) => i[key] !== undefined).length;
     const over = (n: number, max: number, what: string): Violation[] =>

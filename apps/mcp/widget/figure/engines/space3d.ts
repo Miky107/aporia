@@ -2,7 +2,7 @@
 // WebGL → isometric SVG (`toIsoSvg`) → table (`toTable`, or the authored objects when the engine never loaded). The rung
 // used and its reason are reported to the shell, which shows them as the degraded notice.
 import type { Space3dProps } from "@aporia/core/generated";
-import type { Space3dEngine, Space3dHandle } from "@aporia/scene-3d";
+import type { Space3dOptions, Space3dEngine, Space3dHandle } from "@aporia/scene-3d";
 
 import type { Localization } from "../../../src/shared/types.js";
 import type { MessageKey, Translate } from "../../shared/i18n.js";
@@ -12,6 +12,9 @@ export type Space3dRung = "webgl" | "iso" | "table";
 type Scope = Readonly<Record<string, number>>;
 
 export interface Space3dSlotOptions {
+  readonly drags?: Space3dOptions["drags"];
+  readonly onParamInput?: Space3dOptions["onParamInput"];
+  readonly onParamSettle?: Space3dOptions["onParamSettle"];
   readonly scope: Scope;
   readonly reducedMotion: boolean;
   /** The person's locale and translations, handed to the engine for the words it writes. */
@@ -24,6 +27,7 @@ export interface Space3dSlotOptions {
 
 /** One mounted slot, whatever the rung; every method is safe after `dispose`. */
 export interface Space3dSlot {
+  reset?(): void;
   readonly rung: Space3dRung;
   readonly reason?: string;
   update(scope: Scope): void;
@@ -143,6 +147,9 @@ function isoSlot(
 
 const webglSlot = (h: Space3dHandle): Space3dSlot => ({
   rung: "webgl",
+  reset: () => {
+    h.reset?.();
+  },
   update: (scope) => {
     h.update(scope);
   },
@@ -157,6 +164,19 @@ const webglSlot = (h: Space3dHandle): Space3dSlot => ({
     h.dispose();
   },
 });
+
+function mountOptions(o: Space3dSlotOptions) {
+  return {
+    ...(o.drags === undefined ? {} : { drags: o.drags }),
+    ...(o.onParamInput === undefined ? {} : { onParamInput: o.onParamInput }),
+    ...(o.onParamSettle === undefined ? {} : { onParamSettle: o.onParamSettle }),
+    navigation: false,
+    scope: o.scope,
+    reducedMotion: o.reducedMotion,
+    text: o.localization,
+    ...(o.onSelect ? { onSelect: o.onSelect } : {}),
+  };
+}
 
 /**
  * Mounts one space3d slot in `el`, degrading when the engine, WebGL or the mount fails. `props` were validated by the
@@ -174,12 +194,7 @@ export function mountSpace3dSlot(
   if (!engine) return tableSlot(el, objectsTable(rawProps, o.t), reason);
   if (choice.rung !== "webgl") return isoSlot(el, engine, props, { ...o, reason });
   try {
-    const handle = engine.mount(el, props, {
-      scope: o.scope,
-      reducedMotion: o.reducedMotion,
-      text: o.localization,
-      ...(o.onSelect ? { onSelect: o.onSelect } : {}),
-    });
+    const handle = engine.mount(el, props, mountOptions(o));
     handle.resize(o.width, o.height);
     return webglSlot(handle);
   } catch (error) {

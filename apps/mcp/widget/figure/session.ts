@@ -6,7 +6,9 @@ import type { ShowMeta, TrailStep } from "../../src/shared/types.js";
 import type { Text } from "../shared/i18n.js";
 import { themeSnapshot } from "../shared/theme.js";
 import type { AssetSource } from "./engines/chunks.js";
-import { mountExternals, type Externals } from "./engines/externals.js";
+import { snapped } from "./interact/targets.js";
+import { draggablesOf } from "./interact/targets.js";
+import { mountExternals, type Externals, type ExternalsOptions } from "./engines/externals.js";
 import { loadScene2d, paintScene2d, type Scene2d } from "./engines/scene2d.js";
 import type { Phase } from "./state/machine.js";
 import { sceneReadouts, type ReadoutRow } from "./view/readouts.js";
@@ -24,7 +26,10 @@ export interface SessionOptions {
   readonly width: number;
   readonly height: number;
   /** A sandbox reported a value, or an element was selected in an engine. */
+  readonly onHeight?: (height: number) => void;
   readonly onChange: () => void;
+  readonly onParamInput?: (param: string, value: number) => void;
+  readonly onParamSettle?: (param: string, value: number) => void;
   readonly onSelect: (id: string) => void;
   readonly onDegrade: (reason: string) => void;
 }
@@ -38,6 +43,8 @@ export function assetsOf(
 }
 
 export interface FigureSession {
+  readonly hasSpatial: boolean;
+  resetView(): void;
   readonly scene: Scene2d;
   readonly controls: readonly SceneControl[];
   /** Scene readouts and sandbox values, in that order. O(primitives + derived). */
@@ -83,6 +90,48 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
   return sessionOf(first, o);
 }
 
+function dragCallbacks(o: SessionOptions, allowed: () => boolean) {
+  return {
+    drags: draggablesOf(o.meta.spec, controlsOf(o.meta.spec)),
+    ...(o.onParamInput === undefined
+      ? {}
+      : {
+          onParamInput: (param: string, value: number) => {
+            if (allowed()) {
+              const control = controlsOf(o.meta.spec).find((c) => c.param === param);
+              if (control) o.onParamInput?.(param, snapped(control, value));
+            }
+          },
+        }),
+    ...(o.onParamSettle === undefined
+      ? {}
+      : {
+          onParamSettle: (param: string, value: number) => {
+            if (allowed()) {
+              const control = controlsOf(o.meta.spec).find((c) => c.param === param);
+              if (control) o.onParamSettle?.(param, snapped(control, value));
+            }
+          },
+        }),
+  };
+}
+
+function combinedReadouts(
+  scene: Scene2d,
+  o: SessionOptions,
+  rows: ReadonlyMap<string, ReadoutRow>,
+): ReadoutRow[] {
+  return [...sceneReadouts(o.meta.spec, scene.instance.derived), ...rows.values()];
+}
+
+function contentSizing(scene: Scene2d, o: SessionOptions): Pick<ExternalsOptions, "onHeight"> {
+  return scene.instance.externals.length === 1 &&
+    scene.instance.externals[0]?.type === "sandbox" &&
+    o.onHeight
+    ? { onHeight: o.onHeight }
+    : {};
+}
+
 function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   const sandboxRows = new Map<string, ReadoutRow>();
   let stages = stagesOf(o.phase);
@@ -94,6 +143,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     reducedMotion: o.reducedMotion,
     revealed: stages.includes("answer"),
     theme: () => themeSnapshot(o.layer.ownerDocument),
+    ...contentSizing(scene, o),
     onReadout: (decl, value) => {
       sandboxRows.set(decl.key, {
         key: decl.key,
@@ -104,16 +154,16 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
       });
       o.onChange();
     },
+    ...dragCallbacks(o, () => stages.includes("answer")),
     onSelect: o.onSelect,
     onDegrade: o.onDegrade,
   });
   return {
+    hasSpatial: scene.instance.externals.some((slot) => slot.type === "space3d"),
+    resetView: externals.reset,
     scene,
     controls: controlsOf(o.meta.spec),
-    readouts: () => [
-      ...sceneReadouts(o.meta.spec, scene.instance.derived),
-      ...sandboxRows.values(),
-    ],
+    readouts: () => combinedReadouts(scene, o, sandboxRows),
     setParams: (partial) => {
       scene.setParams(partial);
       externals.update(scene.instance.externals);

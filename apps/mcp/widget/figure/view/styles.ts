@@ -62,6 +62,7 @@ const CONTROLS = `
 .controls-slot { margin-top: 10px; padding-top: 6px; border-top: var(--scene-border-width) solid var(--scene-line); }
 .controls-slot:empty { display: none; }
 .controls-wrap, .controls { display: flex; flex-direction: column; gap: 0; }
+.ctl-row[hidden] { display:none; }
 .ctl-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .ctl { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ctl-slider { flex: 1; }
@@ -109,4 +110,22 @@ const MODES = `
 }
 `;
 
-export const FIGURE_CSS = [CARD, PIECES, CONTROLS, MODES].join("");
+const DIRECT = `
+.controls-slot { position:relative;margin:0;padding:0;border:0; }
+.controls-wrap { display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 2px; }
+.controls-wrap[hidden] { display:none; }
+.controls-wrap > .controls { flex:0 1 auto;width:100%; }
+.ctl-select select { min-height:40px;padding:6px 10px;border:1px solid var(--scene-line);border-radius:6px;background:var(--scene-surface);color:var(--scene-ink);font:inherit; }
+.direct-control { display:flex;flex-direction:column;gap:4px;align-items:stretch; }
+.process-heading { display:flex;justify-content:space-between;align-items:center; }
+.process-actions { display:flex;gap:4px;align-items:center;flex-wrap:wrap; }
+.stage-dot { min-width:28px;min-height:44px;padding:0;border:0;background:transparent;color:var(--scene-muted);font-size:10px;cursor:pointer; }
+.stage-dot[aria-pressed="true"] { color:var(--scene-accent); }
+.precision-menu { flex:0 1 auto;position:relative; }
+.precision-menu summary { cursor:pointer;font-size:12px;color:var(--scene-text-muted);padding:8px; }
+.precision-menu .controls { position:static;padding:8px 12px;background:var(--scene-surface);border:1px solid var(--scene-line);border-radius:8px; }
+.precision-menu input[type=number] { width:90px;padding:6px;background:var(--scene-surface);color:var(--scene-ink);border:1px solid var(--scene-line);border-radius:6px; }
+.interaction-hint { flex:0 1 auto;font-size:11px;color:var(--scene-text-muted);min-height:16px; }
+.reset-view { font:inherit;font-size:12px;min-height:36px;padding:6px 12px;cursor:pointer;border:1px solid var(--scene-line);border-radius:8px;background:var(--scene-surface);color:var(--scene-ink); }
+`;
+export const FIGURE_CSS = [CARD, PIECES, CONTROLS, MODES, DIRECT].join("");

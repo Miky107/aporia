@@ -1,0 +1,61 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFsStore } from "../adapters/fs-store.js";
+import { createPlaybooks } from "../guide/playbooks.js";
+import { loadLibrary } from "../scenes/library.js";
+import { invoke, type ToolDeps } from "./context.js";
+import { previewTool } from "./preview.js";
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+let home: string;
+let deps: ToolDeps;
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "aporia-preview-"));
+  deps = {
+    home,
+    store: createFsStore(home),
+    clock: { now: () => new Date() },
+    playbooks: createPlaybooks(root),
+    library: loadLibrary(root),
+  };
+});
+afterEach(async () => {
+  await rm(home, { recursive: true, force: true });
+});
+
+describe("draft preview", () => {
+  it.each(["light", "dark"] as const)(
+    "returns a %s PNG without widget metadata or a project",
+    async (theme) => {
+      const result = await invoke(previewTool(deps), {
+        scene: "riemann-left",
+        revealed: true,
+        theme,
+      });
+      expect(result.isError).not.toBe(true);
+      expect(result._meta).toBeUndefined();
+      const image = result.content.find((p) => p.type === "image");
+      expect(image?.type).toBe("image");
+      if (image?.type !== "image") throw new Error("missing PNG");
+      const png = Buffer.from(image.data, "base64");
+      expect(png.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(png.readUInt32BE(16)).toBe(640);
+      expect(png.readUInt32BE(20)).toBe(400);
+      expect(await deps.store.slugs()).toEqual([]);
+    },
+  );
+  it("refuses invalid input before trying to publish it", async () => {
+    const result = await invoke(previewTool(deps), { spec: { primitives: [] } });
+    expect(result.isError).toBe(true);
+    expect(result._meta).toBeUndefined();
+  });
+  it("requires exactly one source", async () => {
+    expect((await invoke(previewTool(deps), {})).isError).toBe(true);
+    expect((await invoke(previewTool(deps), { scene: "riemann-left", spec: {} })).isError).toBe(
+      true,
+    );
+  });
+});

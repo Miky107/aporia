@@ -18,6 +18,7 @@ const MODEL_TOOLS = [
   "aporia_begin",
   "aporia_guide",
   "aporia_show",
+  "aporia_preview",
   "aporia_update",
   "aporia_record",
   "aporia_project",
@@ -164,11 +165,48 @@ async function runGuards(client: Client, label: string, project: string): Promis
   );
 }
 
+/** Automatic mode: begin without mode infers diagnose from an error message; a kind mode record switches to learn. */
+async function runModes(client: Client, label: string): Promise<void> {
+  const begun = await call(client, label, "aporia_begin", {
+    goal: "TypeError: Cannot read properties of undefined (reading 'map')",
+  });
+  const started = recordOf(begun.structuredContent, `${label} begin without mode`);
+  check(
+    started.mode === "diagnose" && textOf(begun).includes("Mode inferred: diagnose"),
+    `${label}: begin without mode did not infer diagnose (${textOf(begun).slice(0, 200)})`,
+  );
+  const project = String(started.project);
+  const switched = await call(client, label, "aporia_record", {
+    project,
+    entries: [
+      {
+        kind: "mode",
+        mode: "learn",
+        text: "the person does not know what undefined means here",
+        quote: "¿qué significa undefined?",
+        provenance: "person",
+      },
+    ],
+  });
+  check(
+    switched.isError !== true &&
+      textOf(switched).includes("Mode is now learn (was diagnose)") &&
+      !textOf(switched).includes("## Steps"),
+    `${label}: the mode switch did not return the short delta (${textOf(switched)})`,
+  );
+  const read = await call(client, label, "aporia_project", { project });
+  check(
+    textOf(read).includes("switched to learning"),
+    `${label}: aporia_project lacks the mode timeline`,
+  );
+}
+
 /** The flow a person follows: predict in chat, record with a quote, reveal, narrate a step, then read the project back. */
 async function runFlow(client: Client, label: string): Promise<void> {
   const begun = await succeed(client, label, "aporia_begin", { goal: "Smoke test: Riemann sums" });
   const project = String(begun.project);
   await runGuards(client, label, project);
+  await runModes(client, label);
 
   await succeed(client, label, "aporia_record", {
     project,

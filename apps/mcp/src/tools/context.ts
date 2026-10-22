@@ -30,7 +30,10 @@ export interface ToolDeps {
 
 /** A type alias, not an interface: the SDK's CallToolResult takes an index signature, which only aliases satisfy. */
 export type ToolResult = {
-  content: { type: "text"; text: string }[];
+  content: (
+    | { type: "text"; text: string }
+    | { type: "image"; data: string; mimeType: "image/png"; text?: never }
+  )[];
   structuredContent?: Record<string, unknown>;
   isError?: boolean;
   _meta?: Record<string, unknown>;
