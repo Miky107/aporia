@@ -152,6 +152,6 @@ export const FAILING_V2: Readonly<Record<string, SceneSpec>> = {
   },
   "max-controls": {
     ...timelineSpec,
-    interaction: Array.from({ length: 3 }, () => ({ kind: "order" as const, label: "o" })),
+    interaction: Array.from({ length: 7 }, () => ({ kind: "order" as const, label: "o" })),
   },
 };

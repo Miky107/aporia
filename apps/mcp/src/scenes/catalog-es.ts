@@ -56,6 +56,7 @@ const RUNTIME: Readonly<Record<string, string>> = {
   "trend.rising": "creciente",
   "trend.falling": "decreciente",
   "trend.mixed": "con subidas y bajadas",
+  "prediction.yours": "tu predicción {value}",
   "prediction.differs": "tu predicción {value} difiere (Δ {delta})",
   "prediction.matches": "tu predicción {value} coincide (Δ {delta})",
   "prediction.shapeDiffers": "tu dibujo se aparta de la curva (distancia {delta})",
