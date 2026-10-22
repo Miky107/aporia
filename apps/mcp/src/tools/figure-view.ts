@@ -1,0 +1,205 @@
+// The figure as the tools show it: the short text the model reads, the structured summary, and the widget's ShowMeta.
+// Until the figure is revealed the model never sees a reading, and the widget gets the withheld spec (docs/UX.md §4).
+// Once revealed, the text names the prediction and the truth it was checked against, so a text-only person gets the answer.
+import { figureEntry, stateOf } from "../domain/figures.js";
+import type { FigureVersion, ProjectFile } from "../domain/types.js";
+import {
+  describeSpec,
+  eventLabelsOf,
+  questionOf,
+  readoutsOf,
+  truthOf,
+  withheldSpec,
+  type ProbeTruth,
+  type Truth,
+} from "../scenes/truth.js";
+import type {
+  ExpectsKind,
+  FigureState,
+  Readout,
+  ShowMeta,
+  ShowStructured,
+} from "../shared/types.js";
+import {
+  type ToolDeps,
+  type ToolResult,
+  localizationOf,
+  textOptionsOf,
+  textResult,
+} from "./context.js";
+
+export interface FigureView {
+  readonly text: string;
+  readonly structured: ShowStructured;
+  readonly meta: ShowMeta;
+}
+
+/** What the person may see of a version right now. `truth` holds the reveal's sentences and is empty before the reveal. */
+interface Look {
+  readonly state: FigureState;
+  readonly description: string;
+  readonly readouts: Readout[] | undefined;
+  readonly truth: readonly string[];
+}
+
+/** What each kind of answer asks for, in plain words: the expected-answer hint the model gives the person. */
+const EXPECTED_ANSWER: Record<ExpectsKind, string> = {
+  value: "a number, marked on the axis or line",
+  direction: "up, down or same",
+  order: "the items in order",
+  shape: "the shape, drawn",
+  choice_free: "one option or element, picked",
+  span_ref: "the part of the text or code, marked",
+  form: "the form, written in the person's own words",
+  stance: "the person's position, in their own words",
+};
+
+const readingLine = (r: Readout): string =>
+  `${r.label} = ${String(r.value)}${r.unit === undefined ? "" : ` ${r.unit}`}`;
+
+/** The expected-answer hint of a question, or nothing when the question names no kind of answer. */
+const hintOf = (expects: ExpectsKind | undefined): string =>
+  expects === undefined ? "" : ` Expected answer: ${EXPECTED_ANSWER[expects]}.`;
+
+/** The probe as one sentence: what moving its parameter did to the readout. Nothing when the probe has no computed values. */
+function probeLine(probe: ProbeTruth, readouts: readonly Readout[]): string | undefined {
+  if (probe.before === undefined || probe.after === undefined || probe.direction === undefined)
+    return undefined;
+  const label = readouts.find((r) => r.key === probe.readout)?.label ?? probe.readout;
+  const move = `moving ${probe.param} from ${String(probe.from)} to ${String(probe.to)}`;
+  const effect =
+    probe.direction === "same"
+      ? `leaves ${label} at ${String(probe.before)}`
+      : `${probe.direction === "up" ? "raises" : "lowers"} ${label} from ${String(probe.before)} to ${String(probe.after)}`;
+  return `Truth: ${move} ${effect}.`;
+}
+
+/** The truth sentences of a revealed figure: the probe's effect, then the true order named by the events' labels. */
+function truthLinesOf(spec: unknown, truth: Truth): string[] {
+  const probe = truth.probe === undefined ? undefined : probeLine(truth.probe, truth.readouts);
+  const labels = eventLabelsOf(spec);
+  const order =
+    truth.order === undefined
+      ? undefined
+      : `True order: ${truth.order.map((id) => labels.get(id) ?? id).join(", ")}.`;
+  return [probe, order].filter((line): line is string => line !== undefined);
+}
+
+/** The question and what it expects; they are asked only before the reveal. */
+function askedOf(
+  version: FigureVersion,
+  state: FigureState,
+): Pick<ShowStructured, "question" | "expects"> {
+  if (state !== "question") return {};
+  const asked = questionOf(version.spec);
+  const question = version.question ?? asked?.text;
+  const expects = version.expects ?? asked?.expects;
+  return {
+    ...(question === undefined ? {} : { question }),
+    ...(expects === undefined ? {} : { expects }),
+  };
+}
+
+/** The text as one sentence: a full stop is added unless the text already ends one (a prediction label often does). */
+const sentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
+/** The status line: the open question with its expected answer, the committed prediction, or the reveal with the prediction. */
+function statusOf(version: FigureVersion, look: Look): string {
+  if (look.state === "question") {
+    const { question = "", expects } = askedOf(version, look.state);
+    return `Open question: ${question}${hintOf(expects)}`;
+  }
+  const prediction =
+    version.prediction === undefined ? undefined : sentence(version.prediction.label);
+  if (look.state === "predicted")
+    return `Prediction committed: ${prediction ?? ""} Reveal when the person is ready.`;
+  if (!version.revealed) return "State: exploring";
+  return prediction === undefined
+    ? "State: revealed."
+    : `State: revealed. Prediction: ${prediction}`;
+}
+
+/** The lines the model reads about one version, in order: identity, description, status, readings, then the truth once revealed. */
+function linesOf(version: FigureVersion, look: Look): string[] {
+  const head = `Fig. ${String(version.figure)} · v${String(version.version)} · ${version.title}`;
+  const readings =
+    look.readouts === undefined || look.readouts.length === 0
+      ? []
+      : [`Readings: ${look.readouts.map(readingLine).join("; ")}`];
+  return [head, look.description, statusOf(version, look), ...readings, ...look.truth];
+}
+
+/** The saved version after this one, when the figure has one: the person should be shown the latest. */
+function newerOf(project: ProjectFile, version: FigureVersion): number | undefined {
+  const latest = figureEntry(project, version.figure)?.latest ?? version.version;
+  return latest > version.version ? latest : undefined;
+}
+
+function structuredOf(project: ProjectFile, version: FigureVersion, look: Look): ShowStructured {
+  const newerVersion = newerOf(project, version);
+  return {
+    project: project.slug,
+    figure: version.figure,
+    version: version.version,
+    title: version.title,
+    state: look.state,
+    description: look.description,
+    ...askedOf(version, look.state),
+    ...(look.readouts === undefined ? {} : { readouts: look.readouts }),
+    ...(newerVersion === undefined ? {} : { newerVersion }),
+  };
+}
+
+/** The widget's metadata: the spec (withheld until the reveal), the prediction, the trail and the language. */
+function metaOf(
+  deps: ToolDeps,
+  project: ProjectFile,
+  version: FigureVersion,
+  state: FigureState,
+): ShowMeta {
+  return {
+    project: project.slug,
+    figure: version.figure,
+    version: version.version,
+    spec: state === "exploring" ? version.spec : withheldSpec(version.spec),
+    state,
+    ...(version.prediction === undefined ? {} : { prediction: version.prediction }),
+    trail: [...version.trail],
+    added: [...version.added],
+    display: version.display,
+    localization: localizationOf(project),
+    ...(deps.assetsBase === undefined ? {} : { assetsBase: deps.assetsBase }),
+  };
+}
+
+/** The view of one saved version. A question waits for its prediction and reveal, so no reading is shown until then. */
+export function figureView(
+  deps: ToolDeps,
+  project: ProjectFile,
+  version: FigureVersion,
+): FigureView {
+  const state = stateOf(version);
+  const text = textOptionsOf(project);
+  const description = describeSpec(version.spec, state === "exploring", text);
+  const readouts = state === "exploring" ? readoutsOf(version.spec, {}, text) : undefined;
+  const truth = version.revealed ? truthLinesOf(version.spec, truthOf(version.spec, text)) : [];
+  const look: Look = { state, description, readouts, truth };
+  return {
+    text: linesOf(version, look).join("\n"),
+    structured: structuredOf(project, version, look),
+    meta: metaOf(deps, project, version, state),
+  };
+}
+
+/** The tool result of a figure: the text and structuredContent for the model, _meta for the widget. */
+export function figureResult(
+  deps: ToolDeps,
+  project: ProjectFile,
+  version: FigureVersion,
+): ToolResult {
+  const view = figureView(deps, project, version);
+  return textResult(view.text, {
+    structuredContent: { ...view.structured },
+    _meta: { ...view.meta },
+  });
+}
