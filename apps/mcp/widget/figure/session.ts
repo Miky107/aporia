@@ -1,0 +1,146 @@
+// One painted figure version: the 2D scene, the external engines in its slots, its controls and readouts. The shell
+// opens a session per figure:version and talks to it only through this surface; a new version disposes the old one.
+import { controlsOf, type SceneControl } from "@aporia/scene-runtime";
+
+import type { ShowMeta, TrailStep } from "../../src/shared/types.js";
+import type { Text } from "../shared/i18n.js";
+import { themeSnapshot } from "../shared/theme.js";
+import type { AssetSource } from "./engines/chunks.js";
+import { mountExternals, type Externals } from "./engines/externals.js";
+import { loadScene2d, paintScene2d, type Scene2d } from "./engines/scene2d.js";
+import type { Phase } from "./state/machine.js";
+import { sceneReadouts, type ReadoutRow } from "./view/readouts.js";
+
+type Numbers = Readonly<Record<string, number>>;
+
+export interface SessionOptions {
+  readonly meta: ShowMeta;
+  readonly host: HTMLElement;
+  readonly layer: HTMLElement;
+  readonly text: Text;
+  readonly reducedMotion: boolean;
+  readonly assets: AssetSource;
+  readonly phase: Phase;
+  readonly width: number;
+  readonly height: number;
+  /** A sandbox reported a value, or an element was selected in an engine. */
+  readonly onChange: () => void;
+  readonly onSelect: (id: string) => void;
+  readonly onDegrade: (reason: string) => void;
+}
+
+/** Where a figure's chunks and assets come from: the version's base when it names one, else the host's resources. */
+export function assetsOf(
+  meta: ShowMeta,
+  read: (uri: string) => Promise<string | undefined>,
+): AssetSource {
+  return { ...(meta.assetsBase ? { base: meta.assetsBase } : {}), read };
+}
+
+export interface FigureSession {
+  readonly scene: Scene2d;
+  readonly controls: readonly SceneControl[];
+  /** Scene readouts and sandbox values, in that order. O(primitives + derived). */
+  readouts(): ReadoutRow[];
+  setParams(partial: Numbers): void;
+  reveal(phase: Phase): void;
+  resize(width: number, height: number): void;
+  retheme(): void;
+  focus(ids: readonly string[]): void;
+  dispose(): void;
+}
+
+/** Stages the runtime reveals in each phase: the person's mark once committed, the answer once exploring. O(1). */
+export function stagesOf(phase: Phase): string[] {
+  if (phase === "exploring") return ["prediction", "answer"];
+  return phase === "predicted" ? ["prediction"] : [];
+}
+
+/** The last numeric value the trail recorded for each known param (`control` is the param's name). O(trail). */
+export function paramsFromTrail(
+  trail: readonly TrailStep[],
+  known: Numbers,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const step of trail) {
+    if (step.control in known && typeof step.value === "number" && Number.isFinite(step.value))
+      out[step.control] = step.value;
+  }
+  return out;
+}
+
+/** Loads the renderers the spec needs, paints it and mounts its externals. Rejects when the spec cannot be painted. */
+export async function openSession(o: SessionOptions): Promise<FigureSession> {
+  await loadScene2d(o.meta.spec);
+  const localization = o.meta.localization;
+  const first = paintScene2d(o.host, o.meta.spec, {
+    localization,
+    width: o.width,
+    height: o.height,
+    reducedMotion: o.reducedMotion,
+    revealed: stagesOf(o.phase),
+  });
+  const restored = paramsFromTrail(o.meta.trail, first.instance.params);
+  if (Object.keys(restored).length > 0) first.setParams(restored);
+  return sessionOf(first, o);
+}
+
+function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
+  const sandboxRows = new Map<string, ReadoutRow>();
+  let stages = stagesOf(o.phase);
+  const externals: Externals = mountExternals(scene.instance.externals, o.width, o.height, {
+    layer: o.layer,
+    assets: o.assets,
+    localization: o.meta.localization,
+    t: o.text.t,
+    reducedMotion: o.reducedMotion,
+    revealed: stages.includes("answer"),
+    theme: () => themeSnapshot(o.layer.ownerDocument),
+    onReadout: (decl, value) => {
+      sandboxRows.set(decl.key, {
+        key: decl.key,
+        label: decl.label,
+        value,
+        provenance: "code",
+        chip: true,
+        ...(decl.unit ? { unit: decl.unit } : {}),
+      });
+      o.onChange();
+    },
+    onSelect: o.onSelect,
+    onDegrade: o.onDegrade,
+  });
+  return {
+    scene,
+    controls: controlsOf(o.meta.spec),
+    readouts: () => [
+      ...sceneReadouts(o.meta.spec, scene.instance.derived),
+      ...sandboxRows.values(),
+    ],
+    setParams: (partial) => {
+      scene.setParams(partial);
+      externals.update(scene.instance.externals);
+    },
+    reveal: (phase) => {
+      const next = stagesOf(phase);
+      if (next.join() === stages.join()) return;
+      stages = next;
+      scene.reveal(next);
+      if (next.includes("answer")) externals.reveal();
+    },
+    resize: (width, height) => {
+      scene.resize(width, height);
+      externals.layout(scene.instance.externals, width, height);
+    },
+    retheme: () => {
+      externals.retheme();
+    },
+    focus: (ids) => {
+      externals.focus(ids);
+    },
+    dispose: () => {
+      externals.dispose();
+      scene.dispose();
+    },
+  };
+}
