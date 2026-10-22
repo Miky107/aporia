@@ -1,0 +1,86 @@
+{
+  "title": "Where each number about a guitar string comes from",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "checks": [
+        {
+          "invariant": "110 > 0"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "string",
+        "columns": [
+          {
+            "key": "quantity",
+            "label": "Quantity"
+          },
+          {
+            "key": "value",
+            "label": "Value"
+          }
+        ],
+        "rows": [
+          {
+            "_id": "length",
+            "quantity": "Length",
+            "value": "0.65 m",
+            "_prov": "measured"
+          },
+          {
+            "_id": "tension",
+            "quantity": "Tension",
+            "value": "70 N",
+            "_prov": "assumed"
+          },
+          {
+            "_id": "pitch",
+            "quantity": "Frequency",
+            "value": "110 Hz",
+            "_prov": "computed"
+          }
+        ],
+        "diffFrom": ["length", "tension"]
+      },
+      {
+        "type": "callouts",
+        "id": "why",
+        "items": [
+          {
+            "n": 1,
+            "target": "string.tension",
+            "label": "A guess",
+            "sub": "not measured"
+          },
+          {
+            "n": 2,
+            "target": "string.pitch",
+            "label": "Follows from the two above"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "id": "k1",
+        "text": "A 0.65 m string under 70 N weighing 3.42 g per metre sounds at about 110 Hz",
+        "kind": "quantity",
+        "targets": ["string"],
+        "grounding": {
+          "mode": "computed",
+          "expr": "sqrt(70 / 0.00342) / (2 * 0.65)"
+        }
+      }
+    ],
+    "question": {
+      "text": "Which of these numbers would you check first if the string sounded out of tune?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

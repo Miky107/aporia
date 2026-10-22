@@ -1,0 +1,112 @@
+{
+  "title": "A door hinge and its closer spring",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": { "angle": { "init": 20, "range": [0, 90], "step": 1, "unit": "deg" } },
+      "checks": [{ "invariant": "$angle >= 0" }, { "invariant": "$angle <= 90" }]
+    },
+    "primitives": [
+      {
+        "type": "illustration",
+        "id": "hinge",
+        "viewBox": [400, 300],
+        "caption": "Door hinge seen from above. Approximate sketch.",
+        "showGhost": true,
+        "parts": [
+          {
+            "id": "frame",
+            "el": "rect",
+            "x": 20,
+            "y": 120,
+            "width": 60,
+            "height": 40,
+            "material": "wood",
+            "label": "Frame"
+          },
+          {
+            "id": "pin",
+            "el": "circle",
+            "cx": 90,
+            "cy": 140,
+            "r": 9,
+            "material": "steel",
+            "label": "Pin"
+          },
+          {
+            "id": "leaf",
+            "el": "group",
+            "ghost": true,
+            "transform": { "rotate": "-$angle", "about": [90, 140] },
+            "children": [
+              {
+                "id": "door",
+                "el": "rect",
+                "x": 95,
+                "y": 132,
+                "width": 260,
+                "height": 16,
+                "rx": 3,
+                "material": "wood",
+                "label": "Leaf"
+              },
+              {
+                "id": "handle",
+                "el": "circle",
+                "cx": 330,
+                "cy": 140,
+                "r": 6,
+                "material": "metal",
+                "label": "Handle"
+              }
+            ]
+          }
+        ],
+        "anchors": [
+          { "id": "closer_a", "part": "frame", "at": [40, 125] },
+          { "id": "closer_b", "part": "door", "at": [180, 134] }
+        ],
+        "links": [
+          {
+            "id": "closer",
+            "from": "closer_a",
+            "to": "closer_b",
+            "material": "steel",
+            "width": 4,
+            "spring": true,
+            "tone": "$angle > 60 ? 'tension' : 'steel'"
+          }
+        ]
+      },
+      {
+        "type": "callouts",
+        "id": "notes",
+        "items": [
+          { "n": 1, "target": "hinge.pin", "label": "Pin", "sub": "axis of the leaf" },
+          { "n": 2, "target": "hinge.handle", "label": "Handle" },
+          {
+            "n": 3,
+            "target": "hinge.closer",
+            "label": "Closer",
+            "state": "$angle > 60 ? 'stretched' : 'slack'"
+          }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-angle",
+        "label": "Opening angle",
+        "sets": "angle",
+        "range": [0, 90],
+        "step": 1
+      }
+    ],
+    "question": {
+      "text": "What happens to the closer spring as the door opens past 60 degrees?",
+      "expects": { "kind": "choice_free" }
+    }
+  }
+}

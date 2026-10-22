@@ -1,0 +1,52 @@
+{
+  "title": "A number and its opposite on the number line",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "abs(x)",
+      "domain": [-5, 5],
+      "params": { "a": { "init": 3, "range": [-5, 5], "step": 0.5 } },
+      "checks": [
+        { "at": { "x": -3 }, "expect": { "y": 3 }, "tol": 1e-9 },
+        { "at": { "x": 3 }, "expect": { "y": 3 }, "tol": 1e-9 }
+      ]
+    },
+    "primitives": [
+      { "type": "number-line", "id": "nl", "range": [-6, 6], "label": "position" },
+      {
+        "type": "vector",
+        "id": "v",
+        "origin": { "x": 0 },
+        "components": { "x": "$a" },
+        "label": "a",
+        "on": "nl"
+      },
+      { "type": "point", "id": "p", "at": { "x": "$a" }, "label": "a", "on": "nl" },
+      {
+        "type": "point",
+        "id": "q",
+        "at": { "x": "-$a" },
+        "label": "-a",
+        "on": "nl",
+        "tone": "accent"
+      },
+      {
+        "type": "label-readout",
+        "id": "gap",
+        "value": "2*abs($a)",
+        "label": "distance from -a to a",
+        "corner": "top-left"
+      }
+    ],
+    "interaction": [
+      { "kind": "slider", "id": "i-a", "label": "a", "sets": "a", "range": [-5, 5], "step": 0.5 }
+    ],
+    "bindings": [{ "param": "a", "to": ["v.components", "p.at", "q.at", "gap.value"] }],
+    "question": {
+      "text": "As a grows from 0 to 5, does the distance from -a to a go up or down?",
+      "expects": { "kind": "direction" },
+      "probe": { "readout": "gap", "param": "a", "from": 0, "to": 5 }
+    }
+  }
+}

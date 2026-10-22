@@ -1,0 +1,47 @@
+{
+  "title": "Binary search, one line at a time",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": { "step": { "init": 3, "range": [1, 9], "step": 1 } },
+      "checks": [{ "invariant": "$step >= 1" }]
+    },
+    "primitives": [
+      {
+        "type": "code",
+        "id": "bs",
+        "lang": "python",
+        "title": "search.py",
+        "text": "def search(xs, x):\n    lo, hi = 0, len(xs) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if xs[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo",
+        "spans": [
+          { "id": "middle", "line": 4, "from": 8, "to": 28, "label": "Midpoint" },
+          { "id": "loop", "line": 3 }
+        ],
+        "focus": ["$step"]
+      },
+      {
+        "type": "callouts",
+        "id": "lines",
+        "items": [
+          { "n": 1, "target": "bs.L3", "label": "While a range is left" },
+          { "n": 2, "target": "bs.middle", "label": "Midpoint" }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Line",
+        "sets": "step",
+        "range": [1, 9],
+        "step": 1
+      }
+    ],
+    "question": {
+      "text": "Why does the loop stop once lo passes hi?",
+      "expects": { "kind": "choice_free" }
+    }
+  }
+}

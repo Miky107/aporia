@@ -1,0 +1,137 @@
+{
+  "title": "The knee bends: femur, tibia and the cruciate ligament",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": {
+        "flexion": {
+          "init": 30,
+          "range": [0, 120],
+          "step": 1,
+          "unit": "deg"
+        },
+        "force": {
+          "init": 1.2
+        }
+      },
+      "checks": [
+        {
+          "invariant": "$flexion >= 0"
+        },
+        {
+          "invariant": "$acl_length > 0.4"
+        }
+      ],
+      "derived": {
+        "acl_length": "sqrt((0.2 * cos($flexion * pi / 180) + 0.2) * (0.2 * cos($flexion * pi / 180) + 0.2) + 0.16)"
+      }
+    },
+    "primitives": [
+      {
+        "type": "space3d",
+        "id": "knee",
+        "camera": {
+          "position": [4, 3, 5],
+          "target": [0, 0, 0],
+          "fov": 40,
+          "orbit": true
+        },
+        "axes": false,
+        "grid": true,
+        "objects": [
+          {
+            "id": "femur",
+            "shape": "cylinder",
+            "radius": 0.3,
+            "height": 3,
+            "position": [0, 1.5, 0],
+            "material": "bone",
+            "label": "Femur"
+          },
+          {
+            "id": "tibia",
+            "shape": "cylinder",
+            "radius": 0.3,
+            "height": 3,
+            "position": [0, -1.5, 0],
+            "rotation": [0, 0, "$flexion * pi / 180"],
+            "pivot": [0, 0, 0],
+            "material": "bone",
+            "label": "Tibia"
+          },
+          {
+            "id": "acl",
+            "shape": "tube",
+            "path": [
+              [-0.2, 0, 0],
+              ["0.2 * cos($flexion * pi / 180)", -0.4, 0]
+            ],
+            "radius": 0.05,
+            "material": "accent",
+            "label": "ACL"
+          },
+          {
+            "id": "load",
+            "shape": "arrow",
+            "from": [0, 0, 0],
+            "to": [0, "$force", 0],
+            "material": "tension",
+            "label": "Load"
+          }
+        ],
+        "pick": true
+      },
+      {
+        "type": "label-readout",
+        "id": "len",
+        "value": "$acl_length",
+        "label": "Ligament length",
+        "corner": "top-left",
+        "chip": true
+      },
+      {
+        "type": "callouts",
+        "id": "parts",
+        "items": [
+          {
+            "n": 1,
+            "target": "knee.acl",
+            "label": "Anterior cruciate ligament"
+          },
+          {
+            "n": 2,
+            "target": "knee.tibia",
+            "label": "Tibia",
+            "sub": "turns about the joint"
+          }
+        ]
+      }
+    ],
+    "layout": {
+      "arrange": "single",
+      "regions": [
+        {
+          "id": "main",
+          "primitives": ["knee", "len", "parts"]
+        }
+      ]
+    },
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-flexion",
+        "label": "Knee flexion",
+        "sets": "flexion",
+        "range": [0, 120],
+        "step": 1
+      }
+    ],
+    "question": {
+      "text": "In this sketch, at which flexion is the cruciate ligament shortest?",
+      "expects": {
+        "kind": "choice_free"
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "title": "A pendulum whose period you can hear",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": { "length": { "init": 1, "range": [0.2, 3], "step": 0.1, "unit": "m" } },
+      "derived": { "period": "2 * pi * sqrt($length / 9.81)" },
+      "checks": [{ "invariant": "$period > 0" }]
+    },
+    "primitives": [
+      {
+        "type": "sandbox",
+        "id": "sim",
+        "aspect": 1.5,
+        "libs": [],
+        "code": "export default function setup(ctx) { const c = document.createElement('canvas'); ctx.root.append(c); ctx.onParams((p) => ctx.setReadout('period', 2 * Math.PI * Math.sqrt(p.length / 9.81))); }",
+        "readouts": [{ "key": "period", "label": "Period", "unit": "s" }],
+        "fallback": "A pendulum swings; its period grows with the square root of its length."
+      },
+      {
+        "type": "label-readout",
+        "id": "per",
+        "value": "$period",
+        "label": "Small-swing period",
+        "unit": "s",
+        "corner": "top-left"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "slider",
+        "id": "i-length",
+        "label": "String length",
+        "sets": "length",
+        "range": [0.2, 3],
+        "step": 0.1
+      }
+    ],
+    "question": {
+      "text": "If you make the string four times longer, how does the period change?",
+      "expects": { "kind": "choice_free" }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "title": "Sketch how a cup of tea cools",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "20 + 60 * exp(-x / 8)",
+      "domain": [0, 30],
+      "checks": [
+        {
+          "at": {
+            "x": 0
+          },
+          "expect": {
+            "y": 80
+          },
+          "tol": 1e-9
+        },
+        {
+          "invariant": "20 + 60 * exp(-30 / 8) > 20"
+        }
+      ]
+    },
+    "primitives": [
+      {
+        "type": "axes",
+        "id": "ax",
+        "x": {
+          "range": [0, 30],
+          "label": "time (min)"
+        },
+        "y": {
+          "range": [0, 90],
+          "label": "temperature (°C)"
+        }
+      },
+      {
+        "type": "curve",
+        "id": "f",
+        "of": "model",
+        "on": "ax",
+        "revealAfter": "prediction"
+      },
+      {
+        "type": "sketch-layer",
+        "id": "sk",
+        "on": "ax",
+        "strokes": []
+      },
+      {
+        "type": "prediction-overlay",
+        "id": "po",
+        "on": "ax",
+        "kind": "shape",
+        "compareTo": "f"
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "draw",
+        "id": "i-sk",
+        "label": "Draw the temperature",
+        "capture": "sk",
+        "as": "stroke"
+      }
+    ],
+    "question": {
+      "text": "Tea at 80 °C sits in a 20 °C room. Draw its temperature over the next half hour.",
+      "expects": {
+        "kind": "shape"
+      }
+    }
+  }
+}
