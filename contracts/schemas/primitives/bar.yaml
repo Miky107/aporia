@@ -3,16 +3,37 @@ type: bar
 version: 1
 status: experimental
 family: mark
-description: Categorical or binned bars.
+description: "Categorical or binned bars; the category names replace the numeric ticks of their axis."
 renderer: svg
 frame: axes
 tags: [continuous, discrete, tabular]
 props:
   on: { type: string }
-  data: { type: string, description: model.data key }
-  x: { type: string }
-  y: { type: string }
-  tone: { type: string, default: ink }
+  data:
+    type: [string, array]
+    maxItems: 60
+    description: "a model.data key, or inline rows; a row may set its own `tone`, or `toneWhen: {when, then, else?}` evaluated every frame"
+    items: { type: object, additionalProperties: true }
+  x: { type: string, description: "row key of the category name" }
+  y:
+    {
+      type: string,
+      description: "row key of the value: a number, an expression over $params or a derived ref",
+    }
+  tone: { type: string, enum: [ink, accent, tension, muted], default: ink }
+  orient:
+    {
+      type: string,
+      enum: [vertical, horizontal],
+      default: vertical,
+      description: "horizontal: names on the left, bars grow along x",
+    }
+  values:
+    {
+      type: boolean,
+      default: false,
+      description: "print each value at the end of its bar, signed when the bars cross zero",
+    }
 bindable: [data]
 derived: { total: "sum of y" }
 a11y:
@@ -21,3 +42,13 @@ a11y:
 degradesTo: table
 examples:
   - { type: bar, id: b, data: counts, x: label, y: n, on: ax }
+  - {
+      type: bar,
+      id: hb,
+      on: ax,
+      orient: horizontal,
+      values: true,
+      x: name,
+      y: v,
+      data: [{ name: gain, v: 0.34 }, { name: loss, v: -0.12, tone: tension }],
+    }

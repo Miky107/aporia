@@ -10,7 +10,12 @@ tags: [continuous]
 props:
   on: { type: string }
   of: { type: string, description: "'model' or an expression in x" }
-  domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+  domain:
+    type: array
+    minItems: 2
+    maxItems: 2
+    description: '[from, to]; each end a number or an expression of the params ("$x0 - 3*$w")'
+    items: { oneOf: [{ type: number }, { type: string, minLength: 1, maxLength: 400 }] }
   samples: { type: integer, default: 200, maximum: 2000 }
   tone: { type: string, enum: [ink, accent, tension, muted], default: ink }
   dashed: { type: boolean, default: false }

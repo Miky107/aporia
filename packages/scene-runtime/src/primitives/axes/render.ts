@@ -2,7 +2,9 @@ import { formatNumber } from "../../format/number.js";
 import type { Locale } from "../../i18n/locale.js";
 import { requireFrame, type Axis, type Frame } from "../../frame/index.js";
 import { h, type VNode } from "../../vdom/index.js";
+import type { Props } from "../../props/read.js";
 import type { RenderCtx } from "../types.js";
+import { categoryAxes } from "./categories.js";
 import { color, GRID_LINE } from "../shared/tones.js";
 import { monoText, uiText } from "../shared/text.js";
 
@@ -53,8 +55,8 @@ function captions(frame: Frame): VNode[] {
   ];
 }
 
-/** Clip path, grid, axis lines, ticks with mono labels, and captions with units. */
-export function renderAxes(_props: unknown, ctx: RenderCtx): VNode[] {
+/** Clip path, grid, axis lines, ticks with mono labels, and captions with units; bar category axes carry no numeric ticks. */
+export function renderAxes(props: Props, ctx: RenderCtx): VNode[] {
   const frame = requireFrame(ctx.frame, "axes");
   const { plot } = frame;
   const clip = h("clipPath", { id: ctx.clipId }, [
@@ -81,9 +83,10 @@ export function renderAxes(_props: unknown, ctx: RenderCtx): VNode[] {
       stroke: color("muted"),
     }),
   ];
+  const categorical = categoryAxes(props, ctx);
   const ticks = [
-    ...frame.x.ticks.flatMap((v) => xTick(frame, v, ctx.locale)),
-    ...frame.y.ticks.flatMap((v) => yTick(frame, v, ctx.locale)),
+    ...(categorical.has("x") ? [] : frame.x.ticks.flatMap((v) => xTick(frame, v, ctx.locale))),
+    ...(categorical.has("y") ? [] : frame.y.ticks.flatMap((v) => yTick(frame, v, ctx.locale))),
   ];
   return [
     h("defs", {}, [clip]),

@@ -8,8 +8,44 @@ renderer: svg
 frame: self
 tags: [continuous, spatial]
 props:
-  x: { type: object, required: [range], properties: { range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, label: { type: string }, unit: { type: string }, scale: { type: string, enum: [linear, log], default: linear } } }
-  y: { type: object, required: [range], properties: { range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }, label: { type: string }, unit: { type: string }, scale: { type: string, enum: [linear, log], default: linear } } }
+  x:
+    {
+      type: object,
+      required: [range],
+      properties:
+        {
+          range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+          label: { type: string },
+          unit: { type: string },
+          scale: { type: string, enum: [linear, log], default: linear },
+          ticks:
+            {
+              type: array,
+              items: { type: number },
+              maxItems: 12,
+              description: "explicit tick values, e.g. 7, 13, 34, 70 on a log axis",
+            },
+        },
+    }
+  y:
+    {
+      type: object,
+      required: [range],
+      properties:
+        {
+          range: { type: array, items: { type: number }, minItems: 2, maxItems: 2 },
+          label: { type: string },
+          unit: { type: string },
+          scale: { type: string, enum: [linear, log], default: linear },
+          ticks:
+            {
+              type: array,
+              items: { type: number },
+              maxItems: 12,
+              description: "explicit tick values, e.g. 7, 13, 34, 70 on a log axis",
+            },
+        },
+    }
   grid: { type: boolean, default: false }
   aspect: { type: string, enum: [auto, equal], default: auto }
 bindable: [x.range, y.range]
