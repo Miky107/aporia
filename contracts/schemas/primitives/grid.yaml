@@ -22,7 +22,11 @@ props:
       maximum: 64,
       description: "1 to 64, or an expression over the params (rounded)",
     }
-  cellLabel: { type: string, description: "Expression over (i, j)" }
+  cellLabel:
+    {
+      type: string,
+      description: "Numeric expression over zero-based i (row) and j (column), e.g. i == j ? 2 : 0. Returns a number, not a quoted string. No row/col/x/y aliases.",
+    }
   cellFill:
     {
       type: string,

@@ -86,3 +86,22 @@ describe("draft preview", () => {
     );
   });
 });
+
+it("renders numeric grid expressions after rejecting unsupported coordinate aliases", async () => {
+  const rasterize = vi.spyOn(pngPreview, "previewPng");
+  const grid = { type: "grid", id: "matrix", rows: 2, cols: 2, cellLabel: "row == col ? 2 : 0" };
+  const rejected = await invoke(previewTool(deps), { spec: { primitives: [grid] } });
+  expect(rejected.isError).toBe(true);
+  const result = await invoke(previewTool(deps), {
+    locale: "es-CO",
+    spec: {
+      primitives: [{ ...grid, cellLabel: "i == j ? (i == 0 ? 2 : 5) : 0", cellFill: "i == 0" }],
+    },
+  });
+  expect(result.isError).not.toBe(true);
+  const svg = rasterize.mock.calls.at(-1)?.[0];
+  expect(svg).toContain(">2</text>");
+  expect(svg).toContain(">5</text>");
+  expect(svg?.match(/>0<\/text>/g)).toHaveLength(2);
+  expect(await deps.store.slugs()).toEqual([]);
+});

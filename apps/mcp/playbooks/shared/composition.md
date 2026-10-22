@@ -116,3 +116,21 @@ paste unsupported typesetting commands as figure labels. Put long derivations or
 explanatory paragraphs in chat. A weighted computation diagram with explicit
 inputs and an actual sum can be clearer than a complex 3D object. Judge the
 information it makes visible, not whether it contains nodes or looks elaborate.
+
+## Matrix and tensor explanations
+
+Choose the view from the relation being explained. For a small matrix, expose
+its entries and row/column correspondence; a heatmap with tooltip-only numbers
+is insufficient for someone learning multiplication. Connect the selected row,
+column, products and resulting entry, or show how basis vectors transform when
+the question is geometric. Use a heatmap for magnitude patterns and link it to
+readable values when exact arithmetic matters. A higher-dimensional projection
+must identify its dimensions and omitted information. Do not substitute a table
+of prose or two unrelated colored squares for the requested visual mechanism.
+
+For `grid`, consult its current property descriptions before composing: expression
+locals are zero-based `i` (row) and `j` (column). `cellLabel` evaluates a numeric
+expression, not a string or JavaScript callback. For example, a diagonal value
+can be `i == j ? (i == 0 ? 2 : 5) : 0`. Do not guess `row`, `col`, `x` or `y`
+as aliases. A validation failure should lead to reading the rejected property's
+contract, not changing unrelated layout fields.

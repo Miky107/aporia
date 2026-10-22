@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { resolveColorMixes } from "./colors.js";
 import { FALLBACK } from "../../widget/shared/theme.js";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 
@@ -30,7 +31,7 @@ export async function previewPng(
     /var\((--[^,]+),\s*([^)]+)\)/g,
     (_match, token: string, fallback: string) => palette[token] ?? fallback,
   );
-  const renderer = new Resvg(resolved, {
+  const renderer = new Resvg(resolveColorMixes(resolved), {
     background: palette["--scene-surface"] ?? "white",
     font: {
       fontBuffers,
