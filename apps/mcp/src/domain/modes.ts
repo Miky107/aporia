@@ -13,6 +13,7 @@ export const MODE_GERUND: Readonly<Record<Mode, string>> = {
 
 /** A switch the agent recorded: the new mode, why, and the person's words that showed it. */
 export interface ModeSwitch {
+  readonly provisional?: boolean;
   readonly mode: Mode;
   readonly reason: string;
   readonly quote?: string | undefined;
@@ -38,11 +39,28 @@ export const historyOf = (project: ProjectFile): readonly ModeChange[] =>
     firstChange({ mode: project.mode, reason: "set at the start" }, project.createdAt),
   ];
 
+/** Confirm a newly inferred reopen only; historical learner records remain untouched. */
+function confirmReopen(project: ProjectFile, change: ModeSwitch, now: string): ProjectFile {
+  const prior = project.modeHistory?.at(-1);
+  if (!prior?.provisional || prior.quote !== undefined || change.quote === undefined)
+    return project;
+  const confirmed = { ...prior };
+  delete confirmed.provisional;
+  return {
+    ...project,
+    modeHistory: [
+      ...(project.modeHistory ?? []).slice(0, -1),
+      { ...confirmed, reason: change.reason, quote: change.quote, at: now },
+    ],
+  };
+}
+
 /** The project in the new mode, with the switch appended; unchanged when it is already in that mode. */
 export function switchMode(project: ProjectFile, change: ModeSwitch, now: string): ProjectFile {
-  if (change.mode === project.mode) return project;
+  if (change.mode === project.mode) return confirmReopen(project, change, now);
   const entry: ModeChange = {
     mode: change.mode,
+    ...(change.provisional === true ? { provisional: true } : {}),
     from: project.mode,
     at: now,
     reason: change.reason,
@@ -91,7 +109,12 @@ const quoted = (c: ModeChange): string => (c.quote === undefined ? "" : ` ("${c.
 function stepText(change: ModeChange, index: number, earlier: readonly ModeChange[]): string {
   const gerund = MODE_GERUND[change.mode];
   if (index === 0) return `started ${gerund}`;
-  const verb = earlier.some((c) => c.mode === change.mode) ? "back to" : "switched to";
+  const verb =
+    change.provisional === true
+      ? "provisionally switched to"
+      : earlier.some((c) => c.mode === change.mode)
+        ? "back to"
+        : "switched to";
   return `${verb} ${gerund} when ${change.reason}${quoted(change)}`;
 }
 

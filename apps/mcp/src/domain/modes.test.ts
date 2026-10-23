@@ -92,3 +92,28 @@ it("adds a gentle note only past two switches in three turns", () => {
   );
   expect(flapNote(quiet)).toBeUndefined();
 });
+
+it("only confirms new provisional transitions, preserving historical missing quotes", () => {
+  const historical = switchMode(base(), { mode: "discover", reason: "legacy reason" }, AT);
+  expect(
+    switchMode(historical, { mode: "discover", reason: "new reason", quote: "q" }, LATER),
+  ).toBe(historical);
+  const pending = switchMode(
+    base(),
+    { mode: "discover", reason: "inferred", provisional: true },
+    AT,
+  );
+  const confirmed = switchMode(
+    pending,
+    { mode: "discover", reason: "new purpose", quote: "explore" },
+    LATER,
+  );
+  expect(confirmed.modeHistory).toHaveLength(pending.modeHistory?.length ?? 0);
+  expect(lastSwitch(confirmed)).toMatchObject({
+    reason: "new purpose",
+    quote: "explore",
+    at: LATER,
+  });
+  expect(lastSwitch(confirmed)?.provisional).toBeUndefined();
+  expect(confirmed.seq).toBe(pending.seq);
+});

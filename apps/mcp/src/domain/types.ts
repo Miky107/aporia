@@ -157,6 +157,8 @@ export interface ProjectLocalization {
 
 /** One entry of the mode timeline: the mode the work moved to, when, why, and the person's words that moved it. */
 export interface ModeChange {
+  /** A new reopen may provisionally infer a switch before its quoted intent is recorded. */
+  readonly provisional?: boolean;
   readonly mode: Mode;
   /** The mode before; absent on the first entry. */
   readonly from?: Mode;

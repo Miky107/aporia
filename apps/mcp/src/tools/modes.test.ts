@@ -87,7 +87,8 @@ it("switches the mode and returns only the new mode's delta, with the way back a
   expect(stances(text)).toEqual(expectedStance);
   expect(text).toContain("Progress here:");
   expect(text).not.toContain("## Steps");
-  expect(text).toContain("return to diagnosing when it is closed");
+  expect(text).toContain("continue learning");
+  expect(text).not.toContain("return to diagnosing when it is closed");
 });
 
 it("refuses a mode entry without the person's words", async () => {
@@ -143,4 +144,19 @@ it("records a mode set on reopen in the timeline", async () => {
   const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
   const reopened = textOf(await begin({ project: slug, mode: "build" }));
   expect(reopened).toContain("switched to building when the agent reopened it in this mode");
+});
+
+it("confirms a provisional reopen with the recorded purpose and literal words", async () => {
+  const slug = String((await begin({ goal: "why does it fail" })).structuredContent?.project);
+  await begin({ project: slug, mode: "discover" });
+  await record(slug, [
+    modeEntry("discover", "Explore new hypotheses", "I no longer want to diagnose"),
+  ]);
+  const p = await deps.store.load(slug);
+  expect(p?.modeHistory?.at(-1)).toMatchObject({
+    mode: "discover",
+    reason: "Explore new hypotheses",
+    quote: "I no longer want to diagnose",
+  });
+  expect(p?.modeHistory?.at(-1)?.provisional).toBeUndefined();
 });

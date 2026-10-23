@@ -101,6 +101,11 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
   const parts = [
     [header, ...(note === undefined ? [] : [note]), MODE_CHECK].join(" "),
     `Runtime: Aporia ${runtime.serverVersion}; guidance ${runtime.guidanceRevision}. ${compatibility.recovery}`,
+    ...(project.modeHistory?.at(-1)?.provisional === true
+      ? [
+          "The mode inferred on reopen is provisional. Confirm the current intent with a mode record containing the actual reason and the person's quoted words.",
+        ]
+      : []),
     deps.playbooks.mode(project.mode),
     projectText(project, "map"),
     ...(next === undefined ? [] : [next]),
@@ -133,7 +138,11 @@ function applyChanges(
   const { locale = project.localization.locale, mode = project.mode } = change;
   if (locale === project.localization.locale && mode === project.mode) return project;
   const localization = locale === project.localization.locale ? project.localization : { locale };
-  const switched = switchMode(project, { mode, reason: "the agent reopened it in this mode" }, now);
+  const switched = switchMode(
+    project,
+    { mode, reason: "the agent reopened it in this mode", provisional: true },
+    now,
+  );
   return { ...switched, localization, updatedAt: now };
 }
 
