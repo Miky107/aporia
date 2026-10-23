@@ -15,6 +15,35 @@ Choose the representation for that evidence. Use the simplest layer that can act
 - Plan the first state, the revealing change and the final comparison before drawing. Default to a direct next state when the conversation advances. Use motion only when its correspondence helps explain the change. Clear outgoing text before incoming text appears; do not overlay complete views. Use a deliberate separate comparison when before/after is the question.
 - Keep labels and controls readable at 320px as well as desktop. If a composite becomes too small, stack its linked regions or progressively update the same figure; use a separate figure when the explanatory question changes. Fullscreen cannot rescue a broken inline composition.
 
+## Visual language for abstract figures
+
+For mathematics, algorithms and analytical diagrams, use a quiet, flat visual
+language: precise lines, restrained fills, mathematical objects and selective
+emphasis. Named accent, tension and muted materials are semantic marks, not
+physical surfaces. Reserve surface shading and contact shadows for actual
+physical objects whose depth or material helps explain them. A dark background
+and teal/orange colors alone do not reproduce a mathematical explanation's craft.
+
+A matrix should read as an array with stable alignment and brackets or a subtle
+lattice, not a dashboard of rounded buttons. Do not fill every available cell
+with the strongest color. Keep context neutral, distinguish secondary values
+from labels, and emphasize the particular relation under discussion. Use rounded
+corners only when they describe the object, not as decoration on every mark.
+
+Plan typography at the rendered size, not only in viewBox units. Symbols, indices
+and labels need distinct hierarchy; a large heading must not compete with the
+mathematical objects. Review desktop as well as mobile before publication. A
+phone-sized poster enlarged to desktop is not automatically a desktop layout;
+use linked regions, responsive composition or a simpler progressive view when
+necessary. Do not shrink labels until the narrow view becomes unreadable.
+
+When two representations correspond, make the correspondence visible through
+alignment, shared identities, restrained matching emphasis and a connector or
+transformation when needed. Merely placing two colored diagrams together does
+not expose their mapping. In the final preview, check the intended visual
+language as well as legibility and arithmetic; repair the geometry and hierarchy
+rather than adding decorative surfaces.
+
 ## Give interaction a purpose
 
 Choose one meaningful action, with a visible instruction in the person's language: drag the point, change the angle, select the part, step the process. Explain what moves and what should be observed, not implementation details. Controls belong below the drawing in normal layout. Keep a useful range control visible (for example Riemann’s rectangle count); do not hide every figure behind a menu. A control must change visible evidence from the same model as its readouts. Prefer a labeled slider for a continuous quantity and a toggle for two alternatives. A stepper may control execution or physical process steps the reader is exploring. Pedagogical stages and representation changes belong to the agent, driven by the conversation; they are not a view picker. Provide appropriate ranges, units, defaults and a way back to a useful view. Do not add a slider just to call a figure interactive.

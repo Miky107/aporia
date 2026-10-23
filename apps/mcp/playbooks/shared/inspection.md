@@ -33,6 +33,13 @@ view that only names the steps or requires several unfamiliar notations at once.
 Compare against the inspected source and the actual numerical model. Separate
 illustration, measured data, simulation and real execution.
 
+For abstract figures, also review the visual language: flat semantic marks,
+precise geometry, restrained emphasis and a clear symbol/label hierarchy. Check
+that it reads as the intended mathematical or analytical object rather than a
+collection of UI buttons. A readable draft can still have the wrong style.
+If a repair removes a connector, mark or transformation, repeat the meaning
+review on the exact final spec; ensure the relationship still remains visible.
+
 For the rendered review, inspect:
 
 - The first state, the reveal and meaningful intermediate/extreme parameter

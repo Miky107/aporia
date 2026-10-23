@@ -1,9 +1,17 @@
 import { parseTextExpr, evalTextExpr } from "@aporia/core";
 import { h, type AttrInput, type VNode } from "../../vdom/index.js";
-import { TEXT_INK, TEXT_MUTED, color, themed } from "../shared/tones.js";
+import {
+  ACCENT_SOFT,
+  GRID_LINE,
+  SURFACE,
+  TEXT_INK,
+  TEXT_MUTED,
+  color,
+  themed,
+} from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
 
-/** SCENES §4.2: the author names a material, the runtime owns its colours (gradient, edge, shadow, dark mode). */
+/** Named semantic paints are flat; physical surfaces own shading, edges and contact shadows. */
 export const MATERIALS = [
   "bone",
   "cartilage",
@@ -31,7 +39,7 @@ export const MATERIALS = [
 ] as const;
 export type Material = (typeof MATERIALS)[number];
 
-/** Materials painted with a ramp; `ink` and `ghost` are flat. */
+/** Ramp palette slots; semantic roles use flat paints when rendering shapes. */
 type Ramped = Exclude<Material, "ink" | "ghost">;
 
 /**
@@ -122,7 +130,7 @@ export const shadowId = (prefix: string): string => `${prefix}-shadow`;
 /** How a leaf is painted. */
 export interface LookInput {
   readonly material: Material;
-  /** Closed shapes take the gradient; `fill: false`, lines and polylines are strokes only. */
+  /** Closed shapes take a semantic fill or physical gradient; open shapes are strokes only. */
   readonly filled: boolean;
   readonly strokeWidth: number | undefined;
   readonly prefix: string;
@@ -133,6 +141,25 @@ const semanticColor = (m: Material): string | undefined =>
   m === "accent" || m === "tension" ? color(m) : undefined;
 
 const outlineColor = (m: Ramped): string => semanticColor(m) ?? stopColor(m, "lo");
+
+/** Abstract marks use flat semantic washes rather than physical surface lighting. */
+function semanticLook(
+  m: Material,
+  filled: boolean,
+  width: number | undefined,
+): AttrInput | undefined {
+  if (m !== "accent" && m !== "tension" && m !== "muted") return undefined;
+  const fill =
+    m === "muted" ? SURFACE : m === "accent" ? ACCENT_SOFT : themed("tension-soft", "#fbe7e0");
+  const stroke = m === "muted" ? (filled ? GRID_LINE : TEXT_MUTED) : color(m);
+  return {
+    fill: filled ? fill : "none",
+    stroke,
+    "stroke-width": width ?? 1.2,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+  };
+}
 
 /** O(1) Text uses semantic scene colors, paper-white contrast or a physical material edge. */
 export const textLook = (m: Material): AttrInput => ({
@@ -176,6 +203,18 @@ export function lookOf({ material: m, filled, strokeWidth, prefix }: LookInput):
       stroke: TEXT_INK,
       "stroke-width": strokeWidth ?? 1.5,
     };
+  const semantic = semanticLook(m, filled, strokeWidth);
+  if (semantic) return semantic;
+  return physicalLook(m, filled, strokeWidth, prefix);
+}
+
+/** O(1) Physical surface lighting, distinct from semantic diagram marks. */
+function physicalLook(
+  m: Ramped,
+  filled: boolean,
+  strokeWidth: number | undefined,
+  prefix: string,
+): AttrInput {
   const edge = stopColor(m, "edge");
   if (!filled)
     return {
@@ -203,7 +242,8 @@ const gradient = (prefix: string, m: Ramped): VNode =>
     h("stop", { offset: 1, style: `stop-color:${stopColor(m, "lo")}` }),
   ]);
 
-const isRamped = (m: Material): m is Ramped => m !== "ink" && m !== "ghost";
+const isRamped = (m: Material): m is Ramped =>
+  m !== "ink" && m !== "ghost" && m !== "accent" && m !== "tension" && m !== "muted";
 
 /** O(materials) One gradient per filled material in use, the soft contact shadow and the hatch when a shape asks for it. */
 export function materialDefs(prefix: string, used: ReadonlySet<Material>, hatched = false): VNode {
@@ -219,5 +259,10 @@ export function materialDefs(prefix: string, used: ReadonlySet<Material>, hatche
       style: "flood-color:var(--scene-shadow, #1b2630);flood-opacity:0.22",
     }),
   ]);
-  return h("defs", {}, [...ramps, shadow, ...(hatched ? [hatch(prefix)] : [])]);
+  const needsShadow = [...used].some((m) => isRamped(m) && !FLAT.has(m));
+  return h("defs", {}, [
+    ...ramps,
+    ...(needsShadow ? [shadow] : []),
+    ...(hatched ? [hatch(prefix)] : []),
+  ]);
 }
