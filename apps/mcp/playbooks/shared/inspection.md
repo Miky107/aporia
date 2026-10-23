@@ -30,6 +30,11 @@ positions and correspondence across views, not only correct printed arithmetic.
 Before polishing, identify what the person already knows, what is new in this
 state, and what inference they should be able to make from the picture. Reject a
 view that only names the steps or requires several unfamiliar notations at once.
+Check visual coverage of the current explanation segment: if it claims a merge,
+a reorganization or a selection, the visible state must expose that change when
+it is the relation being taught. A static diagram of the starting objects does
+not show what happened to them. Update the same figure or use linked states as
+needed; a complete roadmap does not need a figure for every future topic.
 Compare against the inspected source and the actual numerical model. Separate
 illustration, measured data, simulation and real execution.
 

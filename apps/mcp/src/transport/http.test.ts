@@ -168,6 +168,15 @@ describe("asset routes", () => {
     expect(res.headers.get("content-type")).toContain("text/javascript");
   });
 
+  it("serves the captured bytes after assets are replaced and removed", async () => {
+    const base = await start(undefined);
+    if (home === undefined) throw new Error("missing test home");
+    await writeFile(join(home, "assets", "chunk-0123abcd.js"), "replacement");
+    await rm(join(home, "assets"), { recursive: true });
+    expect(await (await fetch(`${base}${CHUNK}`)).text()).toBe("export {};");
+    expect(await (await fetch(`${base}/assets/notes.txt`)).text()).toBe("plain");
+  });
+
   it("revalidates a file whose name carries no content hash", async () => {
     const base = await start("t");
     const res = await fetch(`${base}/assets/notes.txt`);

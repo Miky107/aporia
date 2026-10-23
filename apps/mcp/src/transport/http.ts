@@ -1,11 +1,12 @@
 // Streamable HTTP for the MCP server. It binds to loopback by default; a non-loopback host needs APORIA_TOKEN, and /mcp then
 // requires it as a Bearer token. /assets/* serves the built widget chunks; their names are content-hashed, so they are public.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 import { basename, extname, resolve, sep } from "node:path";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
-import { type AporiaServerOptions, createAporiaServer } from "../server.js";
+import { type AporiaServerOptions, createAporiaServerFactory } from "../server.js";
+
+import { snapshotAssets } from "./asset-snapshot.js";
 
 export const DEFAULT_PORT = 8731;
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -38,6 +39,9 @@ export interface HttpOptions {
   /** The directory the built widget chunks live in (dist/widget/assets). */
   readonly assetRoot: string;
 }
+
+type ServerFactory = ReturnType<typeof createAporiaServerFactory>;
+type HttpSnapshot = HttpOptions & { readonly assets: ReadonlyMap<string, Buffer> };
 
 /** The host to listen on and the token that guards it. A non-loopback host is refused without a token. */
 function listenOf(env: NodeJS.ProcessEnv): { host: string; token: string | undefined } {
@@ -128,37 +132,37 @@ const cacheControlOf = (file: string): string =>
  * iframe included, or none, gets the file with `Access-Control-Allow-Origin: *`, because a dynamic import() is a CORS
  * request. Referer is never checked. Only a content-hashed name is cached as immutable. O(file).
  */
-async function serveAsset(
+function serveAsset(
   req: IncomingMessage,
   res: ServerResponse,
-  http: HttpOptions,
+  http: HttpSnapshot,
   pathname: string,
-): Promise<void> {
+): void {
   const file = assetPathOf(http.assetRoot, pathname);
   if (req.method !== "GET" || file === undefined) {
     sendText(res, 404, "not found");
     return;
   }
-  try {
-    const bytes = await readFile(file);
-    res.writeHead(200, {
-      "Content-Type": MIME[extname(file)] ?? "application/octet-stream",
-      "Cache-Control": cacheControlOf(file),
-      "Access-Control-Allow-Origin": "*",
-    });
-    res.end(bytes);
-  } catch {
+  const bytes = http.assets.get(file);
+  if (bytes === undefined) {
     sendText(res, 404, "not found");
+    return;
   }
+  res.writeHead(200, {
+    "Content-Type": MIME[extname(file)] ?? "application/octet-stream",
+    "Cache-Control": cacheControlOf(file),
+    "Access-Control-Allow-Origin": "*",
+  });
+  res.end(bytes);
 }
 
 /** Stateless: each request gets its own server and transport, closed when the response ends. */
 async function serveMcp(
   req: IncomingMessage,
   res: ServerResponse,
-  options: AporiaServerOptions,
+  createServer: ServerFactory,
 ): Promise<void> {
-  const server = createAporiaServer(options);
+  const server = createServer();
   const transport = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on("close", () => {
     void transport.close();
@@ -171,11 +175,14 @@ async function serveMcp(
 async function route(
   req: IncomingMessage,
   res: ServerResponse,
-  options: AporiaServerOptions,
-  http: HttpOptions,
+  createServer: ServerFactory,
+  http: HttpSnapshot,
 ): Promise<void> {
   const { pathname } = new URL(req.url ?? "/", "http://localhost");
-  if (pathname.startsWith("/assets/")) return serveAsset(req, res, http, pathname);
+  if (pathname.startsWith("/assets/")) {
+    serveAsset(req, res, http, pathname);
+    return;
+  }
   if (pathname !== "/mcp") {
     sendText(res, 404, "not found");
     return;
@@ -185,7 +192,7 @@ async function route(
     sendText(res, 401, "unauthorized");
     return;
   }
-  return serveMcp(req, res, options);
+  return serveMcp(req, res, createServer);
 }
 
 /** The request listener: /mcp for the MCP server, /assets/* for the widget chunks, 404 for the rest. */
@@ -193,8 +200,10 @@ export function createHttpHandler(
   options: AporiaServerOptions,
   http: HttpOptions,
 ): RequestListener {
+  const createServer = createAporiaServerFactory(options);
+  const retained = { ...http, assets: snapshotAssets(http.assetRoot) };
   return (req, res) => {
-    route(req, res, options, http).catch((error: unknown) => {
+    route(req, res, createServer, retained).catch((error: unknown) => {
       process.stderr.write(
         `aporia http: ${error instanceof Error ? error.message : String(error)}\n`,
       );

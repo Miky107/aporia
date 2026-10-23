@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolveColorMixes } from "./colors.js";
@@ -5,6 +6,7 @@ import { FALLBACK } from "../../widget/shared/theme.js";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 
 const require = createRequire(import.meta.url);
+const wasm = readFileSync(require.resolve("@resvg/resvg-wasm/index_bg.wasm"));
 let ready: Promise<void> | undefined;
 const FONT_FILES = [
   "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -20,7 +22,7 @@ export async function previewPng(
   svg: string,
   theme: "light" | "dark" = "light",
 ): Promise<Uint8Array> {
-  ready ??= readFile(require.resolve("@resvg/resvg-wasm/index_bg.wasm")).then(initWasm);
+  ready ??= initWasm(wasm);
   await ready;
   const loaded = await Promise.allSettled(FONT_FILES.map((path) => readFile(path)));
   const fontBuffers = loaded.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));

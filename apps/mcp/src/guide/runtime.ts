@@ -47,7 +47,7 @@ export function runtimeIdentity(
   return {
     serverVersion: version,
     guidanceRevision: revision,
-    capabilities: ["continuation", "figure-review", "explicit-assistance"],
+    capabilities: ["continuation", "figure-review", "explicit-assistance", "session-snapshot"],
   };
 }
 
@@ -64,7 +64,7 @@ export function guidanceCompatibility(
         : "mismatched";
   const recovery =
     status === "mismatched"
-      ? "Read the server's current guides for this task, refresh the plugin through supported host management, then verify a fresh connection. Do not claim this chat reloaded."
+      ? "This connection still uses the reported server version. Use its matching mode and task guides as one coherent instruction set. Refresh through supported host management and verify a fresh connection before claiming an upgrade. If a guide fails, recover it before authoring; do not silently skip it or mix revisions. Existing chats have not been verified to reload."
       : status === "unreported"
         ? "Loaded skill revision was not reported; installation compatibility is unverified."
         : "The reported skill revision matches; this is not installation proof.";

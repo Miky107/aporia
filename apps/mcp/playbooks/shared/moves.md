@@ -111,7 +111,10 @@ which unfamiliar step blocks progress. Explain the purpose of a new object or
 symbol through a concrete correspondence before using it in a derivation.
 Do not introduce several prerequisite mechanisms merely to make the answer look
 complete. A useful coherent segment may contain several familiar steps; its
-boundary is the next inference the person could actually make.
+boundary is the next inference the person could actually make. Asking for detail
+usually calls for a deeper worked segment in an ongoing learning session, not
+a survey of every unfamiliar mechanism. Keep a brief orientation separate from
+the explanation being developed; honor complete standalone accounts.
 
 For an algorithm or method, distinguish its input, the operation being illustrated
 and its output. Label a preparatory identity or analogy as preparation and name
@@ -123,7 +126,9 @@ In ongoing learning, finish a meaningful segment with an anchored observation
 or application when its answer determines the next move. It can ask the person
 to locate a correspondence, compare a changed input or explain one consequence.
 Do not substitute “does that make sense?”, a completed derivation, a broad
-teach-back or a promise to explain later. Respect requests for a complete
+teach-back or a promise to explain later. Start the useful next action now, or
+invite the observation that determines it; merely naming a future step does not
+continue the explanation. Respect requests for a complete
 standalone account, a deliverable, a different pace or stopping.
 
 For source-based explanations, identify the source's contribution relative to

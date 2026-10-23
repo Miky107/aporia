@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -58,6 +58,20 @@ describe("widget resources", () => {
       "ui://aporia/assets/space3d.js",
     );
     expect(chunk).toMatchObject({ mimeType: "text/javascript", text: "var x = 1;" });
+  });
+
+  it("keeps HTML and unread chunks from the same build after installation removal", async () => {
+    const { server, reads } = fakeServer();
+    const dir = builtDir();
+    registerWidgetResources(server, { widgetDir: dir });
+    writeFileSync(`${dir}figure.html`, "<p>replacement</p>");
+    writeFileSync(`${dir}assets/space3d.js`, "replacement();");
+    rmSync(dir, { recursive: true });
+    expect((await contentOf(reads.get(RESOURCE.figure)?.read, RESOURCE.figure))["text"]).toBe(
+      "<p>figure</p>",
+    );
+    const uri = "ui://aporia/assets/space3d.js";
+    expect((await contentOf(reads.get(uri)?.read, uri))["text"]).toBe("var x = 1;");
   });
 
   it("says the widget is not built rather than failing", async () => {

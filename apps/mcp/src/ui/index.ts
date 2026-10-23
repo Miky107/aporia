@@ -108,30 +108,52 @@ export function assetFiles(dir: string): string[] {
     : [];
 }
 
-/** Registers each chunk as a text resource; read on demand, so a rebuild needs no restart. O(files). */
-function registerAssets(server: Server, dir: string, onRead?: (uri: string) => void): void {
-  for (const file of assetFiles(dir)) {
+export type WidgetSnapshot = ReadonlyMap<string, string>;
+
+/** Retain one complete widget build for a process or connection. O(total bytes). */
+export function snapshotWidget(options: WidgetResourceOptions = {}): WidgetSnapshot {
+  const dir = widgetDirOf(options.widgetDir);
+  return new Map([
+    ...VIEWS.map(
+      (view) => [view.file, readText(`${dir}${view.file}`, NOT_BUILT(view.file))] as const,
+    ),
+    ...assetFiles(dir).map(
+      (file) => [`assets/${file}`, readText(`${dir}assets/${file}`, "")] as const,
+    ),
+  ]);
+}
+
+/** Register retained engine chunks without filesystem access. O(files). */
+function registerAssets(
+  server: Server,
+  snapshot: WidgetSnapshot,
+  onRead?: (uri: string) => void,
+): void {
+  for (const [path, text] of snapshot) {
+    if (!path.startsWith("assets/")) continue;
+    const file = path.slice("assets/".length);
     const uri = `${ASSET_URI_PREFIX}${file}`;
     server.registerResource(`Aporia engine ${file}`, uri, { mimeType: "text/javascript" }, () => {
       onRead?.(uri);
-      return {
-        contents: [
-          { uri, mimeType: "text/javascript", text: readText(`${dir}assets/${file}`, "") },
-        ],
-      };
+      return { contents: [{ uri, mimeType: "text/javascript", text }] };
     });
   }
 }
 
 /**
  * Registers the versioned figure resource (mime `text/html;profile=mcp-app`) and the engine chunks.
- * The HTML is read from disk on each read, O(file size), so `build:widget` takes effect without restarting the server.
+ * Snapshot HTML and chunks at registration, O(total bytes); resource reads perform no filesystem access.
+ * Restart the server after rebuilding to publish the new build coherently.
  * Pass `publicUrl` only for a remote connector: Claude rejects a `ui.domain` it cannot match to the connector URL.
  */
-export function registerWidgetResources(server: Server, options: WidgetResourceOptions = {}): void {
-  const dir = widgetDirOf(options.widgetDir);
+export function registerWidgetResources(
+  server: Server,
+  options: WidgetResourceOptions = {},
+  snapshot = snapshotWidget(options),
+): void {
   const meta = viewMeta(options);
   for (const view of VIEWS) {
+    const text = snapshot.get(view.file) ?? NOT_BUILT(view.file);
     registerAppResource(
       server,
       view.name,
@@ -144,7 +166,7 @@ export function registerWidgetResources(server: Server, options: WidgetResourceO
             {
               uri: view.uri,
               mimeType: RESOURCE_MIME_TYPE,
-              text: readText(`${dir}${view.file}`, NOT_BUILT(view.file)),
+              text,
               _meta: meta,
             },
           ],
@@ -152,5 +174,5 @@ export function registerWidgetResources(server: Server, options: WidgetResourceO
       },
     );
   }
-  registerAssets(server, dir, options.onRead);
+  registerAssets(server, snapshot, options.onRead);
 }

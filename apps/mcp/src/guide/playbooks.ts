@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Mode } from "../domain/types.js";
+import { MODE_NAMES, type Mode } from "../domain/types.js";
 
 export const FLOWS = ["course", "stuck", "explanation", "review", "defense", "urgency"] as const;
 export type Flow = (typeof FLOWS)[number];
@@ -39,14 +39,19 @@ export function packageRoot(start: string): string {
   }
 }
 
-/** Reads the playbook files once and serves them; a missing file is an error, not an empty playbook. */
+/** Snapshot every guide at startup so an installation refresh cannot mix revisions or remove unread guides. */
 export function createPlaybooks(root: string): Playbooks {
-  const cache = new Map<string, string>();
-  const load = (relative: string): string => {
-    const hit = cache.get(relative);
-    if (hit !== undefined) return hit;
-    const text = readFileSync(join(root, "playbooks", relative), "utf8");
-    cache.set(relative, text);
+  const paths = [
+    ...MODE_NAMES.map((mode) => `modes/${mode}.md`),
+    ...SHARED.map((name) => `shared/${name}.md`),
+    ...FLOWS.map((name) => `flows/${name}.md`),
+  ];
+  const snapshot = new Map(
+    paths.map((path) => [path, readFileSync(join(root, "playbooks", path), "utf8")]),
+  );
+  const load = (path: string): string => {
+    const text = snapshot.get(path);
+    if (text === undefined) throw new Error(`guide not in session snapshot: ${path}`);
     return text;
   };
   return {

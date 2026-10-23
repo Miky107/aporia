@@ -1,18 +1,14 @@
 // The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
-import { runtimeIdentity } from "./guide/runtime.js";
+import { createServerSnapshot, type ServerSnapshot } from "./server-snapshot.js";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
-import { createPlaybooks, packageRoot } from "./guide/playbooks.js";
 import { SESSION_CONTINUITY } from "./guide/continuity.js";
 import { registerPrompts } from "./prompts.js";
 import type { Clock } from "./ports/clock.js";
 import type { ProjectStore } from "./ports/store.js";
-import { loadLibrary } from "./scenes/library.js";
 import { type ToolDeps, type ToolSpec } from "./tools/context.js";
 import { beginTool } from "./tools/begin.js";
 import { figureStateTool } from "./tools/figure-state.js";
@@ -111,21 +107,28 @@ function register<Shape extends z.ZodRawShape>(
 }
 
 export function createAporiaServer(options: AporiaServerOptions): McpServer {
-  const root = packageRoot(fileURLToPath(import.meta.url));
+  return createAporiaServerFactory(options)();
+}
+
+/** Stateless requests get separate protocol state, but one coherent process snapshot. */
+export function createAporiaServerFactory(options: AporiaServerOptions): () => McpServer {
+  const snapshot = createServerSnapshot();
+  return () => serverFromSnapshot(options, snapshot);
+}
+
+function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapshot): McpServer {
   const log = options.log ?? createFileLog(join(options.home, "logs", "server.log"));
-  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-    version: string;
-  };
+  const version = snapshot.runtime.serverVersion;
   const mcp = new McpServer({ name: "aporia", version }, { instructions: INSTRUCTIONS });
   const client = (): string => clientOf(mcp);
-  const runtime = runtimeIdentity(root);
+  const runtime = snapshot.runtime;
   const deps: ToolDeps = {
     runtime,
     store: options.store,
     clock: options.clock,
     home: options.home,
-    playbooks: createPlaybooks(root),
-    library: loadLibrary(root),
+    playbooks: snapshot.playbooks,
+    library: snapshot.library,
     assetsBase: options.assetsBase,
     log,
     client,
@@ -152,20 +155,23 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
   register(mcp, figureStateTool(deps), logged);
   register(mcp, viewLogTool(deps), logged);
   registerPrompts(mcp);
-  registerWidgetResources(mcp, {
-    assetsBase: options.assetsBase,
-    publicUrl: options.publicUrl,
-    widgetDir: `${join(root, "dist", "widget")}/`,
-    onRead: (uri) => {
-      log.write(
-        requestLine({
-          at: new Date().toISOString(),
-          client: client(),
-          method: "resources/read",
-          name: uri,
-        }),
-      );
+  registerWidgetResources(
+    mcp,
+    {
+      assetsBase: options.assetsBase,
+      publicUrl: options.publicUrl,
+      onRead: (uri) => {
+        log.write(
+          requestLine({
+            at: new Date().toISOString(),
+            client: client(),
+            method: "resources/read",
+            name: uri,
+          }),
+        );
+      },
     },
-  });
+    snapshot.widget,
+  );
   return mcp;
 }
