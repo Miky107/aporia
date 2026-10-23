@@ -27,6 +27,9 @@ source-specific state changes and see why each core operation is needed? Merely
 naming the operations or explaining general background does not establish that.
 Check the current segment for guided work and the requested scope for a complete
 standalone account. A file, headings or citations alone do not prove completion.
+When this check fails, revise the actual explanation before delivery. If evidence
+or access prevents completing part of the request, identify that part explicitly;
+do not record it as covered or label the whole artifact complete.
 
 ## Check meaning separately from appearance
 

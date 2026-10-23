@@ -16,6 +16,12 @@ code or clearly labelled source-grounded pseudocode. Background on the framework
 is preparation, not an explanation of this source's implementation. A talk, abstract or illustrative
 example does not establish an uninspected paper's results or technical novelty.
 
+If available source material or access/reuse limits cannot support the requested
+depth, look for an appropriate additional primary source, such as the published
+implementation. State any remaining gap instead of filling it with generic
+background or describing an abridged account as complete. Respect source limits;
+do not claim code verification from a paper or an illustrative trace.
+
 Choose detail from the intended outcome: understanding a method, evaluating its
 claims and developing a research direction need different next actions, even
 when all three involve explaining a paper. A preparatory example must identify
