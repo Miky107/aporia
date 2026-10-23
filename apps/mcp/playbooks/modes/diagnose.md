@@ -7,6 +7,12 @@ Result: a diagnosis with evidence and the next decision.
 
 Read shared/moves.md, shared/ladder.md, shared/recording.md and shared/figures.md before the first turn. Through MCP, read the corresponding aporia_guide topics (moves, ladder when relevant, recording, figures); in the skill, these files live under references/shared/. Reuse sections already read. Before composing, also consult design and inspection; consult research and composition as the task requires.
 
+For an explanation checkpoint that fits this goal, consult shared/self-explanation.md
+(aporia_guide topic self-explanation). Choose it after useful examples or work,
+not immediately after teaching or on a fixed timer; respect requests to skip it.
+For goal-directed attempts and useful feedback, consult shared/practice.md
+(aporia_guide topic practice), adapting it to this mode rather than imposing drills.
+
 ## Start
 
 Call aporia_begin with the goal in the person's words, mode "diagnose", and locale matching their preferred response language (including English). Read the project state: symptoms, hypotheses, decisions. If the situation involves a real risk to health or safety, stop and follow flows/urgency.md.

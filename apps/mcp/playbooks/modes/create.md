@@ -7,6 +7,12 @@ Result: a work with justified decisions.
 
 Read shared/moves.md, shared/recording.md and shared/figures.md before the first turn. Through MCP, read the corresponding aporia_guide topics (moves, ladder when relevant, recording, figures); in the skill, these files live under references/shared/. Reuse sections already read. Before composing, also consult design and inspection; consult research and composition as the task requires.
 
+For an explanation checkpoint that fits this goal, consult shared/self-explanation.md
+(aporia_guide topic self-explanation). Choose it after useful examples or work,
+not immediately after teaching or on a fixed timer; respect requests to skip it.
+For goal-directed attempts and useful feedback, consult shared/practice.md
+(aporia_guide topic practice), adapting it to this mode rather than imposing drills.
+
 ## Start
 
 Call aporia_begin with the goal in the person's words, mode "create", and locale matching their preferred response language (including English). Read the project state: decisions, the open questions about the work, and the figures already made. Use the stated intention and audience. Ask about them only when missing information materially changes the work.

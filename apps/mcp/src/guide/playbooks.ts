@@ -14,6 +14,8 @@ export const SHARED = [
   "motion",
   "moves",
   "ladder",
+  "self-explanation",
+  "practice",
   "recording",
   "figures",
   "design",

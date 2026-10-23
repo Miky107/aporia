@@ -3,6 +3,11 @@
 Use when aporia_begin returns concepts that are due for review.
 Served by aporia_guide with topic "review". The due concepts themselves come from aporia_begin or aporia_project.
 
+For an explanation that integrates examples within the current session, consult
+shared/self-explanation.md (aporia_guide topic self-explanation). This review flow
+tests later retrieval; it does not define when to ask for a teach-back after a new
+explanation, and a due date is not proof of forgetting.
+
 Never name the method to the person. Do not say "spaced repetition", "review schedule" or "algorithm". Say what you are doing: "Let's check something from last week."
 
 ## Steps

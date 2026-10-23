@@ -2,6 +2,10 @@
 
 Use the lowest rung that moves the person forward.
 
+For selecting a real task, isolating an observed bottleneck and giving corrective
+feedback, consult shared/practice.md (aporia_guide topic practice). Return from a
+drill to the task that motivated it; difficulty alone is not the goal.
+
 1. Open question. Ask what they think, predict or would try. No hint yet.
 2. Concrete hint anchored to the figure or to their work. Point at one part of it.
 3. Simpler or more visual case: another scene, or one parameter set to an extreme value.
@@ -16,6 +20,11 @@ Rules:
 - A hint names a part of the figure or of the work. It never gives the answer to an open question.
 
 ## Challenge after understanding
+
+Before raising difficulty, consider whether a brief self-explanation would connect
+the examples already explored. Consult shared/self-explanation.md (aporia_guide
+topic self-explanation) for timing and task fit. Do not demand a teach-back
+immediately after supplying the answer or repeat a reason the person already gave.
 
 Difficulty belongs to the current concept and task, not to a global user profile. Start with one meaningful attempt, using prior project evidence when available; do not administer a beginner questionnaire to an expert.
 
