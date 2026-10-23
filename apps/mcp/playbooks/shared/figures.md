@@ -12,7 +12,28 @@ The representation comes from the problem, not from the topic.
 
 Before each turn, ask: does this question or this answer involve something better seen than said? A mechanism, a process or its stages, a structure or a relation, a quantity that changes with another, a shape, data to compare, a place in code or text. If yes, make a figure act: a new figure (aporia_show), a new version of the figure on screen (aporia_update with patch), or a step or highlight on it (aporia_update with set or focus). If no, answer in words.
 
-This holds for the whole session, not only at the start. The first figure does not cover later turns: a new sub-question about how something works merits its own figure act.
+This holds for the whole session, not only at the start. Check whether the current
+figure still supports each new sub-question; update it when the required relation
+is missing instead of assuming the first figure covers the rest of the session.
+
+Choose the figure act while choosing the next learning move, before writing the
+next question. Identify the object or relation the person must inspect and check
+whether it is actually visible in the current figure. If it is already visible
+in an inspected state, point to it without an unnecessary tool call. If the
+relation or example has changed, use aporia_update (presentation, set, focus or
+patch), or show a new figure when the question needs a different composition.
+Retrieve a saved figure before editing when its source is no longer in context.
+An old arithmetic table does not support a new geometric question merely because
+both concern the same topic. Equations and code blocks in chat may explain the
+drawing, but do not constitute a figure update.
+
+For example, when a condition selects positions, show those positions and their
+coordinate convention; when values change within a fixed pattern, preserve the
+pattern visibly; when comparing structures, align or overlay their support.
+Keep the display tied to the current gap instead of introducing the next
+abstraction through notation alone. This is evidence selection, not a quota of
+figures per turn: a definition, a verbal reflection or a preference for words can
+remain in chat. A highlight is sufficient only if it exposes the needed relation.
 
 | The turn                                                                | Figure act?                                                                                                                          |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -110,6 +131,10 @@ Find the project with aporia_recall and reopen it with aporia_begin. Use aporia_
 Each aporia_show opens a new card in the chat. Use it only for a new figure (a new number), or to bring back a figure that is no longer on screen. Every change to a figure already shown goes through aporia_update, and the card on screen changes in place, fullscreen included:
 
 - reveal: true, once the prediction is recorded.
+- presentation: the id of an authored state selected from the conversation.
+  It applies the state's parameters, focus and camera without reader controls.
+  The default transition is cut; request animate only for an authored motion
+  that explains the relationship. Restoration opens the final state directly.
 - set: param values, one step of a tour you narrate.
 - focus: parts to highlight as you point at them; [] clears.
 - patch: a JSON Merge Patch that saves a new version; the card switches to it, and the old version stays saved.
@@ -141,7 +166,8 @@ There is no project panel. When it helps (at the start, when the person asks, wh
 ## aporia_update
 
 - project and figure: the figure on screen.
-- reveal, set, focus, patch (with an optional title): as in "One live figure". At least one.
+- presentation, reveal, set, focus, patch (with an optional title): as in "One live figure". At least one.
+- transition: cut (default) or animate; requires presentation. It changes how an authored state is applied, not when the lesson advances.
 
 The reply is a short status: what changed on screen, the state, and the readings once revealed.
 

@@ -57,7 +57,7 @@ function latticeIn(rows: number, cols: number, room: Box): Lattice {
 }
 
 /** O(1) Width of the row indices on the left of the grid. */
-const tickW = (rows: number, start: number): number =>
+export const rowIndexWidth = (rows: number, start: number): number =>
   String(rows - 1 + start).length * TICK_CHAR_W + 6;
 
 /** O(1) The geometry of a grid primitive at this canvas: its sides (possibly from params), titles, ticks and origin. */
@@ -68,7 +68,7 @@ export function gridGeometry(props: Props, ctx: RenderCtx): GridGeometry {
   const tickStart = props["tickStart"] === 1 ? 1 : 0;
   const xTitle = asString(props["xTitle"], "");
   const yTitle = asString(props["yTitle"], "");
-  const left = PAD + (yTitle === "" ? 0 : TITLE) + (ticks ? tickW(rows, tickStart) : 0);
+  const left = PAD + (yTitle === "" ? 0 : TITLE) + (ticks ? rowIndexWidth(rows, tickStart) : 0);
   const bottom = PAD + (xTitle === "" ? 0 : TITLE) + (ticks ? TICK_H : 0);
   const room = { x: left, y: PAD, w: ctx.width - left - PAD, h: ctx.height - PAD - bottom };
   const bottomUp = props["origin"] === "bottom";

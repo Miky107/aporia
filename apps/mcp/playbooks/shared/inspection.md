@@ -70,6 +70,13 @@ that changes the representation, an interruption, a return and reopening from a
 fresh connection. Separate scripted QA requests from real learner replies; never
 record a test transcript as a person's prediction or evidence of understanding.
 
+Also review the conversation itself: when a follow-up introduces a spatial or
+quantitative relation, verify that the corresponding marks actually appeared or
+changed in the published figure. A correct answer followed by another question
+does not pass this check on its own. Check both a follow-up that needs a visual
+change and one that can reuse the current state or stay in words; avoid producing
+new cards only to satisfy a turn format.
+
 Sample the transition itself, not only named endpoints. Check a pose before and
 after its handoff, especially when text, SVG and 3D share identities. Rounding a
 phase to select a new static picture while a timeline runs is still a jump. For

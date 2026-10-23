@@ -49,6 +49,21 @@ describe("grid", () => {
 });
 
 describe("grid params, fills and titles", () => {
+  it.each([false, true])("keeps the row title attached as the grid centers, ticks=%s", (ticks) => {
+    const framed = { ...board, rows: 4, cols: 4, ticks, yTitle: "row" };
+    const gaps = [320, 800].map((width) => {
+      const size = { width, height: 300 };
+      const { svg, nodes } = draw(grid, [framed], 0, size);
+      const left = Number(/data-cell="0,0"><rect x="([-\d.]+)"/.exec(svg)?.[1]);
+      const titleX = Number(/rotate\(-90 ([-\d.]+) /.exec(svg)?.[1]);
+      expect(titleX).toBeGreaterThan(0);
+      expect(titleX).toBeLessThan(left);
+      expect(nodes.flatMap((node) => outOfBounds(node, width, size.height))).toEqual([]);
+      return left - titleX;
+    });
+    expect(gaps[0]).toBeCloseTo(gaps[1] ?? 0);
+  });
+
   it("reads its sides from params", () => {
     const props = { ...board, rows: "$n", cols: "$n + 1" };
     const ctx = createContext({

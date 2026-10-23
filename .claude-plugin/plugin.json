@@ -1,6 +1,6 @@
 {
   "name": "aporia",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Learn, discover, create, build or diagnose by predicting before seeing: the Aporia Skill and its MCP server.",
   "skills": "./apps/mcp/skills"
 }

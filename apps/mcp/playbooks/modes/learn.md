@@ -19,7 +19,15 @@ to restart an exercise or disregard a new expression of uncertainty.
 
 ## Figures when the turn merits one
 
-Before each turn, ask whether the question or the person's answer is better seen than said: how something works, its stages, a quantity that changes with another, a shape. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (patch, set, focus). Each new sub-question about how something works gets its own; the first figure does not cover the rest of the session. A definition, a review question or a person who prefers to talk get words.
+Before each turn, choose the next learning move and its evidence together: does
+the question or the person's answer involve a mechanism, structure, changing
+quantity or shape that is better seen? Check whether the current figure actually
+shows that relation. If not, update its presentation, parameters, focus or geometry,
+or show a new figure when the question needs a different composition (shared/figures.md).
+If the inspected state already supports the next observation, point to it without
+a redundant tool call. A definition, a verbal reflection or a preference for
+words can stay in chat. Advancing to another question alone does not complete a
+learning step whose evidence is spatial or quantitative.
 
 Choose what the figure offers by the step you are in (predict, reveal, justify, explore, compare, transfer): see "Matching the figure to the learning step" in shared/figures.md.
 

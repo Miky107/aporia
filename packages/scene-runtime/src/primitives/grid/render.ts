@@ -4,7 +4,14 @@ import { h, type VNode } from "../../vdom/index.js";
 import { monoText, uiText } from "../shared/text.js";
 import { GRID_LINE, SURFACE, TEXT_INK, TEXT_MUTED, toneColor } from "../shared/tones.js";
 import type { RenderCtx } from "../types.js";
-import { cellBoxOf, gridGeometry, TICK_H, TITLE, type GridGeometry } from "./geometry.js";
+import {
+  cellBoxOf,
+  gridGeometry,
+  rowIndexWidth,
+  TICK_H,
+  TITLE,
+  type GridGeometry,
+} from "./geometry.js";
 
 export { latticeOf, sideOf, type Lattice } from "./geometry.js";
 
@@ -106,7 +113,7 @@ function titlesOf(g: GridGeometry, height: number): VNode[] {
   }
   if (g.yTitle !== "") {
     const y = g.top + (g.rows * g.cell) / 2;
-    const x = 12 + 4;
+    const x = g.left - (g.ticks ? rowIndexWidth(g.rows, g.tickStart) : 0) - TITLE + 4;
     out.push(
       uiText(
         {

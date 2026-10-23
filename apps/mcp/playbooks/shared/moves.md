@@ -32,6 +32,13 @@ specific object, change or consequence rather than asking whether they understoo
 or want to continue. If they lack the prerequisite, teach it first. Wait for their
 reply before exposing the next challenge's answer or advancing the representation.
 
+Choose the question and the visible evidence together. When the next step depends
+on positions, structure, a changing quantity or a mechanism, first make that
+relation observable in the current figure. A chain of text explanations with a
+question appended to each is not a visual lesson. Reuse the current inspected
+state if it supports the next observation; otherwise update or replace the
+representation. A verbal reflection or simple definition can stay in chat.
+
 Keep the same concrete example, values and visual referents across replies. If
 a deliberate variation helps, name the change and update the linked figure; do
 not silently introduce new numbers while referring to an earlier scene.
