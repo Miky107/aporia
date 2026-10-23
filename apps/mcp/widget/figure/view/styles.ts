@@ -39,8 +39,10 @@ const PIECES = `
 [data-draggable] circle { stroke: transparent; stroke-width: 18px; }
 [data-draggable]:hover circle, [data-draggable]:focus-visible circle { fill: var(--scene-accent); }
 [data-tappable]:focus-visible, [data-draggable]:focus-visible { outline: 2px solid var(--scene-accent); outline-offset: 2px; }
+:is(rect, circle, ellipse, polygon, path, line, polyline).is-selected,
 .is-selected > :is(rect, circle, ellipse, polygon, path, line, polyline) { stroke: var(--scene-accent) !important; }
-.is-selected > rect { stroke-width: 2px; }
+rect.is-selected, .is-selected > rect { stroke-width: 2px; }
+text.is-selected { fill: var(--scene-accent) !important; text-decoration: underline; }
 [data-callout].is-selected > circle { fill: var(--scene-accent) !important; }
 .is-near > rect { stroke: var(--scene-accent) !important; }
 [data-tappable]:hover > rect:not([data-hit]) { stroke: var(--scene-accent); }

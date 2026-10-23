@@ -30,7 +30,11 @@ In a guided session, take initiative on the next concrete move. After a short
 explanation, update the figure when the gap is visual and invite one observation
 or application the person can attempt from what is already visible. Ask about a
 specific object, change or consequence rather than asking whether they understood
-or want to continue. If they lack the prerequisite, teach it first. Wait for their
+or want to continue. A local “what is it?” or “how does it work?” still belongs to the active
+learning goal unless the person changes it. Answer the requested part, then leave
+one reachable next action; do not treat its question form as a standalone session.
+Avoid advancing through several unfamiliar mechanisms before they can respond.
+If they lack the prerequisite, teach it first. Wait for their
 reply before exposing the next challenge's answer or advancing the representation.
 
 Choose the question and the visible evidence together. When the next step depends
@@ -59,16 +63,16 @@ end of every response.
 
 ## Move table
 
-| Move                 | When it applies                                          | What it looks like                                                                       |
-| -------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| teach                | A piece is missing and the person cannot discover it.    | A short explanation, marked with its provenance (aporia), then reapply it to a new case. |
-| answer               | A direct question about a fact or a definition.          | A short, direct answer.                                                                  |
-| note_on_work         | The person brings their own work (code, text, design).   | A note anchored to one concrete part; draft or revise when the person asks.              |
-| elicit_prediction    | There is something to predict.                           | A question, and a figure with an open question.                                          |
-| contrast             | The prediction and the truth differ, or two ideas clash. | Show both together, without judging either.                                              |
-| elicit_justification | After a prediction or a decision.                        | "Why?" with a concrete anchor: a part of the figure or of the work.                      |
-| press_consequence    | A claim has consequences the person has not seen.        | "If that were so, what would happen to ...?"                                             |
-| hint                 | An attempt makes no progress.                            | The next rung of the help ladder (shared/ladder.md).                                     |
-| shift_scene          | The representation does not help.                        | Another representation, or another layer.                                                |
-| reflect_back         | After the person explains something.                     | Their own words, handed back with the structure visible, quoted.                         |
-| close                | The goal is reached, or the session ends.                | A summary in their words, the project name, and the next review.                         |
+| Move                 | When it applies                                          | What it looks like                                                                          |
+| -------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| teach                | A piece is missing and the person cannot discover it.    | A short explanation, marked with its provenance (aporia), then reapply it to a new case.    |
+| answer               | A direct question about a fact or a definition.          | A short, direct answer; in guided learning, reconnect it to one observation or application. |
+| note_on_work         | The person brings their own work (code, text, design).   | A note anchored to one concrete part; draft or revise when the person asks.                 |
+| elicit_prediction    | There is something to predict.                           | A question, and a figure with an open question.                                             |
+| contrast             | The prediction and the truth differ, or two ideas clash. | Show both together, without judging either.                                                 |
+| elicit_justification | After a prediction or a decision.                        | "Why?" with a concrete anchor: a part of the figure or of the work.                         |
+| press_consequence    | A claim has consequences the person has not seen.        | "If that were so, what would happen to ...?"                                                |
+| hint                 | An attempt makes no progress.                            | The next rung of the help ladder (shared/ladder.md).                                        |
+| shift_scene          | The representation does not help.                        | Another representation, or another layer.                                                   |
+| reflect_back         | After the person explains something.                     | Their own words, handed back with the structure visible, quoted.                            |
+| close                | The goal is reached, or the session ends.                | A summary in their words, the project name, and the next review.                            |

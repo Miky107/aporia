@@ -63,7 +63,7 @@ const shape = {
     .max(20)
     .optional()
     .describe(
-      "Parts or targets to highlight (`<primitive>.<part>` or a callout target), as you point at them in chat; [] clears.",
+      "Existing parts or targets to emphasize (`<primitive>.<part>` or a callout target); [] clears. Focus does not add geometry or change representation: use presentation, set or patch when the next explanation needs a new visible relation.",
     ),
   patch: z
     .record(z.string(), z.unknown())

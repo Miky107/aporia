@@ -34,6 +34,10 @@ Keep the display tied to the current gap instead of introducing the next
 abstraction through notation alone. This is evidence selection, not a quota of
 figures per turn: a definition, a verbal reflection or a preference for words can
 remain in chat. A highlight is sufficient only if it exposes the needed relation.
+Focus changes emphasis on existing objects; it does not add coordinates, traces,
+connections or a new representation. If explaining a new mechanism needs those,
+change the geometry, parameters or authored presentation instead. Successful
+focus persistence alone does not prove that the visual explanation advanced.
 
 | The turn                                                                | Figure act?                                                                                                                          |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |

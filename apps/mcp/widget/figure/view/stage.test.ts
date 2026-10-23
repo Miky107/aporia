@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { elementsOf } from "./stage.js";
+import { elementsOf, stageView } from "./stage.js";
+import { FIGURE_CSS } from "./styles.js";
 
 /** The lever as the runtime draws it: the ghost of the rest pose below the posed parts, the arm turned about its pivot. */
 const LEVER = `
@@ -41,6 +42,39 @@ describe("stage targets", () => {
       "part:load",
     ]);
     expect(elementsOf(root, ["lever.load", "lever.load"])).toHaveLength(1);
+  });
+});
+
+describe("selection appearance", () => {
+  it("visibly selects text and shape leaves and clears their emphasis", () => {
+    const style = document.createElement("style");
+    style.textContent = FIGURE_CSS;
+    document.head.append(style);
+    const stage = stageView({ onTap: () => undefined, onResize: () => undefined });
+    stage.host.innerHTML = `<svg><g data-id="drawing">
+      <text data-part="value">e</text><rect data-part="cell" />
+      <text data-part="other">f</text>
+    </g></svg>`;
+    document.body.append(stage.el);
+    try {
+      const text = stage.host.querySelector("text");
+      const rect = stage.host.querySelector("rect");
+      const other = stage.host.querySelectorAll("text")[1];
+      if (!text || !rect || !other) throw new Error("Missing selection fixture leaves");
+      stage.markSelected(["drawing.value", "drawing.cell"]);
+      expect(getComputedStyle(text).fill).toBe("var(--scene-accent)");
+      expect(getComputedStyle(text).textDecoration).toBe("underline");
+      expect(getComputedStyle(rect).stroke).toBe("var(--scene-accent)");
+      expect(getComputedStyle(rect).strokeWidth).toBe("2px");
+      expect(getComputedStyle(other).textDecoration).not.toBe("underline");
+      stage.markSelected([]);
+      expect(getComputedStyle(text).textDecoration).not.toBe("underline");
+      expect(getComputedStyle(rect).strokeWidth).not.toBe("2px");
+    } finally {
+      stage.dispose();
+      stage.el.remove();
+      style.remove();
+    }
   });
 });
 
