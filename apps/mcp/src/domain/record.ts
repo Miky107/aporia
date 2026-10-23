@@ -17,6 +17,7 @@ import { conceptKey } from "./slug.js";
 import {
   CONCEPT_STATUSES,
   COVERAGE_MARKS,
+  type Assistance,
   type CoverageMark,
   type EvidenceType,
   type Mode,
@@ -34,6 +35,8 @@ export interface RecordEntry {
   readonly status?: string | undefined;
   readonly evidenceType?: EvidenceType | undefined;
   readonly tension?: boolean | undefined;
+  readonly assistance?: Assistance | undefined;
+  readonly limitations?: string | undefined;
   readonly links?: readonly string[] | undefined;
   readonly figure?: number | undefined;
   /** For a prediction: the number the person said, when they said one. */
@@ -83,6 +86,8 @@ function asNode(
       ...(entry.concept === undefined ? {} : { concept: conceptKey(entry.concept) }),
       ...(entry.figure === undefined ? {} : { figure: entry.figure }),
       ...(entry.evidenceType === undefined ? {} : { evidenceType: entry.evidenceType }),
+      ...(entry.assistance === undefined ? {} : { assistance: entry.assistance }),
+      ...(entry.limitations === undefined ? {} : { limitations: entry.limitations }),
     },
     now,
   );
@@ -127,13 +132,30 @@ const evidence: Handler = (project, entry, now) => {
     entry.evidenceType,
     "evidence needs evidenceType: interpret, solve, justify or transfer",
   );
+  const status = conceptStatus(entry.status);
+  if (
+    status !== undefined &&
+    status !== "seen" &&
+    (entry.provenance !== "person" || !entry.quote || entry.assistance === "worked")
+  )
+    throw new RecordError(
+      "a learning status above seen needs the person's quoted attempt; a worked example is not learner evidence",
+    );
   const node = asNode(project, entry, now);
   const tension = entry.tension ?? false;
-  const updated = updateConcept(
-    node.project,
-    name,
-    withEvidence({ type, node: node.id, at: now, tension }),
-  );
+  const updated = updateConcept(node.project, name, (c) => {
+    const recorded = withEvidence({
+      type,
+      node: node.id,
+      at: now,
+      tension,
+      assistance: entry.assistance,
+      limitations: entry.limitations,
+    })(c);
+    return status === undefined
+      ? recorded
+      : withStatus(status, entry.quote, entry.figure)(recorded);
+  });
   return { project: updated.project, created: [node.id], predictions: [] };
 };
 

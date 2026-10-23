@@ -18,7 +18,7 @@ export interface ModeSwitch {
   readonly quote?: string | undefined;
 }
 
-/** Turns the flapping note looks back over, and the switches it allows in them. */
+/** Record batches the flapping note looks back over, and the switches it allows in them. */
 const FLAP_WINDOW = 3;
 const FLAP_LIMIT = 2;
 
@@ -59,14 +59,14 @@ export const lastSwitch = (project: ProjectFile): ModeChange | undefined =>
     .filter((c) => c.from !== undefined)
     .at(-1);
 
-/** A gentle note when the mode changed more than twice in the last three turns. */
+/** A gentle note when the mode changed more than twice in the last three recorded updates. */
 export function flapNote(project: ProjectFile): string | undefined {
   const turn = project.turns ?? 0;
   const recent = historyOf(project).filter(
     (c) => c.from !== undefined && c.turn > turn - FLAP_WINDOW,
   );
   return recent.length > FLAP_LIMIT
-    ? `Note: the mode changed ${String(recent.length)} times in the last ${String(FLAP_WINDOW)} turns; keep one stance unless the person's intent has clearly changed.`
+    ? `Note: the mode changed ${String(recent.length)} times in the last ${String(FLAP_WINDOW)} recorded updates; keep one stance unless the person's intent has clearly changed.`
     : undefined;
 }
 

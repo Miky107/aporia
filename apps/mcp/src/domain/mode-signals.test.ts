@@ -4,6 +4,9 @@ import { MODE_NAMES } from "./types.js";
 
 describe("inferMode", () => {
   it.each([
+    ["Explain this paper", "learn"],
+    ["Explícame este paper", "learn"],
+    ["Teach me the mechanism described in this paper", "learn"],
     ["Quiero entender el paper de attention", "learn"],
     ["Quiero estudiar este paper", "learn"],
     ["Ya entendí el paper; quiero formular una hipótesis", "discover"],

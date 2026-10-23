@@ -127,7 +127,7 @@ export function inferMode(goal: string): InferredMode {
   if (explicitResearch)
     return { mode: "discover", signal: "explicit research intent", matched: explicitResearch[0] };
   const explicitLearning =
-    /\b(quiero (entender|aprender|comprender|estudiar)|i want to (understand|learn)|help me understand)\b/.exec(
+    /\b(quiero (entender|aprender|comprender|estudiar)|i want to (understand|learn)|help me understand|explain|explicame|teach me|ayudame a entender)\b/.exec(
       text,
     );
   const diagnosis = KEYWORDS[0];

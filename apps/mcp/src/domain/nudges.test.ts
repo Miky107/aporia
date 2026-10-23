@@ -47,7 +47,7 @@ describe("next-step nudges", () => {
         prediction: { kind: "value", value: 1, label: "1", provenance: "person", at: AT },
       }),
     );
-    expect(nudgesOf(p, { now: NOW })[1]).toContain(
+    expect(nudgesOf(p, { now: NOW })[0]).toContain(
       "Fig. 2 has its prediction; reveal it with aporia_update",
     );
   });

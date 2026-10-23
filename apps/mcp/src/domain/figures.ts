@@ -30,7 +30,8 @@ export function indexFigure(project: ProjectFile, version: FigureVersion): Proje
   const others = project.figures.filter((f) => f.figure !== version.figure);
   const prior = figureEntry(project, version.figure);
   const latest = prior?.latest ?? 0;
-  const live = prior?.live === undefined ? entry : { ...entry, live: prior.live };
+  const indexed = prior?.activity === undefined ? entry : { ...entry, activity: prior.activity };
+  const live = prior?.live === undefined ? indexed : { ...indexed, live: prior.live };
   const keep = latest > version.version ? { ...live, latest } : live;
   return { ...project, figures: [...others, keep].sort((a, b) => a.figure - b.figure) };
 }

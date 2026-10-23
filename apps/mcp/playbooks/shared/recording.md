@@ -7,7 +7,7 @@ Record through aporia_record as the work happens. Record what matters: a predict
 - Actual learner predictions: a prediction entry linked to its figure. A learner explanation may support an evidence entry with its evidenceType; an assistant explanation does not establish learner evidence.
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
-- The state of a concept: status seen, practiced, explained or consolidated.
+- The state of a concept: status seen, practiced, explained or consolidated. An evidence entry can apply its explicit status to the concept; adding evidence without status does not promote it. States above seen need a quoted learner attempt, not an assistant worked example.
 - Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
 - A change of mode: kind mode, when the intent of a person turn moves to another mode.
 
@@ -35,6 +35,8 @@ Every prediction is made in chat and recorded with provenance person, its figure
 - concept: the concept's name. Creates the concept if it is new. Required for bridge.
 - status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. For coverage, the mark: introduced, practiced, demonstrated or reviewed.
 - evidenceType: interpret, solve, justify or transfer. Used with kind evidence.
+- assistance: independent, guided, worked or unknown. Describe the support actually used; do not infer independence from a fluent answer. Unknown or guided evidence does not lengthen the review ladder.
+- limitations: what this observation does not establish, such as retention or transfer.
 - tension: true when the evidence conflicts with a claim or a prediction.
 - links: ids of related nodes. For bridge, links[0] is the slug of the other project.
 - figure: figure number. Required for a prediction; also for figure notes.
@@ -69,3 +71,23 @@ The example is in English. Write text and quote in the person's language.
   ]
 }
 ```
+
+## Continuation and figure activity
+
+Use the optional top-level `continuation` on aporia_record when the task or gap
+changes, before leaving a prerequisite detour, or when preparing to resume later.
+It replaces a small authored snapshot: `focus` is required; `gap`, `returnTo`,
+`next`, `figure` and `relation` are optional. Omitted fields clear earlier guesses.
+Use `figure: null` when the current task needs words rather than a visual.
+This is working context, not evidence about the person; the current message and
+recent conversation outrank it. Do not save speculative mastery or a fixed lesson
+script. Keep the larger goal in view and return after a useful prerequisite repair;
+do not make full mastery of every foundation a gate to the original task.
+
+Top-level `figures: [{figure, activity}]` can mark an exercise active, deferred or
+closed without deleting it or changing its reveal state. Showing/updating a figure
+activates it and defers the prior workspace. Closed or deferred questions do not
+produce pending-exercise reminders. Reactivate deliberately when revisiting one.
+`entries` can be omitted for these updates. No call is required for a routine
+reply that leaves the state unchanged. Counters describe record batches, not
+elapsed conversation turns; never use them to time a quiz or infer engagement.

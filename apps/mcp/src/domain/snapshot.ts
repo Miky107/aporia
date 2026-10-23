@@ -1,4 +1,5 @@
 // Views of a project: the short texts the model reads and tells the person in words.
+import { continuationLines } from "./continuation.js";
 import type { NodeKind, ProjectView } from "../shared/types.js";
 import { timelineText } from "./modes.js";
 import { liveNodes } from "./nodes.js";
@@ -55,12 +56,17 @@ const section = (title: string, lines: readonly string[]): string[] =>
 /** The project summary the model reads: progress per mode used, the mode timeline, concepts, the view's nodes, figures, coverage. */
 export function projectText(project: ProjectFile, view: ProjectView): string {
   const figures = project.figures.map(
-    (f) => `- Fig. ${String(f.figure)} · v${String(f.latest)} · ${f.title} · ${f.state}`,
+    (f) =>
+      `- Fig. ${String(f.figure)} · v${String(f.latest)} · ${f.title} · ${f.state}${f.activity === undefined ? "" : ` · ${f.activity}`}`,
   );
   const coverage = project.coverage.map((s) => `- ${s.section}: ${s.marks.join(", ")}`);
   const nodes = view === "coverage" ? [] : nodesFor(project, view).slice(-30).map(nodeLine);
   return [
     `Project ${project.slug} · mode ${project.mode} · goal: ${project.goal}`,
+    ...section(
+      "Continuation (authored context, not proof of understanding):",
+      continuationLines(project),
+    ),
     ...section(
       "Progress (say it in words; never name a mode to the person):",
       progressLines(project),

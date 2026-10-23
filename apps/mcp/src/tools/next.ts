@@ -1,5 +1,6 @@
 // What every figure act and record leaves behind for the next turn: concepts the act shows are linked to its figure,
 // and the result ends with the content-based "Next:" options (domain/nudges.ts).
+import { activateFigure } from "../domain/continuation.js";
 import { linkConcepts, namesOf } from "../domain/figure-concepts.js";
 import { withNext } from "../domain/nudges.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
@@ -13,7 +14,10 @@ export async function linkFigureAct(
   version: FigureVersion,
   focus: readonly string[] = [],
 ): Promise<ProjectFile> {
-  const linked = linkConcepts(project, version.figure, namesOf(version.title, version.spec, focus));
+  const linked = activateFigure(
+    linkConcepts(project, version.figure, namesOf(version.title, version.spec, focus)),
+    version.figure,
+  );
   if (linked !== project) await tx.save(linked);
   return linked;
 }

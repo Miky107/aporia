@@ -2,6 +2,7 @@
 // content leaves open, offered as options, never as a quota. A figure whose question waits for its prediction, a
 // prediction waiting for its reveal, a revealed figure with no explanation recorded, a concept with no figure yet, a
 // review that is due, and what the last switch of mode left open. Nothing when nothing is open, and never in create mode (the person leads there).
+import { activeFigure } from "./continuation.js";
 import { isDue } from "./review.js";
 import { transitionNudges } from "./transitions.js";
 import type { FigureEntry, ProjectFile } from "./types.js";
@@ -21,7 +22,14 @@ const fig = (f: FigureEntry): string => `Fig. ${String(f.figure)}`;
 
 /** Figures, other than `except`, in one lifecycle state. O(figures). */
 const inState = (p: ProjectFile, state: FigureEntry["state"], except?: number): FigureEntry[] =>
-  p.figures.filter((f) => f.state === state && f.figure !== except);
+  p.figures.filter(
+    (f) =>
+      f.figure === activeFigure(p) &&
+      f.activity !== "closed" &&
+      f.activity !== "deferred" &&
+      f.state === state &&
+      f.figure !== except,
+  );
 
 /** A revealed figure that had a prediction and has nothing recorded that explains it. O(figures × nodes). */
 function unexplained(p: ProjectFile, except?: number): FigureEntry[] {
@@ -54,7 +62,9 @@ const RULES: readonly Rule[] = [
   (p) => transitionNudges(p),
   (p) =>
     p.concepts
-      .filter((c) => c.figure === undefined)
+      .filter(
+        (c) => c.figure === undefined && p.figures.length === 0 && p.continuation === undefined,
+      )
       .slice(-1)
       .map(
         (c) =>

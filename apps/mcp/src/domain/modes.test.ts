@@ -85,7 +85,7 @@ it("adds a gentle note only past two switches in three turns", () => {
   p = turn(p, "diagnose", "b");
   expect(flapNote(p)).toBeUndefined();
   p = turn(p, "learn", "c");
-  expect(flapNote(p)).toContain("changed 3 times in the last 3 turns");
+  expect(flapNote(p)).toContain("changed 3 times in the last 3 recorded updates");
   const quiet = [1, 2, 3].reduce(
     (acc) => applyRecord(acc, [{ kind: "claim", text: "c", provenance: "person" }], AT).project,
     p,

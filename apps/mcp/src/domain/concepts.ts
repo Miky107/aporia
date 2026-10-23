@@ -3,7 +3,7 @@ import type { ConceptStatus } from "../shared/types.js";
 import { allocate } from "./project.js";
 import { scheduleReview } from "./review.js";
 import { conceptKey } from "./slug.js";
-import type { Concept, EvidenceType, ProjectFile } from "./types.js";
+import type { Assistance, Concept, EvidenceType, ProjectFile } from "./types.js";
 
 export interface ConceptRef {
   readonly project: ProjectFile;
@@ -64,19 +64,32 @@ export interface EvidenceInput {
   readonly node: string;
   readonly at: string;
   readonly tension: boolean;
+  readonly assistance?: Assistance | undefined;
+  readonly limitations?: string | undefined;
 }
 
 /** Adds typed evidence and reschedules the review (sooner after a tension). */
 export const withEvidence =
   (input: EvidenceInput) =>
   (c: Concept): Concept => {
+    const independent = input.assistance === "independent";
     const plan = scheduleReview(c.reviewStep, input.at, input.tension);
+    const reviewStep = independent ? plan.reviewStep : c.reviewStep;
     return {
       ...c,
-      evidence: [...c.evidence, { type: input.type, node: input.node, at: input.at }],
+      evidence: [
+        ...c.evidence,
+        {
+          type: input.type,
+          node: input.node,
+          at: input.at,
+          ...(input.assistance === undefined ? {} : { assistance: input.assistance }),
+          ...(input.limitations === undefined ? {} : { limitations: input.limitations }),
+        },
+      ],
       lastEvidenceAt: input.at,
-      reviewStep: plan.reviewStep,
-      dueAt: plan.dueAt,
+      reviewStep,
+      dueAt: !independent && c.dueAt !== undefined && c.dueAt < plan.dueAt ? c.dueAt : plan.dueAt,
     };
   };
 

@@ -78,6 +78,8 @@ export interface StoredNode {
   readonly concept?: string;
   readonly figure?: number;
   readonly evidenceType?: EvidenceType;
+  readonly assistance?: Assistance;
+  readonly limitations?: string;
   readonly createdAt: string;
   readonly supersededBy?: string;
 }
@@ -96,10 +98,14 @@ export interface Misconception {
   readonly closedAt?: string;
 }
 
+export type Assistance = "independent" | "guided" | "worked" | "unknown";
+
 export interface ConceptEvidence {
   readonly type: EvidenceType;
   readonly node: string;
   readonly at: string;
+  readonly assistance?: Assistance;
+  readonly limitations?: string;
 }
 
 /** A concept is the unit of level: no person-wide profile, no percentages. */
@@ -126,6 +132,8 @@ export interface FigureEntry {
   readonly library?: string;
   /** What the agent last asked the figure on screen to show (aporia_update, decision 003); kept across versions. */
   readonly live?: LiveState;
+  /** Conversational relevance, separate from prediction/reveal state. */
+  readonly activity?: "active" | "deferred" | "closed";
 }
 
 export interface CoverageSection {
@@ -157,8 +165,19 @@ export interface ModeChange {
   readonly quote?: string;
   /** project.seq when the change happened: ids allocated after it belong to this mode. */
   readonly seq: number;
-  /** project.turns when the change happened. */
+  /** Record-batch count when the change happened (legacy field name). */
   readonly turn: number;
+}
+
+/** An authored continuation summary, never learner evidence or a fixed lesson script. */
+export interface Continuation {
+  readonly focus: string;
+  readonly gap?: string | undefined;
+  readonly returnTo?: string | undefined;
+  readonly next?: string | undefined;
+  readonly figure?: number;
+  readonly relation?: string | undefined;
+  readonly updatedAt: string;
 }
 
 export interface ProjectFile {
@@ -177,9 +196,11 @@ export interface ProjectFile {
   readonly coverage: readonly CoverageSection[];
   readonly bridges: readonly Bridge[];
   readonly seq: number;
+  readonly continuation?: Continuation;
+  readonly activeFigure?: number | null;
   /** The mode timeline, oldest first; absent in projects older than it (their whole history is `mode`). */
   readonly modeHistory?: readonly ModeChange[];
-  /** aporia_record calls so far: one per person turn, by the Skill's recording rule. */
+  /** aporia_record batches so far; this is not elapsed conversation turns. */
   readonly turns?: number;
 }
 

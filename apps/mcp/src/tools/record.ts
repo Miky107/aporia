@@ -3,6 +3,8 @@
 // the figure's latest version, so the reveal can open. Predictions always come from the chat, with
 // the figure they predict and the person's literal quote (decision 002).
 import { z } from "zod";
+import { continueProject, setFigureActivity } from "../domain/continuation.js";
+import { continuationInput, activityInput } from "./continuation-input.js";
 import { touch } from "../domain/project.js";
 import { figureEntry, indexFigure } from "../domain/figures.js";
 import { switchText } from "../domain/mode-delta.js";
@@ -44,7 +46,9 @@ const entry = z.object({
     .trim()
     .min(1)
     .max(2000)
-    .describe("The entry, in English. Quote the person in quote."),
+    .describe(
+      "A short paraphrase in the person's language. Preserve their literal words in quote.",
+    ),
   quote: z
     .string()
     .trim()
@@ -76,6 +80,19 @@ const entry = z.object({
     .enum(EVIDENCE_TYPES)
     .optional()
     .describe("For evidence: interpret, solve, justify or transfer."),
+  assistance: z
+    .enum(["independent", "guided", "worked", "unknown"])
+    .optional()
+    .describe(
+      "Support used for this attempt; use unknown when it cannot be established. A worked example is not independent learner evidence.",
+    ),
+  limitations: z
+    .string()
+    .trim()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe("What this observation does not establish, including help or an untested transfer."),
   tension: z
     .boolean()
     .optional()
@@ -114,9 +131,19 @@ const shape = {
   project: z.string().min(1).describe("Slug of the project."),
   entries: z
     .array(entry)
-    .min(1)
     .max(50)
-    .describe("Entries in order. The first invalid one refuses the whole batch."),
+    .default([])
+    .describe(
+      "Meaningful records only; omit for a continuation/activity update. The first invalid entry refuses the batch.",
+    ),
+  continuation: continuationInput
+    .optional()
+    .describe(
+      "Replace the compact continuation when the task/gap changes or before leaving. Omitted fields clear older guesses; current conversation takes precedence.",
+    ),
+  figures: activityInput
+    .optional()
+    .describe("Defer or close an exercise without deleting it, or activate a saved workspace."),
 } satisfies z.ZodRawShape;
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
@@ -179,11 +206,20 @@ function switchesOf(deps: ToolDeps, before: ProjectFile, after: ProjectFile): st
 }
 
 async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
+  if (input.entries.length === 0 && input.continuation === undefined && !input.figures?.length)
+    throw new ToolFailure("record needs entries, continuation or figure activity");
   const now = deps.clock.now().toISOString();
   return deps.store.transact(input.project, async (tx) => {
     const project = requireProject(await tx.load(), input.project);
     const applied = applyRecord(project, input.entries, now);
     let current = touch(applied.project, now);
+    try {
+      if (input.continuation !== undefined)
+        current = continueProject(current, input.continuation, now);
+      for (const activity of input.figures ?? []) current = setFigureActivity(current, activity);
+    } catch (error) {
+      throw new ToolFailure(error instanceof Error ? error.message : "invalid continuation");
+    }
     for (const prediction of applied.predictions)
       current = await attachPrediction(tx, current, prediction, now);
     await tx.save(current);
@@ -196,6 +232,7 @@ async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
         project: input.project,
         created: [...applied.created],
         mode: current.mode,
+        ...(current.continuation === undefined ? {} : { continuation: current.continuation }),
       },
     });
     // A reveal waiting is already the next move; otherwise the content-based options.
@@ -212,7 +249,7 @@ export const recordTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     title: "Record what the person said",
     description:
       "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources, coverage and " +
-      "bridges. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal " +
+      "bridges, plus compact continuation and figure activity. Do not record every message. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal " +
       "quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. " +
       "Add figure to an entry about what a figure shows: it links the concept to that figure. When a person turn's intent " +
       "moves to another mode, record kind mode with mode, the reason in text and the person's words in quote; the result " +

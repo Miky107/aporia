@@ -104,7 +104,7 @@ it("notes flapping past two switches in three turns", async () => {
   await record(slug, [modeEntry("build", "a", "a")]);
   await record(slug, [modeEntry("learn", "b", "b")]);
   const third = await record(slug, [modeEntry("build", "c", "c")]);
-  expect(textOf(third)).toContain("changed 3 times in the last 3 turns");
+  expect(textOf(third)).toContain("changed 3 times in the last 3 recorded updates");
 });
 
 it("reports progress per mode used and the timeline in aporia_project and on reopen", async () => {
