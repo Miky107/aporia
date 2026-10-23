@@ -8,7 +8,7 @@ export const continuationInput = z.object({
   outcome: note
     .optional()
     .describe(
-      "Observable target capability or result grounded in the person's goal, not a mandatory syllabus.",
+      "Intended capability, decision or result. Retained if omitted; replace when the person changes purpose. A new source or example alone does not change it.",
     ),
   gap: note.optional().describe("The specific unresolved uncertainty; omit when resolved."),
   returnTo: note

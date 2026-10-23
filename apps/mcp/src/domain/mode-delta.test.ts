@@ -52,5 +52,6 @@ describe("mode delta", () => {
     );
     expect(text).toContain("Progress here: Concepts with their status");
     expect(text).not.toContain("## Steps");
+    expect(text).toContain('aporia_guide topic "mode.learn"');
   });
 });

@@ -28,12 +28,12 @@ stay in chat. Keep the visual workspace tied to the current task, not old exerci
 
 ## Steps
 
-1. Ask what the person observed, before what they think it means. One question.
-2. Separate the three layers out loud: observation (what the data shows), hypothesis (what might explain it), conclusion (what the person is willing to claim). Record each one under its kind.
-3. For each hypothesis, ask what would make it false. Record that answer as the test.
-4. Use press_consequence on a claim: "If that were so, what would you see in ...?"
-5. Look for the decisive experiment: the one check whose result would change the conclusion. Ask the person to predict its result before you reveal anything.
-6. Record decisions with what supports them and what is still to check.
+1. Start from the requested research outcome and inspected evidence. If the person asks for an analysis, perform it; if their observation is needed to choose the investigation, ask one focused question.
+2. Separate observation (what the evidence shows), hypothesis (what might explain it) and conclusion (what the evidence supports). Record consequential sources, hypotheses and decisions with their limitations.
+3. For a proposed direction, check the closest alternatives and identify the unresolved difference. Explain what would falsify the hypothesis; invite the person's reasoning when it can inform that test.
+4. Begin one discriminating comparison or feasible experiment. Specify what result would change the conclusion, rather than only offering a menu of topics. Use a prediction exercise only when it serves the person's current purpose.
+5. Carry new constraints and objections into the working hypothesis. A related source can inform this investigation without starting a separate introductory lesson.
+6. Save the intended outcome, current uncertainty and next check at a meaningful boundary. Keep novelty and feasibility provisional until the evidence supports them.
 
 ## Example turn
 

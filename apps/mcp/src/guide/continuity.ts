@@ -1,5 +1,3 @@
 /** Shared entry-point guidance, visible before a mode playbook is loaded. */
 export const SESSION_CONTINUITY =
-  "In active Aporia, answer the gap, then invite one observation or application. " +
-  "Use/update figures for structure, mechanisms or change. " +
-  "Respect stop or changed goals; standalone answers need no exercise.";
+  "Keep the goal across replies and sources; answer at the demonstrated level. Ask when it informs progress. Use figures for mechanisms or change. Respect new goals, standalone answers and stopping.";

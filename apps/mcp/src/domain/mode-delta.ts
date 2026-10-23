@@ -1,5 +1,5 @@
 // The short part of a mode's playbook an agent needs when the mode changes mid-project: its stance, typical moves and what
-// progress means there. The whole playbook was read at the start; a switch does not send it again.
+// progress means there. The new mode may not have been read at the start; its full guide stays discoverable.
 import type { Mode, ModeChange } from "./types.js";
 
 /** Header lines of a mode playbook that a switch repeats, in this order. */
@@ -30,5 +30,6 @@ export function switchText(change: ModeChange, playbook: (mode: Mode) => string)
   return [
     `Mode is now ${change.mode}${was}. It is internal: never name it to the person or ask which mode; only your stance changes.`,
     ...playbookDelta(playbook(change.mode)),
+    `If this mode playbook is not already in context, read aporia_guide topic "mode.${change.mode}" before choosing its next move.`,
   ].join("\n");
 }

@@ -4,6 +4,7 @@ import { loadLibrary } from "../scenes/library.js";
 import { GUIDE_TOPICS, guideTopic } from "./index.js";
 import { createPlaybooks } from "./playbooks.js";
 import { allPrimitives } from "../scenes/registry.js";
+import { MODE_NAMES } from "../domain/types.js";
 import { REPRESENTATIONS } from "./representations.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -23,6 +24,16 @@ describe("guide topics", () => {
 
   it("returns the text of every flow", () => {
     for (const flow of FLOWS) expect(guideTopic(flow, deps)).toBeTruthy();
+  });
+
+  it("makes the full playbook available after any mid-project mode change", () => {
+    for (const mode of MODE_NAMES) {
+      const topic = `mode.${mode}`;
+      expect(GUIDE_TOPICS).toContain(topic);
+      expect(guideTopic(topic, deps)).toBe(deps.playbooks.mode(mode));
+      expect(guideTopic(topic, deps)).toContain("## Steps");
+    }
+    expect(guideTopic("mode.missing", deps)).toBeUndefined();
   });
 
   it("names every representation in the scenes overview", () => {

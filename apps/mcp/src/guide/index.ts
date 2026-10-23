@@ -1,4 +1,5 @@
 // aporia_guide: one topic per call, so the assistant reads only what the moment needs.
+import { MODE_NAMES } from "../domain/types.js";
 import { allPrimitives, primitiveEntry } from "../scenes/registry.js";
 import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
@@ -15,6 +16,7 @@ const ALIASES: Readonly<Record<string, string>> = {
 
 export const GUIDE_TOPICS: readonly string[] = [
   "scenes",
+  ...MODE_NAMES.map((mode) => `mode.${mode}`),
   ...SHARED,
   ...REPRESENTATIONS.map((rep) => `scenes.${rep.id}`),
   ...allPrimitives().map((entry) => `primitive.${entry.type}`),
@@ -69,6 +71,8 @@ const representationText = (
 /** The guide text for a topic, or undefined when there is no such topic. */
 export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
   const name = ALIASES[topic] ?? topic;
+  const mode = MODE_NAMES.find((mode) => name === `mode.${mode}`);
+  if (mode !== undefined) return deps.playbooks.mode(mode);
   const shared = SHARED.find((section) => section === name);
   if (shared !== undefined) return deps.playbooks.shared(shared);
   if (name === "scenes") return scenesOverview(deps.library);

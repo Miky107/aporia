@@ -16,7 +16,7 @@ export const guideTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.guide,
     title: "Read the guide",
     description:
-      "Read the guide for one topic: how to choose a scene representation, or the rules of a flow such as defense or stuck.",
+      "Read a mode playbook (mode.<name>), a scene representation, or the rules of a flow such as defense or stuck.",
     shape,
     handler: (input) => {
       const text = guideTopic(input.topic, deps);

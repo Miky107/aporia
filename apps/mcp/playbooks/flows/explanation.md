@@ -9,7 +9,7 @@ Served by aporia_guide with topic "explanation".
 2. Keep assistant teaching distinct from the person's evidence. If recording it is useful, its provenance is aporia; do not announce an internal provenance label in ordinary conversation.
 3. Save a meaningful new gap or changed task through a question entry or compact continuation when useful. A routine clarification does not require a record call.
 4. For a standalone simple fact, stop there. Within an ongoing guided session, keep its unresolved question in view. If a requested visual or mechanism helps, show it without attaching a prediction question by default.
-5. In an ongoing guided session, continue from the explanation with one concrete observation or application that addresses the current gap. Choose and begin that move rather than asking permission to keep teaching. For a standalone question or a request to stop, finish without adding an exercise.
+5. In an ongoing project, continue toward its intended outcome: an observation or application when learning needs it, or a concrete analysis, comparison or test when investigating. Choose and begin the useful move; ask only when the answer informs what comes next. For a standalone question or a request to stop, finish without adding an exercise.
 
 ## Rules
 

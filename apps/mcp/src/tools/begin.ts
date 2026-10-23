@@ -38,7 +38,7 @@ const shape = {
     .max(500)
     .optional()
     .describe(
-      "What the person wants to learn, decide or build, in their own words. Required to start a project.",
+      "The intended outcome in the person's words. Required for an independent new project; a new source serving the active outcome should reuse project instead.",
     ),
   mode: z
     .enum(MODE_NAMES)
@@ -106,8 +106,8 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
           "The mode inferred on reopen is provisional. Confirm the current intent with a mode record containing the actual reason and the person's quoted words.",
         ]
       : []),
-    deps.playbooks.mode(project.mode),
     projectText(project, "map"),
+    deps.playbooks.mode(project.mode),
     ...(next === undefined ? [] : [next]),
   ];
   return textResult(parts.join("\n\n"), {
