@@ -1,6 +1,6 @@
 // The display modes of the figure (inline, picture-in-picture, fullscreen): applying the one the host is in, and the
 // height the stage may take in each. Fullscreen is the same figure, larger. The view never asks for a mode: hosts give
-// fullscreen in their own chrome, so the view draws no Expand icon of its own (docs/UX.md §3).
+// fullscreen in their own chrome, so the view draws no Expand icon of its own.
 import type { McpUiDisplayMode } from "@modelcontextprotocol/ext-apps";
 
 import type { ShellHost } from "./shell-host.js";

@@ -1,7 +1,6 @@
 # Scene expression language (R-05 §3). Evaluated by scene-runtime/expr; pure, total, non-Turing-complete.
 version: 1
 grammar: ebnf
-source: docs/research/R-05-gramatica-de-escena.md#3
 paramPrefix: "$"
 unitQuote: "'"
 functions:

@@ -1,4 +1,4 @@
-// What the person can do directly on a figure, read from its spec (docs/UX.md §3): which parts relate to a tapped node
+// What the person can do directly on a figure, read from its spec: which parts relate to a tapped node
 // (its neighbours and its callout), which stage a tap on a node steps to, and which marks can be dragged along a param.
 // Defaults make even a minimal spec explorable: a staged graph steps by tapping, a point bound to a ranged param drags.
 import type { SceneControl } from "@aporia/scene-runtime";

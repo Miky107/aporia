@@ -1,4 +1,4 @@
-// The state the server asks the view to draw (docs/UX.md §1, §4): the param values of a narrated step (`set`), the parts
+// The state the server asks the view to draw: the param values of a narrated step (`set`), the parts
 // to highlight (`focus`), and, once revealed, the person's numeric prediction on a spec that has a `prediction` param so
 // its prediction-overlay draws it. Pure, so the shell only applies what these return.
 import type { ShowMeta } from "../../src/shared/types.js";

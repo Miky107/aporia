@@ -1,6 +1,6 @@
 // aporia_record: appends what the person said, or what the graph now knows, to the project: concepts, evidence,
 // misconceptions, predictions, decisions, claims, sources, coverage and bridges. A prediction on a figure is attached to
-// the figure's latest version, so the reveal can open (docs/DESIGN.md §3.1). Predictions always come from the chat, with
+// the figure's latest version, so the reveal can open. Predictions always come from the chat, with
 // the figure they predict and the person's literal quote (decision 002).
 import { z } from "zod";
 import { touch } from "../domain/project.js";

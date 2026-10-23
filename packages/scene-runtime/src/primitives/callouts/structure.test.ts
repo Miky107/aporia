@@ -5,35 +5,35 @@ import { toSvgString } from "../../vdom/index.js";
 
 type Rec = Record<string, unknown>;
 
-/** The MLIR pipeline a composer wrote (fig-1 of a real project), its callouts aimed at the nodes. */
-const MLIR_NODES = [
-  ["src", "Tu modelo (PyTorch): C = A @ B"],
-  ["torch", "Dialecto torch"],
-  ["linalg", "Dialecto linalg"],
-  ["affine", "Dialectos affine / scf"],
-  ["llvm", "Dialecto llvm"],
-  ["cpu", "Código máquina (CPU/GPU)"],
+/** A generic document pipeline with long callouts anchored to its stages. */
+const PIPELINE_NODES = [
+  ["input", "Source document"],
+  ["parse", "Parse structure"],
+  ["validate", "Validate fields"],
+  ["normalize", "Normalize values"],
+  ["index", "Build index"],
+  ["output", "Search results"],
 ] as const;
 
 const SUBS = [
-  "una sola operación de alto nivel: matmul sobre tensores de PyTorch tal cual",
-  "sigue siendo una operación, pero ya genérica sobre tensores y con índices explícitos",
-  "aparecen tres bucles for anidados que recorren filas, columnas y la suma interna",
-  "saltos, punteros y registros virtuales: casi ensamblador listo para la máquina",
-  "el compilador elige registros, instrucciones vectoriales y el orden de las cargas",
-  "el binario final corre en la CPU o la GPU sin rastro de los dialectos anteriores",
+  "The parser turns the source document into a structured collection of fields.",
+  "Validation checks required fields before the document moves to normalization.",
+  "Normalization converts equivalent values to a consistent representation.",
+  "Indexing connects normalized fields to entries that the search can retrieve.",
+  "The search chooses matching entries and puts the relevant results in order.",
+  "The output presents the results while preserving links to the source document.",
 ];
 
 const graph: Rec = {
   type: "graph-nodes",
-  id: "mlir",
+  id: "pipeline",
   layout: "layered",
   step: "$step",
-  nodes: MLIR_NODES.map(([id, label], stage) => ({ id, label, stage })),
-  edges: MLIR_NODES.slice(1).map(([id], k) => ({
-    from: MLIR_NODES[k]?.[0],
+  nodes: PIPELINE_NODES.map(([id, label], stage) => ({ id, label, stage })),
+  edges: PIPELINE_NODES.slice(1).map(([id], k) => ({
+    from: PIPELINE_NODES[k]?.[0],
     to: id,
-    label: "bajar",
+    label: "transform",
     stage: k + 1,
   })),
 };
@@ -59,11 +59,11 @@ const spec = (...primitives: Rec[]): Rec => ({
     checks: [],
   },
   primitives,
-  interaction: [{ kind: "stepper", label: "Escalón", sets: "step" }],
+  interaction: [{ kind: "stepper", label: "Stage", sets: "step" }],
 });
 
-const FOUR = ["mlir.torch", "mlir.linalg", "mlir.affine", "mlir.llvm"];
-const SIX = MLIR_NODES.map(([id]) => `mlir.${id}`);
+const FOUR = ["pipeline.parse", "pipeline.validate", "pipeline.normalize", "pipeline.index"];
+const SIX = PIPELINE_NODES.map(([id]) => `pipeline.${id}`);
 
 /** Right edge and middle height of a node's box, read from the svg. */
 function nodeRight(svg: string, id: string): number[] {
@@ -90,7 +90,7 @@ describe("callouts at a wide or whole graph", () => {
     });
     const svg = toSvgString(result.tree);
     expect(result.degradation.rung).toBe("none");
-    const bottoms = MLIR_NODES.map(([id]) => {
+    const bottoms = PIPELINE_NODES.map(([id]) => {
       const rect = new RegExp(
         `data-key="node:${id}"[^>]*><rect x="([-\\d.]+)" y="([-\\d.]+)" width="([-\\d.]+)" height="([-\\d.]+)"`,
       ).exec(svg);
@@ -98,23 +98,23 @@ describe("callouts at a wide or whole graph", () => {
       return { x: (x ?? 0) + (w ?? 0) / 2, y: (y ?? 0) + (h ?? 0) };
     });
     FOUR.forEach((target, k) => {
-      const node = MLIR_NODES.findIndex(([id]) => id === target.split(".")[1]);
+      const node = PIPELINE_NODES.findIndex(([id]) => id === target.split(".")[1]);
       expect(leaderEnd(svg, k + 1)).toEqual([bottoms[node]?.x, bottoms[node]?.y]);
     });
     expect(displayProblems(spec(graph, notes(FOUR)), { width: 900, height: 480 })).toEqual([]);
   });
 
   it("aims a callout at the whole graph to the node its label names", () => {
-    const whole = notes(["mlir", "mlir"]);
+    const whole = notes(["pipeline", "pipeline"]);
     const items = (whole["items"] as Rec[]).map((it, k) => ({
       ...it,
-      label: ["torch", "affine / scf"][k],
+      label: ["Parse structure", "Normalize values"][k],
     }));
     const svg = toSvgString(
       renderScene(spec(graph, { ...whole, items }), { width: 640, height: 560 }).tree,
     );
-    expect(leaderEnd(svg, 1)).toEqual(nodeRight(svg, "torch"));
-    expect(leaderEnd(svg, 2)).toEqual(nodeRight(svg, "affine"));
+    expect(leaderEnd(svg, 1)).toEqual(nodeRight(svg, "parse"));
+    expect(leaderEnd(svg, 2)).toEqual(nodeRight(svg, "normalize"));
   });
 });
 
@@ -140,7 +140,7 @@ describe("callouts into a graph", () => {
     const badges = [...svg.matchAll(/<circle cx="([-\d.]+)" cy="[-\d.]+" r="9"/g)].map((m) =>
       Number(m[1]),
     );
-    const rights = MLIR_NODES.map(([id]) => nodeRight(svg, id)[0] ?? 0);
+    const rights = PIPELINE_NODES.map(([id]) => nodeRight(svg, id)[0] ?? 0);
     expect(Math.min(...badges)).toBeGreaterThan(Math.max(...rights));
   });
 
@@ -157,14 +157,14 @@ describe("callouts into a graph", () => {
   it("lands on an edge named `<from>-<to>`, and dims a node whose stage has not come", () => {
     const at = (step: number): string =>
       toSvgString(
-        renderScene(spec(graph, notes(["mlir.torch-linalg", "mlir.cpu"])), {
+        renderScene(spec(graph, notes(["pipeline.parse-validate", "pipeline.output"])), {
           width: 640,
           height: 560,
           params: { step },
         }).tree,
       );
-    const [x1, y1] = nodeRight(at(0), "torch");
-    const [, y2] = nodeRight(at(0), "linalg");
+    const [x1, y1] = nodeRight(at(0), "parse");
+    const [, y2] = nodeRight(at(0), "validate");
     const [ex, ey] = leaderEnd(at(0), 1);
     expect(ex).toBeLessThan(x1 ?? 0);
     expect(ey).toBeGreaterThan(y1 ?? 0);

@@ -1,6 +1,6 @@
 // The state an agent asks a figure to be shown in (`aporia_show` set and focus), checked against the spec: only params the
 // model declares, inside their range, and never the param the open question's probe varies while the figure is not
-// revealed, since showing it moved would give the answer away (docs/DESIGN.md §3.1, decision 002).
+// revealed, since showing it moved would give the answer away.
 
 type Json = Record<string, unknown>;
 

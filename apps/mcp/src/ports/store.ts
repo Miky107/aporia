@@ -1,4 +1,4 @@
-// Persistence port for projects and figure versions (docs/DESIGN.md §5). Adapters: adapters/fs-store.ts.
+// Persistence port for projects and figure versions. Adapters: adapters/fs-store.ts.
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
 
 /** Read-modify-write access to one project, held under its lock. */

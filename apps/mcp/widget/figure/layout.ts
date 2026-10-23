@@ -1,4 +1,4 @@
-// The figure widget's views for one Text, in reading order (docs/UX.md §3): the figure with its caption right under it,
+// The figure widget's views for one Text, in reading order: the figure with its caption right under it,
 // the notices, the object's own controls, the live region and the error line. Nothing else: no header, no
 // question, no buttons that speak in the chat. Views are rebuilt only when the person's language changes; the shell
 // (shell.ts) owns every state change.

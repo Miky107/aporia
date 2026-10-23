@@ -39,20 +39,16 @@ It's not just for studying. Use it to explore a scientific idea, reason through 
 </div>
 
 1. **Start with a question.** Tell Aporia what you're trying to understand, investigate, create, or debug.
-2. **Make a prediction.** Aporia asks you to commit to an idea before revealing the outcome.
+2. **Choose a useful next step.** In guided exploration, make a prediction before revealing its outcome. Ask for a direct explanation when that is what you need.
 3. **Explore an interactive scene.** Change parameters, test hypotheses, and watch how the system behaves.
 4. **Explain what changed.** Reflect on the evidence, question assumptions, and refine your reasoning.
 5. **Build on what you learned.** Aporia can track learning evidence locally to help guide later sessions.
 
 ## Interactive scenes
 
-Aporia uses interactive figures within supported AI clients. Scenes can capture your predictions, let you manipulate the visualization, and return observations to the conversation.
+Aporia uses interactive figures within supported AI clients. Scenes let you manipulate the visualization and return observations to the conversation. Predictions and explanations are recorded from your actual chat replies.
 
 The aim is not to decorate explanations with images. **The visual is part of the reasoning process.**
-
-<!-- Add a real GIF or screenshot here once captured, e.g.:
-<p align="center"><img src="docs/assets/discovery-demo.gif" alt="Interactive Aporia discovery session" width="860" /></p>
--->
 
 ### Try asking
 
@@ -109,8 +105,9 @@ This repository is a TypeScript/pnpm workspace. You can build and test the MCP a
 
 ```bash
 pnpm install
-pnpm --dir apps/mcp build
-pnpm --dir apps/mcp dev-host
+pnpm contracts:build
+pnpm build
+pnpm --dir apps/mcp dev:host
 ```
 
 Open `http://127.0.0.1:5180` to preview interactive scenes in the local development host.

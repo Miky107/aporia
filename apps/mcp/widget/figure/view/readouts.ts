@@ -1,5 +1,5 @@
 // Readouts of a figure: label-readout primitives, `model.derived` values marked as chips and the values a sandbox reports,
-// each with its provenance. The figure draws its own readouts (docs/UX.md §3); these rows only feed the model context and
+// each with its provenance. The figure draws its own readouts; these rows only feed the model context and
 // `figure_state`, never a bar under the figure.
 import { derivedChips, type SceneSpec } from "@aporia/core";
 import type { Derived } from "@aporia/scene-runtime";

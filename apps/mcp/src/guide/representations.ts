@@ -1,4 +1,4 @@
-// The representations an assistant chooses by what must be understood (docs/SCENES.md §6). Each names the primitives it
+// The representations an assistant chooses by what must be understood. Each names the primitives it
 // suggests; the cheat-sheet describes them from @aporia/core meta, so nothing about a primitive is written by hand here.
 import type { PrimitiveType } from "@aporia/core/generated";
 import type { Layer } from "../scenes/registry.js";
@@ -7,13 +7,13 @@ export interface Representation {
   readonly id: string;
   readonly title: string;
   readonly layer: Layer;
-  /** What must be understood, in one line (docs/SCENES.md §6). */
+  /** What must be understood, in one line. */
   readonly when: string;
   readonly rules: readonly string[];
   readonly primitives: readonly PrimitiveType[];
 }
 
-/** Rules that hold for every representation (docs/SCENES.md §6). */
+/** Rules that hold for every representation. */
 export const GENERAL_RULES: readonly string[] = [
   "Show the mechanism: objects, their relationships, and a visible change. A table of arithmetic alone does not explain a transformation.",
   "Use consistent colors for mathematical roles, direct labels, clear hierarchy and deliberate whitespace, as in 3Blue1Brown visual explanations. Dark backgrounds alone do not provide this quality.",

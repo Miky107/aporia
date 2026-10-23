@@ -1,11 +1,11 @@
 // Contract between the MCP server (apps/mcp/src) and the widgets (apps/mcp/widget).
-// Source of truth: docs/DESIGN.md §3–§5 and docs/UX.md §4–§6 (decision 002: the view only shows the figure). Both sides import from here; neither redefines these shapes.
+// Shared server/widget wire shapes. Both sides import from here; neither redefines these shapes.
 
-/** Where a piece of data came from (docs/DESIGN.md §5). */
+/** Where a piece of data came from. */
 export type Provenance = "person" | "measured" | "assumed" | "source" | "computed" | "aporia";
 
 /**
- * Figure lifecycle (docs/UX.md §6). `question` and `predicted` both hide whatever answers the open question (the second
+ * Figure lifecycle. `question` and `predicted` both hide whatever answers the open question (the second
  * once a prediction is recorded); `exploring` is the revealed figure, or one without a question.
  */
 export type FigureState = "question" | "predicted" | "exploring";
@@ -130,10 +130,10 @@ export type FigureStateResult = ShowMeta &
     revealed?: boolean;
   };
 
-/** Discovery modes; each has its playbook (docs/MODES.md §4). */
+/** Discovery modes; each has its playbook. */
 export type Mode = "learn" | "discover" | "create" | "build" | "diagnose";
 
-/** Concept states, ordered (docs/DESIGN.md §5). No percentages. */
+/** Concept states, ordered. No percentages. */
 export type ConceptStatus = "seen" | "practiced" | "explained" | "consolidated";
 
 export type NodeKind =

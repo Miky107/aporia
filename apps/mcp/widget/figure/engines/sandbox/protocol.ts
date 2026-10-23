@@ -1,5 +1,5 @@
 import type { CameraPose } from "../../../../src/shared/types.js";
-// Messages between the figure shell and a sandboxed figure program (docs/SCENES.md §5). They travel over a private
+// Messages between the figure shell and a sandboxed figure program. They travel over a private
 // MessageChannel handed to the sandbox once; everything received is validated before use.
 
 export type ThemeMode = "light" | "dark";
@@ -59,7 +59,7 @@ export const CONNECT = "aporia:connect";
 /** Time the program has to call back `ready` after the channel opens. */
 export const STARTUP_MS = 2000;
 
-/** Largest program accepted (docs/SCENES.md §5). */
+/** Largest program accepted. */
 export const MAX_CODE_BYTES = 30 * 1024;
 
 /** Shared ceiling for measured content and the figure shell's canvas. */

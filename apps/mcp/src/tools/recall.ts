@@ -1,5 +1,5 @@
 // aporia_recall: the projects the person has, the matches for a query, and the bridges between projects. Bridges are
-// offered; a link between projects is confirmed by the person, never assumed (docs/DESIGN.md §3.1).
+// offered; a link between projects is confirmed by the person, never assumed.
 import { z } from "zod";
 import { recall, recallText } from "../domain/recall.js";
 import { TOOL } from "../shared/types.js";

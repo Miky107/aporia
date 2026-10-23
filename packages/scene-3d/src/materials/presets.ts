@@ -1,6 +1,6 @@
 import type { MaterialName } from "../scene/spec.js";
 
-// Names follow docs/SCENES.md §4.2. Colours are calm, low-saturation bodies; the accent is the only saturated hue and
+// Named surface colours are calm, low-saturation bodies; the accent is the only saturated hue and
 // coral is reserved for tension.
 
 /** Host tokens a material can follow instead of its own colour. */

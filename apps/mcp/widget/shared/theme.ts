@@ -64,7 +64,7 @@ const SHARED = {
   "--scene-weight-strong": "600",
 } as const;
 
-/** Fallbacks when the host sends no variables (mock tokens, docs/mockups/escenas-v2/shell.css). */
+/** Fallbacks when the host sends no variables. */
 export const FALLBACK: Readonly<Record<McpUiTheme, Palette>> = {
   light: {
     ...SHARED,

@@ -1,5 +1,5 @@
 // What a new figure version adds: ids of primitives, and of the rows, parts, spans, nodes or objects inside them, that the
-// previous version did not have. The widget highlights them once (docs/UX.md §7).
+// previous version did not have. The widget highlights them once.
 
 type Json = Record<string, unknown>;
 

@@ -38,7 +38,7 @@ const manifestOf = (version: string): object => ({
         websiteURL: "https://github.com/miguelcsx/aporia",
         supportURL: "https://github.com/miguelcsx/aporia/issues",
         defaultPrompt: [
-          "Help me understand how MLIR works.",
+          "Help me understand a concept with an interactive figure.",
           "Guide me through a difficult concept with an interactive figure.",
         ],
         brandColor: "#597E8C",

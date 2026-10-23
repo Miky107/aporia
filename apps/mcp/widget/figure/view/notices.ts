@@ -1,4 +1,4 @@
-// The only notices the view writes (docs/UX.md §6): one discreet line when a newer version of the figure exists, and the
+// The only notices the view writes: one discreet line when a newer version of the figure exists, and the
 // reason when the figure is drawn in a simpler form. Nothing else: no state, no question, no news of what changed.
 import type { Text } from "../../shared/i18n.js";
 import { el } from "../../shared/dom.js";

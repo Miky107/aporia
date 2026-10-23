@@ -111,7 +111,7 @@ Before delivery, perform a comprehension review separately from the layout revie
 
 ## The figure is the visual workspace
 
-Put explanations, questions and teaching paragraphs in chat. Inside the figure keep the phenomenon, labels needed to identify it, units, source/code excerpts when they are the object being studied, and brief manipulation affordances. Do not replace the visual with headings and explanatory cards. For Capital, show the actual excerpt with anchored premises, claims and objections; for MLIR, show actual operations, types, data flow or a before/after lowering with stable anchors. Text is appropriate as the object of analysis, not as a substitute for drawing the mechanism.
+Put explanations, questions and teaching paragraphs in chat. Inside the figure keep the phenomenon, labels needed to identify it, units, source/code excerpts when they are the object being studied, and brief manipulation affordances. Do not replace the visual with headings and explanatory cards. For source analysis, anchor claims and objections to actual excerpts. For programming, show real source, values and data flow, preserving identities across before/after states. Text is appropriate as the object of analysis, not as a substitute for drawing the mechanism.
 
 All authored labels, hints, captions, precise controls, selection names, fallbacks and accessible names use the person's language. Keep literal source text, code and standard notation intact, explaining unfamiliar terms in chat. Inspect both visible UI and keyboard/screen-reader names; a localized shell cannot translate labels embedded by the composer.
 

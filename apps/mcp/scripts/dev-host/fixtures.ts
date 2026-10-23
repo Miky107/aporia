@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { loadLibrary } from "../../src/scenes/library.js";
 import type { Localization } from "../../src/shared/types.js";
 import { SPANISH_CATALOG } from "../../src/scenes/catalog-es.js";
-import { MLIR_AT_NODES } from "../../src/scenes/mlir.fixture.js";
+import { PIPELINE_AT_NODES } from "../../src/scenes/pipeline.fixture.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -290,7 +290,13 @@ export const FIGURES: readonly FigureEntry[] = [
   { project: EN, figure: 2, version: 1, title: "Lever", spec: LEVER },
   { project: EN, figure: 3, version: 1, title: "Water molecule", spec: library("water-molecule") },
   { project: EN, figure: 4, version: 1, title: "Pendulum", spec: PENDULUM_DRAWN },
-  { project: EN, figure: 5, version: 1, title: "Bajar una matmul en MLIR", spec: MLIR_AT_NODES },
+  {
+    project: EN,
+    figure: 5,
+    version: 1,
+    title: "Document processing pipeline",
+    spec: PIPELINE_AT_NODES,
+  },
   { project: EN, figure: 6, version: 1, title: "A point on a parabola", spec: PARABOLA },
   { project: ES, figure: 1, version: 1, title: "Palanca", spec: LEVER_ES },
 ];
@@ -331,7 +337,12 @@ export const FIXTURES: Readonly<Record<string, Fixture>> = {
   },
   water: { label: "3D: water molecule", project: EN, figure: 3, version: 1 },
   pendulum: { label: "Sandbox: pendulum", project: EN, figure: 4, version: 1 },
-  mlir: { label: "Graph: MLIR pipeline (callouts at nodes)", project: EN, figure: 5, version: 1 },
+  pipeline: {
+    label: "Graph: document pipeline (callouts at nodes)",
+    project: EN,
+    figure: 5,
+    version: 1,
+  },
   drag: { label: "2D graph: drag a point", project: EN, figure: 6, version: 1 },
   "lever-es": { label: "Illustration: es-MX project", project: ES, figure: 1, version: 1 },
 };

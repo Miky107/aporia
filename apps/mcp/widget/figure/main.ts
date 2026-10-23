@@ -1,5 +1,5 @@
 // Entry of the versioned figure resource: connects to the host and hands every host event to the shell. The view only draws.
-// Hosts differ in what they hand a view (decision 003, docs/UX.md §9): the MCP Apps tool result, OpenAI's `window.openai`
+// Hosts differ in what they hand a view: the MCP Apps tool result, OpenAI's `window.openai`
 // globals, only the tool's arguments, or nothing. Each path ends in the same figure; diagnostics go to the server log.
 import { App } from "@modelcontextprotocol/ext-apps";
 

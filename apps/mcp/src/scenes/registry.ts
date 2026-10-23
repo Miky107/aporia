@@ -10,7 +10,7 @@ import {
 /** The engine that draws a primitive: the SVG runtime, the articulated illustration, three.js, or the sandbox. */
 export type Engine = "svg" | "illustration" | "3d" | "sandbox";
 
-/** docs/SCENES.md §6: layer 1 is 2D and 3D, layer 2 the articulated illustration, layer 3 the sandbox. */
+/** Layer 1 is 2D and 3D, layer 2 the articulated illustration, layer 3 the sandbox. */
 export type Layer = 1 | 2 | 3;
 
 export interface PrimitiveEntry {

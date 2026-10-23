@@ -1,115 +1,117 @@
 # Aporia MCP
 
-Aporia como servidor MCP: el método vive en `playbooks/`, las figuras en `@aporia/scene-runtime` y la memoria en un archivo JSON. Funciona en cualquier cliente con MCP Apps (Claude, ChatGPT, VS Code, Goose…).
+Aporia combines an MCP server, an MCP Apps figure widget, shared authoring
+instructions and local project storage. The assistant conducts the conversation;
+the widget renders and manipulates figures. It does not run a separate lesson,
+send chat messages or infer learning evidence from clicks.
 
-| Tool                        | Qué hace                                                                                                                                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_playbook(profile)`     | Método base + playbook del perfil (`estudiante`, `investigador`, `creador`). Un perfil nuevo es un `.md` más en `playbooks/`.                                                                                  |
-| `get_learner()`             | Perfil, objetivo, conceptos con estado, errores abiertos y última evidencia.                                                                                                                                   |
-| `update_learner(...)`       | Registra evidencia sobre un concepto (`exploring` / `shaky` / `solid`).                                                                                                                                        |
-| `show_scene(scene \| spec)` | Muestra una escena interactiva. Pide una predicción, desbloquea los controles y envía al chat lo que la persona predice, mueve y observa. Valida el spec y devuelve los errores para que el modelo lo corrija. |
+## Tools
 
-La memoria se guarda en `~/.aporia/learner.json` (se puede cambiar con `APORIA_LEARNER_FILE`).
+| Tool             | Purpose                                                                       |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `aporia_begin`   | Start or reopen a project, select the current mode and return its playbook.   |
+| `aporia_guide`   | Read shared procedures, representation guidance or a primitive contract.      |
+| `aporia_preview` | Inspect a native SVG draft as PNG without saving or opening a card.           |
+| `aporia_show`    | Open a new figure or reopen a saved figure that is no longer visible.         |
+| `aporia_update`  | Update the open figure's focus, parameters, presentation or versioned source. |
+| `aporia_record`  | Save actual reasoning, evidence, sources, decisions and mode changes.         |
+| `aporia_project` | Read project progress or recover a figure's source and live state.            |
+| `aporia_recall`  | Find existing projects and recorded concepts.                                 |
 
-## Probar sin ningún chat
+The widget uses app-only tools to follow display revisions and save interactions.
+A figure with an open prediction requires the actual quoted prediction before
+reveal. Direct explanations and exploration do not require an invented exercise.
+The assistant chooses teaching progression from the conversation; reader controls
+manipulate the phenomenon being explained.
+
+## Build and validate
+
+From the repository root, using Node.js 22 or later and pnpm 10:
 
 ```bash
-pnpm --dir apps/mcp build:widget
+pnpm install
+pnpm contracts:build
+pnpm build
+pnpm check
+pnpm --dir apps/mcp smoke
 ```
+
+The smoke test launches the built server over stdio and authenticated HTTP in
+isolated temporary storage. It does not use a learner's project files.
+
+## Local figure host
 
 ```bash
-pnpm --dir apps/mcp dev-host
+pnpm --dir apps/mcp dev:host
 ```
 
-Abre http://127.0.0.1:5180: la escena a la izquierda y, a la derecha, lo que enviaría al chat.
+Open `http://localhost:5180`. The development host supplies mock MCP Apps context
+to the built widget. It is useful for rendering and interaction checks; it does
+not establish that a figure was successfully composed through the real server.
+Use an isolated `APORIA_HOME` when testing the full server workflow. Keep personal
+projects, exploratory galleries and screenshots outside version control.
 
-## Claude Desktop (local, stdio)
+## Connect a local MCP client
 
-En `~/Library/Application Support/Claude/claude_desktop_config.json` (ejecuta `pnpm --dir apps/mcp build:widget` antes):
+The built entry point defaults to stdio. Configure the client's MCP server entry
+with Node.js and the absolute path of your checkout:
 
 ```json
 {
   "mcpServers": {
     "aporia": {
-      "command": "/Users/mcs/Documents/code/personal/aporia/apps/mcp/node_modules/.bin/tsx",
-      "args": ["/Users/mcs/Documents/code/personal/aporia/apps/mcp/src/main.ts", "--stdio"]
+      "command": "node",
+      "args": ["/absolute/path/to/aporia/apps/mcp/dist/main.js"]
     }
   }
 }
 ```
 
-## ChatGPT y claude.ai (remoto, HTTP)
+The client must support MCP Apps to display the interactive widget. Source and
+project tools can still return text, but that is not a claim of visual support
+in every MCP client. Plugin installation is described in the root
+[README](../../README.md#getting-started).
 
-Los dos necesitan una URL HTTPS pública. Levanta el servidor y un túnel:
-
-```bash
-pnpm --dir apps/mcp dev
-```
-
-```bash
-cloudflared tunnel --url http://127.0.0.1:3333
-```
-
-- **ChatGPT:** Settings → Apps & Connectors → Advanced → activar _Developer mode_ → Create, con URL `https://<túnel>/mcp` y sin autenticación.
-- **claude.ai:** Settings → Connectors → Add custom connector, con URL `https://<túnel>/mcp`.
-
-El servidor no tiene autenticación: cualquiera que conozca la URL del túnel puede usarlo. Sirve para probar; antes de dejarlo publicado hay que añadir un token.
-
-## Instalar desde GitHub (Claude y Codex, sin zip ni npm)
-
-CI construye el plugin y lo publica en el branch `marketplace` cada vez que cambia `apps/mcp`, `packages` o `contracts`
-en `main` (y en cada tag `v*`). El número de build pasa a ser la versión de parche (0.1.<build>), así que Claude y Codex
-ven una versión nueva y actualizan. Una sola carpeta `plugins/aporia` sirve a los dos: Codex lee `plugin.json` y
-`mcp.json`; Claude lee `.claude-plugin/plugin.json` y `.mcp.json`.
-
-**Claude Desktop o claude.ai:** Customize → Plugins → Add → Add marketplace → `miguelcsx/aporia` → instala **Aporia**.
-El `.claude-plugin/marketplace.json` de `main` apunta al plugin construido en el branch `marketplace`.
-
-**Claude Code:**
+## HTTP transport
 
 ```bash
-claude plugin marketplace add miguelcsx/aporia
+node apps/mcp/dist/main.js --http
 ```
+
+The default endpoint is `http://127.0.0.1:8731/mcp`. `PORT` also selects HTTP and
+sets its port. `APORIA_HOST` controls the bind address. Non-loopback binding
+requires `APORIA_TOKEN`; when configured, `/mcp` checks the HTTP
+`Authorization: Bearer <token>` header. Hashed engine assets are served under
+`/assets/`. `APORIA_PUBLIC_URL` supplies the externally reachable connector URL
+and widget asset origin for a remote deployment. HTTPS termination and the
+client's connector configuration belong to the deployment environment.
+
+## Local storage
+
+`APORIA_HOME` defaults to `~/.aporia`. Projects live in
+`projects/<slug>/project.json`, with versioned scene files under
+`projects/<slug>/figures/fig-N/vM.json` and a generated project summary.
+The server stores project goals, locale, mode history, reasoning records,
+provenance, scene source and final interaction/presentation state. Projects and
+authored versions have no age-based deletion. Diagnostic logs rotate separately;
+interactions and animation frames do not create automatic learning evidence.
+The HTTP transport uses the server's filesystem. The AI client receives tool
+calls, results and figure context as part of its conversation.
+
+## Authoring and packaging
+
+Primitive schemas in `contracts/` define accepted scene fields. Shared
+playbooks in `playbooks/` generate the skill and host instructions. Read the
+relevant guide instead of copying a topic-specific demo into a new request.
+Code, comments, documentation and shared examples use English. Authored figure
+content follows the reader's language; translations and explicit localization
+fixtures may use other languages.
 
 ```bash
-claude plugin install aporia@aporia
+pnpm --dir apps/mcp release
 ```
 
-**Codex (ChatGPT Desktop):**
-
-Si el repositorio sigue siendo privado, usa SSH:
-
-```bash
-codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace
-```
-
-Si el repositorio ya es público, también funciona la forma corta:
-
-```bash
-codex plugin marketplace add miguelcsx/aporia --ref marketplace
-```
-
-```bash
-codex plugin add aporia@aporia
-```
-
-Para actualizar Codex a mano: `codex plugin marketplace upgrade aporia`. Claude refresca sus marketplaces solo.
-
-Mientras el repositorio sea privado, la forma corta hace que Codex clone por HTTPS sin credenciales y falla. La
-dirección SSH anterior está comprobada. Claude sí instala
-con `miguelcsx/aporia` en una máquina con acceso a GitHub (comprobado con Claude Code). En general cada máquina necesita
-acceso de lectura a GitHub (SSH o `gh auth login`), y
-claude.ai puede no ver el repositorio si tu cuenta de GitHub no está conectada (sin comprobar). Con el repositorio
-público no hace falta nada.
-
-Para probar el branch localmente: `pnpm --dir apps/mcp release` deja el marketplace en `dist/github-marketplace`.
-
-## Primer mensaje sugerido
-
-> Quiero entender por qué el área de un cuadrado crece como crece. Usa Aporia.
-
-El modelo debería llamar a `get_playbook`, hacer una pregunta de diagnóstico y luego `show_scene` con `duplicar-cuadrado`.
-
-## Añadir escenas
-
-Una escena ya hecha es un spec en `src/scenes/` registrado en `src/scenes/index.ts`. `pnpm --dir apps/mcp check:scene` la valida y genera el SVG. El modelo también puede componer specs nuevos: la descripción de `show_scene` resume las reglas de `contracts/prompts/compose.scene.yaml`.
+This builds the server, widget, instruction bundles and installable plugin
+packages. The marketplace workflow publishes built artifacts from `main` and
+version tags. Versions come from the package manifests. Personal design notes
+and local project stores are not plugin inputs.

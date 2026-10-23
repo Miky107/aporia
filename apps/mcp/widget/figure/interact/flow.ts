@@ -1,4 +1,4 @@
-// Direct manipulation of the figure once it may be explored (docs/UX.md §3): hovering, focusing or tapping a part shows
+// Direct manipulation of the figure once it may be explored: hovering, focusing or tapping a part shows
 // its tooltip; tapping a graph node lights its neighbours and its callout and, on a staged graph, steps to its stage;
 // marks bound to a param drag along it. What the person does reaches the model through the shell (context and trail).
 import type { FigureSession } from "../session.js";

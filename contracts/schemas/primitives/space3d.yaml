@@ -1,4 +1,4 @@
-# Primitive `space3d` (docs/SCENES.md §3.4). A 3D frame with objects, drawn by packages/scene-3d (three.js) in the widget.
+# Primitive `space3d`. A 3D frame with objects, drawn by packages/scene-3d (three.js) in the widget.
 type: space3d
 version: 1
 status: experimental

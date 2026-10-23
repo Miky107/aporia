@@ -1,4 +1,4 @@
-# Primitive `illustration` (docs/SCENES.md §4, layer 2). A free SVG drawing rigged like a puppet: parts move with params.
+# Primitive `illustration`. A free SVG drawing rigged like a puppet: parts move with params.
 type: illustration
 version: 1
 status: experimental

@@ -1,4 +1,4 @@
-// Spaced review (docs/DESIGN.md §5): 3, 7, 21 and 60 days after the last evidence; half the interval after a tension.
+// Spaced review: 3, 7, 21 and 60 days after the last evidence; half the interval after a tension.
 
 export const REVIEW_DAYS: readonly number[] = [3, 7, 21, 60];
 const DAY_MS = 86_400_000;

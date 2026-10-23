@@ -1,5 +1,5 @@
 // What the figure tells the outside world, debounced so a drag sends one update: `figure_state` saves the trail (and the
-// readouts once revealed), the model context says what the person did and sees (docs/UX.md §6), and the live regions
+// readouts once revealed), the model context says what the person did and sees, and the live regions
 // speak readouts after the value settles instead of on every frame. Nothing here writes in the conversation.
 import { TOOL, type FigureStateInput } from "../../src/shared/types.js";
 import { debounce, type Debounced, type Timers } from "../shared/debounce.js";

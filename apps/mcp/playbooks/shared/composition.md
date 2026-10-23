@@ -30,13 +30,11 @@ or visual quality; follow the inspection procedure before presenting the result.
 
 ## Linked apparatus and measurement
 
-For a resonator experiment, connect a recognizable device to its transmission
-spectrum. The heater and coupling gap drive one model; geometry, resonance and
-readings derive from it. Device and plot need separate regions or an authored
-sandbox composition, not overlaid independent canvases. Keep the important
-inputs below the drawing. On narrow screens, stack the linked panels without
-shrinking their labels. Introduce equations in chat when they become necessary.
-A schematic device and a toy optical model must not masquerade as paper data.
+Connect the relevant physical structure to the quantity being measured. Geometry,
+parameters and plotted readings should derive from one model. Use separate
+regions or an authored composition for independent panels; stack them on narrow
+screens. Keep important inputs below the drawing and introduce equations in chat
+when needed. Distinguish a schematic or toy simulation from measured source data.
 
 ## A program and its changing state
 
@@ -44,43 +42,35 @@ For programming, connect the actual source fragment to inputs, variables and
 output. Show what changed, not just the currently highlighted line. Identify
 whether the trace comes from a real run, an interpreter or authored example.
 
-For MLIR, keep the original operation identifiable as the transformation script
-matches it. When explaining tiling, change the payload IR and iteration geometry
-together. A tile-size change must agree with loop steps, slice dimensions and
-counts. The agent can then expose handle consumption as the conversation reaches
-it. Keep code, transform and geometry linked; stack on mobile and allow readable
-horizontal code scrolling. Do not claim illustrative generated IR was compiled.
+When a program transforms data or code, preserve the identity of the original
+object across its before/after states. Keep source, execution state and resulting
+geometry or output consistent. Parameter changes must agree with the displayed
+bounds, counts and values. Stack linked regions on narrow screens and allow
+readable horizontal code scrolling. Do not present an authored trace as a real
+execution or a generated source fragment as successfully compiled.
 
-## Attention without a wall of boxes
+## Changes between representations
 
-Start from the ambiguity in the sentence if that is the person's gap. A word is
-not always a token, and a token is not its vector. Introduce those distinctions
-when needed. Follow the same example into embedding components, projected Q/K
-vectors, similarities, weights and the weighted V output. Use coherent shapes,
-numbers and identities across views. A 2D or 3D projection must say what it
-preserves and omits. A flow diagram is appropriate for dependencies, not as the
-answer to a question about vector direction or matrix multiplication.
-
-Pedagogical representation changes come from the conversation, using set, focus
-or a patch of the same figure. A reader control changes the current mathematical
-object; it does not ask the person which pedagogical view the AI should choose.
+Start from the representation the person currently understands. Introduce new
+objects and notation as they become necessary, preserving identities and data
+through each change. A spatial projection must state what it preserves and omits.
+Use a flow diagram for dependencies, geometry for spatial relationships and
+aligned values for exact arithmetic; one representation cannot substitute for all
+three. Teaching progression follows the conversation. Reader controls manipulate
+the current phenomenon rather than choose the next teaching representation.
 
 ## Real structures and source material
 
-For anatomy, determine whether the question is recognition, attachment, motion
-or spatial relations. A sourced image may answer recognition better than a mesh;
-a moving cutaway may answer articulation better than a rotatable exterior. Check
-silhouette, names, contacts and motion against appropriate references. Distinctive
-geometry matters; adding more generic solids does not establish fidelity.
+For a physical structure, determine whether the question concerns recognition,
+connections, motion or spatial relationships. Select an inspected image, cutaway,
+2D diagram or 3D model accordingly. Verify distinctive geometry, names, contacts
+and movement against appropriate sources; generic solids do not establish fidelity.
 
-For Capital or another text, the excerpt itself is the object. Anchor claims,
-premises, tensions and objections to exact spans and provenance. Keep the
-interpretation in chat. Do not replace the source with cards of invented prose.
-
-For a slow query, show evidence such as the plan, row counts or operation timings
-at the bottleneck. A generic SQL pipeline does not diagnose the supplied query.
-For hypotheses, distinguish observed data, proposed causal links and competing
-explanations visually; do not draw a conjecture as established fact.
+When studying a text, use the actual excerpt with claims, premises and objections
+anchored to exact spans. Keep interpretation in chat. When diagnosing a system,
+show its inspected measurements, trace or logs at the suspected bottleneck.
+Distinguish observations, proposed causal links and competing explanations;
+do not replace the supplied evidence with a generic pipeline or invented prose.
 
 For cinematic handoffs and camera framing, read the shared motion procedure
 (`aporia_guide` topic `motion` or `references/shared/motion.md`).

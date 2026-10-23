@@ -87,15 +87,17 @@ describe("concept and figure links", () => {
   it("link a concept a record names with a figure, and one a figure act focuses by label", () => {
     let p = record(base(), [{ kind: "concept", text: "tiling", provenance: "aporia", figure: 3 }]);
     expect(p.concepts[0]?.figure).toBe(3);
-    p = record(p, [{ kind: "concept", text: "Dialecto linalg", provenance: "aporia" }]);
-    const spec = { primitives: [{ id: "g", nodes: [{ id: "linalg", label: "Dialecto linalg" }] }] };
-    expect(namesOf("MLIR", spec, ["g.linalg", "whole"])).toEqual([
-      "MLIR",
-      "linalg",
-      "Dialecto linalg",
+    p = record(p, [{ kind: "concept", text: "Validate fields", provenance: "aporia" }]);
+    const spec = {
+      primitives: [{ id: "g", nodes: [{ id: "validate", label: "Validate fields" }] }],
+    };
+    expect(namesOf("Document pipeline", spec, ["g.validate", "whole"])).toEqual([
+      "Document pipeline",
+      "validate",
+      "Validate fields",
       "whole",
     ]);
-    const linked = linkConcepts(p, 5, namesOf("MLIR", spec, ["g.linalg"]));
+    const linked = linkConcepts(p, 5, namesOf("Document pipeline", spec, ["g.validate"]));
     expect(linked.concepts.map((c) => c.figure)).toEqual([3, 5]);
     expect(linkConcepts(linked, 6, ["tiling"])).toBe(linked);
   });

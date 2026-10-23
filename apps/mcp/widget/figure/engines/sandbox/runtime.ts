@@ -1,7 +1,7 @@
 import type { CameraPose } from "../../../../src/shared/types.js";
 import { createMotion, interpolate, samplePath, type Motion } from "@aporia/scene-runtime/motion";
 // Runs INSIDE the sandboxed iframe (bundled on its own as an IIFE). Waits for the shell's channel, builds the `ctx` of
-// docs/SCENES.md §5 and calls the program's default export. Nothing here can reach the shell except through the port.
+// the sandbox API and calls the program's default export. Nothing here can reach the shell except through the port.
 import {
   CONNECT,
   type FromSandbox,

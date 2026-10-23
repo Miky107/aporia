@@ -1,13 +1,14 @@
 # Contributing to Aporia
 
-Aporia is a plugin: an MCP server with MCP Apps widgets (`apps/mcp`) plus the scene engine (`packages/scene-runtime`). See `docs/decisions/001-aporia-como-plugin.md` and `docs/DESIGN.md`.
+Aporia is a plugin: an MCP server with MCP Apps widgets (`apps/mcp`) plus the scene engine (`packages/scene-runtime`). See [the MCP application guide](apps/mcp/README.md) and [the contracts guide](contracts/README.md).
 
 ## Setup
 
 1. Node ≥ 22, pnpm 10 (`corepack enable`, or `npm i -g pnpm@10`).
 2. `pnpm install`
 3. `pnpm contracts:build` — generates types from `contracts/` into `packages/core/generated`.
-4. `pnpm dev` — builds the widget and starts the MCP server (Streamable HTTP). `pnpm --dir apps/mcp stdio` runs it over stdio; `pnpm --dir apps/mcp smoke` checks a running server.
+4. `pnpm build` — builds the packages, server, widget and generated instructions.
+5. `pnpm --dir apps/mcp dev:host` — opens the local figure test host. `pnpm dev` runs the source server with stdio by default. `pnpm --dir apps/mcp smoke` launches isolated stdio and HTTP checks.
 
 ## Rules that CI enforces
 
@@ -17,6 +18,16 @@ Aporia is a plugin: an MCP server with MCP Apps widgets (`apps/mcp`) plus the sc
 - Every PR: lint, typecheck, unit tests, contract check green. Small PRs (≤ 400 lines of non-generated diff).
 - Wall-clock budgets ("linear time") never run inside the parallel unit lane: assert an absolute bound with wide headroom that only an algorithmic regression can break.
 - Commits: conventional (`feat:`, `fix:`, `contract:`, `adr:`, `chore:`). No attribution trailers.
+
+## Language and scope
+
+Write code, identifiers, comments, documentation and shared examples in English.
+Reader-facing content follows the user's language. Other languages belong in
+translation catalogs and explicit localization test data, not a default teaching
+persona. Keep general guidance independent of personal projects, chat histories
+and niche workflows. Use generic synthetic examples for compatibility tests.
+Retain meaningful language-support tests without turning their topic into a
+product default.
 
 ## Design rules (reviewed by humans)
 

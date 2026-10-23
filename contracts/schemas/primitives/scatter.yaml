@@ -1,4 +1,4 @@
-# Primitive `scatter` (R-05 §2, family mark). Enters the catalog per R-05 §6; RFC in docs/rfc/primitive-scatter.md.
+# Primitive `scatter`: keyed numerical points rendered in a 2D frame.
 type: scatter
 version: 1
 status: experimental

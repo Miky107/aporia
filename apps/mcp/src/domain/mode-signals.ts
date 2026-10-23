@@ -14,27 +14,32 @@ export const MODE_CUES: readonly ModeCue[] = [
   {
     mode: "diagnose",
     cue: "something fails or happens and they want the cause: an error, a log, a symptom",
-    examples: ["¿por qué falla…?", "¿por qué pasa…?", "TypeError: …", "my plant keeps wilting"],
+    examples: [
+      "why does this fail?",
+      "what caused this?",
+      "TypeError: …",
+      "my plant keeps wilting",
+    ],
   },
   {
     mode: "discover",
     cue: "which question is worth asking, whether an idea is new, a hypothesis or an experiment; a paper to understand is learning",
-    examples: ["¿qué pregunta vale la pena?", "¿es nuevo?", "this paper claims…"],
+    examples: ["which question is worth investigating?", "is this new?", "this paper claims…"],
   },
   {
     mode: "create",
     cue: "a vague idea for a work of their own: a story, a film, a song, a piece",
-    examples: ["tengo una idea vaga para una historia", "I want to write a short story"],
+    examples: ["I have a vague idea for a story", "I want to write a short story"],
   },
   {
     mode: "build",
     cue: "design, build or solve something against a requirement",
-    examples: ["quiero diseñar…", "quiero construir…", "it must hold 20 kg"],
+    examples: ["I want to design…", "I want to build…", "it must hold 20 kg"],
   },
   {
     mode: "learn",
     cue: "understand or learn an idea (the fallback when nothing else fits)",
-    examples: ["quiero entender…", "quiero aprender…", "how does X work?"],
+    examples: ["I want to understand…", "I want to learn…", "how does X work?"],
   },
 ];
 

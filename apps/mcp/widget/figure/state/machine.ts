@@ -1,4 +1,4 @@
-// Figure lifecycle (docs/UX.md §6) as a pure reducer. The phase is the server's FigureState: `question` and `predicted`
+// Figure lifecycle as a pure reducer. The phase is the server's FigureState: `question` and `predicted`
 // both draw the figure without its answer (the prediction arrives from chat), `exploring` is the revealed figure. The view
 // shows no badge for any of them; the phase only decides what is drawn and what the person may touch. "older" and
 // "degraded" are overlays: an older version is never saved over, and a degraded figure still explores.

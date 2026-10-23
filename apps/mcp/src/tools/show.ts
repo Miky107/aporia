@@ -1,6 +1,6 @@
 // aporia_show: shows a new figure (a spec or a library scene), a saved figure, a patch of it as a new version, or reveals it
 // once the person's prediction is recorded. `set` and `focus` show it in a state the agent narrates (a tour step); the view
-// only draws. The model reads the short text; the widget reads _meta (docs/DESIGN.md §3.1, decision 002).
+// only draws. The model reads the short text; the widget reads _meta.
 import { z } from "zod";
 import { compatibleLive } from "../scenes/continuity.js";
 import { withLive } from "../domain/figures.js";

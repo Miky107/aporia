@@ -1,4 +1,4 @@
-// The figure's minimal caption (docs/UX.md §3): "Fig. N · title", so the agent and the person can name it. Nothing else:
+// The figure's minimal caption: "Fig. N · title", so the agent and the person can name it. Nothing else:
 // no version, no state, no question.
 import type { Text } from "../../shared/i18n.js";
 import { el } from "../../shared/dom.js";

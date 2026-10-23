@@ -57,7 +57,7 @@ function rowsOf(texts: readonly ChipText[], width: number): ChipText[][] {
 
 /**
  * O(chips) `model.derived` values marked `chip: true`, as compact chips along the top edge of the figure, right
- * aligned and wrapping onto a new row when the width runs out, so the reading stays in the figure (docs/UX.md §3).
+ * aligned and wrapping onto a new row when the width runs out, so the reading stays in the figure.
  */
 export function modelChipNodes(
   chips: readonly DerivedChip[] | undefined,

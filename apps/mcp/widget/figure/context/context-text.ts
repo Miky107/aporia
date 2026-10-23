@@ -1,4 +1,4 @@
-// What the model is told about the figure (docs/UX.md §5), invisibly: what the person did and what the figure shows.
+// What the model is told about the figure, invisibly: what the person did and what the figure shows.
 // Readouts that answer the open question stay out until the figure is revealed.
 import type { Readout, TrailStep } from "../../../src/shared/types.js";
 import { isRevealed, type FigureModel } from "../state/machine.js";

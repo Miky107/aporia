@@ -4,7 +4,6 @@ import { estimateVertices } from "../geometry/tessellation.js";
 import { flatten, resolveSpec, walkObjects } from "./resolve.js";
 import type { OwnNode } from "./types.js";
 
-/** docs/SCENES.md §3.4. */
 export const SPACE3D_LIMITS = { objects: 400, vertices: 50_000 } as const;
 
 export type LimitKind = keyof typeof SPACE3D_LIMITS;

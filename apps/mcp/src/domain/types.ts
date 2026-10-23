@@ -1,4 +1,4 @@
-// Shapes of the project files under APORIA_HOME (docs/DESIGN.md §5). The widget-facing views live in shared/types.ts.
+// Shapes of the project files under APORIA_HOME. The widget-facing views live in shared/types.ts.
 import type {
   ConceptStatus,
   CoverageMark,

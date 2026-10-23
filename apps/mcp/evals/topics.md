@@ -1,6 +1,6 @@
 Format: N. Title | mode | layer | first turn. Layer 1 = 2D or 3D primitives, 2 = articulated illustration (device), 3 = sandboxed code (sandbox), none = no figure.
 Topics in [brackets] test a flow (stuck, course, explanation, review, defense, urgency). Titles are data and may use any language; first turns are in English.
-The first turn is one short question, except explanation and urgency, where a short answer or instruction comes first. No topic repeats docs/SCENARIOS.md section 1.
+The first turn is one short question, except explanation and urgency, where a short answer or instruction comes first. These are synthetic evaluation prompts, not default user scenarios.
 
 1. Photosynthesis: where the light energy goes | learn | 1 | When sunlight hits a leaf, where do you think its energy goes first?
 2. Ohm's law at a fixed resistor | learn | 1 | If you double the voltage across a fixed resistor, what do you expect the current to do?

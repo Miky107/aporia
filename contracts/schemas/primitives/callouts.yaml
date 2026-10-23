@@ -1,4 +1,4 @@
-# Primitive `callouts` (docs/SCENES.md §3.3). Numbered labels outside the drawing with leader lines to their targets.
+# Primitive `callouts`. Numbered labels outside the drawing with leader lines to their targets.
 type: callouts
 version: 1
 status: experimental

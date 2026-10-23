@@ -1,4 +1,4 @@
-// The method's playbooks (docs/MODES.md) read from apps/mcp/playbooks at runtime. The same files build the Skill.
+// The method's playbooks read from apps/mcp/playbooks at runtime. The same files build the Skill.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

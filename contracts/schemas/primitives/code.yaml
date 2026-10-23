@@ -1,4 +1,4 @@
-# Primitive `code` (docs/SCENES.md §3.2). Source code with numbered lines, light syntax colouring and addressable spans.
+# Primitive `code`. Source code with numbered lines, light syntax colouring and addressable spans.
 type: code
 version: 1
 status: experimental

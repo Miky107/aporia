@@ -1,4 +1,4 @@
-// space3d slots: the scene-3d engine (loaded on demand) over a reserved box, walking the ladder of docs/SCENES.md §3.4:
+// space3d slots: the scene-3d engine (loaded on demand) over a reserved box, with ordered rendering fallbacks:
 // WebGL → isometric SVG (`toIsoSvg`) → table (`toTable`, or the authored objects when the engine never loaded). The rung
 // used and its reason are reported to the shell, which shows them as the degraded notice.
 import type { Space3dProps } from "@aporia/core/generated";

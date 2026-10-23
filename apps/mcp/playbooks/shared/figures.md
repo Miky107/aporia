@@ -42,7 +42,7 @@ focus persistence alone does not prove that the visual explanation advanced.
 | The turn                                                                | Figure act?                                                                                                                          |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | "Why does the loop get slower when the array doubles?"                  | Yes: a quantity changing with another. A curve of time against size.                                                                 |
-| "What does 'lowering' mean in MLIR?"                                    | No: a definition. Say it in two sentences.                                                                                           |
+| "What does 'variable' mean in programming?"                             | No: a definition. Say it in two sentences.                                                                                           |
 | "So where does the matmul turn into loops?"                             | Yes: show the operation changing into actual loop IR and its iteration geometry; highlighting a pipeline node alone is insufficient. |
 | "OK, let's do tiling next."                                             | No: organizing the work.                                                                                                             |
 | "I think the knee bends because the muscle pulls the back of the bone." | Yes: their answer names a mechanism. Show it, or step the figure to that state, and ask them to check.                               |

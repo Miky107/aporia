@@ -1,7 +1,7 @@
 import { currentReportedReadouts } from "./readout-state.js";
 import type { FigureViewState } from "../shared/types.js";
 // The figure as the tools show it: the short text the model reads, the structured summary, and the widget's ShowMeta.
-// Until the figure is revealed the model never sees a reading, and the widget gets the withheld spec (docs/UX.md §4).
+// Until the figure is revealed the model never sees a reading, and the widget gets the withheld spec.
 // Once revealed, the text names the prediction and the truth it was checked against, so a text-only person gets the answer.
 import { figureEntry, stateOf } from "../domain/figures.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";

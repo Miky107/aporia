@@ -1,4 +1,4 @@
-// Figure index of a project and the lifecycle state of one version (docs/UX.md §4).
+// Figure index of a project and the lifecycle state of one version.
 import type { FigureState, LiveState } from "../shared/types.js";
 import type { FigureEntry, FigureVersion, ProjectFile } from "./types.js";
 

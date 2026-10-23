@@ -1,7 +1,7 @@
 import { unchangedPoll } from "./figure-poll.js";
 // figure_state (app only): the figure as it stands for the widget, and what the person did on it (trail, readings) saved
 // with the version so the view can resume, and the figure's display revision an open view polls to update in place
-// (docs/DESIGN.md §3.2, decision 003).
+//.
 import { ViewStateSchema, cleanView } from "./view-state.js";
 import { z } from "zod";
 import { figureEntry } from "../domain/figures.js";

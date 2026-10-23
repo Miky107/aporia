@@ -30,6 +30,8 @@ Difficulty belongs to the current concept and task, not to a global user profile
 
 After an independent explanation or solution, offer one nearby challenge. Change one dimension: remove a hint, vary a parameter, reverse the problem, introduce a counterexample, or transfer to another context. Ask for a prediction and the reason. A correct guess, a button click, fluency or time spent alone is not evidence of understanding. Record the actual quote and evidenceType; do not promote a concept merely because it was shown.
 
-For integrals, go from estimating a positive area to explaining an overestimate, then a sign-changing function. For attention, go from aligning two vectors to predicting competing weights, then a case where the strongest key does not equal the output vector. For MLIR, go from identifying an operation/type to predicting what lowering preserves, then diagnosing an invalid conversion in a small real snippet. For research, challenge the claim with an alternative explanation or a falsifying experiment; do not quiz unrelated foundations.
-
-Keep the same visual objects as the challenge changes and withhold the new answer. If the person struggles twice or shows frustration, restore one support using the help ladder. If they ask for harder/easier work, adapt immediately. Record the observed gap and what resolved it. No invented score, universal level or forced curriculum; follow a changed goal instead of insisting on more exercises.
+For a quantitative task, move from a concrete value to a changed input, then an
+edge case that tests the same relationship. For programming, move from tracing a
+small example to predicting a change, then diagnosing a failing case. For research,
+challenge a claim with an alternative explanation or a falsifying experiment.
+Choose the challenge from the current goal; do not quiz unrelated foundations.

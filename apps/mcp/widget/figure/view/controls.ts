@@ -1,6 +1,6 @@
 // The figure's own controls, from scene-runtime `controlsOf`: sliders, steppers and switches, each with a visible label and
 // value, plus a calm play button for playable ones. They exist only once the figure is revealed or has no question; until
-// then they are hidden, since moving them would draw the answer (docs/UX.md §3–§4).
+// then they are hidden, since moving them would draw the answer.
 import type { SceneControl } from "@aporia/scene-runtime";
 
 import type { Text } from "../../shared/i18n.js";

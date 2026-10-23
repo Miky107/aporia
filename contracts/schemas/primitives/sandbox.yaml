@@ -1,4 +1,4 @@
-# Primitive `sandbox` (docs/SCENES.md §5, layer 3). A JavaScript module run by the widget in a nested sandboxed iframe.
+# Primitive `sandbox`. A JavaScript module run by the widget in a nested sandboxed iframe.
 type: sandbox
 version: 1
 status: experimental

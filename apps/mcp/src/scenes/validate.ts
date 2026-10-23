@@ -1,4 +1,4 @@
-// The display gate the server applies before saving or showing a figure (docs/SCENES.md §7). Generic: it delegates to
+// The display gate the server applies before saving or showing a figure. Generic: it delegates to
 // scene-runtime's displayProblems, which covers every primitive the runtime knows, and adds JSON paths for repair.
 import { displayProblems } from "@aporia/scene-runtime";
 import { pathOf, withoutLeadingPath } from "./json-path.js";
