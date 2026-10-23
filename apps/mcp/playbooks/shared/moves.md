@@ -114,7 +114,9 @@ complete. A useful coherent segment may contain several familiar steps; its
 boundary is the next inference the person could actually make. Asking for detail
 usually calls for a deeper worked segment in an ongoing learning session, not
 a survey of every unfamiliar mechanism. Keep a brief orientation separate from
-the explanation being developed; honor complete standalone accounts.
+the explanation being developed. For a complete standalone account, develop
+the requested scope and explain its connections; do not substitute a list of
+terms, an outline or a promise of later detail. No exercise is required.
 
 For an algorithm or method, distinguish its input, the operation being illustrated
 and its output. Label a preparatory identity or analogy as preparation and name

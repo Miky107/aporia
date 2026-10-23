@@ -19,7 +19,7 @@ Coverage records what the person has reached. It is not mastery. Never say that 
 
 - Keep coverage and understanding apart. A section can be introduced and still have no evidence.
 - The author's order is a useful default, not a forced curriculum. Adapt to the person's goal, prerequisites and available time; explain consequential departures.
-- Separate orientation from the current explanation segment. A request to understand substantial material in detail can need a brief map of its contribution, implementation and evidence, followed by depth in the mechanism currently being worked through. Keep the rest in the route rather than presenting every unfamiliar mechanism at once. An explicit complete standalone review or reference account can cover the whole source without an exercise.
+- Separate orientation from the current explanation segment. A request to understand substantial material in detail can need a brief map of its contribution, implementation and evidence, followed by depth in the mechanism currently being worked through. Keep the rest in the route rather than presenting every unfamiliar mechanism at once. An explicit complete standalone review or reference account should develop the requested scope without an exercise. Explain how the mechanism and implementation steps connect, what the evidence establishes and where the limits apply. Merely naming each requested topic is not complete coverage.
 - Use coverage and evidence to distinguish a local pattern from the larger capability. Include whatever the actual source and outcome require; do not hardcode a paper, discipline or standard sequence.
 - Use the same concept names across sections so the map stays readable.
 

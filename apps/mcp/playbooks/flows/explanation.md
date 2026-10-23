@@ -5,7 +5,7 @@ Served by aporia_guide with topic "explanation".
 
 ## Steps
 
-1. Answer first, in a few short sentences. Do not open with a question when the person has asked for the answer.
+1. Start with the requested conclusion, then provide the requested depth. A simple fact can need a few sentences; a complete standalone explanation needs developed reasoning and mechanisms, not only an outline. Do not open with a question when the person has asked for the answer.
 2. Keep assistant teaching distinct from the person's evidence. If recording it is useful, its provenance is aporia; do not announce an internal provenance label in ordinary conversation.
 3. Save a meaningful new gap or changed task through a question entry or compact continuation when useful. A routine clarification does not require a record call.
 4. For a standalone simple fact, stop there. Within an ongoing guided session, keep its unresolved question in view. If a requested visual or mechanism helps, show it without attaching a prediction question by default.
