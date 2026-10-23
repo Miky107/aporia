@@ -118,8 +118,12 @@ the explanation being developed. For a complete standalone account, develop
 the requested scope and explain its connections; do not substitute a list of
 terms, an outline or a promise of later detail. No exercise is required.
 
-For an algorithm or method, distinguish its input, the operation being illustrated
-and its output. Label a preparatory identity or analogy as preparation and name
+For a requested algorithm or implementation, trace a worked input through the
+actual representations, operations and state changes to the output. Explain what
+each object stores, which operation changes it and how the next operation uses
+that change. In guided learning, develop the current segment; in a complete
+standalone account, connect the requested mechanism end to end. Names of
+structures or techniques and general background cannot replace this trace. Label a preparatory identity or analogy as preparation and name
 what remains to connect it to the requested mechanism. After repairing that
 ingredient, make the connection rather than silently substituting the easier
 example for the original question.

@@ -19,6 +19,15 @@ do not render identical screenshots every conversational turn.
   mechanism, explain the concrete limitation and offer a sourced visual or
   simpler supported view. Never call an unrendered draft visually verified.
 
+## Check the delivered explanation
+
+Compare the requested outcome with what the reply or artifact actually develops.
+For an implementation account, can the reader follow a worked input through the
+source-specific state changes and see why each core operation is needed? Merely
+naming the operations or explaining general background does not establish that.
+Check the current segment for guided work and the requested scope for a complete
+standalone account. A file, headings or citations alone do not prove completion.
+
 ## Check meaning separately from appearance
 
 First check the actual visual argument: point to the marks or spatial relation

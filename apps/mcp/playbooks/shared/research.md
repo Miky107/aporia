@@ -9,7 +9,11 @@ For a named paper, find and read that paper before inventing its mechanism or re
 For source-based work, establish what this source contributes relative to its
 baseline before substituting a general topic introduction. Separate the actual
 mechanism, evidence and limitations from background the person already knows.
-Use their objections to sharpen that distinction. A talk, abstract or illustrative
+Use their objections to sharpen that distinction. For requested implementation
+detail, connect the source's actual representations and operations through a
+worked trace. Explain how state changes flow into later operations, using inspected
+code or clearly labelled source-grounded pseudocode. Background on the framework
+is preparation, not an explanation of this source's implementation. A talk, abstract or illustrative
 example does not establish an uninspected paper's results or technical novelty.
 
 Choose detail from the intended outcome: understanding a method, evaluating its
