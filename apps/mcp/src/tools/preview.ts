@@ -1,3 +1,4 @@
+import { draftHash } from "./figure-review.js";
 import { z } from "zod";
 import { renderScene, toSvgString } from "@aporia/scene-runtime";
 import { catalogFor } from "../scenes/catalogs.js";
@@ -6,9 +7,21 @@ import { ensureRenderers } from "../scenes/renderers.js";
 import { checkedSpec, problemsText } from "../scenes/validate.js";
 import { withheldSpec } from "../scenes/truth.js";
 import { TOOL } from "../shared/types.js";
-import { defineTool, ToolFailure, type ToolDeps, type ToolSpec } from "./context.js";
+import {
+  defineTool,
+  ToolFailure,
+  type ToolDeps,
+  type ToolSpec,
+  type ToolResult,
+} from "./context.js";
 
 const shape = {
+  render: z
+    .boolean()
+    .default(true)
+    .describe(
+      "False returns only the normalized draft identity for a separate browser inspection. It renders no image and is not visual verification.",
+    ),
   spec: z.record(z.string(), z.unknown()).optional(),
   scene: z.string().min(1).optional(),
   width: z.number().int().min(320).max(1600).default(640),
@@ -35,6 +48,18 @@ function draftOf(deps: ToolDeps, input: Input): unknown {
   return library.spec;
 }
 
+function identityResult(spec: unknown, locale: string): ToolResult {
+  return {
+    content: [
+      {
+        type: "text",
+        text: "Draft identity only. No image rendered or visually inspected; use an actual browser for external engines.",
+      },
+    ],
+    structuredContent: { draftHash: draftHash(spec, locale), rendered: false },
+  };
+}
+
 export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
   defineTool({
     name: TOOL.preview,
@@ -48,6 +73,7 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       const checked = checkedSpec(draft);
       if (checked.problems.length > 0)
         throw new ToolFailure(problemsText(checked.problems, checked.spec));
+      if (!input.render) return identityResult(checked.spec, input.locale);
       const spec = input.revealed ? checked.spec : withheldSpec(checked.spec);
       const rendered = renderScene(spec, {
         width: input.width,
@@ -66,6 +92,17 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         throw new ToolFailure("preview degraded; repair the draft before showing it");
       const png = await previewPng(toSvgString(rendered.tree), input.theme);
       return {
+        structuredContent: {
+          draftHash: draftHash(checked.spec, input.locale),
+          configuration: {
+            width: input.width,
+            height: input.height,
+            locale: input.locale,
+            theme: input.theme,
+            revealed: input.revealed,
+            set: input.set ?? {},
+          },
+        },
         content: [
           {
             type: "text",

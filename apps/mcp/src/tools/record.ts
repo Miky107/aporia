@@ -3,7 +3,7 @@
 // the figure's latest version, so the reveal can open. Predictions always come from the chat, with
 // the figure they predict and the person's literal quote (decision 002).
 import { z } from "zod";
-import { continueProject, setFigureActivity } from "../domain/continuation.js";
+import { activeFigure, continueProject, setFigureActivity } from "../domain/continuation.js";
 import { continuationInput, activityInput } from "./continuation-input.js";
 import { touch } from "../domain/project.js";
 import { figureEntry, indexFigure } from "../domain/figures.js";
@@ -184,7 +184,10 @@ function summaryOf(
   const states = figures.map(
     (figure) => `Fig. ${String(figure)} is ${figureEntry(project, figure)?.state ?? "unknown"}.`,
   );
-  const waiting = figures.filter((figure) => figureEntry(project, figure)?.state === "predicted");
+  const waiting = figures.filter(
+    (figure) =>
+      figure === activeFigure(project) && figureEntry(project, figure)?.state === "predicted",
+  );
   const next =
     waiting.length === 0
       ? []
@@ -237,7 +240,8 @@ async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
     });
     // A reveal waiting is already the next move; otherwise the content-based options.
     const predicted = applied.predictions.some(
-      (p) => figureEntry(current, p.figure)?.state === "predicted",
+      (p) =>
+        p.figure === activeFigure(current) && figureEntry(current, p.figure)?.state === "predicted",
     );
     return predicted ? result : withNextLine(result, current, { now: deps.clock.now() });
   });

@@ -172,6 +172,7 @@ export interface ModeChange {
 /** An authored continuation summary, never learner evidence or a fixed lesson script. */
 export interface Continuation {
   readonly focus: string;
+  readonly outcome?: string | undefined;
   readonly gap?: string | undefined;
   readonly returnTo?: string | undefined;
   readonly next?: string | undefined;
@@ -207,6 +208,14 @@ export interface ProjectFile {
 /** figures/fig-N/vM.json: everything needed to reopen a version identically. */
 export interface FigureVersion {
   readonly readoutState?: ReadoutState | undefined;
+  /** Authored inspection report tied to the normalized spec and locale. */
+  readonly review?: {
+    readonly draftHash: string;
+    readonly inference: string;
+    readonly evidence: readonly string[];
+    readonly limitations?: string | undefined;
+    readonly at: string;
+  };
   /** Final display snapshot for reopening this version without replay. */
   readonly live?: LiveState;
   readonly figure: number;

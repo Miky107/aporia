@@ -1,6 +1,7 @@
 // aporia_show: shows a new figure (a spec or a library scene), a saved figure, a patch of it as a new version, or reveals it
 // once the person's prediction is recorded. `set` and `focus` show it in a state the agent narrates (a tour step); the view
 // only draws. The model reads the short text; the widget reads _meta.
+import { reviewedVersion, reviewInput } from "./figure-review.js";
 import { z } from "zod";
 import { compatibleLive } from "../scenes/continuity.js";
 import { withLive } from "../domain/figures.js";
@@ -28,6 +29,7 @@ import { linkFigureAct, withNextLine } from "./next.js";
 import { noteShown } from "./recent.js";
 
 const shape = {
+  review: reviewInput.optional(),
   project: z.string().min(1).describe("Slug of the project the figure belongs to."),
   spec: z
     .record(z.string(), z.unknown())
@@ -200,35 +202,53 @@ function shownOf(input: Input, version: FigureVersion): Shown {
 const shownNow = (asked: Shown, project: ProjectFile, version: FigureVersion): Shown =>
   Object.keys(asked).length > 0 ? asked : liveShown(project, version);
 
+async function showNew(
+  deps: ToolDeps,
+  input: Input,
+  context: { project: ProjectFile; tx: StoreTx; now: string },
+): Promise<ToolResult> {
+  const { project, tx, now } = context;
+  const created = newVersion(deps, input, nextFigure(project), now);
+  const version = reviewedVersion(
+    input.reveal === true ? revealed(project, created) : created,
+    project.localization.locale,
+    input.review,
+    now,
+  );
+  const shown = { ...liveShown(project, version), ...shownOf(input, version) };
+  const saved = await saveFigure(tx, project, version, now);
+  const live = Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
+  const linked = await linkFigureAct(tx, live, version, shown.focus);
+  noteShown(linked.slug, version.figure);
+  return withNextLine(
+    figureResult(deps, linked, version, { ...liveShown(linked, version), ...shown }),
+    linked,
+    {
+      now: deps.clock.now(),
+      except: version.figure,
+    },
+  );
+}
+
 async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
   requireOneSource(input);
   await ensureRenderers();
   const now = deps.clock.now().toISOString();
   return deps.store.transact(input.project, async (tx) => {
     const project = requireProject(await tx.load(), input.project);
-    if (input.figure === undefined) {
-      const created = newVersion(deps, input, nextFigure(project), now);
-      const version = input.reveal === true ? revealed(project, created) : created;
-      const shown = { ...liveShown(project, version), ...shownOf(input, version) };
-      const saved = await saveFigure(tx, project, version, now);
-      const live =
-        Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
-      const linked = await linkFigureAct(tx, live, version, shown.focus);
-      noteShown(linked.slug, version.figure);
-      return withNextLine(
-        figureResult(deps, linked, version, { ...liveShown(linked, version), ...shown }),
-        linked,
-        {
-          now: deps.clock.now(),
-          except: version.figure,
-        },
-      );
-    }
-    const { base, version } = await changedVersion(tx, project, {
+    if (input.figure === undefined) return showNew(deps, input, { project, tx, now });
+    const changeResult = await changedVersion(tx, project, {
       figure: input.figure,
       input,
       now,
     });
+    const { base } = changeResult;
+    const version = reviewedVersion(
+      changeResult.version,
+      project.localization.locale,
+      input.review,
+      now,
+    );
     const asked = shownOf(input, version);
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried = retained ? withLive(project, input.figure, retained) : project;

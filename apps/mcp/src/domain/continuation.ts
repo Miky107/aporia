@@ -17,13 +17,37 @@ export function activeFigure(project: ProjectFile): number | undefined {
 
 /** A figure act makes this the current workspace; earlier work stays recoverable. */
 export function activateFigure(project: ProjectFile, figure: number): ProjectFile {
+  const prior = project.continuation;
+  const continued = prior === undefined ? undefined : { ...prior };
+  if (continued) delete continued.relation;
   return {
     ...project,
+    ...(continued === undefined || prior?.figure === figure
+      ? {}
+      : { continuation: { ...continued, figure, updatedAt: continued.updatedAt } }),
     activeFigure: figure,
     figures: project.figures.map((f) => ({
       ...f,
       activity: f.figure === figure ? "active" : f.activity === "closed" ? "closed" : "deferred",
     })),
+  };
+}
+
+/** Stop treating the prior visual relation as current without removing its history. */
+function withoutWorkspace(project: ProjectFile): ProjectFile {
+  const prior = project.continuation;
+  const continuation = prior === undefined ? undefined : { ...prior };
+  if (continuation) {
+    delete continuation.figure;
+    delete continuation.relation;
+  }
+  return {
+    ...project,
+    activeFigure: null,
+    ...(continuation === undefined ? {} : { continuation }),
+    figures: project.figures.map((f) =>
+      f.activity === "active" ? { ...f, activity: "deferred" } : f,
+    ),
   };
 }
 
@@ -36,7 +60,12 @@ export function continueProject(
   if (input.figure != null && !project.figures.some((f) => f.figure === input.figure))
     throw new Error("continuation figure does not exist in this project");
   const { figure, ...rest } = input;
-  const next = figure == null ? project : activateFigure(project, figure);
+  const next =
+    figure === null
+      ? withoutWorkspace(project)
+      : figure === undefined
+        ? project
+        : activateFigure(project, figure);
   return {
     ...next,
     ...(figure === null ? { activeFigure: null } : {}),
@@ -49,10 +78,10 @@ export function setFigureActivity(project: ProjectFile, input: FigureActivity): 
   if (!project.figures.some((f) => f.figure === input.figure))
     throw new Error("figure activity references a missing figure");
   if (input.activity === "active") return activateFigure(project, input.figure);
+  const next = activeFigure(project) === input.figure ? withoutWorkspace(project) : project;
   return {
-    ...project,
-    ...(activeFigure(project) === input.figure ? { activeFigure: null } : {}),
-    figures: project.figures.map((f) =>
+    ...next,
+    figures: next.figures.map((f) =>
       f.figure === input.figure ? { ...f, activity: input.activity } : f,
     ),
   };
@@ -67,6 +96,7 @@ export function continuationLines(project: ProjectFile): string[] {
       ? []
       : [
           `Current task: ${c.focus}`,
+          ...(c.outcome === undefined ? [] : [`Target outcome: ${c.outcome}`]),
           ...(c.gap === undefined ? [] : [`Unresolved: ${c.gap}`]),
           ...(c.returnTo === undefined ? [] : [`Return to: ${c.returnTo}`]),
           ...(c.next === undefined

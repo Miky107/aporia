@@ -45,3 +45,9 @@ contracts/                  scene catalog: scene-spec, primitives, expression, i
 ```
 
 The previous platform (web, API, desktop, database, model runtime, evals) lives in the git tag `legacy-platform-2026-10-21`.
+
+For changes to teaching, authoring or continuity, also follow the
+[conversation acceptance procedure](apps/mcp/evals/conversations.md). The real MCP
+integration tests run in CI; model behavior and rendered craft require actual
+transcript and host evidence. Keep exploratory runs in temporary stores, outside
+Git and existing user projects.

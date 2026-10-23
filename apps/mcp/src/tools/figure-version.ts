@@ -1,5 +1,6 @@
 // Figure versions as values: a new figure, a patched version, a prediction, the reveal guard and the save that keeps the
 // project's figure index in step. Each builder returns a new version; a call that changes nothing returns the same object.
+import { draftHash } from "./figure-review.js";
 import { sameQuestion, compatibleTrail } from "../scenes/continuity.js";
 import { addedIds } from "../domain/added.js";
 import { indexFigure } from "../domain/figures.js";
@@ -61,6 +62,9 @@ export function nextVersion(
     spec: change.spec,
     ...(prior.library === undefined ? {} : { library: prior.library }),
     createdAt: change.now,
+    ...(prior.review !== undefined && draftHash(prior.spec, "") === draftHash(change.spec, "")
+      ? { review: prior.review }
+      : {}),
     ...questionFields(change.spec),
     ...(!sameQuestion(prior.spec, change.spec) || prior.prediction === undefined
       ? {}

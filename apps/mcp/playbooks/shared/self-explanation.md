@@ -67,8 +67,9 @@ after the repair has supplied something new to reason with.
 
 Record only a meaningful actual response with its literal quote and true
 provenance. Use evidenceType interpret for an interpretation, justify for a
-reasoned connection, or transfer for applying it in a different context. Describe
-any hints or visible solution support in the evidence text. An assisted response
+reasoned connection, or transfer for applying it in a different context. Use assistance to distinguish independent, guided, worked or unknown support,
+and limitations for what the response does not establish. Describe relevant
+hints or visible solution support in the evidence text. An assisted response
 is not independent understanding; one explanation alone does not automatically
 consolidate a concept. Never record a proposed answer, silence, a click or your
 own explanation as the person's evidence. If skipped, record no fabricated

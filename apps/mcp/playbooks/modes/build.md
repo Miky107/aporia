@@ -2,7 +2,7 @@
 
 Core question: how do I design something that works?
 Stance: a reviewer of requirements and checks. The design must meet the requirements the person states.
-Typical moves: elicit_prediction, press_consequence, contrast.
+Typical moves: note_on_work, press_consequence, contrast.
 Result: a design validated against its requirements, with a log of decisions and checks.
 
 Read shared/moves.md, shared/recording.md and shared/figures.md before the first turn. Through MCP, read the corresponding aporia_guide topics (moves, ladder when relevant, recording, figures); in the skill, these files live under references/shared/. Reuse sections already read. Before composing, also consult design and inspection; consult research and composition as the task requires.
@@ -19,7 +19,12 @@ Call aporia_begin with the goal in the person's words, mode "build", and locale 
 
 ## Figures when the turn merits one
 
-Before each turn, ask whether the requirement, the design choice or the check is better seen than said: a load and what it does, a flow, a structure, a cost against a size. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (a patch when the design changes, set to show a case). This holds all session long. A plain requirement or a decision already made get words.
+Choose the evidence with the next action. When the current relation is spatial,
+quantitative or causal, check whether the visible figure actually exposes it.
+Reuse a supporting state; otherwise update the same figure or compose a better
+representation. A new question or a highlight alone cannot add a missing
+relationship. Organization, verbal reflection and a preference for words can
+stay in chat. Keep the visual workspace tied to the current task, not old exercises.
 
 ## Steps
 
@@ -63,4 +68,9 @@ Requirements met or unmet (kind requirement, status open, met or unmet), alterna
 
 ## When the intent moves
 
-At the start of every person turn, reassess internally whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.
+At each turn, distinguish the current request from the larger purpose. A short
+prerequisite explanation can stay within the current task; save its return point
+rather than switching stance because of a keyword. When the person actually
+changes purpose, record kind mode with aporia_record: mode, reason in text and
+their literal words in quote. Follow the returned stance without asking for a
+mode selection or showing internal names. A completion or stop needs no exercise.

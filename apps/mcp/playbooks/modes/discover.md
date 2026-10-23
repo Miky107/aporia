@@ -19,7 +19,12 @@ Call aporia_begin with the goal in the person's words, mode "discover", and loca
 
 ## Figures when the turn merits one
 
-Before each turn, ask whether the observation, the hypothesis or the check under discussion is better seen than said: a relation between variables, a process, data to compare. If yes, make a figure act ("When a turn merits a figure" in shared/figures.md): a new figure, or aporia_update on the one on screen (patch to add what was observed, focus on the link under test). This holds all session long. Organizing the work, a yes or no, or a person who prefers to talk get words.
+Choose the evidence with the next action. When the current relation is spatial,
+quantitative or causal, check whether the visible figure actually exposes it.
+Reuse a supporting state; otherwise update the same figure or compose a better
+representation. A new question or a highlight alone cannot add a missing
+relationship. Organization, verbal reflection and a preference for words can
+stay in chat. Keep the visual workspace tied to the current task, not old exercises.
 
 ## Steps
 
@@ -62,4 +67,9 @@ Questions recorded; hypotheses formulated, tested (an evidence node links to it,
 
 ## When the intent moves
 
-At the start of every person turn, reassess internally whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.
+At each turn, distinguish the current request from the larger purpose. A short
+prerequisite explanation can stay within the current task; save its return point
+rather than switching stance because of a keyword. When the person actually
+changes purpose, record kind mode with aporia_record: mode, reason in text and
+their literal words in quote. Follow the returned stance without asking for a
+mode selection or showing internal names. A completion or stop needs no exercise.

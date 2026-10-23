@@ -14,7 +14,8 @@ interface PromptText {
 const MODE_TEXT: Record<Mode, PromptText> = {
   learn: {
     title: "Aporia learn mode",
-    description: "Understand and use an idea: predict first, explain when it helps.",
+    description:
+      "Understand and use an idea through explanations, visible evidence and relevant attempts.",
   },
   discover: {
     title: "Aporia discover mode",

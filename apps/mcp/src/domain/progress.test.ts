@@ -26,7 +26,10 @@ const node = (
 it("learn: concepts with status, evidence types and open misconceptions", () => {
   expect(modeProgress(start("learn"), "learn")).toBe("no concept recorded yet");
   const p = record(start("learn"), [
-    node("concept", "closures", { status: "explained" }),
+    node("concept", "closures", {
+      status: "explained",
+      quote: "It retains the enclosing value after the call returns",
+    }),
     node("evidence", "used it", { concept: "closures", evidenceType: "solve" }),
     node("concept", "scope", { status: "seen" }),
     node("misconception", "scope is global", { concept: "scope" }),

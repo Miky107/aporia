@@ -117,22 +117,29 @@ export const normalize = (text: string): string =>
 const firstMatch = (row: KeywordRow, text: string): string | undefined =>
   row.patterns.map((pattern) => pattern.exec(text)?.[0]).find((hit) => hit !== undefined);
 
+/** Later explicit requests supersede earlier ones; negated requests are not intent. */
+function lastIntent(text: string, pattern: RegExp): RegExpExecArray | undefined {
+  return [...text.matchAll(pattern)]
+    .filter((match) => !/\b(no|not|don't)\s+$/.test(text.slice(0, match.index)))
+    .at(-1);
+}
+
 /** The mode a goal asks for, by the first row of the keyword table that matches; learn when none does. */
 export function inferMode(goal: string): InferredMode {
   const text = normalize(goal);
-  const explicitResearch =
-    /\b(quiero (formular|proponer|explorar|generar) (una |nuevas? |mis? )?(hipotesis|ideas)|i want to (formulate|propose|test|generate) (a |new |my )?(hypothes[ie]s|ideas))\b/.exec(
-      text,
-    );
-  if (explicitResearch)
-    return { mode: "discover", signal: "explicit research intent", matched: explicitResearch[0] };
-  const explicitLearning =
-    /\b(quiero (entender|aprender|comprender|estudiar)|i want to (understand|learn)|help me understand|explain|explicame|teach me|ayudame a entender)\b/.exec(
-      text,
-    );
+  const research = lastIntent(
+    text,
+    /\b(quiero (formular|proponer|explorar|generar) (una |nuevas? |mis? )?(hipotesis|ideas)|i want to (formulate|propose|test|generate) (a |new |my )?(hypothes[ie]s|ideas))\b/g,
+  );
+  const learning = lastIntent(
+    text,
+    /\b(quiero (entender|aprender|comprender|estudiar)|i want to (understand|learn)|help me understand|explain|explicame|teach me|ayudame a entender)\b/g,
+  );
+  if (research && (!learning || research.index > learning.index))
+    return { mode: "discover", signal: "explicit research intent", matched: research[0] };
   const diagnosis = KEYWORDS[0];
-  if (explicitLearning && diagnosis && firstMatch(diagnosis, text) === undefined)
-    return { mode: "learn", signal: "explicit learning intent", matched: explicitLearning[0] };
+  if (learning && diagnosis && firstMatch(diagnosis, text) === undefined)
+    return { mode: "learn", signal: "explicit learning intent", matched: learning[0] };
   const hit = KEYWORDS.map((row) => ({ row, matched: firstMatch(row, text) })).find(
     (candidate) => candidate.matched !== undefined,
   );

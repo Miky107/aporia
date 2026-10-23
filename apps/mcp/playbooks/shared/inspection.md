@@ -97,3 +97,27 @@ before drawing. Calculate one selected entry independently, then change an input
 and recompute it. Stable colors cannot repair a transposed or inconsistent model.
 A good endpoint screenshot cannot establish continuity, correct computation or
 successful restoration.
+
+## Bind the report to the final draft
+
+Native preview returns `structuredContent.draftHash` plus the rendered
+configuration. After inspecting the pixels, pass optional `review` on aporia_show
+or aporia_update: `{draftHash, inference, evidence, limitations?}`. `inference`
+names the relation visible in the marks; `evidence` lists configurations and
+interactions actually checked and their outcome. Keep the report concise and
+honest, including any unsupported browser, keyboard or touch checks.
+
+The server rejects a hash for another normalized spec or locale and persists the
+report with that figure version. A structural patch invalidates it; a genuinely
+unchanged spec can retain it. Saved source reads return the current draft hash
+and only a matching review. For browser-inspected engines, call aporia_preview with `render: false` to obtain
+the normalized draft identity without rendering, then inspect that same draft in
+the actual browser. Saved source reads also return its fingerprint. Identity-only
+output is not a preview or evidence that a browser ran.
+
+A review is an author's report, not a machine verdict. Its existence does not
+prove quality, meaningful motion or successful interaction. Reuse is limited to
+the configurations actually inspected: a new presentation, parameter range or
+viewport still needs its relevant check. Do not publish exploratory artifacts or
+record synthetic test replies as learner evidence. Hosts without this metadata
+remain compatible; the inspection obligation still applies.

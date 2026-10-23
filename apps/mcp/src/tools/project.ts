@@ -1,3 +1,4 @@
+import { reviewMetadata } from "./figure-review.js";
 import { figureView } from "./figure-view.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { liveShown } from "./figure-live.js";
@@ -59,6 +60,7 @@ async function projectResult(deps: ToolDeps, input: Input): Promise<ToolResult> 
           figure: saved.figure,
           version: saved.version,
           spec: saved.spec,
+          ...reviewMetadata(saved, project.localization.locale),
           trail: saved.trail,
           readouts: view.structured.readouts ?? [],
           revealed: saved.revealed,

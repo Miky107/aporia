@@ -105,3 +105,20 @@ it("renders numeric grid expressions after rejecting unsupported coordinate alia
   expect(svg?.match(/>0<\/text>/g)).toHaveLength(2);
   expect(await deps.store.slugs()).toEqual([]);
 });
+
+it("can identify a draft for separate browser review without claiming pixels were rendered", async () => {
+  const rasterize = vi.spyOn(pngPreview, "previewPng");
+  const result = await invoke(previewTool(deps), {
+    scene: "riemann-left",
+    locale: "en",
+    render: false,
+  });
+  expect(result.isError).not.toBe(true);
+  expect(result.structuredContent).toMatchObject({
+    rendered: false,
+  });
+  expect(/^[a-f0-9]{64}$/.test(String(result.structuredContent?.draftHash))).toBe(true);
+  expect(result.content.some((p) => p.type === "image")).toBe(false);
+  expect(rasterize).not.toHaveBeenCalled();
+  expect(await deps.store.slugs()).toEqual([]);
+});

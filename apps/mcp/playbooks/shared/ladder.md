@@ -15,8 +15,8 @@ drill to the task that motivated it; difficulty alone is not the goal.
 Rules:
 
 - After two attempts without progress, or when the person shows frustration, go up one rung.
-- Never jump to rung 4 without passing rung 2, unless the person asks for the explanation or the explanation is due under the rules in shared/moves.md.
-- After rung 4, go to rung 5 before you record evidence for that concept.
+- Use a hint when the person has what they need to reason. Teach a missing prerequisite or answer an explanation request directly; the rungs are options, not gates.
+- After teaching, a different application can test independent use. Record guided work honestly with its assistance; do not call an immediate retelling independent evidence.
 - A hint names a part of the figure or of the work. It never gives the answer to an open question.
 
 ## Challenge after understanding

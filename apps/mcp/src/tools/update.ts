@@ -1,6 +1,7 @@
 // aporia_update: changes the figure already on screen, in place (decision 003). It reveals it once the prediction is
 // recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
 // swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
+import { reviewedVersion, reviewInput } from "./figure-review.js";
 import { presentationOf, presentationState } from "@aporia/scene-runtime";
 import { compatibleLive } from "../scenes/continuity.js";
 import { withLive } from "../domain/figures.js";
@@ -28,6 +29,7 @@ import { revealed, saveFigure } from "./figure-version.js";
 import { type Shown, updateText } from "./figure-view.js";
 
 const shape = {
+  review: reviewInput.optional(),
   project: z.string().min(1).describe("Slug of the project the figure belongs to."),
   figure: z.number().int().min(1).describe("The figure already on screen, by number (Fig. N)."),
   presentation: z
@@ -81,12 +83,17 @@ type Input = z.infer<z.ZodObject<typeof shape>>;
 function requireChange(input: Input): void {
   if (input.transition !== undefined && input.presentation === undefined)
     throw new ToolFailure("transition requires a presentation state");
-  const asked = [input.reveal, input.set, input.focus, input.patch, input.presentation].some(
-    (v) => v !== undefined,
-  );
+  const asked = [
+    input.reveal,
+    input.set,
+    input.focus,
+    input.patch,
+    input.presentation,
+    input.review,
+  ].some((v) => v !== undefined);
   if (!asked)
     throw new ToolFailure(
-      "aporia_update needs at least one of presentation, reveal, set, focus or patch",
+      "aporia_update needs at least one of presentation, reveal, set, focus, patch or review",
     );
 }
 
@@ -152,7 +159,12 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
   return deps.store.transact(input.project, async (tx) => {
     const project = requireProject(await tx.load(), input.project);
     const base = await latestOf(tx, project, input.figure);
-    const version = changed(project, base, input, now);
+    const version = reviewedVersion(
+      changed(project, base, input, now),
+      project.localization.locale,
+      input.review,
+      now,
+    );
     const asked = askedOf(input, version);
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried =

@@ -5,6 +5,11 @@ export const continuationInput = z.object({
   focus: note.describe(
     "Current concrete task serving the project goal; an authored summary, not learner evidence.",
   ),
+  outcome: note
+    .optional()
+    .describe(
+      "Observable target capability or result grounded in the person's goal, not a mandatory syllabus.",
+    ),
   gap: note.optional().describe("The specific unresolved uncertainty; omit when resolved."),
   returnTo: note
     .optional()

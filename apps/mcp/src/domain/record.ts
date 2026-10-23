@@ -114,9 +114,21 @@ const conceptStatus = (status: string | undefined): ConceptStatus | undefined =>
   return need(found, `invalid concept status "${status}"; use ${CONCEPT_STATUSES.join(", ")}`);
 };
 
+function checkLearningStatus(entry: RecordEntry, status: ConceptStatus | undefined): void {
+  if (
+    status !== undefined &&
+    status !== "seen" &&
+    (entry.provenance !== "person" || !entry.quote || entry.assistance === "worked")
+  )
+    throw new RecordError(
+      "a learning status above seen needs the person's quoted attempt; a worked example is not learner evidence",
+    );
+}
+
 const concept: Handler = (project, entry, now) => {
   const name = entry.concept ?? entry.text;
   const status = conceptStatus(entry.status);
+  checkLearningStatus(entry, status);
   const ensured = ensureConcept(project, name);
   const next =
     status === undefined
@@ -133,14 +145,7 @@ const evidence: Handler = (project, entry, now) => {
     "evidence needs evidenceType: interpret, solve, justify or transfer",
   );
   const status = conceptStatus(entry.status);
-  if (
-    status !== undefined &&
-    status !== "seen" &&
-    (entry.provenance !== "person" || !entry.quote || entry.assistance === "worked")
-  )
-    throw new RecordError(
-      "a learning status above seen needs the person's quoted attempt; a worked example is not learner evidence",
-    );
+  checkLearningStatus(entry, status);
   const node = asNode(project, entry, now);
   const tension = entry.tension ?? false;
   const updated = updateConcept(node.project, name, (c) => {

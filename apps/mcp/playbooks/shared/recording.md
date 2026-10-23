@@ -50,23 +50,25 @@ The example is in English. Write text and quote in the person's language.
 
 ```json
 {
-  "project": "leaf-energy",
+  "project": "fixed-resistance",
   "entries": [
     {
       "kind": "prediction",
-      "text": "Light energy reaches the green pigment first",
-      "quote": "I think the light hits the green part first",
+      "text": "Predicts current doubles at fixed resistance",
+      "quote": "I think doubling the voltage doubles the current",
       "provenance": "person",
       "figure": 1
     },
     {
       "kind": "evidence",
-      "text": "Explains why the pigment is the entry point, using the leaf diagram",
-      "quote": "so that is why it has to be green",
+      "text": "Applies the fixed-resistance relation to a different input",
+      "quote": "With the resistance unchanged, tripling voltage triples current because their ratio stays fixed",
       "provenance": "person",
-      "concept": "light capture",
+      "concept": "fixed-resistance proportionality",
       "status": "explained",
-      "evidenceType": "justify"
+      "evidenceType": "transfer",
+      "assistance": "independent",
+      "limitations": "Retention has not been checked"
     }
   ]
 }
@@ -77,7 +79,8 @@ The example is in English. Write text and quote in the person's language.
 Use the optional top-level `continuation` on aporia_record when the task or gap
 changes, before leaving a prerequisite detour, or when preparing to resume later.
 It replaces a small authored snapshot: `focus` is required; `gap`, `returnTo`,
-`next`, `figure` and `relation` are optional. Omitted fields clear earlier guesses.
+`next`, `outcome`, `figure` and `relation` are optional. `outcome` describes what
+completing the goal would let the person explain, decide or do. Omitted fields clear earlier guesses.
 Use `figure: null` when the current task needs words rather than a visual.
 This is working context, not evidence about the person; the current message and
 recent conversation outrank it. Do not save speculative mastery or a fixed lesson

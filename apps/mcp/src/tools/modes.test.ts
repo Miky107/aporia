@@ -119,7 +119,13 @@ it("reports progress per mode used and the timeline in aporia_project and on reo
   ]);
   await record(slug, [modeEntry("learn", "the gap in file locks showed up", "¿qué es un lock?")]);
   await record(slug, [
-    { kind: "concept", text: "file locks", status: "explained", provenance: "person" },
+    {
+      kind: "concept",
+      text: "file locks",
+      status: "explained",
+      provenance: "person",
+      quote: "The second writer must wait while the first holds the lock",
+    },
   ]);
   await record(slug, [modeEntry("diagnose", "the gap in locks was closed", "ya entiendo")]);
   const read = textOf(await invoke(projectTool(deps), { project: slug }));

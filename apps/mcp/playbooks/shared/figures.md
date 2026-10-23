@@ -10,7 +10,7 @@ The representation comes from the problem, not from the topic.
 
 ## When a turn merits a figure
 
-Before each turn, ask: does this question or this answer involve something better seen than said? A mechanism, a process or its stages, a structure or a relation, a quantity that changes with another, a shape, data to compare, a place in code or text. If yes, make a figure act: a new figure (aporia_show), a new version of the figure on screen (aporia_update with patch), or a step or highlight on it (aporia_update with set or focus). If no, answer in words.
+Before each turn, ask: does this question or this answer involve something better seen than said? A mechanism, a process or its stages, a structure or a relation, a quantity that changes with another, a shape, data to compare, a place in code or text. If yes, inspect whether the current view already exposes the needed relation. Reuse it when it does; otherwise choose a new figure, a versioned patch, authored presentation or parameter change. A highlight is useful only when the relevant marks already exist. If the relation is better expressed verbally, answer in words.
 
 This holds for the whole session, not only at the start. Check whether the current
 figure still supports each new sub-question; update it when the required relation
@@ -39,18 +39,18 @@ connections or a new representation. If explaining a new mechanism needs those,
 change the geometry, parameters or authored presentation instead. Successful
 focus persistence alone does not prove that the visual explanation advanced.
 
-| The turn                                                                | Figure act?                                                                                                                          |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| "Why does the loop get slower when the array doubles?"                  | Yes: a quantity changing with another. A curve of time against size.                                                                 |
-| "What does 'variable' mean in programming?"                             | No: a definition. Say it in two sentences.                                                                                           |
-| "So where does the matmul turn into loops?"                             | Yes: show the operation changing into actual loop IR and its iteration geometry; highlighting a pipeline node alone is insufficient. |
-| "OK, let's do tiling next."                                             | No: organizing the work.                                                                                                             |
-| "I think the knee bends because the muscle pulls the back of the bone." | Yes: their answer names a mechanism. Show it, or step the figure to that state, and ask them to check.                               |
-| "I'm tired, can we stop?"                                               | No. Close in words.                                                                                                                  |
+| The turn                                                                | Figure act?                                                                                                     |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| "Why does the loop get slower when the array doubles?"                  | Yes: a quantity changing with another. A curve of time against size.                                            |
+| "What does 'variable' mean in programming?"                             | No: a definition. Say it in two sentences.                                                                      |
+| "Where does this operation change the output?"                          | Yes: show the operation, its inputs and the changed output; highlighting a pipeline node alone is insufficient. |
+| "OK, let's compare the alternatives next."                              | No: organizing the work.                                                                                        |
+| "I think the knee bends because the muscle pulls the back of the bone." | Yes: their answer names a mechanism. Show it, or step the figure to that state, and ask them to check.          |
+| "I'm tired, can we stop?"                                               | No. Close in words.                                                                                             |
 
 A standalone yes/no answer, a verbal review question or an urgency may need no figure. A tentative answer about a mechanism still needs visible evidence when that is the unresolved gap. Respect a preference to talk. In creative work, support the person's stated intention; propose a visual when it would help and produce requested drafts or alternatives.
 
-Record every answer that carries understanding with aporia_record (a concept, evidence, a misconception), and add figure when it is about one: that links the concept to the figure.
+Record meaningful changes in understanding with aporia_record, including assistance and limits; do not record every reply. Add figure when the evidence concerns one.
 
 The tool results end with "Next, if it fits: …" when the project leaves something open (a question with no prediction, a reveal with no explanation, a concept with no figure, a review due). They are options, not orders.
 

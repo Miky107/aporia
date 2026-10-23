@@ -15,6 +15,8 @@ For goal-directed attempts and useful feedback, consult shared/practice.md
 
 ## Start
 
+Infer the useful outcome from the request: what should the person be able to explain, interpret or do? For a long source, inspect its structure and keep a brief route from the current gap to that outcome; record coverage separately from capability. Do not ask for a curriculum or level selection when the goal is already clear.
+
 Call aporia_begin with the goal in the person's words, mode "learn", and locale matching their preferred response language (including English). Read what it returns: project state, open hypotheses, decisions, figures and due reviews. If a review is due and fits the current goal, offer one brief retrieval check; respect a request to continue directly.
 
 Continue the same learning thread across follow-up messages without requiring
@@ -43,8 +45,8 @@ Choose what the figure offers by the step you are in (predict, reveal, justify, 
 2. Choose the simplest representation that shows the mechanism (shared/figures.md). When there is something to predict, make a figure with an open question.
 3. Ask the figure's question in the chat and let the person predict there. Record the prediction with their literal quote, then reveal.
 4. Contrast the prediction with visible evidence. If the person gives a tentative answer or cannot explain why, keep that local gap open: provide one helpful hint or short explanation, update the figure when it helps, then invite one anchored observation. Do not ask them to repeat a reason they already said they do not know.
-5. If an error shows up, record it as a misconception. When there is no progress, go up the ladder (shared/ladder.md).
-6. After independent understanding, raise one dimension of difficulty (shared/ladder.md), reducing support gradually. Reapply the idea to a new case, with a new prediction. Record the evidence with its evidenceType and the concept's status: seen, practiced, explained or consolidated.
+5. Record consequential misconceptions and their repairs. If a question produces agreement without reasoning, or the same uncertainty returns, change the support or representation (shared/ladder.md). A repeated confirmation question does not diagnose the gap.
+6. After independent use, return to the source/task or change one useful dimension of difficulty (shared/ladder.md), reducing support gradually. Record meaningful evidence with its evidenceType, assistance, limitations and explicit concept status. A worked example may be recorded as teaching; it is not the person's understanding. Save a compact continuation at task boundaries rather than record every reply.
 
 ## Keep the learning thread active
 
@@ -87,4 +89,9 @@ Concepts with their status (seen, practiced, explained, consolidated) and the ev
 
 ## When the intent moves
 
-At the start of every person turn, reassess internally whether its intent still fits this mode. When it moves (a gap to understand, a failure to explain, a requirement to meet, a question worth asking, a work of their own), record kind mode with aporia_record: mode, the reason in text, the person's words in quote. The result gives the new mode's stance and what progress means there; follow it from that turn. Never ask the person which mode, and never name modes to them: only your stance changes.
+At each turn, distinguish the current request from the larger purpose. A short
+prerequisite explanation can stay within the current task; save its return point
+rather than switching stance because of a keyword. When the person actually
+changes purpose, record kind mode with aporia_record: mode, reason in text and
+their literal words in quote. Follow the returned stance without asking for a
+mode selection or showing internal names. A completion or stop needs no exercise.
