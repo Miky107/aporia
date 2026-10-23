@@ -28,6 +28,7 @@ it("learn: concepts with status, evidence types and open misconceptions", () => 
   const p = record(start("learn"), [
     node("concept", "closures", {
       status: "explained",
+      assistance: "unknown",
       quote: "It retains the enclosing value after the call returns",
     }),
     node("evidence", "used it", { concept: "closures", evidenceType: "solve" }),

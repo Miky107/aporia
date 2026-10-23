@@ -51,7 +51,7 @@ function withoutWorkspace(project: ProjectFile): ProjectFile {
   };
 }
 
-/** Replace a compact checkpoint. Absence of a field clears a prior guess, not historical evidence. */
+/** Replace local guesses while retaining the outcome unless explicitly revised. */
 export function continueProject(
   project: ProjectFile,
   input: ContinuationInput,
@@ -60,6 +60,7 @@ export function continueProject(
   if (input.figure != null && !project.figures.some((f) => f.figure === input.figure))
     throw new Error("continuation figure does not exist in this project");
   const { figure, ...rest } = input;
+  const outcome = input.outcome ?? project.continuation?.outcome;
   const next =
     figure === null
       ? withoutWorkspace(project)
@@ -69,7 +70,12 @@ export function continueProject(
   return {
     ...next,
     ...(figure === null ? { activeFigure: null } : {}),
-    continuation: { ...rest, ...(figure == null ? {} : { figure }), updatedAt: at },
+    continuation: {
+      ...rest,
+      ...(outcome === undefined ? {} : { outcome }),
+      ...(figure == null ? {} : { figure }),
+      updatedAt: at,
+    },
   };
 }
 

@@ -118,10 +118,13 @@ function checkLearningStatus(entry: RecordEntry, status: ConceptStatus | undefin
   if (
     status !== undefined &&
     status !== "seen" &&
-    (entry.provenance !== "person" || !entry.quote || entry.assistance === "worked")
+    (entry.provenance !== "person" ||
+      !entry.quote ||
+      entry.assistance === undefined ||
+      entry.assistance === "worked")
   )
     throw new RecordError(
-      "a learning status above seen needs the person's quoted attempt; a worked example is not learner evidence",
+      "a learning status above seen needs the person's quoted attempt and explicit assistance (independent, guided or unknown); a worked example is not learner evidence",
     );
 }
 

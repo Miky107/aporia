@@ -1,5 +1,6 @@
 // The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
+import { runtimeIdentity } from "./guide/runtime.js";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -117,7 +118,9 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
   };
   const mcp = new McpServer({ name: "aporia", version }, { instructions: INSTRUCTIONS });
   const client = (): string => clientOf(mcp);
+  const runtime = runtimeIdentity(root);
   const deps: ToolDeps = {
+    runtime,
     store: options.store,
     clock: options.clock,
     home: options.home,
@@ -129,7 +132,12 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
   };
   mcp.server.oninitialized = () => {
     log.write(
-      requestLine({ at: new Date().toISOString(), client: client(), method: "initialize" }),
+      requestLine({
+        at: new Date().toISOString(),
+        client: client(),
+        method: "initialize",
+        args: runtime,
+      }),
     );
   };
   const logged: Logged = { log, client };

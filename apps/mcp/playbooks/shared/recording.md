@@ -7,7 +7,7 @@ Record through aporia_record as the work happens. Record what matters: a predict
 - Actual learner predictions: a prediction entry linked to its figure. A learner explanation may support an evidence entry with its evidenceType; an assistant explanation does not establish learner evidence.
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
-- The state of a concept: status seen, practiced, explained or consolidated. An evidence entry can apply its explicit status to the concept; adding evidence without status does not promote it. States above seen need a quoted learner attempt, not an assistant worked example.
+- The state of a concept: status seen, practiced, explained or consolidated. An evidence entry can apply its explicit status to the concept; adding evidence without status does not promote it. States above seen need a quoted learner attempt and explicit assistance classification, not an assistant worked example.
 - Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
 - A change of mode: kind mode, when the intent of a person turn moves to another mode.
 
@@ -80,7 +80,7 @@ Use the optional top-level `continuation` on aporia_record when the task or gap
 changes, before leaving a prerequisite detour, or when preparing to resume later.
 It replaces a small authored snapshot: `focus` is required; `gap`, `returnTo`,
 `next`, `outcome`, `figure` and `relation` are optional. `outcome` describes what
-completing the goal would let the person explain, decide or do. Omitted fields clear earlier guesses.
+completing the goal would let the person explain, decide or do. Omitted local fields clear earlier guesses; outcome is retained across local detours unless explicitly replaced.
 Use `figure: null` when the current task needs words rather than a visual.
 This is working context, not evidence about the person; the current message and
 recent conversation outrank it. Do not save speculative mastery or a fixed lesson
@@ -94,3 +94,10 @@ produce pending-exercise reminders. Reactivate deliberately when revisiting one.
 `entries` can be omitted for these updates. No call is required for a routine
 reply that leaves the state unchanged. Counters describe record batches, not
 elapsed conversation turns; never use them to time a quiz or infer engagement.
+
+Keep the scope of evidence narrower than the claim it actually supports. A person
+who explains why a repeated scan costs more has demonstrated that cost argument,
+not the unfamiliar algorithm that avoids it. Name the specific capability in
+text, include remaining limits, and use a narrower concept when appropriate.
+Do not mark a whole method, implementation or source understood from one local
+pattern. Coverage says what was visited; capability needs the person's evidence.

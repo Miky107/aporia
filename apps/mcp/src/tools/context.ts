@@ -1,6 +1,7 @@
 // Plumbing the tools share: what they receive, how a result or a refusal looks on the wire, and the one place a
 // project is read. A refusal is a ToolFailure (or a domain error) and reaches the model as isError with the repair text.
 import { z } from "zod";
+import type { RuntimeIdentity } from "../guide/runtime.js";
 import type { Playbooks } from "../guide/playbooks.js";
 import { GraphError } from "../domain/nodes.js";
 import { RecordError } from "../domain/record.js";
@@ -14,6 +15,7 @@ import type { TextOptions } from "../scenes/truth.js";
 import type { Localization } from "../shared/types.js";
 
 export interface ToolDeps {
+  readonly runtime?: RuntimeIdentity;
   readonly store: ProjectStore;
   readonly clock: Clock;
   /** APORIA_HOME. Reserved for tools that report where projects live; the store already reads it. */

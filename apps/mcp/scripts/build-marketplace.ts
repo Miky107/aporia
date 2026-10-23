@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from "./guidance.js";
 // Stages a complete Git marketplace for Claude and Codex. CI publishes this directory as the `marketplace` branch, and
 // people install from GitHub with no zip and no npm:
 // - Codex (public repo):  codex plugin marketplace add miguelcsx/aporia --ref marketplace
@@ -16,8 +17,7 @@ const OUT = join(ROOT, "dist", "github-marketplace");
 const CLAUDE_STAGE = join(ROOT, "dist", "plugin");
 const PLUGIN_DIR = join(OUT, "plugins", "aporia");
 const OWNER = { name: "Miguel Cárdenas", url: "https://github.com/miguelcsx" };
-const DESCRIPTION =
-  "Learn, discover, create, build or diagnose by predicting before seeing, with interactive figures and local project memory.";
+const DESCRIPTION = PRODUCT_DESCRIPTION;
 
 const codexCatalog = {
   name: "aporia",

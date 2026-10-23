@@ -1,5 +1,6 @@
 // aporia_begin: starts a project, or reopens one, and returns the playbook of its mode with what is already known. The
 // locale only selects the catalog the server ships for the view's own strings; nothing is sent to translate.
+import { runtimeIdentity, guidanceCompatibility } from "../guide/runtime.js";
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
 import { isLocaleTag } from "../domain/localization.js";
@@ -23,6 +24,13 @@ import {
 const DEFAULT_LOCALE = "en";
 
 const shape = {
+  guidanceRevision: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional()
+    .describe(
+      "Revision printed in the loaded Aporia skill. Client-reported, not installation proof; omit when unavailable.",
+    ),
   goal: z
     .string()
     .trim()
@@ -86,16 +94,21 @@ function chooseMode(goal: string, mode: Mode | undefined): ModeChoice {
 /** The text the model reads back: the header, the mode's playbook and the project so far. */
 function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolResult {
   const { created, note } = opening;
+  const runtime = deps.runtime ?? runtimeIdentity();
+  const compatibility = guidanceCompatibility(runtime, opening.guidanceRevision);
   const header = `${created ? "Started" : "Reopened"} project ${project.slug} (${project.mode}).`;
   const next = nextLine(project, { now: deps.clock.now() });
   const parts = [
     [header, ...(note === undefined ? [] : [note]), MODE_CHECK].join(" "),
+    `Runtime: Aporia ${runtime.serverVersion}; guidance ${runtime.guidanceRevision}. ${compatibility.recovery}`,
     deps.playbooks.mode(project.mode),
     projectText(project, "map"),
     ...(next === undefined ? [] : [next]),
   ];
   return textResult(parts.join("\n\n"), {
     structuredContent: {
+      ...runtime,
+      guidanceCompatibility: compatibility,
       project: project.slug,
       mode: project.mode,
       created,
@@ -106,6 +119,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
 }
 
 interface Opening {
+  readonly guidanceRevision?: string | undefined;
   readonly created: boolean;
   readonly note?: string | undefined;
 }
@@ -127,18 +141,22 @@ async function start(
   deps: ToolDeps,
   goal: string,
   choice: ModeChoice,
-  locale: string,
+  context: { locale: string; revision?: string | undefined },
 ): Promise<ToolResult> {
   const now = deps.clock.now().toISOString();
   const slug = uniqueSlug(goal, new Set(await deps.store.slugs()));
   const { mode, reason: modeReason } = choice;
-  const project = createProject({ slug, goal, mode, locale, modeReason }, now);
+  const project = createProject({ slug, goal, mode, locale: context.locale, modeReason }, now);
   await deps.store.transact(slug, async (tx) => {
     if ((await tx.load()) !== undefined)
       throw new ToolFailure(`project "${slug}" was created meanwhile; call aporia_begin again`);
     await tx.save(project);
   });
-  return briefing(deps, project, { created: true, note: choice.note });
+  return briefing(deps, project, {
+    created: true,
+    note: choice.note,
+    guidanceRevision: context.revision,
+  });
 }
 
 async function reopen(
@@ -152,7 +170,7 @@ async function reopen(
     const current = requireProject(await tx.load(), slug);
     const next = applyChanges(current, { locale, mode: input.mode }, now);
     if (next !== current) await tx.save(next);
-    return briefing(deps, next, { created: false });
+    return briefing(deps, next, { created: false, guidanceRevision: input.guidanceRevision });
   });
 }
 
@@ -173,6 +191,9 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         );
       }
       const choice = chooseMode(input.goal, input.mode);
-      return start(deps, input.goal, choice, checkLocale(input.locale));
+      return start(deps, input.goal, choice, {
+        locale: checkLocale(input.locale),
+        revision: input.guidanceRevision,
+      });
     },
   });

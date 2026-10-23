@@ -59,6 +59,7 @@ describe("conversational continuation", () => {
       base(),
       {
         focus: "Inspect the output",
+        outcome: "Explain the complete source and evaluate its claims",
         gap: "Which input matters?",
         figure: 2,
         returnTo: "Compare the alternatives",
@@ -70,6 +71,7 @@ describe("conversational continuation", () => {
     expect(projectText(p, "map")).toContain("Which input matters?");
     p = continueProject(p, { focus: "Compare alternatives", figure: null }, at);
     expect(p.continuation?.gap).toBeUndefined();
+    expect(p.continuation?.outcome).toBe("Explain the complete source and evaluate its claims");
     expect(activeFigure(p)).toBeUndefined();
     expect(p.nodes).toEqual([]);
     expect(p.concepts).toEqual([]);
@@ -82,5 +84,12 @@ describe("conversational continuation", () => {
     expect(() => setFigureActivity(base(), { figure: 9, activity: "closed" })).toThrow(
       /missing figure/,
     );
+  });
+  it("allows a changed purpose without inventing an outcome for older checkpoints", () => {
+    let p = continueProject(base(), { focus: "Inspect a prerequisite" }, at);
+    expect(p.continuation?.outcome).toBeUndefined();
+    p = continueProject(p, { focus: "Compare", outcome: "Understand the source" }, at);
+    p = continueProject(p, { focus: "Design", outcome: "Build an alternative" }, at);
+    expect(p.continuation?.outcome).toBe("Build an alternative");
   });
 });

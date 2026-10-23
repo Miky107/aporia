@@ -14,6 +14,7 @@ describe("applyRecord concepts and evidence", () => {
         text: "Ohm's law",
         provenance: "person",
         status: "practiced",
+        assistance: "unknown",
         quote: "the current drops",
       },
     ]);

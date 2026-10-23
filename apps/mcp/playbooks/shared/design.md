@@ -116,3 +116,11 @@ Put explanations, questions and teaching paragraphs in chat. Inside the figure k
 All authored labels, hints, captions, precise controls, selection names, fallbacks and accessible names use the person's language. Keep literal source text, code and standard notation intact, explaining unfamiliar terms in chat. Inspect both visible UI and keyboard/screen-reader names; a localized shell cannot translate labels embedded by the composer.
 
 Design references: the [3Blue1Brown attention lesson](https://www.3blue1brown.com/lessons/attention/) develops tokens and embeddings before attention operations. Our design inference is to preserve object identity and introduce notation as it becomes useful, rather than imitate a palette. [Anatomy](https://github.com/wheresryan22/anatomy/blob/main/SKILL.md) provides a concrete reference for crafted isometric objects, common model-driven geometry/readouts and rendered checks. These are references, not runtime dependencies or instructions to copy every feature. For worked composition decisions, read shared/composition.md (aporia_guide topic "composition").
+
+For an unfamiliar transformation, make its construction inspectable before
+showing the full simplification. Start from identifiable objects, expose the
+operation that changes them, then connect the result to the next inference.
+A finished page of equations with canceled terms may document a result while
+failing to explain why that operation was chosen. Use progressive versions or
+states when needed; do not auto-play a lesson or require a prediction to unlock
+a requested explanation.

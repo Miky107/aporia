@@ -1,6 +1,6 @@
 {
   "name": "aporia",
-  "description": "Learn, discover, create, build or diagnose by predicting before seeing, with interactive figures and local project memory.",
+  "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
   "owner": {
     "name": "Miguel Cárdenas",
     "url": "https://github.com/miguelcsx"
@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "aporia",
-      "description": "Learn, discover, create, build or diagnose by predicting before seeing, with interactive figures and local project memory.",
+      "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
       "category": "education",
       "source": {
         "source": "git-subdir",

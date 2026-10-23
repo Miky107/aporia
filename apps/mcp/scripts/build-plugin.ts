@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from "./guidance.js";
 // Packs the Claude plugin into dist/aporia-plugin.zip: the manifest, the Aporia skill, and the same self-contained server
 // the extension ships (copied from the mcpb stage), started through .mcp.json. Chat on claude.ai and in the desktop app
 // loads the skill and ignores the local server (that one comes from the .mcpb extension); Cowork and Claude Code load
@@ -18,9 +19,9 @@ const SERVER_FILES = ["server", "node_modules", "playbooks", "library", "dist", 
 
 const README = `# Aporia
 
-Aporia turns a goal (learn an idea, test a hypothesis, build or diagnose something) into a conversation where you
-predict before you see. Claude asks one question at a time, records your answer in your own words, and only then
-reveals the figure: a drawing, a 3D object or a simulation computed from a model, never a verdict.
+Aporia helps you work toward a goal through explanations, useful attempts and interactive figures.
+It adapts to your questions, keeps the reasoning in project memory and uses predictions when they help.
+Figures expose relationships through drawings, 3D objects or simulations; the conversation carries the explanation.
 
 ## Install
 
@@ -43,8 +44,7 @@ function manifestOf(version: string): object {
     name: "aporia",
     displayName: "Aporia",
     version,
-    description:
-      "Learn, discover, create, build or diagnose by predicting before seeing: the Aporia method as a skill, with its figures and project memory.",
+    description: PRODUCT_DESCRIPTION,
     author: { name: "Miguel Cárdenas" },
     license: "UNLICENSED",
   };

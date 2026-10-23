@@ -123,6 +123,7 @@ it("reports progress per mode used and the timeline in aporia_project and on reo
       kind: "concept",
       text: "file locks",
       status: "explained",
+      assistance: "unknown",
       provenance: "person",
       quote: "The second writer must wait while the first holds the lock",
     },

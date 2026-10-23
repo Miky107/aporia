@@ -40,6 +40,7 @@ describe("evidence and concept status", () => {
   });
   it.each([
     { provenance: "aporia" as const },
+    { assistance: undefined },
     { quote: undefined },
     { assistance: "worked" as const },
     { status: "mastered" },

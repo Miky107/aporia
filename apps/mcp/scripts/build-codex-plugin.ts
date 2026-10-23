@@ -1,3 +1,4 @@
+import { PRODUCT_DESCRIPTION } from "./guidance.js";
 // Builds a portable Codex/ChatGPT Desktop plugin from the same self-contained stage as the Claude MCPB.
 // No Aporia npm publication is needed: GitHub Releases and the generated marketplace carry the runtime.
 import { execFileSync } from "node:child_process";
@@ -18,8 +19,7 @@ const manifestOf = (version: string): object => ({
   $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   name: "aporia",
   version,
-  description:
-    "Learn, discover, create, build or diagnose by predicting before seeing, with interactive figures and local project memory.",
+  description: PRODUCT_DESCRIPTION,
   author: { name: "Miguel Cárdenas" },
   repository: "https://github.com/miguelcsx/aporia",
   keywords: ["learning", "visualization", "mcp", "mcp-apps"],
@@ -29,7 +29,7 @@ const manifestOf = (version: string): object => ({
       onboardingSkill: "./skills/aporia/SKILL.md",
       interface: {
         displayName: "Aporia",
-        shortDescription: "Predict, reveal, understand",
+        shortDescription: "Understand, explore, create",
         longDescription:
           "A local-first method for learning and problem solving with interactive figures and project memory.",
         developerName: "Miguel Cárdenas",

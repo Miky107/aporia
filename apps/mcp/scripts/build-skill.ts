@@ -1,6 +1,7 @@
 // Builds the Skill (skills/aporia/SKILL.md and its references/) from the same playbooks and guide text the server returns, so
 // the Skill and the server cannot drift. The plugin reads skills/ at its root. Run with `pnpm --dir apps/mcp skill`; the output
 // is regenerated on every run.
+import { guidanceRevision } from "../src/guide/runtime.js";
 import { rm, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -116,7 +117,21 @@ export async function buildSkill(
     "---",
     "",
   ];
-  await write(join(skillDir, "SKILL.md"), [...frontmatter, ...skillBody()].join("\n"));
+  const revision = guidanceRevision(root);
+  await write(
+    join(skillDir, "SKILL.md"),
+    [
+      ...frontmatter,
+      ...skillBody(),
+      "",
+      `Guidance revision: ${revision}. Pass it as guidanceRevision to aporia_begin when that field is available. Missing runtime identity means compatibility is unverified; never assume a published update is loaded.`,
+    ].join("\n"),
+  );
+  if (skillDir === join(root, "skills", "aporia"))
+    await write(
+      join(root, "dist", "guidance.json"),
+      JSON.stringify({ guidanceRevision: revision }),
+    );
   console.log(
     `skill written to ${skillDir}: ${String(MODE_NAMES.length)} modes, ${String(SHARED.length)} shared files, ${String(FLOWS.length)} flows`,
   );

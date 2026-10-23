@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { packageRoot } from "../src/guide/playbooks.js";
 import { releaseVersion } from "./release-version.js";
-import { TOOLS } from "./guidance.js";
+import { PRODUCT_DESCRIPTION, TOOLS } from "./guidance.js";
 import { CJS_SHIM } from "./bundle-runtime.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
@@ -33,7 +33,7 @@ function manifestOf(version: string): object {
     name: "aporia",
     display_name: "Aporia",
     version,
-    description: "Learn, discover, create, build or diagnose by predicting before seeing.",
+    description: PRODUCT_DESCRIPTION,
     author: { name: "Miguel Cárdenas" },
     server: {
       type: "node",
@@ -95,6 +95,8 @@ async function main(): Promise<void> {
   );
   await cp(join(ROOT, "playbooks"), join(STAGE, "playbooks"), { recursive: true });
   await copyLibrary();
+  await mkdir(join(STAGE, "dist"), { recursive: true });
+  await cp(join(ROOT, "dist", "guidance.json"), join(STAGE, "dist", "guidance.json"));
   await cp(widget, join(STAGE, "dist", "widget"), { recursive: true });
   await writeFile(
     join(STAGE, "manifest.json"),

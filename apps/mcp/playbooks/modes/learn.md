@@ -15,7 +15,7 @@ For goal-directed attempts and useful feedback, consult shared/practice.md
 
 ## Start
 
-Infer the useful outcome from the request: what should the person be able to explain, interpret or do? For a long source, inspect its structure and keep a brief route from the current gap to that outcome; record coverage separately from capability. Do not ask for a curriculum or level selection when the goal is already clear.
+Infer the useful outcome from the request: what should the person be able to explain, interpret or do? For a substantial source or task, consult the course flow, inspect the actual structure and keep a brief route from the current gap to that outcome; record coverage separately from capability. Do not ask for a curriculum or level selection when the goal is already clear.
 
 Call aporia_begin with the goal in the person's words, mode "learn", and locale matching their preferred response language (including English). Read what it returns: project state, open hypotheses, decisions, figures and due reviews. If a review is due and fits the current goal, offer one brief retrieval check; respect a request to continue directly.
 
@@ -43,10 +43,10 @@ Choose what the figure offers by the step you are in (predict, reveal, justify, 
 
 1. Infer the starting point from the request and saved evidence. Ask one concrete question only if it is still unclear; do not repeat an assessment the person has already answered.
 2. Choose the simplest representation that shows the mechanism (shared/figures.md). When there is something to predict, make a figure with an open question.
-3. Ask the figure's question in the chat and let the person predict there. Record the prediction with their literal quote, then reveal.
-4. Contrast the prediction with visible evidence. If the person gives a tentative answer or cannot explain why, keep that local gap open: provide one helpful hint or short explanation, update the figure when it helps, then invite one anchored observation. Do not ask them to repeat a reason they already said they do not know.
+3. Explain one coherent segment with its concrete example and relevant visual state. If a prediction would use knowledge the person already has and inform the explanation, invite it in chat, record their literal response, then reveal; do not turn every explanation into this sequence.
+4. Connect the explanation or attempt to visible evidence. If the person gives a tentative answer or cannot explain why, keep that local gap open: provide one helpful hint or short explanation, update the figure when it helps, then invite one anchored observation when its answer determines the next step. Do not ask them to repeat a reason they already said they do not know.
 5. Record consequential misconceptions and their repairs. If a question produces agreement without reasoning, or the same uncertainty returns, change the support or representation (shared/ladder.md). A repeated confirmation question does not diagnose the gap.
-6. After independent use, return to the source/task or change one useful dimension of difficulty (shared/ladder.md), reducing support gradually. Record meaningful evidence with its evidenceType, assistance, limitations and explicit concept status. A worked example may be recorded as teaching; it is not the person's understanding. Save a compact continuation at task boundaries rather than record every reply.
+6. Return to the source/task once there is enough support to proceed, keeping remaining uncertainty visible. Independent use can justify changing one useful dimension of difficulty (shared/ladder.md), reducing support gradually. Record meaningful evidence with its evidenceType, assistance, limitations and explicit concept status. A worked example may be recorded as teaching; it is not the person's understanding. Save a compact continuation at task boundaries rather than record every reply.
 
 ## Keep the learning thread active
 

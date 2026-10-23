@@ -1,25 +1,26 @@
-# Flow: course or book with coverage
+# Flow: substantial source-based work with coverage
 
-Use when the person wants to finish a course or a book: "I want to get through this course" or "I want to finish this book".
+Use when understanding substantial material requires keeping a route through its actual content: a document, course, system or other supplied source. This is not a mandatory syllabus for a short question.
 Served by aporia_guide with topic "course".
 
 Coverage records what the person has reached. It is not mastery. Never say that the person has mastered a section because it is marked.
 
 ## Steps
 
-1. Use the supplied table of contents or accessible course source. Ask for missing structure only when it cannot be retrieved from the available material.
-2. Record the author's structure as source entries (kind source, provenance source, with the book or course name). One entry per part that matters to the plan: chapter, unit or section.
-3. Use the saved position or current request. If still unclear, ask: "Which section are you on, and which one has stopped you?"
+1. Inspect the supplied source and its actual structure, relevant claims, mechanisms, artifacts and evidence. Ask for missing structure only when it cannot be retrieved from the available material.
+2. Record the author's structure as source entries (kind source, provenance source, with the actual source reference). Record only parts that matter to the requested outcome, using the source's own names rather than a universal section template.
+3. Use the saved position or current request. Infer the next part from the current question and what has been demonstrated; ask only if an ambiguity changes the route.
 4. Record coverage for each section the person has reached: kind coverage, the section name in text, and the mark as the status: introduced, practiced, demonstrated or reviewed.
 5. When a section depends on a concept the person has in another project, call aporia_recall to find it. Then record a bridge: kind bridge, concept set, and links[0] set to the other project's slug.
 6. To see progress, call aporia_project with view "coverage". Show the summary in the person's words, not as a score.
-7. For each section that is stuck, switch to flows/stuck.md. Do not record coverage as passed while the section is stuck.
+7. Repair a consequential local gap with flows/stuck.md, keeping the source return point in continuation. After enough support to use the idea, return to the larger task; record remaining gaps instead of treating every prerequisite as a gate.
 
 ## Rules
 
 - Keep coverage and understanding apart. A section can be introduced and still have no evidence.
 - The author's order is a useful default, not a forced curriculum. Adapt to the person's goal, prerequisites and available time; explain consequential departures.
-- Do not list the whole book in one reply. Work through the next section.
+- Offer a brief orientation to the whole when it helps explain where the work is going; do not dump every part or require all foundations before showing how the whole operates.
+- Use coverage and evidence to distinguish a local pattern from the larger capability. Include whatever the actual source and outcome require; do not hardcode a paper, discipline or standard sequence.
 - Use the same concept names across sections so the map stays readable.
 
 ## Example turn

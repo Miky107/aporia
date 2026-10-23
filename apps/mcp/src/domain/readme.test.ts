@@ -35,6 +35,7 @@ const populated = (): ProjectFile => {
         key: "ley-ohm",
         title: "Ohm's law",
         status: "practiced",
+        assistance: "unknown",
         quote: "I = V / R",
         dueAt: "2026-01-04T00:00:00.000Z",
         evidence: [],
