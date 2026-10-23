@@ -45,6 +45,52 @@ describe("stage targets", () => {
   });
 });
 
+describe("named illustration interactions", () => {
+  it("does not make a static named part or its container clickable", () => {
+    const calls: string[] = [];
+    const stage = stageView({
+      onTap: (id) => {
+        calls.push(id);
+      },
+      onResize: () => undefined,
+    });
+    stage.host.innerHTML =
+      '<svg><g data-key="drawing" data-primitive="illustration" data-id="drawing"><text data-part="entry" aria-label="Entry">e</text></g></svg>';
+    stage.setTappable([]);
+    const leaf = stage.host.querySelector("text");
+    const drawing = stage.host.querySelector("g");
+    if (!leaf || !drawing) throw new Error("Missing static figure");
+    leaf.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    drawing.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(calls).toEqual([]);
+    expect(leaf.hasAttribute("role")).toBe(false);
+    expect(leaf.hasAttribute("tabindex")).toBe(false);
+    stage.dispose();
+  });
+  it("selects the actual named leaf with a scoped identity and keyboard access", () => {
+    const calls: string[] = [];
+    const stage = stageView({
+      onTap: (id) => {
+        calls.push(id);
+      },
+      onResize: () => undefined,
+    });
+    stage.host.innerHTML =
+      '<svg><g data-id="drawing"><text data-part="entry" aria-label="Entry">e</text></g></svg>';
+    const leaf = stage.host.querySelector("text");
+    if (!leaf) throw new Error("Missing named leaf");
+    stage.setTappable(["drawing.entry"]);
+    expect(leaf.getAttribute("tabindex")).toBe("0");
+    expect(leaf.getAttribute("role")).toBe("button");
+    leaf.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    leaf.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+    expect(calls).toEqual(["drawing.entry", "drawing.entry"]);
+    stage.setTappable(undefined);
+    expect(leaf.hasAttribute("tabindex")).toBe(false);
+    stage.dispose();
+  });
+});
+
 describe("selection appearance", () => {
   it("visibly selects text and shape leaves and clears their emphasis", () => {
     const style = document.createElement("style");
@@ -63,7 +109,7 @@ describe("selection appearance", () => {
       if (!text || !rect || !other) throw new Error("Missing selection fixture leaves");
       stage.markSelected(["drawing.value", "drawing.cell"]);
       expect(getComputedStyle(text).fill).toBe("var(--scene-accent)");
-      expect(getComputedStyle(text).textDecoration).toBe("underline");
+      expect(getComputedStyle(text).textDecoration).not.toBe("underline");
       expect(getComputedStyle(rect).stroke).toBe("var(--scene-accent)");
       expect(getComputedStyle(rect).strokeWidth).toBe("2px");
       expect(getComputedStyle(other).textDecoration).not.toBe("underline");

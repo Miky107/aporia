@@ -23,14 +23,16 @@ export function tipText(node: Element): string {
   const named = node.getAttribute("aria-label") ?? node.getAttribute("data-readout");
   if (named) return cut(named);
   const title = Array.from(node.children).find((c) => c.tagName.toLowerCase() === "title");
-  const text = title?.textContent.trim() || linesOf(node);
+  if (title?.textContent.trim()) return cut(title.textContent.trim());
+  if (node.hasAttribute("data-primitive") || node.querySelector("[data-primitive]")) return "";
+  const text = linesOf(node);
   return cut(text.replace(/\s+/g, " ").trim());
 }
 
 export interface TipView {
   readonly el: HTMLElement;
   /** Shows `text` above the point (`x`, `y`) of the stage box, kept inside it. */
-  show(text: string, x: number, y: number): void;
+  show(text: string, x: number, y: number, bottom?: number): void;
   hide(): void;
 }
 
@@ -41,7 +43,7 @@ export function tipView(box: HTMLElement): TipView {
   box.append(tip);
   return {
     el: tip,
-    show: (text, x, y) => {
+    show: (text, x, y, bottom = y) => {
       if (text === "") {
         tip.hidden = true;
         return;
@@ -49,8 +51,13 @@ export function tipView(box: HTMLElement): TipView {
       tip.textContent = text;
       tip.hidden = false;
       const width = box.clientWidth || 390;
-      tip.style.left = `${String(Math.min(Math.max(x, 70), Math.max(70, width - 70)))}px`;
-      tip.style.top = `${String(Math.max(y, 28))}px`;
+      const height = box.clientHeight || 340;
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      const clamp = (v: number, max: number) => Math.max(8, Math.min(v, Math.max(8, max)));
+      tip.style.left = `${String(clamp(x - w / 2, width - w - 8))}px`;
+      const above = y - h - 8;
+      tip.style.top = `${String(clamp(above >= 8 ? above : bottom + 8, height - h - 8))}px`;
     },
     hide: () => {
       tip.hidden = true;

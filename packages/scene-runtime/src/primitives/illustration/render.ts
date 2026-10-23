@@ -74,6 +74,7 @@ function partNode(part: Part, paint: Paint): VNode[] {
   if (!posed?.shown) return [];
   const attrs = {
     "data-part": part.id,
+    "aria-label": asString(part.props["label"], "") || undefined,
     transform: isIdentity(posed.local) ? undefined : cssMatrix(posed.local),
     opacity: posed.opacity < 1 ? posed.opacity : undefined,
   };

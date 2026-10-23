@@ -3,6 +3,7 @@
 // marks bound to a param drag along it. What the person does reaches the model through the shell (context and trail).
 import type { FigureSession } from "../session.js";
 import type { ShellHost } from "../shell-host.js";
+import { bindHover } from "./hover.js";
 import { bindSweep } from "./sweep.js";
 import { bindDrags, markDrags, type DragHost, type Pt } from "./drag.js";
 import { draggablesOf, neighboursOf, nodeOfKey, stepOfTap, type Draggable } from "./targets.js";
@@ -44,7 +45,16 @@ export class InteractFlow {
     this.tip = tipView(box);
     this.drags = draggablesOf(spec, session.controls);
     this.unbind = [
-      this.bindHover(stage.host),
+      bindHover(
+        stage.host,
+        this.hooks.allowed,
+        (node) => {
+          this.showTip(node);
+        },
+        () => {
+          this.tip?.hide();
+        },
+      ),
       bindDrags(this.drags, this.dragHost(stage.host)),
       bindSweep(stage.host, session.controls, {
         ...this.hooks,
@@ -111,38 +121,24 @@ export class InteractFlow {
       n.classList.toggle("is-selected", n.getAttribute("data-target") === target);
   }
 
-  private bindHover(host: HTMLElement): () => void {
-    const over = (e: Event): void => {
-      if (!this.hooks.allowed() || (e instanceof PointerEvent && e.pointerType !== "mouse")) return;
-      const node = e.target instanceof Element ? e.target.closest(KEYED) : null;
-      if (node && host.contains(node)) this.showTip(node);
-    };
-    const out = (): void => {
-      this.tip?.hide();
-    };
-    host.addEventListener("pointerover", over);
-    host.addEventListener("pointerleave", out);
-    host.addEventListener("focusin", over);
-    host.addEventListener("focusout", out);
-    return () => {
-      host.removeEventListener("pointerover", over);
-      host.removeEventListener("pointerleave", out);
-      host.removeEventListener("focusin", over);
-      host.removeEventListener("focusout", out);
-    };
-  }
-
   /** The tooltip over a part, above its box. */
   private showTip(node: Element): void {
     const box = (node.closest("svg")?.parentElement ?? node).getBoundingClientRect();
     const r = node.getBoundingClientRect();
-    this.tip?.show(tipText(node), r.left + r.width / 2 - box.left, r.top - box.top);
+    this.tip?.show(
+      tipText(node),
+      r.left + r.width / 2 - box.left,
+      r.top - box.top,
+      r.bottom - box.top,
+    );
   }
 
   private flashTip(node: Element): void {
     this.showTip(node);
     if (this.tipTimer !== undefined) clearTimeout(this.tipTimer);
-    this.tipTimer = setTimeout(() => this.tip?.hide(), TAP_TIP_MS);
+    this.tipTimer = setTimeout(() => {
+      this.tip?.hide();
+    }, TAP_TIP_MS);
   }
 
   private dragHost(host: HTMLElement): DragHost {

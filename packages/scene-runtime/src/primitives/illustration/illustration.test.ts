@@ -52,6 +52,11 @@ const transformOf = (svg: string, attr: string): string | undefined =>
   new RegExp(`${attr}[^>]*transform="([^"]+)"`).exec(svg)?.[1];
 
 describe("illustration rig", () => {
+  it("keeps authored part names on the actual SVG marks for hover and selection", () => {
+    const svg = paint([HINGE], 30).svg;
+    expect(svg).toContain('data-part="frame" aria-label="Frame"');
+    expect(svg).toContain('data-part="handle" aria-label="Handle"');
+  });
   it("matches the golden", async () => {
     await expect(paint([HINGE], 30).svg).toMatchFileSnapshot("__golden__/hinge.svg");
   });

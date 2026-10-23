@@ -45,12 +45,39 @@ describe("tooltip", () => {
     expect(tipText(g)).toBe("area = 4");
   });
 
+  it("does not concatenate an illustration or repeat its already visible text", () => {
+    const root = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    root.innerHTML =
+      '<g data-primitive="illustration" data-id="drawing"><text data-part="value">e</text><text>f</text></g>';
+    expect(tipText(root)).toBe("");
+    const primitive = root.querySelector("g");
+    const value = root.querySelector("text");
+    if (!primitive || !value) throw new Error("Missing illustration fixture");
+    expect(tipText(primitive)).toBe("");
+    expect(tipText(value)).toBe("");
+    value.setAttribute("aria-label", "Matrix entry at row 2, column 1");
+    expect(tipText(value)).toBe("Matrix entry at row 2, column 1");
+  });
+
+  it("keeps measured tooltips inside all edges and flips below the target", () => {
+    const box = document.createElement("div");
+    Object.defineProperties(box, { clientWidth: { value: 200 }, clientHeight: { value: 120 } });
+    const tip = tipView(box);
+    Object.defineProperties(tip.el, { offsetWidth: { value: 160 }, offsetHeight: { value: 40 } });
+    tip.show("Long content", 195, 2, 20);
+    expect(tip.el.style.left).toBe("32px");
+    expect(tip.el.style.top).toBe("28px");
+    tip.show("Long content", 0, 115, 120);
+    expect(tip.el.style.left).toBe("8px");
+    expect(tip.el.style.top).toBe("67px");
+  });
+
   it("shows inside the stage and hides", () => {
     const box = document.createElement("div");
     const tip = tipView(box);
     tip.show("x = 2", 10, 5);
     expect(tip.el.hidden).toBe(false);
-    expect(tip.el.style.left).toBe("70px");
+    expect(tip.el.style.left).toBe("10px");
     tip.show("", 10, 5);
     expect(tip.el.hidden).toBe(true);
   });

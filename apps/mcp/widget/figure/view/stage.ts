@@ -44,8 +44,16 @@ export function figureHeight(width: number, maxHeight = Infinity, aspect?: Aspec
   return Math.round(Math.max(220, Math.min(maxHeight, 620, natural)));
 }
 
-const idOf = (node: Element): string | undefined =>
-  node.getAttribute("data-key") ?? node.getAttribute("data-id") ?? undefined;
+function idOf(node: Element): string | undefined {
+  const direct = node.getAttribute("data-key") ?? node.getAttribute("data-id");
+  if (direct) return direct;
+  const part =
+    node.getAttribute("data-part") ??
+    node.getAttribute("data-piece") ??
+    node.getAttribute("data-span");
+  const primitive = node.closest("[data-id]")?.getAttribute("data-id");
+  return part && primitive ? `${primitive}.${part}` : undefined;
+}
 
 /** The words for an element: its aria-label, its `<title>`, its short text, else its id. O(subtree). */
 export function labelOf(node: Element): string {
@@ -88,7 +96,8 @@ export function elementsOf(root: Element, ids: readonly string[]): Element[] {
 }
 
 function tapTarget(e: Event, host: HTMLElement): Element | undefined {
-  const target = e.target instanceof Element ? e.target.closest("[data-key],[data-id]") : null;
+  const target =
+    e.target instanceof Element ? e.target.closest("[data-tappable],[data-draggable]") : null;
   return target && host.contains(target) ? target : undefined;
 }
 
@@ -118,7 +127,9 @@ function tappable(host: HTMLElement, targets: readonly string[] | undefined): vo
   const nodes =
     targets.length > 0
       ? elementsOf(host, targets)
-      : Array.from(host.querySelectorAll("[data-key]"));
+      : Array.from(host.querySelectorAll("[data-key]")).filter(
+          (node) => !node.hasAttribute("data-primitive") && !node.querySelector("[data-key]"),
+        );
   for (const n of nodes) {
     n.setAttribute("data-tappable", "");
     n.setAttribute("tabindex", "0");

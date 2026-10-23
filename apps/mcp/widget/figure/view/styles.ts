@@ -42,7 +42,7 @@ const PIECES = `
 :is(rect, circle, ellipse, polygon, path, line, polyline).is-selected,
 .is-selected > :is(rect, circle, ellipse, polygon, path, line, polyline) { stroke: var(--scene-accent) !important; }
 rect.is-selected, .is-selected > rect { stroke-width: 2px; }
-text.is-selected { fill: var(--scene-accent) !important; text-decoration: underline; }
+text.is-selected { fill: var(--scene-accent) !important; }
 [data-callout].is-selected > circle { fill: var(--scene-accent) !important; }
 .is-near > rect { stroke: var(--scene-accent) !important; }
 [data-tappable]:hover > rect:not([data-hit]) { stroke: var(--scene-accent); }
@@ -50,9 +50,9 @@ text.is-selected { fill: var(--scene-accent) !important; text-decoration: underl
 .is-quiet { opacity: .55; }
 .is-added { animation: arrive 1.2s ease-out 1; }
 @keyframes arrive { from { opacity: .25; } to { opacity: 1; } }
-.fig-tip { position: absolute; z-index: 2; pointer-events: none; max-width: min(260px, 70%); padding: 4px 8px;
+.fig-tip { position: absolute; z-index: 2; pointer-events: none; max-width: min(260px, calc(100% - 16px)); padding: 4px 8px;
   font-size: 12px; line-height: 1.35; color: var(--scene-surface); background: var(--scene-ink);
-  border-radius: var(--scene-radius-sm); box-shadow: var(--scene-shadow-sm); transform: translate(-50%, calc(-100% - 8px)); }
+  border-radius: var(--scene-radius-sm); box-shadow: var(--scene-shadow-sm); }
 .fig-tip[hidden] { display: none; }
 `;
 
