@@ -20,8 +20,6 @@ export interface StageView {
   setLoading(loading: boolean): void;
   /** The figure in words, for screen readers. */
   describe(text: string): void;
-  /** Highlights the elements of `ids` once and returns their labels. O(elements). */
-  highlight(ids: readonly string[]): string[];
   markSelected(ids: readonly string[]): void;
   setResetView(action: (() => void) | undefined, label: string): void;
   /** Makes `targets` reachable by keyboard as buttons ([] = every element with a key); undefined turns it off. */
@@ -31,7 +29,6 @@ export interface StageView {
 
 /** Width the figure is laid out at before the box has one (the host's narrowest common width). */
 export const DEFAULT_WIDTH = 390;
-const ADDED_MS = 2400;
 const LABEL_MAX = 60;
 
 /**
@@ -161,7 +158,6 @@ export function stageView(o: StageOptions): StageView {
   host.addEventListener("click", tap);
   host.addEventListener("keydown", tap);
   const unobserve = observeWidth(box, o.onResize);
-  const timers = new Set<ReturnType<typeof setTimeout>>();
   return {
     el: root,
     host,
@@ -177,18 +173,6 @@ export function stageView(o: StageOptions): StageView {
     describe: (text) => {
       description.textContent = text;
     },
-    highlight: (ids) => {
-      const found = elementsOf(host, ids);
-      for (const n of found) n.classList.add("is-added");
-      const timer = setTimeout(() => {
-        found.forEach((n) => {
-          n.classList.remove("is-added");
-        });
-        timers.delete(timer);
-      }, ADDED_MS);
-      timers.add(timer);
-      return found.map(labelOf);
-    },
     markSelected: (ids) => {
       for (const n of Array.from(host.querySelectorAll(".is-selected")))
         n.classList.remove("is-selected");
@@ -200,7 +184,6 @@ export function stageView(o: StageOptions): StageView {
     setResetView: reset.set,
     dispose: () => {
       unobserve();
-      timers.forEach(clearTimeout);
     },
   };
 }

@@ -46,7 +46,6 @@ import { figureHeight } from "./view/stage.js";
 export class FigureShell {
   private readonly timers: Timers;
   private readonly sync: FigureSync;
-  private readonly seen = new Set<string>();
   private model: FigureModel = INITIAL;
   private text: Text;
   private textKey: string;
@@ -330,8 +329,6 @@ export class FigureShell {
     this.mountControls(s);
     this.fitDrawing();
     this.interact.mount(s, this.model.meta?.spec);
-    if (!this.seen.has(key)) stage.highlight(this.model.meta?.added ?? []);
-    this.seen.add(key);
     this.applyShown(s);
     this.render();
     this.speak();
