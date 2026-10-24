@@ -1,5 +1,16 @@
 import type { CameraPose } from "../../../../src/shared/types.js";
 import { createMotion, interpolate, samplePath, type Motion } from "@aporia/scene-runtime/motion";
+import {
+  sequence,
+  parallel,
+  stagger,
+  tween,
+  wait,
+  marker,
+  keyframes,
+  mix,
+  easingAt,
+} from "@aporia/scene-runtime/motion";
 // Runs INSIDE the sandboxed iframe (bundled on its own as an IIFE). Waits for the shell's channel, builds the `ctx` of
 // the sandbox API and calls the program's default export. Nothing here can reach the shell except through the port.
 import {
@@ -14,8 +25,21 @@ import { SETUP_GLOBAL } from "./srcdoc.js";
 
 type Listener<T> = (value: T) => void;
 
+const motionHelpers = {
+  interpolate,
+  samplePath,
+  sequence,
+  parallel,
+  stagger,
+  tween,
+  wait,
+  marker,
+  keyframes,
+  mix,
+  easingAt,
+};
 export interface SandboxCtx {
-  readonly motion: Motion & { interpolate: typeof interpolate; samplePath: typeof samplePath };
+  readonly motion: Motion & typeof motionHelpers;
   presentation: string | undefined;
   readonly locale: string;
   camera: CameraPose | undefined;
@@ -90,7 +114,7 @@ type Signals = ReturnType<typeof signals>;
 type Send = (m: FromSandbox) => void;
 function context(init: SandboxInit, events: Signals, motion: Motion, send: Send): SandboxCtx {
   const ctx: SandboxCtx = {
-    motion: Object.assign(motion, { interpolate, samplePath }),
+    motion: Object.assign(motion, motionHelpers),
     presentation: init.presentation,
     locale: init.locale ?? "en",
     camera: init.camera,

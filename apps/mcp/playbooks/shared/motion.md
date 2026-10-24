@@ -60,6 +60,30 @@ same final state immediately. Use `ctx.onVisibility` to pause additional loops,
 and `ctx.onDispose` (or return cleanup from setup) to release Three.js resources,
 observers, listeners and custom frames. No automatic idle rocking.
 
+## Compose reusable motion
+
+`ctx.motion.compose(plan, {baseline, apply})` compiles a serializable plan and
+returns a timeline with the existing normalized `seek(progress)` and `play`, plus
+`pause`, `resume`, `reverse`, `finish`, `sample(milliseconds)`, `duration` and
+`markers`. Sampling reconstructs a pose without replay or user-event recording.
+The baseline and each applied frame map object ids to property/value maps.
+
+Build plans with `sequence(...clips)`, `parallel(...clips)`,
+`stagger(delayMilliseconds, ...clips)`, `wait(milliseconds)` and `marker(name)`.
+`tween({target, property, from?, to, duration, easing?})` animates one property;
+omitting `from` uses its baseline or preceding track's settled value. `keyframes`
+accepts target, property, values and total duration. Helpers live on `ctx.motion`.
+Parallel tracks may animate different properties of the same object. Overlapping
+writers of the same property are rejected before playback. Durations are in
+milliseconds, including stagger's start-to-start delay; plans are bounded to
+60 seconds, 1024 clips and 12 nested composition levels.
+
+Easing names are `linear`, `smooth`, `easeIn`, `easeOut`, `easeInOut`, `anticipate`,
+`overshoot`, `thereAndBack` and `step`. Returning clips settle at their starting
+value. `mix` permits geometric overshoot; the compatible `interpolate` remains
+clamped. Rotation tracks may specify `interpolation: "quaternion"` with normalized
+four-coordinate endpoints. No automatic timing advances the conversation.
+
 ## Reopen and inspect
 
 The saved figure carries its presentation, compatible params, selection and

@@ -1,4 +1,14 @@
 /** Deterministic motion primitives with an injected clock. */
+import { composeMotion, type ComposedTimeline, type ComposeOptions } from "./compose.js";
+import type { MotionPlan } from "./plan.js";
+export * from "./clips.js";
+export { compileMotion } from "./compile.js";
+export { sampleMotion } from "./sample.js";
+export { motionCursor } from "./cursor.js";
+export { mix, quaternionMix } from "./value.js";
+export { easingAt } from "./easing.js";
+export type * from "./plan.js";
+export type { ComposedTimeline, ComposeOptions } from "./compose.js";
 export type Numeric = number | readonly Numeric[];
 export interface MotionClock {
   now(): number;
@@ -66,8 +76,11 @@ export interface Timeline {
   cancel(): void;
   dispose(): void;
   progress(): number;
+  pause(): void;
+  resume(): void;
 }
 export interface Motion {
+  compose(plan: MotionPlan, options: ComposeOptions): ComposedTimeline;
   timeline(options: TimelineOptions): Timeline;
   cancel(): void;
   pause(): void;
@@ -104,7 +117,8 @@ export function createMotion(clock: MotionClock, reducedMotion = false): Motion 
       timelines.delete(t);
     },
   };
-  return {
+  const motion: Motion = {
+    compose: (plan, options) => composeMotion(motion, plan, options),
     timeline(options) {
       if (
         disposed ||
@@ -140,6 +154,7 @@ export function createMotion(clock: MotionClock, reducedMotion = false): Motion 
       timelines.clear();
     },
   };
+  return motion;
 }
 class MotionTimeline implements Timeline {
   private value = 0;
