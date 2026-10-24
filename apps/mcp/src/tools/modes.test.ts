@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { LEARNING_HANDOFF } from "../guide/continuity.js";
 import { createFsStore } from "../adapters/fs-store.js";
 import { createPlaybooks } from "../guide/playbooks.js";
 import type { Clock } from "../ports/clock.js";
@@ -75,6 +76,7 @@ it("reopens with working context without flooding or deleting the recoverable hi
   const full = await begin({ project: slug, detail: "full" });
   expect(compact.structuredContent).toMatchObject({
     detail: "summary",
+    goal: "Understand a system end to end",
     guide: "mode.learn",
     continuation: {
       outcome: "Explain the whole mechanism",
@@ -86,6 +88,7 @@ it("reopens with working context without flooding or deleting the recoverable hi
   expect(textOf(compact).length).toBeLessThan(textOf(full).length / 3);
   expect(textOf(full)).toContain("Detailed background.");
   expect(textOf(full)).toContain("## Steps");
+  expect(full.structuredContent?.goal).toBe("Understand a system end to end");
   expect(await deps.store.load(slug)).toEqual(before);
   expect(textOf(await invoke(projectTool(deps), { project: slug, view: "claims" }))).toContain(
     "Source 39:",
@@ -230,4 +233,13 @@ it("confirms a provisional reopen with the recorded purpose and literal words", 
     quote: "I no longer want to diagnose",
   });
   expect(p?.modeHistory?.at(-1)?.provisional).toBeUndefined();
+});
+
+it("keeps the learning response contract in compact openings without imposing it on other work", async () => {
+  const learned = await begin({ goal: "Understand how reference identity works", mode: "learn" });
+  expect(textOf(learned)).toContain(LEARNING_HANDOFF);
+  const built = await begin({ goal: "Build a working artifact", mode: "build" });
+  expect(textOf(built)).not.toContain(LEARNING_HANDOFF);
+  expect(learned.structuredContent?.goal).toBe("Understand how reference identity works");
+  expect(built.structuredContent?.goal).toBe("Build a working artifact");
 });

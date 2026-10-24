@@ -23,7 +23,7 @@ Use when the person needs to do something with the idea, not only hear it: an ex
 ## Fit the current purpose
 
 - In learning, practice closes a segment and opens the next; in building and diagnosing, the "practice" is the real check or the real fix, done with a prediction first; in research, it is the smallest test of the hypothesis; in creative work, it is the next element written by them.
-- Do not impose exercises on a direct request, a standalone answer or a changed goal. Defer or close old exercises so they do not become backlog.
+- Answer a direct request before asking for an attempt. Guided learning can then use a concrete question or small application; respect standalone answers, no-exercise preferences and changed goals. Defer or close old exercises so they do not become backlog.
 
 ## Source boundaries
 

@@ -86,6 +86,11 @@ This is working context, not evidence about the person; the current message and
 recent conversation outrank it. Do not save speculative mastery or a fixed lesson
 script. Keep the larger goal in view and return after a useful prerequisite repair;
 do not make full mastery of every foundation a gate to the original task.
+When waiting for a response in guided learning, save the actual invitation and the
+relation it will clarify in next/gap when this changes the state. A generic
+"follow their next doubt" is not an actionable continuation. The invitation must
+already have been asked in chat; recording it does not ask it. Never invent a
+reply to advance the plan.
 
 Top-level `figures: [{figure, activity}]` can mark an exercise active, deferred or
 closed without deleting it or changing its reveal state. Showing/updating a figure

@@ -1,5 +1,6 @@
 // aporia_begin: open/reopen with compact working context and on-demand guides. Locale is the person's language;
 // it drives numeric formatting and authored content, without shipping language-specific translations.
+import { LEARNING_HANDOFF } from "../guide/continuity.js";
 import { runtimeIdentity, guidanceCompatibility } from "../guide/runtime.js";
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
@@ -115,6 +116,7 @@ const workingContext = (
   project: ProjectFile,
   detail: Opening["detail"],
 ): Record<string, unknown> => ({
+  goal: project.goal,
   detail: detail ?? "summary",
   guide: `mode.${project.mode}`,
   ...(project.continuation === undefined ? {} : { continuation: project.continuation }),
@@ -136,6 +138,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
         ]
       : []),
     ...briefingDetails(deps, project, opening.detail),
+    ...(project.mode === "learn" ? [LEARNING_HANDOFF] : []),
     ...(next === undefined ? [] : [next]),
   ];
   return textResult(parts.join("\n\n"), {

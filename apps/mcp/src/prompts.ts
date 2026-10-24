@@ -46,7 +46,8 @@ const FLOW_TEXT: Record<Flow, PromptText> = {
   },
   explanation: {
     title: "Aporia explanation flow",
-    description: "A direct explanation at the requested depth, without a compulsory exercise.",
+    description:
+      "Explain at the requested depth; keep guided dialogue or respect a self-contained answer.",
   },
   review: {
     title: "Aporia review flow",

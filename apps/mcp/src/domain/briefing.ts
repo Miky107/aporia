@@ -1,3 +1,4 @@
+import { CURRENT_INTENT } from "../guide/continuity.js";
 import { activeFigure, continuationLines } from "./continuation.js";
 import { liveNodes } from "./nodes.js";
 import { timelineText } from "./modes.js";
@@ -33,6 +34,7 @@ export function projectBriefing(project: ProjectFile): string {
     );
   return [
     `Goal: ${project.goal}`,
+    CURRENT_INTENT,
     ...continuationLines(project),
     timelineText(
       project.modeHistory === undefined

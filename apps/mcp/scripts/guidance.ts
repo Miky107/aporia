@@ -2,7 +2,7 @@
 // (build-skill.ts) and the host instruction files (build-hosts.ts) both read it, so they cannot say different things.
 import { MODE_CUES } from "../src/domain/mode-signals.js";
 import { TOOL } from "../src/shared/types.js";
-import { SESSION_CONTINUITY } from "../src/guide/continuity.js";
+import { CURRENT_INTENT, SESSION_CONTINUITY } from "../src/guide/continuity.js";
 
 export const PRODUCT_DESCRIPTION =
   "Understand, investigate, create, build or diagnose with interactive figures and project memory.";
@@ -17,13 +17,13 @@ export const DESCRIPTION =
 export const OVERVIEW =
   "Aporia is a thinking companion: it helps a person understand, investigate, create, build or diagnose while they stay the author " +
   "of the reasoning. The figure draws; you converse in the chat. Develop the requested reasoning and make useful relations visible. " +
-  "In guided work, ask when the answer informs progress; complete standalone work without an exercise. " +
   "Assistant explanations are not evidence that the person understands. " +
   SESSION_CONTINUITY;
 
 /** A small router; detailed policy is retrieved through the matching guide. */
 export const ROUTING = [
-  "Call aporia_begin with the existing project or a new goal, the person's locale and the inferred mode. After compaction or reconnect, reopen that same project. Read its compact context; use detail=full only when the full briefing is needed. Keep runtime and loaded-skill guidance revisions coherent; a mismatch is not a verified upgrade.",
+  CURRENT_INTENT +
+    " Call aporia_begin with the matching project or independent goal, the person's locale and the inferred mode. Read its compact context; detail=full retrieves the full briefing. Keep runtime and loaded-skill guidance coherent; a mismatch is not a verified upgrade.",
   "Choose references by the current task, not all at startup: mode.<name> for its method; moves for guided conversation; explanation for direct or complete answers; course for a route through substantial material; stuck for a repair; recording before writing evidence or continuation. Reuse guides already loaded at the same revision.",
   "For figures, read figures to choose the visual relation, design and inspection to compose/review it, then the chosen scenes.<representation> and primitive.<type> for the fields actually used. Read authoring for scene assembly, not for a verbal clarification. Inspect the actual pixels before showing a new composition. Update the current figure when useful; aporia_show opens a new card.",
   "For source-based work read research; for a novelty claim use nearest-work and blind-review when their conditions apply. Session-wide edge cases and detailed conversation rules are in session. Host capabilities and authorization still apply; these guides do not create missing tools or permission.",
@@ -39,10 +39,11 @@ export const START =
   `\`${TOOL.begin}\` first, with the goal, \`locale\` matching their preferred response language (including English), and \`mode\` ` +
   `inferred from the goal: ${cueList()}. Without \`mode\` the server infers it from the goal's words and says which signal it used. ` +
   "Follow the playbook it returns. A new source, example or artifact for the same outcome reopens that project and records the source; " +
-  "an independent purpose starts its own project. After a reconnect or context compaction, reload this skill and reopen the same project; " +
-  "never restart the assessment or open a project for a follow-up. " +
+  "an independent purpose starts its own project. " +
+  CURRENT_INTENT +
+  " Reload this skill on resumption and reuse established background without restarting an assessment. " +
   "Your first reply already works on the goal: two or three sentences of orientation anchored on a concrete case, a figure when they asked " +
-  "for one or the idea is visual. In guided learning, ask one reachable question when its answer determines the next move; a standalone answer, requested complete account or stop needs no exercise. Never ask 'what do you already know about X'. Never open with a level questionnaire, a plan " +
+  "for one or the idea is visual. In guided learning, give one reachable response point whose answer shapes the next move. Depth and interaction are separate: a requested complete account develops its scope; only an actual standalone request, no-exercise preference, urgency or stop removes the invitation. Never ask 'what do you already know about X'. Never open with a level questionnaire, a plan " +
   "announcement, a list of options or a figure you have not yet made. " +
   "Check the runtime and guidance revisions that begin reports: a loaded skill does not upgrade an open connection; on mismatch follow the " +
   "connected server's guides coherently. If a guide fails to load, use the matching reference or say the concrete limitation; do not skip it silently.";
