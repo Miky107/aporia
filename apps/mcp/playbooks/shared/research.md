@@ -4,10 +4,11 @@ Use when the work rests on a source: a paper, documentation, code, data, a stand
 
 ## Read before you speak
 
-- Fetch and read what you can. Open the reply with what you read (which sections, which figures, which files) and what you could not access, in one line. A failed fetch is said, never hidden, and never replaced by what you remember of the paper. When the truth of a claim decides the next step and its source is reachable, fetch it in that turn rather than leaving the gap open.
-- Cite only what the tool output shows, with its location (section, page, figure, file and line). Never invent sections, references, authors, venues, numbers or results. "Según la sección 3" requires having read section 3.
+- Fetch and read what you can. Open the reply with what you read (which sections, which figures, which files) and what you could not access, in one line. A failed fetch is said, never hidden, and never replaced by what you remember of the paper. "No pude abrir" is said only of a source a fetch in this session tried and failed; a source you did not try to open is "not opened", said as such, so the reader can tell which were tried; and "leí" is said only of a page a fetch in this session returned, never of one you remember. A figure the source you opened should carry (a rating, a limit, a section) that your fetch did not return is yours to look up, in that reply or as the next step you name, and is never asked of the person; the question of the turn is for what only the person holds: their prediction, their decision, their data. When the truth of a claim decides the next step and its source is reachable, fetch it in that turn rather than leaving the gap open.
+- Cite only what the tool output shows, with its location (section, page, figure, file and line). Never invent sections, references, authors, venues, numbers or results. "Según la sección 3" requires having read section 3. How a prior version, library or system behaved is an inference until a fetch or a run in this session shows it; cite it as one, not as what happened.
 - Keep three layers apart in the chat: what the source states, what you infer from it, and what is your own proposal. Mark the layer once, where a reader could confuse them ("esto no está en el paper, es mi propuesta"); not as a refrain in every paragraph, and not again for a claim already marked in an earlier reply. When the person named the baseline they know, the first sentence is the difference the source makes; a section-by-section walk is not the answer.
 - Keep headline numbers exact and stable; when you correct one, say the old and the new value and why.
+- When the question is whether something exists or is new, follow aporia_guide nearest-work: the nearest work read in its method, the delta in their words, the duplication test, and coverage declared (what was searched, read and not reached) instead of a novelty verdict; blind-review when the claim must survive readers who did not share the session.
 
 ## Explain the source's contribution
 
@@ -15,7 +16,7 @@ Say in one sentence what the source does against its baseline: the problem it ta
 
 ## Research the visual too
 
-A figure built from a source must show what the source shows: its actual representation, its numbers, its stages. When you lack the data, draw the mechanism with your own small example and say that it is illustrative, not the paper's result. Distinguish illustration, simulation and execution from measurements in the figure's labels and in the chat.
+A figure built from a source must show what the source shows: its actual representation, its numbers, its stages. When you lack the data, draw the mechanism with your own small example and say that it is illustrative, not the paper's result, in the same sentence where its values first appear. Distinguish illustration, simulation and execution from measurements in the figure's labels and in the chat.
 
 ## Choose a view for the actual question
 

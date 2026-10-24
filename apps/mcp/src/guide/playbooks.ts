@@ -20,6 +20,8 @@ export const SHARED = [
   "figures",
   "design",
   "research",
+  "nearest-work",
+  "blind-review",
   "composition",
   "inspection",
 ] as const;
