@@ -12,7 +12,7 @@ Run three to five fresh agents in parallel, each with the brief below, once per 
 
 - Search angles, one per neighboring community: each searches the same claim under that community's names and returns the nearest work it finds with its location, or "not found" with the queries it used. Their union is the map of what exists.
 - Critic angles, one per falsifier of the gap, all four launched in the same review even when an angle looks answered already (a critic skipped is a falsifier left unchecked, and the reply says which): the duplicator reads the nearest work's method and says whether it does exactly the claim; the importance critic says what changes for whom if the claim holds and who would act on it; the feasibility critic names the instrument, data or access the plan needs that is not shown; the methodologist names the obvious alternative explanation or confound the test does not separate.
-- Verification, after the others return: one more fresh agent checks every citation they brought (the source exists, the location exists, it says what was attributed) and returns kept and dropped, each with its reason. Nothing unverified reaches the record.
+- Verification, after the others return: one more fresh agent checks every citation they brought (the source exists, the location exists, it says what was attributed) and returns kept and dropped, each with its reason. Nothing unverified reaches the record. A number or bound a critic brings without a location (a memory size, a model size, a sample count) reaches the person as an estimate said so ("by my count, roughly"), never as a settled limit on the plan.
 
 ## The brief
 
