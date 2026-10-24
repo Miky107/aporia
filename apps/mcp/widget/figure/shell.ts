@@ -322,12 +322,12 @@ export class FigureShell {
     s.reveal(this.model.phase);
     const { stage } = this.layout;
     stage.setLoading(false);
+    this.mountControls(s);
+    this.fitDrawing();
     stage.describe(s.scene.instance.a11yText);
     const rung = s.scene.instance.degradation.rung;
     if (rung !== "none")
       this.dispatch({ type: "degrade", reason: this.text.t(`widget.rung.${rung}`) });
-    this.mountControls(s);
-    this.fitDrawing();
     this.interact.mount(s, this.model.meta?.spec);
     this.applyShown(s);
     this.render();
@@ -458,6 +458,7 @@ export class FigureShell {
   private fitDrawing(): void {
     this.height = fitSession(this.session, this.layout.stage, {
       height: this.height,
+      maxHeight: this.display.maxHeight(),
       spec: this.model.meta?.spec,
     });
   }
