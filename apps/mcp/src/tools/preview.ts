@@ -1,10 +1,11 @@
 import { draftHash } from "./figure-review.js";
+import { compositionNotice } from "./preview-review.js";
 import { z } from "zod";
 import { renderScene, toSvgString } from "@aporia/scene-runtime";
 import { previewPng } from "../preview/png.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { checkedSpec, problemsText } from "../scenes/validate.js";
-import { withheldSpec } from "../scenes/truth.js";
+import { questionOf, withheldSpec } from "../scenes/truth.js";
 import { TOOL } from "../shared/types.js";
 import {
   defineTool,
@@ -73,7 +74,8 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       if (checked.problems.length > 0)
         throw new ToolFailure(problemsText(checked.problems, checked.spec));
       if (!input.render) return identityResult(checked.spec, input.locale);
-      const spec = input.revealed ? checked.spec : withheldSpec(checked.spec);
+      const spec =
+        !input.revealed && questionOf(checked.spec) ? withheldSpec(checked.spec) : checked.spec;
       const rendered = renderScene(spec, {
         width: input.width,
         height: input.height,
@@ -104,7 +106,12 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         content: [
           {
             type: "text",
-            text: "Draft preview only. Inspect the image; fix visual problems before showing the same spec. This is not an aesthetic approval.",
+            text: [
+              "Draft preview only. Inspect the image; fix visual problems before showing the same spec. This is not an aesthetic approval.",
+              compositionNotice(checked.spec),
+            ]
+              .filter(Boolean)
+              .join("\n\n"),
           },
           { type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" },
         ],

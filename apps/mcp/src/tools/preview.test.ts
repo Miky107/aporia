@@ -118,3 +118,31 @@ it("can identify a draft for separate browser review without claiming pixels wer
   expect(rasterize).not.toHaveBeenCalled();
   expect(await deps.store.slugs()).toEqual([]);
 });
+
+it("previews question-free values without inventing a prediction gate", async () => {
+  const rasterize = vi.spyOn(pngPreview, "previewPng");
+  const result = await invoke(previewTool(deps), {
+    spec: {
+      primitives: [
+        {
+          type: "table",
+          id: "values",
+          columns: [{ key: "value", label: "V" }],
+          rows: [{ value: 4.5 }],
+        },
+      ],
+    },
+  });
+  expect(result.isError).not.toBe(true);
+  expect(rasterize.mock.calls[0]?.[0]).toContain(">4.5</text>");
+  expect(
+    result.content.some((p) => p.type === "text" && p.text.includes("Composition check:")),
+  ).toBe(true);
+});
+
+it("keeps agreed prediction answers withheld in the initial preview", async () => {
+  const rasterize = vi.spyOn(pngPreview, "previewPng");
+  const result = await invoke(previewTool(deps), { scene: "riemann-left" });
+  expect(result.isError).not.toBe(true);
+  expect(rasterize.mock.calls[0]?.[0]).not.toContain('data-primitive="label-readout"');
+});

@@ -2,7 +2,7 @@
 
 ## When a figure fits
 
-Use a figure when a mechanism, a relation, a shape, a process or a set of data is easier to understand seen, and above all when there is something to predict. Show one when the person asks to see it.
+Use a figure when a mechanism, a relation, a shape, a process or a set of data is easier to understand seen. A prediction can be useful when agreed; it is not a prerequisite for a visual explanation. Show one when the person asks to see it.
 
 Use words for a simple definition, organizing work, or a person who prefers to talk. An explicit request to see a visual takes precedence over those defaults. Emergencies need immediate help, not a figure or a prediction exercise.
 

@@ -118,6 +118,7 @@ export const REPRESENTATIONS: readonly Representation[] = [
     when: "A program or a function that must be followed.",
     rules: [
       "Show the relevant source with concrete inputs, state and output when execution is the question. Distinguish a real run from a generated trace or illustrative transformed IR.",
+      "Code is for inspecting a program, not a container for narrative, tables of costs or a diagram written in prose. When the question changes to quantities or connections, change or link the representation rather than keeping code by inertia.",
     ],
     primitives: ["code", "callouts", "highlight", "label-readout"],
   },
