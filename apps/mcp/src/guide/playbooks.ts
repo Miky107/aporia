@@ -19,6 +19,7 @@ export const SHARED = [
   "recording",
   "figures",
   "authoring",
+  "authoring-reference",
   "design",
   "research",
   "nearest-work",

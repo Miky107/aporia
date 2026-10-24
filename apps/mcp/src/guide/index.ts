@@ -12,6 +12,8 @@ import { REPRESENTATIONS, representationOf, type Representation } from "./repres
 /** Alternative names for a topic. The device and 3D representations are also called by their layer names. */
 const ALIASES: Readonly<Record<string, string>> = {
   illustration: "scenes.device",
+  "scenes.plot": "scenes.graph",
+  "scenes.network": "scenes.structure",
   space3d: "scenes.space",
 };
 
@@ -104,6 +106,9 @@ function primitiveText(type: string): string | undefined {
   if (!entry) return undefined;
   return [
     `# Primitive ${entry.type}`,
+    ...REPRESENTATIONS.filter((rep) => rep.primitives.includes(entry.type)).map(
+      (rep) => `Used in scenes.${rep.id} (${rep.title}): ${rep.when}`,
+    ),
     "Catalog metadata: property descriptions, nested schemas, bindings and examples. This is not a complete scene spec; place an instance under primitives and follow its frame requirements.",
     "```json",
     JSON.stringify(entry.meta, null, 2),

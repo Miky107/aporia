@@ -1,5 +1,5 @@
 // The MCP prompts: one per mode and one per flow, so a host can offer them as commands. Each names its mode or flow and the
-// first tool to call; the playbook that tool returns does the rest, the same as the Skill does.
+// first tool to call; working state comes from begin and detailed procedures are retrieved on demand.
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MODE_NAMES, type Mode } from "./domain/types.js";
@@ -46,7 +46,7 @@ const FLOW_TEXT: Record<Flow, PromptText> = {
   },
   explanation: {
     title: "Aporia explanation flow",
-    description: "A brief direct explanation, with its source, when asked for or in a hurry.",
+    description: "A direct explanation at the requested depth, without a compulsory exercise.",
   },
   review: {
     title: "Aporia review flow",
@@ -76,13 +76,13 @@ const goalOf = (goal: string | undefined): string =>
   goal === undefined || goal === "" ? "the goal the person states" : `"${goal}"`;
 
 const modeMessage = (mode: Mode, goal: string | undefined): string =>
-  `Use Aporia in ${mode} mode for ${goalOf(goal)}. Call ${TOOL.begin} with the goal and mode "${mode}", pass the locale matching the ` +
-  "person's preferred response language (including English), then follow the playbook it returns.";
+  `Use Aporia for ${goalOf(goal)}. Call ${TOOL.begin} with the existing project when continuing its outcome; use a new goal only for an independent purpose. Pass mode "${mode}" and the locale matching the ` +
+  `person's preferred response language, read the working context, and consult ${TOOL.guide} topic "mode.${mode}" when its detailed method is needed.`;
 
 const flowMessage = (flow: Flow, goal: string | undefined): string =>
   flow === "urgency"
     ? `Give immediate protective guidance first; do not delay for tools, predictions or project setup. Consult ${TOOL.guide} topic "urgency" when it does not delay help. Record nothing during the emergency.`
-    : `Apply the Aporia ${flow} flow for ${goalOf(goal)}. Call ${TOOL.begin} with the goal, keeping the mode the project already has, ` +
+    : `Apply the Aporia ${flow} flow for ${goalOf(goal)}. Call ${TOOL.begin} with the existing project for continuing work, using a new goal only for an independent purpose and keeping the mode the project already has, ` +
       `then call ${TOOL.guide} with topic "${flow}" and follow it.`;
 
 interface PromptSpec extends PromptText {

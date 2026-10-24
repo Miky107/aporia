@@ -15,6 +15,9 @@ describe("guide topics", () => {
   it("answers the illustration and space3d aliases with their representations", () => {
     expect(guideTopic("illustration", deps)).toBe(guideTopic("scenes.device", deps));
     expect(guideTopic("space3d", deps)).toBe(guideTopic("scenes.space", deps));
+    expect(guideTopic("scenes.plot", deps)).toBe(guideTopic("scenes.graph", deps));
+    expect(guideTopic("scenes.network", deps)).toBe(guideTopic("scenes.structure", deps));
+    expect(guideTopic("primitive.graph-nodes", deps)).toContain("Used in scenes.structure");
   });
 
   it("lists every representation and every flow as a topic", () => {

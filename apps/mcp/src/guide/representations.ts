@@ -30,7 +30,7 @@ export const GENERAL_RULES: readonly string[] = [
 export const REPRESENTATIONS: readonly Representation[] = [
   {
     id: "graph",
-    title: "Graph",
+    title: "Coordinate plot",
     layer: 1,
     when: "A quantity that changes with another.",
     rules: ["The axis and its units come from the problem."],
@@ -89,7 +89,7 @@ export const REPRESENTATIONS: readonly Representation[] = [
   },
   {
     id: "structure",
-    title: "Structure",
+    title: "Relationship diagram",
     layer: 1,
     when: "Relations, causes, arguments or dependencies.",
     rules: [
