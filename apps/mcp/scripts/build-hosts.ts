@@ -6,7 +6,7 @@ import { rm, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageRoot } from "../src/guide/playbooks.js";
-import { DESCRIPTION, OVERVIEW, RULES, START, toolTable } from "./guidance.js";
+import { DESCRIPTION, OVERVIEW, ROUTING, MODE_CHECK } from "./guidance.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
 const OUT = join(ROOT, "hosts");
@@ -33,15 +33,9 @@ const instructionBody = (): string =>
     "",
     "## Start",
     "",
-    START,
+    ...ROUTING.map((rule) => `- ${rule}`),
     "",
-    "## Tools",
-    "",
-    ...toolTable(),
-    "",
-    "## Rules",
-    "",
-    ...RULES.map((rule) => `- ${rule}`),
+    MODE_CHECK,
     "",
     "## Prompts",
     "",

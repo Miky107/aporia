@@ -1,5 +1,6 @@
 // aporia_guide: one topic per call, so the assistant reads only what the moment needs.
 import { MODE_NAMES } from "../domain/types.js";
+import { RULES, START, toolTable } from "../../scripts/guidance.js";
 import { allPrimitives, primitiveEntry } from "../scenes/registry.js";
 import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
@@ -15,6 +16,7 @@ const ALIASES: Readonly<Record<string, string>> = {
 };
 
 export const GUIDE_TOPICS: readonly string[] = [
+  "session",
   "scenes",
   ...MODE_NAMES.map((mode) => `mode.${mode}`),
   ...SHARED,
@@ -68,13 +70,23 @@ const representationText = (
     ...cheatSheet(rep.primitives),
   ].join("\n");
 
-/** The guide text for a topic, or undefined when there is no such topic. */
-export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
-  const name = ALIASES[topic] ?? topic;
+function methodGuide(name: string, deps: GuideDeps): string | undefined {
+  if (name === "session")
+    return ["# Session policy", START, ...toolTable(), ...RULES.map((rule) => `- ${rule}`)].join(
+      "\n\n",
+    );
   const mode = MODE_NAMES.find((mode) => name === `mode.${mode}`);
   if (mode !== undefined) return deps.playbooks.mode(mode);
   const shared = SHARED.find((section) => section === name);
   if (shared !== undefined) return deps.playbooks.shared(shared);
+  return undefined;
+}
+
+/** The guide text for a topic, or undefined when there is no such topic. */
+export function guideTopic(topic: string, deps: GuideDeps): string | undefined {
+  const name = ALIASES[topic] ?? topic;
+  const method = methodGuide(name, deps);
+  if (method !== undefined) return method;
   if (name === "scenes") return scenesOverview(deps.library);
   const primitive = /^primitive\.(.+)$/.exec(name)?.[1];
   if (primitive !== undefined) return primitiveText(primitive);

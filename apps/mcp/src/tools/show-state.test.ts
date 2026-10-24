@@ -127,11 +127,12 @@ describe("aporia_show set and focus", () => {
 });
 
 describe("aporia_project", () => {
-  it("returns text alone, for the agent to tell in words", async () => {
+  it("returns text and retrieval metadata without opening a figure UI", async () => {
     const project = await riemannProject();
     const read = await invoke(projectTool(deps), { project });
     expect(read.isError).toBeFalsy();
-    expect(read.structuredContent).toBeUndefined();
+    expect(read.structuredContent).toMatchObject({ view: "map", pagination: { nextBefore: null } });
+    expect(read._meta?.["ui"]).toBeUndefined();
     expect(read._meta).toBeUndefined();
     expect(textOf(read)).toContain("Fig. 1");
   });

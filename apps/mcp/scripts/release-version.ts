@@ -1,11 +1,22 @@
-// The version every distributable carries (Claude plugin, Codex plugin, MCPB). Hosts update an installed plugin only when
-// its version changes, so a CI build replaces the patch number with its build number: package 0.1.0 built as run 42 ships
-// as 0.1.42. A local build without APORIA_BUILD keeps the package version.
+// The declared version is shared by every distribution. APORIA_BUILD supports experimental builds;
+// publication of a tagged release refuses an override that would change its version.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 interface PackageInfo {
   readonly version: string;
+}
+
+/** Publication needs an exact version tag and no build-number override. */
+export function assertReleaseIdentity(
+  version: string,
+  ref: string | undefined,
+  build: string | undefined,
+): void {
+  if (ref !== `refs/tags/v${version}`)
+    throw new Error(`publish ${version} only from refs/tags/v${version}`);
+  if (withBuild(version, build) !== version)
+    throw new Error("APORIA_BUILD must not change a tagged release version");
 }
 
 /** `major.minor.<build>` when `build` is a positive integer, else `version` unchanged. O(1). */

@@ -47,7 +47,13 @@ export function runtimeIdentity(
   return {
     serverVersion: version,
     guidanceRevision: revision,
-    capabilities: ["continuation", "figure-review", "explicit-assistance", "session-snapshot"],
+    capabilities: [
+      "continuation",
+      "figure-review",
+      "explicit-assistance",
+      "session-snapshot",
+      "compact-briefing",
+    ],
   };
 }
 

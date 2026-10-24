@@ -15,15 +15,7 @@ import {
 } from "../src/guide/playbooks.js";
 import { GUIDE_TOPICS, guideTopic, type GuideDeps } from "../src/guide/index.js";
 import { loadLibrary } from "../src/scenes/library.js";
-import {
-  DESCRIPTION,
-  MODE_CHECK,
-  OVERVIEW,
-  RULES,
-  START,
-  modeTable,
-  toolTable,
-} from "./guidance.js";
+import { DESCRIPTION, MODE_CHECK, OVERVIEW, ROUTING } from "./guidance.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
 
@@ -40,26 +32,13 @@ const skillBody = (): string[] => [
   "",
   "## Start",
   "",
-  START,
-  "",
-  "## Mode",
-  "",
-  "Infer the mode from the goal and pass it to aporia_begin. Use these signals as cues; the person's explicit intent takes precedence over their keyword order:",
-  "",
-  ...modeTable(),
+  ...ROUTING.map((rule) => `- ${rule}`),
   "",
   MODE_CHECK,
   "",
-  "## Tools",
-  "",
-  ...toolTable(),
-  "",
-  "## Rules",
-  "",
-  ...RULES.filter((rule) => rule !== MODE_CHECK).map((rule) => `- ${rule}`),
-  "",
   "## Reference",
   "",
+  '- [session](references/session.md): detailed conversation policy, also available through aporia_guide topic "session".',
   "- `references/modes/<mode>.md`: the playbook of each mode (learn, discover, create, build, diagnose).",
   ...SHARED.map(
     (name) =>
@@ -72,6 +51,10 @@ const skillBody = (): string[] => [
 ];
 
 async function writeModes(playbooks: Playbooks, references: string): Promise<void> {
+  await write(
+    join(references, "session.md"),
+    guideTopic("session", { playbooks, library: new Map() }) ?? "",
+  );
   for (const mode of MODE_NAMES)
     await write(join(references, "modes", `${mode}.md`), playbooks.mode(mode));
   await write(join(references, "shared.md"), playbooks.shared());

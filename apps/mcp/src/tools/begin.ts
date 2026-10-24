@@ -1,5 +1,5 @@
-// aporia_begin: starts a project, or reopens one, and returns the playbook of its mode with what is already known. The
-// locale only selects the catalog the server ships for the view's own strings; nothing is sent to translate.
+// aporia_begin: open/reopen with compact working context and on-demand guides. Locale is the person's language;
+// it drives numeric formatting and authored content, without shipping language-specific translations.
 import { runtimeIdentity, guidanceCompatibility } from "../guide/runtime.js";
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
@@ -8,6 +8,7 @@ import { inferenceText, inferMode } from "../domain/mode-signals.js";
 import { switchMode } from "../domain/modes.js";
 import { createProject } from "../domain/project.js";
 import { projectText } from "../domain/snapshot.js";
+import { projectBriefing } from "../domain/briefing.js";
 import { uniqueSlug } from "../domain/slug.js";
 import { MODE_NAMES, type Mode, type ProjectFile } from "../domain/types.js";
 import { TOOL } from "../shared/types.js";
@@ -24,6 +25,12 @@ import {
 const DEFAULT_LOCALE = "en";
 
 const shape = {
+  detail: z
+    .enum(["summary", "full"])
+    .optional()
+    .describe(
+      "summary (default): working context and a route to the mode guide; full: include the full project map and playbook. History remains available through aporia_project.",
+    ),
   guidanceRevision: z
     .string()
     .regex(/^[a-f0-9]{64}$/)
@@ -91,7 +98,29 @@ function chooseMode(goal: string, mode: Mode | undefined): ModeChoice {
   return { mode: inferred.mode, reason: note, note };
 }
 
-/** The text the model reads back: the header, the mode's playbook and the project so far. */
+function briefingDetails(
+  deps: ToolDeps,
+  project: ProjectFile,
+  detail: Opening["detail"],
+): string[] {
+  const mode = deps.playbooks.mode(project.mode);
+  if (detail === "full") return [projectText(project, "map"), mode];
+  return [
+    projectBriefing(project),
+    `${mode.split("\n## ")[0] ?? ""}\n\nRead aporia_guide topic mode.${project.mode} when its detailed procedure is needed; do not reload guides already in context at this revision.`,
+  ];
+}
+
+const workingContext = (
+  project: ProjectFile,
+  detail: Opening["detail"],
+): Record<string, unknown> => ({
+  detail: detail ?? "summary",
+  guide: `mode.${project.mode}`,
+  ...(project.continuation === undefined ? {} : { continuation: project.continuation }),
+});
+
+/** A compact working briefing by default; full history and guides remain retrievable. */
 function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolResult {
   const { created, note } = opening;
   const runtime = deps.runtime ?? runtimeIdentity();
@@ -106,8 +135,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
           "The mode inferred on reopen is provisional. Confirm the current intent with a mode record containing the actual reason and the person's quoted words.",
         ]
       : []),
-    projectText(project, "map"),
-    deps.playbooks.mode(project.mode),
+    ...briefingDetails(deps, project, opening.detail),
     ...(next === undefined ? [] : [next]),
   ];
   return textResult(parts.join("\n\n"), {
@@ -117,6 +145,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
       project: project.slug,
       mode: project.mode,
       created,
+      ...workingContext(project, opening.detail),
       ...(note === undefined ? {} : { inferred: true }),
       locale: project.localization.locale,
     },
@@ -124,6 +153,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
 }
 
 interface Opening {
+  readonly detail?: "summary" | "full" | undefined;
   readonly guidanceRevision?: string | undefined;
   readonly created: boolean;
   readonly note?: string | undefined;
@@ -150,7 +180,11 @@ async function start(
   deps: ToolDeps,
   goal: string,
   choice: ModeChoice,
-  context: { locale: string; revision?: string | undefined },
+  context: {
+    locale: string;
+    revision?: string | undefined;
+    detail?: "summary" | "full" | undefined;
+  },
 ): Promise<ToolResult> {
   const now = deps.clock.now().toISOString();
   const slug = uniqueSlug(goal, new Set(await deps.store.slugs()));
@@ -165,6 +199,7 @@ async function start(
     created: true,
     note: choice.note,
     guidanceRevision: context.revision,
+    detail: context.detail,
   });
 }
 
@@ -179,7 +214,11 @@ async function reopen(
     const current = requireProject(await tx.load(), slug);
     const next = applyChanges(current, { locale, mode: input.mode }, now);
     if (next !== current) await tx.save(next);
-    return briefing(deps, next, { created: false, guidanceRevision: input.guidanceRevision });
+    return briefing(deps, next, {
+      created: false,
+      guidanceRevision: input.guidanceRevision,
+      detail: input.detail,
+    });
   });
 }
 
@@ -188,8 +227,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.begin,
     title: "Begin or reopen a project",
     description:
-      "Start an Aporia project for a goal, or reopen one with project. Returns the playbook for its mode, what is already known, " +
-      "and any reviews due. Call it first in any conversation about learning, deciding or building. Pass locale matching the person's preferred response language, including English; " +
+      "Start or reopen a project. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Call first for Aporia work. Pass locale matching the person's preferred response language, including English; " +
       "reopen the same project with a new locale when that preference changes.",
     shape,
     handler: async (input) => {
@@ -203,6 +241,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       return start(deps, input.goal, choice, {
         locale: checkLocale(input.locale),
         revision: input.guidanceRevision,
+        detail: input.detail,
       });
     },
   });

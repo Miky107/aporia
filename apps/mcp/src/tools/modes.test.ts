@@ -49,6 +49,49 @@ const modeEntry = (mode: string, reason: string, quote: string): Record<string, 
   provenance: "person",
 });
 
+it("reopens with working context without flooding or deleting the recoverable history", async () => {
+  const slug = String(
+    (await begin({ goal: "Understand a system end to end" })).structuredContent?.project,
+  );
+  await record(
+    slug,
+    Array.from({ length: 40 }, (_, i) => ({
+      kind: "source",
+      provenance: "source",
+      text: `Source ${String(i)}: ${"Detailed background. ".repeat(30)}`,
+    })),
+  );
+  await invoke(recordTool(deps), {
+    project: slug,
+    continuation: {
+      focus: "Follow the current state change",
+      outcome: "Explain the whole mechanism",
+      gap: "The update rule is still unclear",
+      returnTo: "Evaluate the method after the trace",
+    },
+  });
+  const before = await deps.store.load(slug);
+  const compact = await begin({ project: slug });
+  const full = await begin({ project: slug, detail: "full" });
+  expect(compact.structuredContent).toMatchObject({
+    detail: "summary",
+    guide: "mode.learn",
+    continuation: {
+      outcome: "Explain the whole mechanism",
+      gap: "The update rule is still unclear",
+    },
+  });
+  expect(textOf(compact)).toContain("Evaluate the method after the trace");
+  expect(textOf(compact)).not.toContain("Detailed background.");
+  expect(textOf(compact).length).toBeLessThan(textOf(full).length / 3);
+  expect(textOf(full)).toContain("Detailed background.");
+  expect(textOf(full)).toContain("## Steps");
+  expect(await deps.store.load(slug)).toEqual(before);
+  expect(textOf(await invoke(projectTool(deps), { project: slug, view: "claims" }))).toContain(
+    "Source 39:",
+  );
+});
+
 describe("aporia_begin mode inference", () => {
   it("infers diagnose from an error message and says which signal it used", async () => {
     const result = await begin({ goal: "TypeError: cannot read properties of undefined" });
@@ -69,6 +112,34 @@ describe("aporia_begin mode inference", () => {
     expect(result.structuredContent).toMatchObject({ mode: "learn" });
     expect(textOf(result)).toContain("learn is the default");
   });
+});
+
+it("offers recoverable record pages and rejects a cursor from outside the project", async () => {
+  const slug = String((await begin({ goal: "Inspect a history" })).structuredContent?.project);
+  await record(
+    slug,
+    Array.from({ length: 35 }, (_, i) => ({
+      kind: "source",
+      provenance: "source",
+      text: `Item ${String(i)}`,
+    })),
+  );
+  const first = await invoke(projectTool(deps), { project: slug, view: "claims", limit: 20 });
+  expect(first.structuredContent).toMatchObject({ pagination: { total: 35, shown: 20 } });
+  const cursor = (first.structuredContent?.pagination as { nextBefore: string }).nextBefore;
+  const older = await invoke(projectTool(deps), {
+    project: slug,
+    view: "claims",
+    before: cursor,
+    limit: 20,
+  });
+  expect(older.structuredContent).toMatchObject({
+    pagination: { total: 35, shown: 15, nextBefore: null },
+  });
+  expect(textOf(older)).toContain("Item 0");
+  const bad = await invoke(projectTool(deps), { project: slug, before: "missing" });
+  expect(bad.isError).toBe(true);
+  expect(textOf(bad)).toContain("unknown before node");
 });
 
 it("switches the mode and returns only the new mode's delta, with the way back as Next", async () => {

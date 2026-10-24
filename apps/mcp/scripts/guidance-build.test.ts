@@ -11,7 +11,7 @@ import { FLOWS, SHARED, createPlaybooks } from "../src/guide/playbooks.js";
 import { loadLibrary } from "../src/scenes/library.js";
 import { buildHosts } from "./build-hosts.js";
 import { buildSkill } from "./build-skill.js";
-import { DESCRIPTION, MODE_CHECK, RULES } from "./guidance.js";
+import { DESCRIPTION, MODE_CHECK, ROUTING, RULES } from "./guidance.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const deps = { playbooks: createPlaybooks(root), library: loadLibrary(root) };
@@ -74,10 +74,18 @@ it("ships the scene guides and a skill whose links resolve", async () => {
   const metadata = parse(skill.split("---")[1] ?? "") as { description: string };
   expect(metadata.description).toBe(DESCRIPTION);
   expect(skill).toContain(SESSION_CONTINUITY);
-  for (const rule of RULES) expect(skill).toContain(rule);
+  for (const rule of ROUTING) expect(skill).toContain(rule);
   for (const match of skill.matchAll(/\]\((references\/[^)]+)\)/g)) {
     expect((await stat(join(out, match[1] ?? ""))).isFile()).toBe(true);
   }
+});
+
+it("keeps the entrypoint small while preserving the full policy on demand", async () => {
+  const out = await built();
+  expect(Buffer.byteLength(await read(out, "SKILL.md"))).toBeLessThan(8000);
+  const session = await read(out, "references", "session.md");
+  expect(session.trimEnd()).toBe(guideTopic("session", deps));
+  for (const rule of RULES) expect(session).toContain(rule);
 });
 
 it("keeps all generated host instructions aligned with the skill rules", async () => {
@@ -89,6 +97,7 @@ it("keeps all generated host instructions aligned with the skill rules", async (
     expect(await readFile(join(out, file), "utf8")).toBe(base);
   }
   expect((await readFile(join(out, ".cursor/rules/aporia.mdc"), "utf8")).endsWith(base)).toBe(true);
-  for (const rule of RULES) expect(base).toContain(rule);
+  for (const rule of ROUTING) expect(base).toContain(rule);
+  expect(Buffer.byteLength(base)).toBeLessThan(6500);
   expect(base.split(MODE_CHECK)).toHaveLength(2);
 });

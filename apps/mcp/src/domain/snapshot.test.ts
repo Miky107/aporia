@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createProject } from "./project.js";
 import { applyRecord } from "./record.js";
-import { dueConcepts, nodesFor, projectText } from "./snapshot.js";
+import { dueConcepts, nodesFor, projectText, nodePage } from "./snapshot.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
 const { project } = applyRecord(
@@ -22,6 +22,60 @@ const { project } = applyRecord(
   ],
   AT,
 );
+
+it("retrieves older records with stable cursors across appends", () => {
+  const history = applyRecord(
+    project,
+    Array.from({ length: 45 }, (_, i) => ({
+      kind: "source" as const,
+      provenance: "source" as const,
+      text: `Source ${String(i)}`,
+    })),
+    AT,
+  ).project;
+  const first = nodePage(history, "claims", { limit: 30 });
+  expect(first.nodes).toHaveLength(30);
+  const cursor = first.nextBefore;
+  expect(cursor).toBeDefined();
+  const older = nodePage(history, "claims", { before: cursor, limit: 30 });
+  expect(older.nodes.some((node) => node.text === "Source 0")).toBe(true);
+  expect(first.nodes.some((node) => older.nodes.some((prior) => prior.id === node.id))).toBe(false);
+  const appended = applyRecord(
+    history,
+    [{ kind: "source", provenance: "source", text: "Later source" }],
+    AT,
+  ).project;
+  expect(nodePage(appended, "claims", { before: cursor, limit: 30 }).nodes).toEqual(older.nodes);
+  expect(() => nodePage(history, "claims", { before: "missing" })).toThrow("unknown node cursor");
+});
+
+it("retrieves replaced records only when explicitly requested", () => {
+  const original = project.nodes.find((node) => node.kind === "hypothesis");
+  if (!original) throw new Error("missing test hypothesis");
+  const replaced = applyRecord(
+    project,
+    [
+      {
+        kind: "hypothesis",
+        provenance: "person",
+        text: "Corrected claim",
+        supersedes: original.id,
+      },
+    ],
+    AT,
+  ).project;
+  expect(nodesFor(replaced, "hypotheses")).not.toContainEqual(original);
+  expect(nodePage(replaced, "hypotheses", { includeSuperseded: true }).nodes).toContainEqual(
+    expect.objectContaining({ id: original.id }),
+  );
+  expect(
+    projectText(
+      replaced,
+      "hypotheses",
+      nodePage(replaced, "hypotheses", { includeSuperseded: true }),
+    ),
+  ).toContain("superseded by");
+});
 
 describe("snapshot", () => {
   it("filters nodes by view", () => {

@@ -1,5 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { withBuild } from "./release-version.js";
+import { assertReleaseIdentity, withBuild } from "./release-version.js";
+
+describe("release publication identity", () => {
+  it("accepts the declared version tag without changing its version", () => {
+    expect(() => {
+      assertReleaseIdentity("2.4.7", "refs/tags/v2.4.7", undefined);
+    }).not.toThrow();
+  });
+
+  it.each([undefined, "refs/heads/main", "refs/tags/v2.4.6", "refs/tags/v2.4.70"])(
+    "rejects publishing a different build under the declared version: %s",
+    (ref) => {
+      expect(() => {
+        assertReleaseIdentity("2.4.7", ref, undefined);
+      }).toThrow();
+    },
+  );
+
+  it("rejects a CI build override that disagrees with the immutable tag", () => {
+    expect(() => {
+      assertReleaseIdentity("2.4.7", "refs/tags/v2.4.7", "99");
+    }).toThrow();
+  });
+});
 
 describe("withBuild", () => {
   it("replaces the patch with the build number", () => {
