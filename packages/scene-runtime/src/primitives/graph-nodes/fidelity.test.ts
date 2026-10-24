@@ -126,3 +126,17 @@ describe("graph-nodes placement", () => {
     expect(onAnyLine(box, [line])).toBe(false);
   });
 });
+
+it("falls back from authored paths hidden by unrelated nodes", () => {
+  const graph = parseGraph({
+    type: "graph-nodes",
+    id: "references",
+    nodes: [
+      { id: "source", x: 0.1, y: 0.5 },
+      { id: "unrelated", x: 0.5, y: 0.5 },
+      { id: "target", x: 0.9, y: 0.5 },
+    ],
+    edges: [{ from: "source", to: "target" }],
+  });
+  expect(pinnedFit(graph, planAt(graph), { x: 0, y: 0, w: 500, h: 300 })).toBeUndefined();
+});

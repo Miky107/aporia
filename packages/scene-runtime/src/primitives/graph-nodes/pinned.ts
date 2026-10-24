@@ -1,4 +1,6 @@
 import type { Box } from "../shared/boxes.js";
+import { boxHitsStroke } from "../shared/hit.js";
+import { centerOf } from "./route.js";
 import type { Graph } from "./graph.js";
 import type { Region } from "./layout.js";
 import { ZERO_SIZE } from "./measure.js";
@@ -38,9 +40,29 @@ function apart(boxes: readonly Box[]): boolean {
   return boxes.every((a, i) => boxes.slice(i + 1).every((b) => !overlaps(a, b)));
 }
 
+/** O(EV) Whether authored straight edges avoid unrelated node boxes. */
+function clearEdges(graph: Graph, boxes: ReadonlyMap<string, Box>): boolean {
+  const all = [...boxes];
+  return graph.edges.every((edge) => {
+    const from = boxes.get(edge.from);
+    const to = boxes.get(edge.to);
+    if (!from || !to) return false;
+    const stroke = [centerOf(from), centerOf(to)] as const;
+    return all.every(
+      ([id, box]) =>
+        id === edge.from ||
+        id === edge.to ||
+        !boxHitsStroke(
+          { left: box.x, top: box.y, right: box.x + box.w, bottom: box.y + box.h },
+          stroke,
+        ),
+    );
+  });
+}
+
 /**
- * O(V^2 + E) The authored arrangement: when every node has a given `x`/`y`, each box is centred there (inside the
- * region) and every edge runs straight between its ends; undefined when a node has none or two boxes would overlap, so
+ * O(V^2 + EV) The authored arrangement: when every node has a given `x`/`y`, each box is centred there (inside the
+ * region) and every edge runs straight between its ends; undefined when a node has none, boxes overlap or an edge crosses an unrelated node, so
  * the automatic layout takes over. The flow counts as top to bottom when the nodes spread more down than across.
  */
 export function pinnedFit(graph: Graph, plan: Plan, region: Region): Fit | undefined {
@@ -49,7 +71,7 @@ export function pinnedFit(graph: Graph, plan: Plan, region: Region): Fit | undef
   for (const n of graph.nodes) {
     if (n.at) boxes.set(n.id, boxAt(n.at, plan.sizes.get(n.id) ?? ZERO_SIZE, region));
   }
-  if (!apart([...boxes.values()])) return undefined;
+  if (!apart([...boxes.values()]) || !clearEdges(graph, boxes)) return undefined;
   const xs = graph.nodes.map((n) => n.at?.x ?? 0);
   const ys = graph.nodes.map((n) => n.at?.y ?? 0);
   const spread = (v: number[]): number => Math.max(...v) - Math.min(...v);
