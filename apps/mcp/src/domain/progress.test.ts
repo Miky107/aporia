@@ -59,12 +59,12 @@ it("discover: questions, hypotheses formulated, tested and refuted", () => {
 it("create: the intention kept and decisions with the person's reasons", () => {
   expect(modeProgress(start("create"), "create")).toContain("intention is not recorded yet");
   const p = record(start("create"), [
-    node("decision", "for my sister", { status: "intention", quote: "es para mi hermana" }),
-    node("decision", "first person", { quote: "más íntimo" }),
+    node("decision", "for my sister", { status: "intention", quote: "it is for my sister" }),
+    node("decision", "first person", { quote: "more intimate" }),
     node("decision", "short"),
   ]);
   expect(modeProgress(p, "create")).toBe(
-    'intention kept: "es para mi hermana"; 2 decision(s), 1 with the person\'s reason in their words',
+    'intention kept: "it is for my sister"; 2 decision(s), 1 with the person\'s reason in their words',
   );
 });
 
@@ -99,7 +99,7 @@ it("diagnose: symptoms explained, causes ruled out and the fix", () => {
 
 it("counts shared kinds for the mode they were recorded in, one line per mode used", () => {
   let p = record(start("diagnose"), [node("hypothesis", "cache")]);
-  p = record(p, [node("mode", "gap in caching", { mode: "learn", quote: "¿qué es una caché?" })]);
+  p = record(p, [node("mode", "gap in caching", { mode: "learn", quote: "what is a cache?" })]);
   p = record(p, [node("hypothesis", "a cache keeps copies")]);
   expect(modeProgress(p, "diagnose")).toContain("1 still open");
   expect(progressLines(p).map((line) => line.split(":")[0])).toEqual([

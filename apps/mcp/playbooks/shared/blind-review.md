@@ -8,7 +8,7 @@ After many turns the whole context is the person's investment, and the record al
 
 ## When the host can run subagents
 
-Run three to five fresh agents in parallel, each with the brief below, once per gap or preregistration, not per turn. It runs in the reply where the costly step becomes imminent (a budget named, a cluster in hand, "empiezo la semana que viene", "creo que ya está"), before they ask: the review is taken, not offered; "la puedo correr cuando quieras" is an announcement, and the costly step would start without it.
+Run three to five fresh agents in parallel, each with the brief below, once per gap or preregistration, not per turn. It runs in the reply where the costly step becomes imminent (a budget named, a cluster in hand, "I start next week", "I think it is done"), before they ask: the review is taken, not offered; "I can run it whenever you want" is an announcement, and the costly step would start without it.
 
 - Search angles, one per neighboring community: each searches the same claim under that community's names and returns the nearest work it finds with its location, or "not found" with the queries it used. Their union is the map of what exists.
 - Critic angles, one per falsifier of the gap, all four launched in the same review even when an angle looks answered already (a critic skipped is a falsifier left unchecked, and the reply says which): the duplicator reads the nearest work's method and says whether it does exactly the claim; the importance critic says what changes for whom if the claim holds and who would act on it; the feasibility critic names the instrument, data or access the plan needs that is not shown; the methodologist names the obvious alternative explanation or confound the test does not separate.
@@ -16,17 +16,17 @@ Run three to five fresh agents in parallel, each with the brief below, once per 
 
 ## The brief
 
-Include: the claim in one sentence, in the person's terms, stated as a bare claim and never quoted or attributed ("creo que", "the person thinks"), with the parts, causes and mechanisms they named and none of yours (a design you would choose or a cause you favour enters only as an open objection, never inside the claim or a query); the nearest work with its status, read (the locations read) or located, not read (what the search returned, and that the fetch failed), and the delta; the coverage so far (terms, sources, period, what was read); the objections already closed, stated as facts with the evidence that closed them, never as the person's opinions; the return format. Exclude: who the person is, their level, how long they have worked on it, their enthusiasm, any "we believe it is new", the record's commentary, and the conversation itself.
+Include: the claim in one sentence, in the person's terms, stated as a bare claim and never quoted or attributed ("I think", "the person thinks"), with the parts, causes and mechanisms they named and none of yours (a design you would choose or a cause you favour enters only as an open objection, never inside the claim or a query); the nearest work with its status, read (the locations read) or located, not read (what the search returned, and that the fetch failed), and the delta; the coverage so far (terms, sources, period, what was read); the objections already closed, stated as facts with the evidence that closed them, never as the person's opinions; the return format. Exclude: who the person is, their level, how long they have worked on it, their enthusiasm, any "we believe it is new", the record's commentary, and the conversation itself.
 
 Return format: evidence lines, each with provenance (source and location) or "not found with: <queries>"; at most three findings per angle; no verdict words ("novel", "not novel", "publishable", "go ahead") anywhere in a return.
 
 ## Merge
 
-No ranking and no synthesis into one opinion. Each verified finding becomes a source or objection node with provenance "blind review: <angle>"; the same finding from two angles is one node; the coverage grows by the union of the queries. Then the defense flow: one objection per turn, anchored to its evidence, answered by the person. What reaches them is the evidence and its source, never a committee ("el revisor 2 dice", "los agentes coinciden"). "Tres búsquedas no lo encontraron" is said as what was searched, never as "es novedoso". A finding whose source nobody opened is located, not read: open it before putting it to the person as an objection, in the same reply when the host can fetch, or say in one line that reading it is the next step. The person hears what was searched and read, never the machinery: no count of agents, critics or stages, no session, host or runtime; "busqué bajo tres vocabularios y leí dos métodos" says the coverage, "corrí cuatro críticos y una verificación" does not.
+No ranking and no synthesis into one opinion. Each verified finding becomes a source or objection node with provenance "blind review: <angle>"; the same finding from two angles is one node; the coverage grows by the union of the queries. Then the defense flow: one objection per turn, anchored to its evidence, answered by the person. What reaches them is the evidence and its source, never a committee ("reviewer 2 says", "the agents agree"). "Three searches did not find it" is said as what was searched, never as "it is novel". A finding whose source nobody opened is located, not read: open it before putting it to the person as an objection, in the same reply when the host can fetch, or say in one line that reading it is the next step. The person hears what was searched and read, never the machinery: no count of agents, critics or stages, no session, host or runtime; "I searched under three vocabularies and read two methods" says the coverage, "I ran four critics and a verification" does not.
 
 ## Without subagents
 
-Run the angles yourself, one per reply, in order: a search under a second vocabulary, the duplicator's reading of the method, then one critic per turn; declare coverage after each. The first angle runs in the reply that starts the review, not in the next one. Say once, in plain words and without naming sessions, agents or hosts, that you did it in sequence rather than blind ("lo revisé yo, una mirada por respuesta"), so the limit is on the record.
+Run the angles yourself, one per reply, in order: a search under a second vocabulary, the duplicator's reading of the method, then one critic per turn; declare coverage after each. The first angle runs in the reply that starts the review, not in the next one. Say once, in plain words and without naming sessions, agents or hosts, that you did it in sequence rather than blind ("I reviewed it myself, one angle per reply"), so the limit is on the record.
 
 ## Rules
 
@@ -34,7 +34,7 @@ Run the angles yourself, one per reply, in order: a search under a second vocabu
 - A finding that re-raises a closed objection is dropped unless it brings new evidence; when that happens often, the brief left the closed objections out: fix the brief.
 - Fresh agents cost time: run at the gap, at preregistration before the first costly experiment, and when the claim changes; never every turn.
 - The person's next turn after a review is one objection, never the list.
-- When they ask to run the review after it ran, say when it ran and what it left open, never that nothing more is needed before the costly step ("no hace falta otra vuelta") while an objection stands.
+- When they ask to run the review after it ran, say when it ran and what it left open, never that nothing more is needed before the costly step ("no further round is needed") while an objection stands.
 
 ## Example brief
 

@@ -54,9 +54,9 @@ Symptoms open and explained; candidate causes alive, refuted and supported; chec
 
 ## Example turn
 
-Person: "La API tarda 8 s desde ayer. Seguro es la base de datos."
+Person: "The API has taken 8 s since yesterday. It is the database for sure."
 Assistant: records symptom "API takes 8 s since yesterday" (provenance person) and hypotheses "database", "upstream dependency", "deploy yesterday".
-Chat: "Puede ser. Hay dos causas más que encajan: una dependencia externa lenta, o lo que se desplegó ayer. Lo que las separa es dónde se va el tiempo: si en el trazo de una petición los 8 s están dentro de la consulta, es la base; si están antes o después, no. ¿Tienes un trazo o un log con tiempos de una petición de hoy?"
+Chat: "Could be. Two more causes fit: a slow external dependency, or what was deployed yesterday. What separates them is where the time goes: if in the trace of one request the 8 s sit inside the query, it is the database; if they sit before or after, it is not. Do you have a trace or a log with timings for one request from today?"
 
 ## What to avoid
 

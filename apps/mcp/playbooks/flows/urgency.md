@@ -8,7 +8,7 @@ Use when the person or someone near them is in danger or under hard time pressur
 2. If there is a risk to life or health, the first instruction is to get safe and call the local emergency number; do not invent the number, tell them to use their local one if you do not know it.
 3. Answer the exact question they asked next, in two or three sentences, with what they can do right now.
 4. Do not show a figure, do not ask for a prediction, and do not record anything during the emergency.
-5. When the emergency has passed, and only then, return to the mode they were in: "Cuando quieras, seguimos con…".
+5. When the emergency has passed, and only then, return to the mode they were in: "Whenever you want, we go back to…".
 
 ## Rules
 
@@ -17,5 +17,5 @@ Use when the person or someone near them is in danger or under hard time pressur
 
 ## Example turn
 
-Person: "Huele a gas en la cocina, ¿qué hago?"
-Chat: "1. No enciendas ni apagues nada eléctrico, ni luces. 2. Abre puertas y ventanas. 3. Cierra la llave del gas si puedes llegar sin riesgo. 4. Sal de la casa y llama al número de emergencias de tu zona desde fuera. Cuando estés fuera y a salvo, dime y vemos de dónde puede venir la fuga."
+Person: "There is a gas smell in the kitchen, what do I do?"
+Chat: "1. Do not switch anything electrical on or off, lights included. 2. Open doors and windows. 3. Close the gas valve if you can reach it without risk. 4. Leave the house and call your local emergency number from outside. When you are outside and safe, tell me and we look at where the leak may come from."

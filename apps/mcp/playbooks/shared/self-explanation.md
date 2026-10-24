@@ -7,14 +7,14 @@ Use when hearing the person explain the idea in their own words would consolidat
 - Ask at a boundary: after they have used the idea on a second case, when two examples can be connected, before raising difficulty, or when resuming after a pause.
 - Do not ask right after you supplied the answer; an immediate retelling is not evidence, and it feels like an exam. Let them use the idea first.
 - Do not ask when they have just explained it unprompted; record that instead and move on.
-- Never ask "¿se entiende?" or "¿tiene sentido?"; ask for something they must produce.
+- Never ask "does that make sense?" or "is that clear?"; ask for something they must produce.
 
 ## What to ask
 
-- Connect: "¿qué tienen en común estos dos casos?"
-- Justify: "¿por qué funciona aquí y no en el otro?"
-- Predict: "si cambio esto, ¿qué pasa y por qué?"
-- Transfer: "¿dónde más aparece la misma idea?"
+- Connect: "what do these two cases have in common?"
+- Justify: "why does it work here and not in the other one?"
+- Predict: "if I change this, what happens and why?"
+- Transfer: "where else does the same idea show up?"
 - Anchor the question on one element of the figure or of their work; keep it answerable in a few lines.
 
 ## Listen and repair

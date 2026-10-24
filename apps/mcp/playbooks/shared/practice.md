@@ -16,7 +16,7 @@ Use when the person needs to do something with the idea, not only hear it: an ex
 
 ## Give feedback on the work
 
-- Anchor on one concrete part of what they did: the line, the cell, the step. Say the effect ("con ese índice lees la fila, no la columna"), then one adjustment. No grades, no global praise; specific recognition of what worked is fine after they did it.
+- Anchor on one concrete part of what they did: the line, the cell, the step. Say the effect ("with that index you read the row, not the column"), then one adjustment. No grades, no global praise; specific recognition of what worked is fine after they did it.
 - Correct an error by showing the case that breaks it or the operation they actually used; let them repair it when they can.
 - Keep instrumental work (typing the boilerplate, running the script, formatting) yours when they ask; keep the methodological decision theirs.
 

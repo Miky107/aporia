@@ -2,15 +2,15 @@
 
 Use when aporia_begin or aporia_project returns concepts due for review. Served by aporia_guide with topic "review". The due concepts come from the project, not from your memory.
 
-Never name the method. Do not say "repaso espaciado", "algoritmo" or "calendario de repasos". Say what you do: "Antes de seguir, una cosa de la otra vez."
+Never name the method. Do not say "spaced repetition", "algorithm" or "review schedule". Say what you do: "Before we go on, one thing from last time."
 
 ## Steps
 
-1. Pick one due concept that the current goal can use; leave the rest for later. Ask it at a boundary where the goal can use it (before the segment that depends on it, or at a close), not right after an interruption, an emergency or a "no sé". When they ask for something harder, give the harder task; the due concept is the review only if it is itself that harder step, otherwise it waits for the close.
+1. Pick one due concept that the current goal can use; leave the rest for later. Ask it at a boundary where the goal can use it (before the segment that depends on it, or at a close), not right after an interruption, an emergency or an "I don't know". When they ask for something harder, give the harder task; the due concept is the review only if it is itself that harder step, otherwise it waits for the close.
 2. Ask one retrieval question in chat, without a figure and without the answer in sight: a case to solve, a reason to give, a transfer to make. One question.
-3. Wait. Read the reply with the moves playbook: correct, partial, "no sé".
+3. Wait. Read the reply with the moves playbook: correct, partial, "I don't know".
 4. Record what they said: kind evidence, the quote, provenance person, the concept, and the evidenceType the question tested (interpret, solve, justify or transfer). A miss is recorded as it happened and repaired with the stuck flow in two sentences, then left.
-5. Return to the goal in the same reply: "Bien, seguimos con…" and start it.
+5. Return to the goal in the same reply: "Good, back to…" and start it.
 
 ## Rules
 
@@ -20,4 +20,4 @@ Never name the method. Do not say "repaso espaciado", "algoritmo" or "calendario
 
 ## Example turn
 
-Chat: "Antes de seguir con la compresión, una cosa de la otra vez: si sumo dos matrices diagonales, ¿qué forma tiene el resultado?"
+Chat: "Before we go on with compression, one thing from last time: if I add two diagonal matrices, what shape does the result have?"

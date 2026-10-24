@@ -10,7 +10,7 @@ Coverage records what the person has reached. It is not mastery, and you never s
 2. Record the source's own structure as source entries (kind source, provenance source, the actual reference), only for the parts that matter to the outcome, with the source's names.
 3. Locate the person. From their goal and what they already know, choose the first part that blocks them and start there with the mode playbook; the author's order is a default, not a curriculum. Ask about position only when the ambiguity changes the route.
 4. Record coverage for each part reached: kind coverage, the section name in text, status introduced, practiced, demonstrated or reviewed. Status moves only with evidence.
-5. Bridge, do not re-teach. When a part depends on a concept the person showed in another project, call aporia_recall, then record a bridge: kind bridge, concept set, links[0] the other project's slug. When they say "entiendo X pero no Y", start from Y.
+5. Bridge, do not re-teach. When a part depends on a concept the person showed in another project, call aporia_recall, then record a bridge: kind bridge, concept set, links[0] the other project's slug. When they say "I get X but not Y", start from Y.
 6. Repair locally and return. A consequential gap goes to the stuck flow with the return point kept in continuation; after enough support to use the idea, come back to the source. Record remaining gaps instead of treating every prerequisite as a gate.
 7. Advance along the material. When a part closes, say in one line what the source does next and start it; for a paper the route is usually the problem, the mechanism, the evidence, the limits, then the person's own questions. When they ask what remains, call aporia_project with view "coverage" and tell it in words, by part: what you showed, what they explained, what is open; say what happened, not the status labels, and do not summarize the parts not reached beyond their names.
 
@@ -23,6 +23,6 @@ Coverage records what the person has reached. It is not mastery, and you never s
 
 ## Example turn
 
-Person: "Entonces, ¿ese es todo el paper? ¿Qué más me falta?"
+Person: "So is that the whole paper? What else am I missing?"
 Assistant: calls aporia_project with view "coverage".
-Chat: "No, llevamos la primera pieza. Tú ya explicaste con tus palabras por qué la suma conserva la estructura; lo que vimos pero aún no probaste es la forma comprimida. Del paper falta cómo el compilador usa esa forma y qué miden para justificar la ganancia. Sigo con la primera: en la figura, la misma matriz pasa a su forma guardada; mira cuántos números quedan."
+Chat: "No, we have the first piece. You already explained in your own words why the sum keeps the structure; what we saw but you have not tried yet is the compressed form. Still missing from the paper: how the compiler uses that form and what they measure to justify the gain. I stay with the first: in the figure, the same matrix goes to its stored form; look at how many numbers are left."

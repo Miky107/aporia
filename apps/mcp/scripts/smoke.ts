@@ -183,7 +183,7 @@ async function runModes(client: Client, label: string): Promise<void> {
         kind: "mode",
         mode: "learn",
         text: "the person does not know what undefined means here",
-        quote: "¿qué significa undefined?",
+        quote: "what does undefined mean?",
         provenance: "person",
       },
     ],

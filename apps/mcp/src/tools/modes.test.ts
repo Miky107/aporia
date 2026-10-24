@@ -72,10 +72,10 @@ describe("aporia_begin mode inference", () => {
 });
 
 it("switches the mode and returns only the new mode's delta, with the way back as Next", async () => {
-  const begun = await begin({ goal: "¿Por qué falla mi función de caché?" });
+  const begun = await begin({ goal: "Why does my cache function fail?" });
   const slug = String(begun.structuredContent?.project);
   const switched = await record(slug, [
-    modeEntry("learn", "the person does not know what a closure is", "¿qué es un closure?"),
+    modeEntry("learn", "the person does not know what a closure is", "what is a closure?"),
   ]);
   const text = textOf(switched);
   expect(switched.structuredContent).toMatchObject({ mode: "learn" });
@@ -92,7 +92,7 @@ it("switches the mode and returns only the new mode's delta, with the way back a
 });
 
 it("refuses a mode entry without the person's words", async () => {
-  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  const slug = String((await begin({ goal: "I want to understand X" })).structuredContent?.project);
   const refused = await record(slug, [
     { kind: "mode", mode: "build", text: "wants to build", provenance: "person" },
   ]);
@@ -101,7 +101,7 @@ it("refuses a mode entry without the person's words", async () => {
 });
 
 it("notes flapping past two switches in three turns", async () => {
-  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  const slug = String((await begin({ goal: "I want to understand X" })).structuredContent?.project);
   await record(slug, [modeEntry("build", "a", "a")]);
   await record(slug, [modeEntry("learn", "b", "b")]);
   const third = await record(slug, [modeEntry("build", "c", "c")]);
@@ -118,7 +118,7 @@ it("reports progress per mode used and the timeline in aporia_project and on reo
       provenance: "person",
     },
   ]);
-  await record(slug, [modeEntry("learn", "the gap in file locks showed up", "¿qué es un lock?")]);
+  await record(slug, [modeEntry("learn", "the gap in file locks showed up", "what is a lock?")]);
   await record(slug, [
     {
       kind: "concept",
@@ -141,7 +141,7 @@ it("reports progress per mode used and the timeline in aporia_project and on reo
 });
 
 it("records a mode set on reopen in the timeline", async () => {
-  const slug = String((await begin({ goal: "quiero entender X" })).structuredContent?.project);
+  const slug = String((await begin({ goal: "I want to understand X" })).structuredContent?.project);
   const reopened = textOf(await begin({ project: slug, mode: "build" }));
   expect(reopened).toContain("switched to building when the agent reopened it in this mode");
 });
