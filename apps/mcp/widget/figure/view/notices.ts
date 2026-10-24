@@ -6,15 +6,16 @@ import type { FigureModel } from "../state/machine.js";
 
 export interface NoticesView {
   readonly el: HTMLElement;
-  render(model: FigureModel): void;
+  render(model: FigureModel, nativeReason?: string): void;
 }
 
 /** The notice lines a model asks for, in order; pure, for tests. O(1). */
-export function noticeLines(model: FigureModel, text: Text): string[] {
+export function noticeLines(model: FigureModel, text: Text, nativeReason?: string): string[] {
   const { t } = text;
+  const reason = model.degraded ?? nativeReason;
   return [
     ...(model.newerVersion === undefined ? [] : [t("widget.newer", { n: model.newerVersion })]),
-    ...(model.degraded === undefined ? [] : [t("widget.degraded", { reason: model.degraded })]),
+    ...(reason === undefined ? [] : [t("widget.degraded", { reason })]),
   ];
 }
 
@@ -22,8 +23,8 @@ export function noticesView(text: Text): NoticesView {
   const root = el("div", { class: "notices" });
   return {
     el: root,
-    render: (m) => {
-      const lines = noticeLines(m, text);
+    render: (m, nativeReason) => {
+      const lines = noticeLines(m, text, nativeReason);
       root.replaceChildren(...lines.map((line) => el("p", { class: "notice", text: line })));
       root.hidden = lines.length === 0;
     },

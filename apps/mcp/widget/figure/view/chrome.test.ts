@@ -52,3 +52,14 @@ describe("readouts", () => {
     expect(sandbox[0]?.provenance).toBe("computed");
   });
 });
+
+it("clears native fallback notices when the current layout recovers", () => {
+  const view = noticesView(TEXT);
+  const model = { phase: "exploring" as const, title: "", trail: [] };
+  view.render(model, "table fallback");
+  expect(view.el.textContent).toContain("table fallback");
+  view.render(model);
+  expect(view.el.hidden).toBe(true);
+  view.render({ ...model, degraded: "no WebGL" });
+  expect(view.el.textContent).toContain("no WebGL");
+});

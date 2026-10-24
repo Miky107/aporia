@@ -325,9 +325,6 @@ export class FigureShell {
     this.mountControls(s);
     this.fitDrawing();
     stage.describe(s.scene.instance.a11yText);
-    const rung = s.scene.instance.degradation.rung;
-    if (rung !== "none")
-      this.dispatch({ type: "degrade", reason: this.text.t(`widget.rung.${rung}`) });
     this.interact.mount(s, this.model.meta?.spec);
     this.applyShown(s);
     this.render();
@@ -392,7 +389,7 @@ export class FigureShell {
     );
     l.root.dataset["phase"] = m.phase;
     l.caption.render(m);
-    l.notices.render(m);
+    l.notices.render(m, this.nativeReason());
     l.error.hidden = m.phase !== "error";
     l.stage.el.hidden = m.phase === "error";
     this.controls?.setAvailable(interactive);
@@ -441,9 +438,14 @@ export class FigureShell {
     if (input) this.sync.persist({ ...input, view: this.viewState });
   }
 
+  private nativeReason(): string | undefined {
+    const rung = this.session?.scene.instance.degradation.rung;
+    return rung && rung !== "none" ? this.text.t(`widget.rung.${rung}`) : undefined;
+  }
+
   private degrade(reason: string): void {
     this.dispatch({ type: "degrade", reason });
-    this.layout.notices.render(this.model);
+    this.layout.notices.render(this.model, this.nativeReason());
     this.sync.context();
   }
 
@@ -453,6 +455,8 @@ export class FigureShell {
     this.layout.stage.setHeight(this.height);
     this.session?.resize(width, this.height);
     this.fitDrawing();
+    if (this.session) this.layout.stage.describe(this.session.scene.instance.a11yText);
+    this.layout.notices.render(this.model, this.nativeReason());
   }
 
   private fitDrawing(): void {
