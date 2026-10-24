@@ -158,12 +158,12 @@ export type CoverageMark = "introduced" | "practiced" | "demonstrated" | "review
 /**
  * Language policy: every identifier and wire value is English. Text the person reads is written by the model
  * in the person's language; the few strings the code writes itself (chrome, a11y sentences, fallback headers)
- * are keyed English templates, and the server ships a static catalog for some languages (scenes/catalogs.ts).
+ * are keyed English templates (scenes/catalogs.ts); the server ships no translation of them.
  */
 export interface Localization {
   /** BCP-47 tag of the person's language (`es-MX`, `pt`, `ja`); drives `Intl` formatting. */
   locale: string;
-  /** The shipped catalog for the locale, by message key, over the English one; absent for English and unshipped languages. */
+  /** Overrides of the view's own strings by message key. The server sends none; the view writes English. */
   messages?: Record<string, string>;
 }
 

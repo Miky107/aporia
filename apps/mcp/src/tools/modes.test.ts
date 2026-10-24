@@ -65,7 +65,7 @@ describe("aporia_begin mode inference", () => {
   });
 
   it("falls back to learn only when nothing matches", async () => {
-    const result = await begin({ goal: "las mareas" });
+    const result = await begin({ goal: "the tides" });
     expect(result.structuredContent).toMatchObject({ mode: "learn" });
     expect(textOf(result)).toContain("learn is the default");
   });

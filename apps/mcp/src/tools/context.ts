@@ -9,7 +9,6 @@ import type { ProjectFile } from "../domain/types.js";
 import type { Clock } from "../ports/clock.js";
 import type { RequestLog } from "../ports/request-log.js";
 import { type ProjectStore, StoreError } from "../ports/store.js";
-import { catalogFor } from "../scenes/catalogs.js";
 import type { LibraryScene } from "../scenes/library.js";
 import type { TextOptions } from "../scenes/truth.js";
 import type { Localization } from "../shared/types.js";
@@ -109,12 +108,10 @@ export function requireProject(project: ProjectFile | undefined, slug: string): 
   return project;
 }
 
-/** The language the project is in, with the catalog the server ships for it (none for English and unshipped languages). */
-export function localizationOf(project: ProjectFile): Localization {
-  const { locale } = project.localization;
-  const messages = catalogFor(locale);
-  return messages === undefined ? { locale } : { locale, messages: { ...messages } };
-}
+/** The language the project is in. The view's own strings stay English; the model authors everything the person reads. */
+export const localizationOf = (project: ProjectFile): Localization => ({
+  locale: project.localization.locale,
+});
 
 /** The options the renderer needs to speak the project's language. */
 export const textOptionsOf = (project: ProjectFile): TextOptions => localizationOf(project);

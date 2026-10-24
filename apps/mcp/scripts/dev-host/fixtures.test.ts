@@ -57,7 +57,7 @@ const cornersAcross = (lever: Json, id?: string): Pt[] =>
   );
 
 describe("dev-host lever fixtures", () => {
-  const levers = FIGURES.filter((f) => f.title === "Lever" || f.title === "Palanca").map(
+  const levers = FIGURES.filter((f) => f.title === "Lever").map(
     (f) =>
       records(isRecord(f.spec) ? f.spec["primitives"] : undefined).find(
         (p) => p["type"] === "illustration",
@@ -65,7 +65,7 @@ describe("dev-host lever fixtures", () => {
   );
 
   it("keep every part inside the drawing at every angle the slider reaches, the steep tour step included", () => {
-    expect(levers).toHaveLength(2);
+    expect(levers).toHaveLength(1);
     for (const lever of levers) {
       const [w, h] = (lever["viewBox"] ?? [0, 0]) as Pt;
       const pts = cornersAcross(lever);

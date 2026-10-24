@@ -204,16 +204,16 @@ latest spec in place: setting locale does not translate existing authored text.
 Write labels, annotations, captions, units' prose, control labels, tooltips,
 selection names, fallbacks and accessible descriptions in that language. This
 includes text embedded in SVG, HTML, canvas/WebGL overlays and sandbox programs.
-Adapt examples instead of copying their English or Spanish UI strings. Preserve
+Adapt examples instead of copying their English UI strings. Preserve
 literal quotations, source/code identifiers, tool/schema keys and standard
 notation. Repository code and comments remain English; reader-facing text is
 localized content. Format authored numbers using the selected locale, and use
 appropriate text direction when the language requires it.
 
-The shell's catalog and authored content are separate. The server currently ships
-English and Spanish UI catalogs; other locales format numbers but use English
-for missing automatic messages. Do not promise complete shell translation for an
-unsupported locale or fabricate an API for supplying translations. Keep authored
-content in the requested language and report a material catalog limitation.
+The shell's own strings and authored content are separate. The server ships no
+translation: the view's automatic messages stay English in every locale, while
+numbers follow the locale. Do not promise shell translation or fabricate an API
+for supplying one. Keep authored content in the requested language and say so
+when an English shell string will sit beside it.
 Inspect visible and accessible text in the final host, including after a language
 change; internal tool/playbook prose is not text to paste untranslated.

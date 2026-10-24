@@ -1,7 +1,6 @@
 import { draftHash } from "./figure-review.js";
 import { z } from "zod";
 import { renderScene, toSvgString } from "@aporia/scene-runtime";
-import { catalogFor } from "../scenes/catalogs.js";
 import { previewPng } from "../preview/png.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { checkedSpec, problemsText } from "../scenes/validate.js";
@@ -79,7 +78,6 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
         width: input.width,
         height: input.height,
         locale: input.locale,
-        messages: catalogFor(input.locale) ?? {},
         params: input.set ?? {},
         revealed: input.revealed ? ["prediction", "answer"] : [],
         reducedMotion: true,

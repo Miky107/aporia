@@ -13,7 +13,6 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { catalogFor } from "../src/scenes/catalogs.js";
 import { setProblems } from "../src/scenes/display-state.js";
 import { ensureRenderers } from "../src/scenes/renderers.js";
 import { describeSpec, questionOf, withheldSpec } from "../src/scenes/truth.js";
@@ -95,11 +94,9 @@ const stateFor = (e: FigureEntry, revealed: unknown, live?: LiveFigure): FigureS
   questionOf(e.spec) === undefined || revealed === "yes" || live?.revealed === true
     ? "exploring"
     : "question";
+/** The gallery formats in a non-English locale: numbers follow the tag while the view's own strings stay English. */
 const localizationOf = (project: string): Localization =>
-  LOCALIZATIONS[project] ??
-  (project === "gallery"
-    ? { locale: "es-CO", messages: { ...catalogFor("es-CO") } }
-    : { locale: "en-US" });
+  LOCALIZATIONS[project] ?? { locale: project === "gallery" ? "es-CO" : "en-US" };
 
 /** The set a fixture narrates, without the values the server would refuse in this state (logged instead). */
 function allowedSet(e: FigureEntry, asked: Pick<Fixture, "set">, state: FigureState): Json {

@@ -1,12 +1,10 @@
-// Fixtures of the dev host: two projects (one in English, one non-English, as data only), their saved figure versions,
-// and the fixtures the toolbar offers: 2D, illustration, 3D and sandbox figures, an older version, and one narrated step
+// Fixtures of the dev host: one project, its saved figure versions, and the fixtures the toolbar offers: 2D, illustration, 3D and sandbox figures, an older version, and one narrated step
 // (set and focus). Library specs come from library/, so they never drift from what the server ships.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadLibrary } from "../../src/scenes/library.js";
 import type { Localization } from "../../src/shared/types.js";
-import { SPANISH_CATALOG } from "../../src/scenes/catalog-es.js";
 import { PIPELINE_AT_NODES } from "../../src/scenes/pipeline.fixture.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -16,7 +14,6 @@ export const isRecord = (v: unknown): v is Json =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 const EN = "calculus-intuition";
-const ES = "palancas";
 export const AT = "2026-10-18T10:00:00Z";
 
 /**
@@ -149,39 +146,6 @@ const LEVER = {
   },
 };
 
-/** Data of the non-English project: its text is what a model would write for the person, not code chrome. */
-const LEVER_ES = {
-  ...LEVER,
-  primitives: [
-    { ...LEVER.primitives[0], caption: "Una palanca que levanta una carga. Boceto aproximado." },
-    { ...LEVER.primitives[1], label: "subida de la carga" },
-  ],
-  interaction: [{ ...LEVER.interaction[0], label: "Ángulo de la palanca (grados)" }],
-  question: {
-    ...LEVER.question,
-    text: "Si subes la palanca de 20 a 40 grados, ¿qué pasa con la altura de la carga?",
-  },
-  tour: {
-    steps: [
-      {
-        ...LEVER.tour.steps[0],
-        title: "Plana",
-        caption: "En el suelo, la carga todavía no ha subido nada.",
-      },
-      {
-        ...LEVER.tour.steps[1],
-        title: "A medio camino",
-        caption: "El brazo gira sobre el apoyo; la carga recorre un círculo.",
-      },
-      {
-        ...LEVER.tour.steps[2],
-        title: "Empinada",
-        caption: "Cerca de arriba, cada grado de más levanta menos la carga.",
-      },
-    ],
-  },
-};
-
 /** A pendulum drawn on a canvas in the sandbox, in the theme's ink and accent, still when motion is reduced. */
 const PENDULUM_CODE = [
   "export default function setup(ctx) {",
@@ -298,13 +262,11 @@ export const FIGURES: readonly FigureEntry[] = [
     spec: PIPELINE_AT_NODES,
   },
   { project: EN, figure: 6, version: 1, title: "A point on a parabola", spec: PARABOLA },
-  { project: ES, figure: 1, version: 1, title: "Palanca", spec: LEVER_ES },
 ];
 
-/** The language of each project; the Spanish one carries the catalog the server ships for it. */
+/** The language of each project; the view's own strings stay English whatever the tag. */
 export const LOCALIZATIONS: Readonly<Record<string, Localization>> = {
   [EN]: { locale: "en-US" },
-  [ES]: { locale: "es-MX", messages: { ...SPANISH_CATALOG } },
 };
 
 /** One toolbar fixture: a saved figure version, and the state the agent asked for when it narrates a step. */
@@ -344,5 +306,4 @@ export const FIXTURES: Readonly<Record<string, Fixture>> = {
     version: 1,
   },
   drag: { label: "2D graph: drag a point", project: EN, figure: 6, version: 1 },
-  "lever-es": { label: "Illustration: es-MX project", project: ES, figure: 1, version: 1 },
 };

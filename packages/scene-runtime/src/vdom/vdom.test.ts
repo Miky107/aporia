@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { applyPatch, h, patch, toSvgString } from "./index.js";
 
 const tree = (r: number, extra = true) =>
-  h("svg", { width: 10 }, [h("g", {}, [h("circle", { cx: 1, cy: 2, r })]), ...(extra ? [h("text", {}, ["hola"])] : [])]);
+  h("svg", { width: 10 }, [
+    h("g", {}, [h("circle", { cx: 1, cy: 2, r })]),
+    ...(extra ? [h("text", {}, ["hi"])] : []),
+  ]);
 
 describe("h", () => {
   it("rounds numbers, drops undefined attributes and rejects NaN", () => {
@@ -13,7 +16,9 @@ describe("h", () => {
 
 describe("toSvgString", () => {
   it("serializes attributes, escapes text and self-closes empty elements", () => {
-    expect(toSvgString(h("text", { "aria-label": 'a"b' }, ["1 < 2 & 3"]))).toBe('<text aria-label="a&quot;b">1 &lt; 2 &amp; 3</text>');
+    expect(toSvgString(h("text", { "aria-label": 'a"b' }, ["1 < 2 & 3"]))).toBe(
+      '<text aria-label="a&quot;b">1 &lt; 2 &amp; 3</text>',
+    );
     expect(toSvgString(h("line", { x1: 0 }))).toBe('<line x1="0"/>');
   });
 });

@@ -34,7 +34,7 @@ describe("point label placement", () => {
 
   it("moves an automatic label off a line that runs through its default spot", () => {
     const cable = [dot, { x: 300, y: -100 }] as const;
-    const placed = placePointLabel("cae aquí", dot, {}, { ...room, obstacles: [cable] });
+    const placed = placePointLabel("falls here", dot, {}, { ...room, obstacles: [cable] });
     expect(placed).toBeDefined();
     if (!placed) return;
     expect(boxHitsStroke(labelBox(placed), cable)).toBe(false);
@@ -56,7 +56,7 @@ describe("point label placement", () => {
   });
 
   it("lifts the label off a dashed prediction line drawn through the point", () => {
-    const point = { type: "point", id: "p", at: { x: 3, y: 0.5 }, label: "cae aquí", on: "ax" };
+    const point = { type: "point", id: "p", at: { x: 3, y: 0.5 }, label: "falls here", on: "ax" };
     const ghost = { type: "prediction-overlay", id: "po", on: "ax", kind: "value", value: 0.6 };
     const spec = withPrimitives(sineSpec(), point, ghost);
     const svg = toSvgString(renderScene(spec, { params: { x0: 1 } }).tree);

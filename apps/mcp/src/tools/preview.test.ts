@@ -29,10 +29,7 @@ afterEach(async () => {
 });
 
 describe("draft preview", () => {
-  it.each([
-    ["es-CO", "Origen", "calculado"],
-    ["en", "Origin", "computed"],
-  ])("renders automatic table text in %s", async (locale, heading, provenance) => {
+  it.each(["es-CO", "en"])("renders the view's own table text in English in %s", async (locale) => {
     const rasterize = vi.spyOn(pngPreview, "previewPng");
     const result = await invoke(previewTool(deps), {
       locale,
@@ -50,9 +47,8 @@ describe("draft preview", () => {
     });
     expect(result.isError).not.toBe(true);
     const svg = rasterize.mock.calls[0]?.[0];
-    expect(svg).toContain(`>${heading}</text>`);
-    expect(svg).toContain(provenance);
-    expect(svg).not.toContain(locale === "en" ? "calculado" : "computed");
+    expect(svg).toContain(">Origin</text>");
+    expect(svg).toContain("computed");
   });
   it.each(["light", "dark"] as const)(
     "returns a %s PNG without widget metadata or a project",

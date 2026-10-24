@@ -8,7 +8,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFsStore } from "../adapters/fs-store.js";
 import { createPlaybooks } from "../guide/playbooks.js";
 import type { Clock } from "../ports/clock.js";
-import { SPANISH_CATALOG } from "../scenes/catalog-es.js";
 import { loadLibrary } from "../scenes/library.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { beginTool } from "./begin.js";
@@ -105,26 +104,17 @@ describe("aporia_show with a minimal spec", () => {
     expect(text).toContain("- table: {");
   });
 
-  it("sends the shipped Spanish catalog to the view of a Spanish project", async () => {
-    const slug = await startProject("es-MX");
+  it.each(["es-MX", "ja"])("sends the view the %s locale and no translation", async (locale) => {
+    const slug = await startProject(locale);
     const shown = await invoke(showTool(deps), { project: slug, spec: PIPELINE });
-    expect(shown._meta?.["localization"]).toEqual({
-      locale: "es-MX",
-      messages: { ...SPANISH_CATALOG },
-    });
-  });
-
-  it("sends no catalog for a language the server does not ship", async () => {
-    const slug = await startProject("ja");
-    const shown = await invoke(showTool(deps), { project: slug, spec: PIPELINE });
-    expect(shown._meta?.["localization"]).toEqual({ locale: "ja" });
+    expect(shown._meta?.["localization"]).toEqual({ locale });
   });
 });
 
 describe("continuation in another conversation", () => {
   it.each([
     ["es-CO", "en", { locale: "en" }],
-    ["en", "es-MX", { locale: "es-MX", messages: { ...SPANISH_CATALOG } }],
+    ["en", "es-MX", { locale: "es-MX" }],
   ])(
     "switches a saved figure from %s to %s without translating source labels",
     async (initial, locale, expected) => {

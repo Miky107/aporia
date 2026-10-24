@@ -1,5 +1,5 @@
 {
-  "title": "Bloque sobre un plano inclinado: rozamiento estático y cinético",
+  "title": "Block on an inclined plane: static and kinetic friction",
   "spec": {
     "version": "2",
     "model": {
@@ -57,7 +57,7 @@
         "pieces": [
           {
             "id": "ramp",
-            "label": "Plano inclinado",
+            "label": "Inclined plane",
             "material": "metal",
             "shape": "outline",
             "smooth": false,
@@ -70,7 +70,7 @@
           },
           {
             "id": "block",
-            "label": "Bloque",
+            "label": "Block",
             "material": "metal",
             "shape": "outline",
             "smooth": false,
@@ -89,7 +89,7 @@
             "angle": -25,
             "magnitude": "$F * 0.3",
             "max": 36,
-            "label": "Fuerza aplicada",
+            "label": "Applied force",
             "tone": "accent"
           },
           {
@@ -97,7 +97,7 @@
             "angle": 155,
             "magnitude": "$weight_along * 0.6",
             "max": 24,
-            "label": "Componente del peso",
+            "label": "Weight along the plane",
             "tone": "tension"
           },
           {
@@ -105,7 +105,7 @@
             "angle": 155,
             "magnitude": "$friction * 0.6",
             "max": 24,
-            "label": "Rozamiento",
+            "label": "Friction",
             "tone": "tension",
             "active": "$net > 0",
             "offset": [3, 5.5]
@@ -115,7 +115,7 @@
             "angle": -25,
             "magnitude": "$friction * 0.6",
             "max": 24,
-            "label": "Rozamiento",
+            "label": "Friction",
             "tone": "tension",
             "active": "$net <= 0",
             "offset": [3, 5.5]
@@ -137,11 +137,11 @@
             "target": "block",
             "variants": [
               {
-                "text": "Bloque deslizando",
+                "text": "Block sliding",
                 "when": "$slides"
               },
               {
-                "text": "Bloque en reposo",
+                "text": "Block at rest",
                 "when": "$f_max >= abs($net)"
               }
             ]
@@ -152,7 +152,7 @@
         "type": "label-readout",
         "id": "reading",
         "corner": "top-right",
-        "label": "Rozamiento",
+        "label": "Friction",
         "value": "$friction",
         "unit": "N",
         "precision": 1
@@ -162,7 +162,7 @@
       {
         "kind": "slider",
         "id": "i-force",
-        "label": "Fuerza aplicada",
+        "label": "Applied force",
         "sets": "F",
         "range": [0, 120],
         "step": 1
@@ -178,7 +178,7 @@
       ]
     },
     "question": {
-      "text": "Si aumentas la fuerza aplicada desde cero, ¿el rozamiento sigue creciendo mientras el bloque desliza?",
+      "text": "If you raise the applied force from zero, does friction keep growing once the block slides?",
       "expects": {
         "kind": "choice_free"
       }
