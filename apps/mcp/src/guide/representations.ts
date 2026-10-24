@@ -23,7 +23,7 @@ export const GENERAL_RULES: readonly string[] = [
   "Choose by expressive fit: layers describe capabilities, not quality ranks or a requirement to exhaust canned scenes first.",
   "The real object before a metaphor.",
   "Expose only meaningful controls and readings; zero controls is valid and linked phenomena may need several inputs. Keep controls below the drawing.",
-  "Predict before reveal.",
+  "For an agreed prediction, record the person's words before revealing; a requested explanation needs no prediction gate.",
   "Provenance on every datum.",
 ];
 
