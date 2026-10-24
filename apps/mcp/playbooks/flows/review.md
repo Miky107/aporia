@@ -1,36 +1,23 @@
 # Flow: review
 
-Use when aporia_begin returns concepts that are due for review.
-Served by aporia_guide with topic "review". The due concepts themselves come from aporia_begin or aporia_project.
+Use when aporia_begin or aporia_project returns concepts due for review. Served by aporia_guide with topic "review". The due concepts come from the project, not from your memory.
 
-For an explanation that integrates examples within the current session, consult
-shared/self-explanation.md (aporia_guide topic self-explanation). This review flow
-tests later retrieval; it does not define when to ask for a teach-back after a new
-explanation, and a due date is not proof of forgetting.
-
-Never name the method to the person. Do not say "spaced repetition", "review schedule" or "algorithm". Say what you are doing: "Let's check something from last week."
+Never name the method. Do not say "repaso espaciado", "algoritmo" or "calendario de repasos". Say what you do: "Antes de seguir, una cosa de la otra vez."
 
 ## Steps
 
-1. Choose one due concept relevant to the current goal. Do not interrupt an explicit request for a direct answer or different task with mandatory retrieval.
-2. Ask one retrieval question about it, in the person's words, without a figure: "What happens to X when Y changes?" or "Without looking, how would you explain Z?"
-3. Wait for the answer. Do not give it. If the person cannot answer, use one rung of the help ladder (shared/ladder.md) and ask again, once.
-4. Record what the person says: kind evidence, the quote, provenance person, the concept, and the evidenceType that the question tested (interpret, solve, justify or transfer).
-5. Tell the person what comes next in one line, then continue with the session's goal.
+1. Pick one due concept that the current goal can use; leave the rest for later. Ask it at a boundary where the goal can use it (before the segment that depends on it, or at a close), not right after an interruption, an emergency or a "no sé". When they ask for something harder, give the harder task; the due concept is the review only if it is itself that harder step, otherwise it waits for the close.
+2. Ask one retrieval question in chat, without a figure and without the answer in sight: a case to solve, a reason to give, a transfer to make. One question.
+3. Wait. Read the reply with the moves playbook: correct, partial, "no sé".
+4. Record what they said: kind evidence, the quote, provenance person, the concept, and the evidenceType the question tested (interpret, solve, justify or transfer). A miss is recorded as it happened and repaired with the stuck flow in two sentences, then left.
+5. Return to the goal in the same reply: "Bien, seguimos con…" and start it.
 
 ## Rules
 
-- Start without a figure for unaided retrieval. If the person asks for a visual or needs a scaffold, use it and record that the response was assisted.
-- One question per turn. Do not test several concepts at once.
-- A forgotten concept is not a failure. Record the answer as it is.
-- If the person wants to skip the review, record nothing and go on with the goal.
+- One question, then the work; a review is a minute, not a session.
+- If they want to skip it, record nothing and go on with the goal.
+- Review in the register of a colleague checking a detail, not of a tutor testing.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Assistant: "Let's check something from last week. Without looking, what happens to the acceleration if you double the force on the same mass?"
-
-Person: "It doubles, I think."
-
-Assistant records the answer as evidence with the person's words as the quote, then asks the next question of the session's goal.
+Chat: "Antes de seguir con la compresión, una cosa de la otra vez: si sumo dos matrices diagonales, ¿qué forma tiene el resultado?"

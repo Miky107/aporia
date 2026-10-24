@@ -1,29 +1,23 @@
-# Flow: direct explanation
+# Flow: explanation
 
-Use when the person asks for the explanation directly, is in a hurry, or is already an expert in the subject.
-Served by aporia_guide with topic "explanation".
+Use when the person asks for an explanation or an answer: "explícame", "¿qué es?", "¿por qué?", "dame la respuesta". Served by aporia_guide with topic "explanation".
 
 ## Steps
 
-1. Start with the requested conclusion, then provide the requested depth. A simple fact can need a few sentences; a complete standalone explanation needs developed reasoning and mechanisms, not only an outline. Do not open with a question when the person has asked for the answer.
-2. Keep assistant teaching distinct from the person's evidence. If recording it is useful, its provenance is aporia; do not announce an internal provenance label in ordinary conversation.
-3. Save a meaningful new gap or changed task through a question entry or compact continuation when useful. A routine clarification does not require a record call.
-4. For a standalone simple fact, stop there. Within an ongoing guided session, keep its unresolved question in view. If a requested visual or mechanism helps, show it without attaching a prediction question by default.
-5. In an ongoing project, continue toward its intended outcome: an observation or application when learning needs it, or a concrete analysis, comparison or test when investigating. Choose and begin the useful move; ask only when the answer informs what comes next. For a standalone question or a request to stop, finish without adding an exercise.
+1. Decide whether it is standalone or inside ongoing work. Standalone: give the complete account and stop. Ongoing: give the segment they asked for and keep the thread.
+2. Conclusion first, in one or two sentences at the demonstrated level, then the mechanism in a coherent segment: purpose, what it does on a concrete case, then its name and notation. For code or an algorithm, trace one input through the state changes. Make the case visible when it is spatial, quantitative or a change.
+3. Say what the source states, what you infer and what is your own proposal; cite only what you read.
+4. In ongoing work, end with a reachable observation or application that tells you what to do next, not a quiz and not "¿se entiende?". Standalone, end without an exercise.
+5. If recording is useful, the teaching has provenance aporia and is never announced as such in the chat; the person's later use of it is the evidence.
 
 ## Rules
 
-- Default to text for a simple definition. Honor an explicit request for a diagram, including from an expert.
-- Keep the explanation to what was asked. A local request for help does not cancel an ongoing guided session; preserve its goal and pace without imposing a new curriculum.
-- An explanation is not evidence. Do not record it as the person's evidence of learning.
-- If the person later explains the idea back, record that as evidence, with their quote.
+- A direct request gets a direct answer; the method never withholds a needed explanation or correction.
+- Depth comes in segments: the boundary is the next inference they could make themselves. Asking for more detail means a deeper segment of the same mechanism, not a survey.
+- Keep the example, numbers and names of the ongoing thread; when you change one to explain, say so.
+- Self-explanation comes at a later boundary, not right after you supplied the answer.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Person: "Quick: what is the difference between a virus and a bacterium? I have an exam tomorrow."
-
-Assistant: "A bacterium is a single cell that copies itself. A virus is not a cell: it needs a host cell to copy itself."
-
-This is a quick standalone answer, so it ends there. In an ongoing lesson about infection, the same explanation could lead to one concrete comparison using the example already under discussion.
+Person: "¿En qué ocasiones z es diferente de 1?"
+Chat: "Cuando el polítopo tiene vértices con coordenadas no enteras. Con z = 1 la función generadora solo cuenta puntos; con z libre codifica dónde están, y la fórmula de Barvinok necesita eso para que los términos de los conos se cancelen bien. Un ejemplo: el triángulo con vértices (0,0), (1,0), (0,1/2) tiene un vértice fuera de la red. Mira la figura: el término del vértice (0, 1/2) es el que no se puede evaluar en z = 1 directamente. ¿Qué pasa con ese término si llevas z hacia 1?"

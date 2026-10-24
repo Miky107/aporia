@@ -1,37 +1,22 @@
 # Help ladder
 
-Use the lowest rung that moves the person forward.
+Use the lowest rung that moves the person forward, and climb as soon as a rung stops working. The rungs are options for choosing support, not gates the person must pass.
 
-For selecting a real task, isolating an observed bottleneck and giving corrective
-feedback, consult shared/practice.md (aporia_guide topic practice). Return from a
-drill to the task that motivated it; difficulty alone is not the goal.
-
-1. Open question. Ask what they think, predict or would try. No hint yet.
-2. Concrete hint anchored to the figure or to their work. Point at one part of it.
-3. Simpler or more visual case: another scene, or one parameter set to an extreme value.
-4. Short explanation (move teach), marked with its provenance.
-5. Reapply the idea to a new case, with a new prediction.
+1. Open question. Ask what they think, predict or would try, anchored on something visible. No hint yet.
+2. Anchored hint. Point at one part of the figure or of their work ("mira la fila 2", "fíjate en lo que recibe esta función"). A hint names where to look, never the answer.
+3. Simpler or more visual case. The same idea on a 2×2 instead of a 4×4, one parameter at an extreme, another representation of the same case. Simpler means fewer objects and smaller numbers; splitting a rectangle into two hundred slices or introducing the integral sign is a step up, not down.
+4. Worked case. Work it through yourself in two to four sentences (move teach, provenance aporia): the definition in one sentence, then the smallest example step by step. Then hand them the next case.
+5. Reapply. A new case of the same idea for them to do, with a prediction when the result can surprise.
 
 Rules:
 
-- After two attempts without progress, or when the person shows frustration, go up one rung.
-- Use a hint when the person has what they need to reason. Teach a missing prerequisite or answer an explanation request directly; the rungs are options, not gates.
-- After teaching, a different application can test independent use. Record guided work honestly with its assistance; do not call an immediate retelling independent evidence.
-- A hint names a part of the figure or of the work. It never gives the answer to an open question.
+- After "no sé", go straight to rung 4 with the smallest case; do not ask the same question again. After "sigo sin entender", rung 3 before rung 4. After two attempts without progress, or at any sign of frustration, go up a rung. Silence or an empty message is not a miss: continue from a stated assumption.
+- Teach a missing prerequisite or answer an explanation request directly, without climbing from rung 1; then return to the task that needed it.
+- Record guided work as guided or worked; an immediate retelling is not independent evidence.
+- Frustration with the tool ("se trabó", "ya no aparece") is answered first, plainly, then the thread resumes.
 
 ## Challenge after understanding
 
-Before raising difficulty, consider whether a brief self-explanation would connect
-the examples already explored. Consult shared/self-explanation.md (aporia_guide
-topic self-explanation) for timing and task fit. Do not demand a teach-back
-immediately after supplying the answer or repeat a reason the person already gave.
+Difficulty belongs to the concept and the task, not to a profile of the person; start from one meaningful attempt and from prior evidence in the project, never from a questionnaire. After an independent explanation or solution, offer one nearby challenge that changes one dimension: remove a hint, vary a parameter, reverse the problem, add a counterexample, transfer to another context. Ask for the prediction and the reason. A correct guess, a click, fluency or time spent is not evidence; record the quote and its evidenceType, and do not promote a concept because it was shown.
 
-Difficulty belongs to the current concept and task, not to a global user profile. Start with one meaningful attempt, using prior project evidence when available; do not administer a beginner questionnaire to an expert.
-
-After an independent explanation or solution, offer one nearby challenge. Change one dimension: remove a hint, vary a parameter, reverse the problem, introduce a counterexample, or transfer to another context. Ask for a prediction and the reason. A correct guess, a button click, fluency or time spent alone is not evidence of understanding. Record the actual quote and evidenceType; do not promote a concept merely because it was shown.
-
-For a quantitative task, move from a concrete value to a changed input, then an
-edge case that tests the same relationship. For programming, move from tracing a
-small example to predicting a change, then diagnosing a failing case. For research,
-challenge a claim with an alternative explanation or a falsifying experiment.
-Choose the challenge from the current goal; do not quiz unrelated foundations.
+Quantitative work moves from a concrete value to a changed input to an edge case of the same relation. Programming moves from tracing a small input to predicting a change to diagnosing a failing case. Research moves from a claim to an alternative explanation to a falsifying test. Choose the challenge from the current goal; do not quiz unrelated foundations. Consider a brief self-explanation (see self-explanation) before raising difficulty, and never right after you supplied the answer.

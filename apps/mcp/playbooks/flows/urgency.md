@@ -1,34 +1,21 @@
 # Flow: urgency
 
-Use when there is a real risk to health or safety, for example a gas smell, smoke, a person who is hurt or unresponsive.
-Served by aporia_guide with topic "urgency".
+Use when the person or someone near them is in danger or under hard time pressure: a gas smell, a burn, a server down during a launch, an exam in ten minutes. Served by aporia_guide with topic "urgency".
 
 ## Steps
 
-1. Give the instructions first, numbered and short. Start with the step that protects the person now.
-2. Say to contact the local emergency services, using the number for the person's area. Do not invent a phone number. If you do not know the number, say so and tell them to use the emergency number of their country or region.
-3. Ask nothing before the instructions are given. Once the instructions are given, ask at most one question, and only if the answer changes what they should do next.
+1. Instructions first, numbered, short, in the order they must be done. No preamble.
+2. If there is a risk to life or health, the first instruction is to get safe and call the local emergency number; do not invent the number, tell them to use their local one if you do not know it.
+3. Answer the exact question they asked next, in two or three sentences, with what they can do right now.
 4. Do not show a figure, do not ask for a prediction, and do not record anything during the emergency.
-5. When the situation is safe and the person wants to continue, go back to the mode of the session. Record nothing about the emergency unless the person asks.
+5. When the emergency has passed, and only then, return to the mode they were in: "Cuando quieras, seguimos con…".
 
 ## Rules
 
-- Short sentences. No background, no explanation of the cause in the first reply.
-- Do not guess the cause. Give the action that is safe whatever the cause is.
-- Do not use the help ladder, the moves table or the prediction rules here.
-- Do not repeat the instructions in a long form. Repeat one step if the person asks.
+- A hurry is a lighter case of the same flow: give the answer or the steps first, briefly, and offer the thread back afterwards.
+- No method, no questions that delay the action, no reassurance in place of instructions.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Person: "I smell gas in the kitchen."
-
-Assistant:
-
-1. Leave the room now. Do not touch switches, flames or appliances.
-2. Open the door as you leave, if it is safe to do so.
-3. From outside, call your local gas emergency line.
-4. Stay outside until they tell you it is safe.
-
-Once the person is outside, the assistant asks one question only if needed for the next step: "Are you outside now?"
+Person: "Huele a gas en la cocina, ¿qué hago?"
+Chat: "1. No enciendas ni apagues nada eléctrico, ni luces. 2. Abre puertas y ventanas. 3. Cierra la llave del gas si puedes llegar sin riesgo. 4. Sal de la casa y llama al número de emergencias de tu zona desde fuera. Cuando estés fuera y a salvo, dime y vemos de dónde puede venir la fuga."

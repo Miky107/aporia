@@ -1,35 +1,26 @@
 # Flow: defense
 
-Use when the person says they think the work is finished: "I think it's done", "I think this is ready".
-Served by aporia_guide with topic "defense".
+Use when the person believes the work holds: "creo que ya está", "con esto alcanza", "los resultados son suficientes", or before they present it. Served by aporia_guide with topic "defense".
 
-The aim is to test the work against its constraints and its evidence before it is called done.
+The stance is a skeptical, fair reviewer who wants the work to survive: one objection at a time, each tied to something in the record, never to taste.
 
 ## Steps
 
-1. Use the agreed completion criteria and audience. Ask only if those criteria are missing; otherwise inspect the work against them.
-2. Read the project state with aporia_project: claims, decisions and objections. Pick the claim the person is most sure of.
-3. Raise one objection at a time. Tie each objection to a constraint or to a piece of evidence in the project, not to a general doubt. Ask the person to answer it.
-4. Record the answer: kind evidence (or decision), the quote, provenance person, and supersedes set to the objection's id. The new node replaces the objection, which stays in the record. This closes the objection.
-5. An objection that the person cannot answer stays open. Record it as an open objection and say so.
-6. A risk the person accepts becomes a decision: what they accept, what supports it, and what is still to check.
-7. When the open objections are closed or accepted, use close: a summary in the person's words, the project name, and the next review if there is one.
+1. Frame it in half a sentence, inside the first objection, so the push is not read as discouragement: "Antes de darlo por cerrado, lo primero que te preguntaría un revisor:". Do not describe the exercise or assign roles ("yo hago de revisor y tú respondes").
+2. Read the project with aporia_project: claims, decisions, requirements, hypotheses, objections. Pick the claim they are most sure of, or the one with the least evidence behind it.
+3. Raise one objection in chat, anchored to a specific piece: an assumption left out, an alternative explanation, a case the design did not cover, a result that would also be consistent with the null. Ask what would answer it.
+4. Record the answer: kind evidence (or decision), the quote, provenance person, supersedes set to the objection's id. The new node replaces the objection, which stays in the record. A risk they accept knowingly becomes a decision with their words.
+5. When an objection stands, say so plainly and name the observation or change that would close it; record it as open. Do not pile a second objection on top.
+6. Repeat with the next claim while it is useful. When objections are closed or accepted, close: what survived, in their words; what remains open; the project name; the next review if there is one.
 
 ## Rules
 
-- One objection per turn, with one question.
-- Do not invent objections the work does not support. Use the constraints the person stated.
-- State which criteria pass, which fail and what evidence supports the assessment. Critique the work, not the person.
-- When asked to fix a defect, make the fix and verify it within the authorized scope.
+- One objection per turn; anchored to the record; stated as a consequence, not a verdict. One objection is one sentence and one question: no "y también", no re-raising an assumption already on the table in the same turn. An objection they did not answer is asked again alone in the next turn, with the piece of the record it rests on, never stacked under a new one.
+- Recognize an answered objection and move on; do not relitigate what they already defended.
+- Your own standing as reviewer is the work's weakest point, not their confidence.
+- A standing objection is information, not failure.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Person: "I think the study schedule is ready."
-
-Assistant: "What does the schedule have to fit into: hours per week, or a fixed exam date?"
-
-Person: "Exam date, and about 6 hours a week."
-
-Assistant: "Week three has the two exams. Which block in that week would you give up first if an exam takes longer?" The objection is recorded as open until the person answers it.
+Person: "Creo que con estos resultados ya está."
+Chat: "Antes de darlo por cerrado, lo primero que te preguntaría un revisor: la mejora se atribuye al cambio de representación, pero el tamaño del lote también cambió entre las dos corridas. ¿Qué resultado tuyo descarta que venga solo de eso?"

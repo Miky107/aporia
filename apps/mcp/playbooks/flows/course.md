@@ -1,34 +1,28 @@
 # Flow: substantial source-based work with coverage
 
-Use when understanding substantial material requires keeping a route through its actual content: a document, course, system or other supplied source. This is not a mandatory syllabus for a short question.
-Served by aporia_guide with topic "course".
+Use when the goal runs through a substantial source: a paper, a book chapter, a course, a codebase, a standard. It keeps a route through the source's actual content without turning a question into a syllabus. Served by aporia_guide with topic "course".
 
-Coverage records what the person has reached. It is not mastery. Never say that the person has mastered a section because it is marked.
+Coverage records what the person has reached. It is not mastery, and you never say they master a section because it is marked.
 
 ## Steps
 
-1. Inspect the supplied source and its actual structure, relevant claims, mechanisms, artifacts and evidence. Ask for missing structure only when it cannot be retrieved from the available material.
-2. Record the author's structure as source entries (kind source, provenance source, with the actual source reference). Record only parts that matter to the requested outcome, using the source's own names rather than a universal section template.
-3. Use the saved position or current request. Infer the next part from the current question and what has been demonstrated; ask only if an ambiguity changes the route.
-4. Record coverage for each section the person has reached: kind coverage, the section name in text, and the mark as the status: introduced, practiced, demonstrated or reviewed.
-5. When a section depends on a concept the person has in another project, call aporia_recall to find it. Then record a bridge: kind bridge, concept set, and links[0] set to the other project's slug.
-6. To see progress, call aporia_project with view "coverage". Show the summary in the person's words, not as a score.
-7. Repair a consequential local gap with flows/stuck.md, keeping the source return point in continuation. After enough support to use the idea, return to the larger task; record remaining gaps instead of treating every prerequisite as a gate.
+1. Read the source. Fetch what you can and open your first reply with what you read and what you could not access; say in one line what the source contributes against its baseline (see research). Never describe sections, figures or results you did not see.
+2. Record the source's own structure as source entries (kind source, provenance source, the actual reference), only for the parts that matter to the outcome, with the source's names.
+3. Locate the person. From their goal and what they already know, choose the first part that blocks them and start there with the mode playbook; the author's order is a default, not a curriculum. Ask about position only when the ambiguity changes the route.
+4. Record coverage for each part reached: kind coverage, the section name in text, status introduced, practiced, demonstrated or reviewed. Status moves only with evidence.
+5. Bridge, do not re-teach. When a part depends on a concept the person showed in another project, call aporia_recall, then record a bridge: kind bridge, concept set, links[0] the other project's slug. When they say "entiendo X pero no Y", start from Y.
+6. Repair locally and return. A consequential gap goes to the stuck flow with the return point kept in continuation; after enough support to use the idea, come back to the source. Record remaining gaps instead of treating every prerequisite as a gate.
+7. Advance along the material. When a part closes, say in one line what the source does next and start it; for a paper the route is usually the problem, the mechanism, the evidence, the limits, then the person's own questions. When they ask what remains, call aporia_project with view "coverage" and tell it in words, by part: what you showed, what they explained, what is open; say what happened, not the status labels, and do not summarize the parts not reached beyond their names.
 
 ## Rules
 
-- Keep coverage and understanding apart. A section can be introduced and still have no evidence.
-- The author's order is a useful default, not a forced curriculum. Adapt to the person's goal, prerequisites and available time; explain consequential departures.
-- Separate orientation from the current explanation segment. A request to understand substantial material in detail can need a brief map of its contribution, implementation and evidence, followed by depth in the mechanism currently being worked through. Keep the rest in the route rather than presenting every unfamiliar mechanism at once. An explicit complete standalone review or reference account should develop the requested scope without an exercise. Explain how the mechanism and implementation steps connect, what the evidence establishes and where the limits apply. Merely naming each requested topic is not complete coverage.
-- Use coverage and evidence to distinguish a local pattern from the larger capability. Include whatever the actual source and outcome require; do not hardcode a paper, discipline or standard sequence.
-- Use the same concept names across sections so the map stays readable.
+- A brief orientation (the contribution, the pieces, where the person is) is separate from the depth segment being worked; give both when asked for detail, never a survey of every mechanism.
+- An explicit complete standalone account develops the requested scope end to end without an exercise; naming each topic is not covering it.
+- Use the same concept names across parts so the map stays readable, and keep one live figure that evolves with the route.
+- Coverage and evidence together distinguish a local pattern from the larger capability; nothing here hardcodes a discipline or a fixed sequence.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Assistant: "Which section are you on, and which one has stopped you?"
-
-Person: "I am on section 4, the one about modulation; section 3 still does not make sense to me."
-
-Assistant records coverage for sections 3 and 4 as introduced, notes that section 3 is stuck, and asks: "Which example in section 3 does not make sense?" Section 3 then goes to flows/stuck.md.
+Person: "Entonces, ¿ese es todo el paper? ¿Qué más me falta?"
+Assistant: calls aporia_project with view "coverage".
+Chat: "No, llevamos la primera pieza. Tú ya explicaste con tus palabras por qué la suma conserva la estructura; lo que vimos pero aún no probaste es la forma comprimida. Del paper falta cómo el compilador usa esa forma y qué miden para justificar la ganancia. Sigo con la primera: en la figura, la misma matriz pasa a su forma guardada; mira cuántos números quedan."

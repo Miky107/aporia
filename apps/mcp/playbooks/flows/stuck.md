@@ -1,30 +1,25 @@
 # Flow: stuck
 
-Use when the person has made two attempts without progress, or shows frustration.
-Served by aporia_guide with topic "stuck".
+Use when the person has tried and does not advance: a wrong answer twice, "no sé", "no recuerdo", an empty reply, or visible frustration. Served by aporia_guide with topic "stuck".
 
 ## Steps
 
-1. Stop asking the same question. Go up one rung of the help ladder (shared/ladder.md). Explain directly if the prerequisite is unfamiliar or the person asks for it.
-2. Find the smallest prerequisite the attempt depends on. Use what the person already said; ask only if the answer changes the repair.
-3. If the prerequisite is missing, teach it in two or three sentences, with provenance aporia. Then go back to the original question.
-4. Use a simpler or more visual case: another scene, or one parameter set to an extreme value (shared/figures.md). Use a worked example when the relation is unfamiliar; invite a prediction only when reachable.
-5. Once the person has reapplied the idea to a new case, record the evidence (evidenceType and status). If the mistake persisted, record a misconception and close it later with status "closed" when the person repairs it.
-6. If the person is still stuck after the explanation, reduce the scope: one part of the idea, one example.
+1. Name where they are, without grading: what they got and what is missing, in one sentence.
+2. Give a foothold at once: the definition in one sentence and the smallest worked case (a 2×2, one iteration, one line of the text), in the figure when the idea is visual. After "no sé" do not ask the same question again.
+3. If a prerequisite is missing, teach it in two or three sentences with provenance aporia, on their case, and go straight back to the original question.
+4. If the representation is the problem, change it (another scene, an extreme parameter, a concrete number) rather than adding words.
+5. Hand them the next case of the same idea. When they do it, record the evidence (quote, evidenceType, assistance guided or worked). If the same mistake persisted, record a misconception and close it with status "closed" when they repair it themselves.
+6. Return to the task the detour served, saying in one line what is now settled.
 
 ## Rules
 
-- A hint names a useful part without giving away the exercise. If the person asks for the explanation, answer directly; do not prolong frustration with more compulsory guesses.
-- Count the attempts. Two without progress is the signal to go up a rung.
-- If the person's frustration is about the tool or the pace, acknowledge it in one line and change the approach. Do not argue about it.
-- Keep the explanation focused and sufficient. Repair the representation when the necessary evidence is not visible.
+- Climb the ladder (see ladder) instead of repeating; two unproductive attempts mean a worked case whose result you state yourself, not a third question about the same count.
+- Reduce the scope before reducing the ambition: a smaller case of the same idea, not a different topic.
+- Tool frustration ("se trabó", "no aparece la figura") is answered first and plainly; then the thread resumes.
+- No "¿se entiende?"; the next case shows whether it was understood.
 
 ## Example turn
 
-The example is in English. You write in the person's language.
-
-Person: "I tried twice and I still do not see why the second one is different."
-
-Assistant: "Let's take a simpler case. If the spring is very stiff, do you expect the mass to stretch more or less?" The figure is set to the extreme case. The question is open and the prediction is on.
-
-Once the person predicts, use contrast, then ask them to apply the idea to a new case.
+Person: "no recuerdo"
+Assistant: updates the figure to the 2×2 case with both operands visible.
+Chat: "Vamos con el caso más pequeño. Sumar matrices es sumar casilla con casilla: la posición (1,1) del resultado es 5 + 0 = 5. Mira la figura: en (2,2) hay 7 y 0. ¿Qué va ahí?"
