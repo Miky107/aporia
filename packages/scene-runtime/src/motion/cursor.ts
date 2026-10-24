@@ -1,5 +1,6 @@
 import type { CompiledMotion, MotionFrame, Track } from "./plan.js";
 import { sampleMotion, trackValue } from "./sample.js";
+import { immutable } from "./immutable.js";
 
 interface Event {
   readonly at: number;
@@ -23,7 +24,9 @@ export function motionCursor(motion: CompiledMotion): MotionCursor {
   let at = -Infinity,
     next = 0,
     frame: MotionFrame = {};
-  let changes: Record<string, Record<string, Track["to"]>> = {};
+  const emptyChanges = (): Record<string, Record<string, Track["to"]>> =>
+    Object.create(null) as Record<string, Record<string, Track["to"]>>;
+  let changes = emptyChanges();
   const active = new Set<Track>();
   const write = (track: Track, ms: number): void => {
     const value = trackValue(track, ms);
@@ -41,7 +44,7 @@ export function motionCursor(motion: CompiledMotion): MotionCursor {
     if (next < 0) next = events.length;
   };
   const advance = (ms: number): void => {
-    changes = {};
+    changes = emptyChanges();
     while (next < events.length && (events[next]?.at ?? Infinity) <= ms) {
       const event = events[next++] as Event;
       if (event.start && event.track.duration) active.add(event.track);
@@ -53,7 +56,7 @@ export function motionCursor(motion: CompiledMotion): MotionCursor {
     active.forEach((track) => {
       write(track, ms);
     });
-    if (Object.keys(changes).length) frame = { ...frame, ...changes };
+    if (Object.keys(changes).length) frame = immutable({ ...frame, ...changes });
   };
   return {
     get activeCount() {

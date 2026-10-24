@@ -240,7 +240,7 @@ class MotionTimeline implements Timeline {
     this.paused = true;
   }
   resume(): void {
-    if (!this.paused || this.disposed || this.owner.isDisposed()) return;
+    if (!this.paused || this.disposed || this.owner.isDisposed() || this.owner.isPaused()) return;
     this.start += this.owner.clock.now() - this.pausedAt;
     this.paused = false;
     if (this.playing) this.pending = this.owner.clock.request(this.tick);

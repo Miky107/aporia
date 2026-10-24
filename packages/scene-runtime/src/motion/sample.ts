@@ -1,6 +1,7 @@
 import type { CompiledMotion, Lane, MotionFrame, MotionValue, Track } from "./plan.js";
 import { easingAt } from "./easing.js";
 import { mix, quaternionMix } from "./value.js";
+import { immutable } from "./immutable.js";
 
 /** O(log K) Last started track in one property's ordered lane. */
 function started(lane: Lane, time: number): Track | undefined {
@@ -38,5 +39,5 @@ export function sampleMotion(motion: CompiledMotion, time: number): MotionFrame 
         configurable: true,
       });
   }
-  return frame;
+  return immutable(frame);
 }

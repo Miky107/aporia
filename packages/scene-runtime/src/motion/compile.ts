@@ -7,6 +7,7 @@ import {
   type Lane,
 } from "./plan.js";
 import { finiteValue, mix, quaternionMix } from "./value.js";
+import { immutable } from "./immutable.js";
 
 interface Builder {
   tracks: Track[];
@@ -90,6 +91,10 @@ function resolveTracks(tracks: readonly Track[], initial: Track["from"]): Track[
 }
 /** O(K log K), resolving each property's absolute endpoints before playback. */
 export function compileMotion(plan: MotionPlan, baseline: MotionFrame = {}): CompiledMotion {
+  for (const properties of Object.values(baseline)) {
+    if (!Object.values(properties).every((v) => finiteValue(v)))
+      throw new Error("invalid motion baseline");
+  }
   const builder: Builder = {
     tracks: [],
     markers: Object.create(null) as Record<string, number>,
@@ -97,10 +102,10 @@ export function compileMotion(plan: MotionPlan, baseline: MotionFrame = {}): Com
   };
   const duration = append(plan, 0, builder, 0);
   const snapshot = structuredClone(baseline);
-  return {
+  return immutable({
     duration,
     baseline: snapshot,
     lanes: lanesOf(structuredClone(builder.tracks), snapshot),
     markers: builder.markers,
-  };
+  });
 }

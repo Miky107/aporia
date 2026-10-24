@@ -3,7 +3,12 @@ import type { MotionValue } from "./plan.js";
 /** Unclamped interpolation, unlike the compatible public interpolate helper. */
 export function mix(a: MotionValue, b: MotionValue, t: number): MotionValue {
   if (!Number.isFinite(t)) throw new Error("non-finite motion progress");
-  if (typeof a === "number" && typeof b === "number") return a * (1 - t) + b * t;
+  if (typeof a === "number" && typeof b === "number") {
+    const value = a * (1 - t) + b * t;
+    if (!Number.isFinite(value))
+      throw new Error("motion interpolation produced a non-finite value");
+    return value;
+  }
   if (typeof a === "object" && typeof b === "object" && a.length === b.length)
     return a.map((v, i) => mix(v, b[i] as MotionValue, t));
   if (typeof a === "string" && typeof b === "string") return colorMix(a, b, t);
@@ -28,9 +33,10 @@ function colorMix(a: string, b: string, t: number): string {
       .join("")
   );
 }
-export function finiteValue(value: MotionValue): boolean {
+export function finiteValue(value: MotionValue, depth = 0): boolean {
+  if (depth > 16) return false;
   if (typeof value === "number") return Number.isFinite(value);
-  return typeof value === "string" || value.every(finiteValue);
+  return typeof value === "string" || value.every((v) => finiteValue(v, depth + 1));
 }
 /** Normalized shortest-arc rotation; antipodal quaternions describe the same pose. */
 export function quaternionMix(a: MotionValue, b: MotionValue, t: number): number[] {
