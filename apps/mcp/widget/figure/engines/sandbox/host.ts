@@ -42,7 +42,11 @@ export interface SandboxMountOptions {
 export interface SandboxHandle {
   readonly frame: HTMLIFrameElement;
   send(message: ToSandbox): void;
-  setParams(params: Readonly<Record<string, number>>): void;
+  setParams(
+    params: Readonly<Record<string, number>>,
+    source?: "reader",
+    names?: readonly string[],
+  ): void;
   dispose(): void;
 }
 
@@ -152,8 +156,8 @@ export function mountSandbox(container: HTMLElement, opts: SandboxMountOptions):
   return {
     frame,
     send,
-    setParams: (params) => {
-      send({ type: "params", params: cleanParams(params) });
+    setParams: (params, source, names) => {
+      send(parameterMessage(params, source, names));
     },
     dispose: () => {
       clearTimeout(timer);
@@ -162,5 +166,17 @@ export function mountSandbox(container: HTMLElement, opts: SandboxMountOptions):
       channel.port1.close();
       frame.remove();
     },
+  };
+}
+function parameterMessage(
+  params: Readonly<Record<string, number>>,
+  source?: "reader",
+  names?: readonly string[],
+): ToSandbox {
+  return {
+    type: "params",
+    params: cleanParams(params),
+    ...(source ? { source } : {}),
+    ...(names ? { names } : {}),
   };
 }

@@ -3,6 +3,7 @@ import type { FigureSession } from "./session.js";
 import { controlsView, type ControlsView } from "./view/controls.js";
 import { mount } from "../shared/dom.js";
 import { watchGestureAvailability } from "./gesture-availability.js";
+import { watchControlPlayback } from "./view/playback-visibility.js";
 /** Control wiring is shared across every prepared scene version. */
 export function sessionControls(
   session: FigureSession,
@@ -23,12 +24,15 @@ export function sessionControls(
   });
   controls.sync(session.scene.instance.params);
   mount(host.layout().controlsSlot, controls.el);
-  if (!session.controls.some((control) => control.precisionOnly)) return controls;
-  const stop = watchGestureAvailability(controls, host.layout().stage.layer);
+  const stops = [watchControlPlayback(controls, host.layout().stage.el)];
+  if (session.controls.some((control) => control.precisionOnly))
+    stops.push(watchGestureAvailability(controls, host.layout().stage.layer));
   return {
     ...controls,
     dispose: () => {
-      stop();
+      stops.forEach((stop) => {
+        stop();
+      });
       controls.dispose();
     },
   };

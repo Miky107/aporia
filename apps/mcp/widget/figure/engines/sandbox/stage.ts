@@ -77,6 +77,7 @@ function context(ctx: SandboxCtx): StageContext {
     assets: ctx.assets,
     ...(ctx.messages ? { messages: ctx.messages } : {}),
     params: ctx.params,
+    ...(ctx.parameterRanges ? { parameterRanges: ctx.parameterRanges } : {}),
     selection: ctx.selection,
     theme: {
       mode: ctx.theme.mode,
@@ -92,8 +93,9 @@ function context(ctx: SandboxCtx): StageContext {
 function bindStage(ctx: SandboxCtx, mounted: StageHandle): (() => void)[] {
   const stops: (() => void)[] = [];
   stops.push(
-    ctx.onParams((params) => {
-      mounted.update({ params });
+    ctx.onParams((params, source, names) => {
+      if (source === "reader" && mounted.input) mounted.input(params, names);
+      else mounted.update({ params });
     }),
   );
   stops.push(
@@ -127,6 +129,10 @@ function bindStage(ctx: SandboxCtx, mounted: StageHandle): (() => void)[] {
 
 function lifecycleHandle(mounted: StageHandle, dispose: () => void): StageHandle {
   return {
+    input: (params, names) => {
+      if (mounted.input) mounted.input(params, names);
+      else mounted.update({ params });
+    },
     update: (c) => {
       mounted.update(c);
     },

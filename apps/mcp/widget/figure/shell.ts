@@ -408,7 +408,7 @@ export class FigureShell {
   private setParams(partial: Readonly<Record<string, number>>): void {
     const s = this.session;
     if (!s) return;
-    s.setParams(partial);
+    s.setParams(partial, "reader");
     this.controls?.sync(s.scene.instance.params);
     this.afterParams();
   }

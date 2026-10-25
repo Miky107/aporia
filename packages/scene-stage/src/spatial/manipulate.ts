@@ -55,11 +55,7 @@ export function bindSpatialManipulation(port: Port): () => void {
   const keys = bindPieceKeys(port, (binding, direction) => {
     const range = port.context().parameterRanges?.[binding.param] ?? binding,
       step = range.step || (range.max - range.min) / 100,
-      value = bounded(
-        port,
-        binding,
-        (port.context().params[binding.param] ?? 0) + direction * step,
-      );
+      value = bounded(port, binding, pieceCoordinate(port, binding) + direction * step);
     port.callbacks.relinquish(`${port.input.node.id}.${binding.object}`);
     begin(port, binding, value, true);
   });
@@ -79,12 +75,22 @@ function pickedBinding(port: Port, e: PointerEvent): Binding | undefined {
   return port.input.node.manipulate?.find((b) => b.object === id);
 }
 function begin(port: Port, b: Binding, value: number, settled: boolean): void {
+  const id = `${port.input.node.id}.${b.object}`;
+  port.callbacks.parameter(b.param, value, settled, {
+    id,
+    axis: b.axis,
+    position: piecePosition(port, b),
+  });
+}
+function piecePosition(port: Port, b: Binding): readonly number[] {
   const id = `${port.input.node.id}.${b.object}`,
     position = port.context().pose?.[id]?.["position"];
-  const current = Array.isArray(position)
+  return Array.isArray(position)
     ? (position as number[])
     : (port.parts.graph.byId.get(b.object)?.node.transform.position ?? [0, 0, 0]);
-  port.callbacks.parameter(b.param, value, settled, { id, axis: b.axis, position: current });
+}
+function pieceCoordinate(port: Port, b: Binding): number {
+  return Number(piecePosition(port, b)[{ x: 0, y: 1, z: 2 }[b.axis]]);
 }
 function bounded(port: Port, b: Binding, value: number): number {
   const range = port.context().parameterRanges?.[b.param];
@@ -105,7 +111,7 @@ function startDrag(port: Port, binding: Binding, e: PointerEvent): Drag | undefi
     axis = modelAxis(entry.wrapper.matrixWorld, binding.axis),
     coordinate = axisCoordinate(panelRay(port.parts, e), origin, axis);
   if (coordinate === undefined) return undefined;
-  const start = bounded(port, binding, port.context().params[binding.param] ?? 0);
+  const start = bounded(port, binding, pieceCoordinate(port, binding));
   return { pointer: e.pointerId, binding, origin, axis, coordinate, start, value: start };
 }
 

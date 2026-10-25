@@ -7,6 +7,7 @@ import type { Mounted } from "./external-types.js";
 import { mountSpace3dSlot, type Space3dSlot } from "./space3d.js";
 import { mountSandbox, type SandboxHandle } from "./sandbox/host.js";
 import { loadProjectAssets } from "./project-assets.js";
+import { stageParameterRanges } from "../../../src/shared/stage-drags.js";
 
 export const sandboxReadouts = (props: unknown): SandboxReadoutDecl[] =>
   listAt(props, "readouts").flatMap((r) => {
@@ -195,6 +196,7 @@ class Program implements Mounted {
       visible: this.visible,
       selection: this.localIds(this.o.view?.selection ?? []),
       params: this.scope,
+      parameterRanges: stageParameterRanges(this.o.spec),
       revealed: this.revealed,
       reducedMotion: this.o.reducedMotion,
       theme: this.o.theme(),
@@ -269,6 +271,10 @@ class Program implements Mounted {
   update(scope: Readonly<Record<string, number>>): void {
     this.scope = scope;
     this.handle?.setParams(scope);
+  }
+  input(scope: Readonly<Record<string, number>>, names?: readonly string[]): void {
+    this.scope = scope;
+    this.handle?.setParams(scope, "reader", names);
   }
   reveal(): void {
     this.revealed = true;

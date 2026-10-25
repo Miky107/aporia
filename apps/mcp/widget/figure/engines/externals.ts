@@ -64,7 +64,7 @@ export interface Externals {
   restore(view: FigureViewState): void;
   readonly reset: () => void;
   /** New scopes after a param change; slots are matched by id. O(slots). */
-  update(slots: readonly ExternalSlot[]): void;
+  update(slots: readonly ExternalSlot[], source?: "reader", names?: readonly string[]): void;
   reveal(): void;
   /** Re-places the slots for a figure laid out at `width` × `height`. O(slots). */
   layout(slots: readonly ExternalSlot[], width: number, height: number): void;
@@ -161,10 +161,10 @@ function externalHandle(
     reset: () => {
       resetEntries(entries);
     },
-    update: (next) => {
+    update: (next, source, names) => {
       for (const e of entries) {
         const s = next.find((n) => n.id === e.slot.id);
-        if (s) e.mounted.update(s.scope);
+        if (s) updateEntry(e.mounted, s.scope, source, names);
       }
     },
     reveal: () => {
@@ -192,6 +192,15 @@ function externalHandle(
   };
   mountedEntries.set(handle, entries);
   return handle;
+}
+function updateEntry(
+  mounted: Mounted,
+  scope: ExternalSlot["scope"],
+  source?: "reader",
+  names?: readonly string[],
+): void {
+  if (source === "reader" && mounted.input) mounted.input(scope, names);
+  else mounted.update(scope);
 }
 function handoffEntries(entries: readonly Entry[], prior: readonly Entry[]) {
   const prepared = entries.flatMap((entry) => {

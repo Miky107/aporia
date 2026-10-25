@@ -64,7 +64,7 @@ export interface FigureSession {
   readonly controls: readonly SceneControl[];
   /** Scene readouts and sandbox values, in that order. O(primitives + derived). */
   readouts(): ReadoutRow[];
-  setParams(partial: Numbers): void;
+  setParams(partial: Numbers, source?: "reader"): void;
   reveal(phase: Phase): void;
   resize(width: number, height: number): void;
   retheme(): void;
@@ -210,9 +210,9 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     scene,
     controls: controlsOf(o.meta.spec),
     readouts: () => combinedReadouts(scene, o, sandboxRows),
-    setParams: (partial) => {
+    setParams: (partial, source) => {
       scene.setParams(partial);
-      externals.update(scene.instance.externals);
+      externals.update(scene.instance.externals, source, Object.keys(partial));
     },
     reveal: (phase) => {
       const next = stagesOf(phase);

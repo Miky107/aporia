@@ -1,5 +1,6 @@
 import { readCameraPose as cameraPose } from "../../../shared/camera-pose.js";
 import type { CameraPose } from "../../../../src/shared/types.js";
+import type { StageContext } from "@aporia/scene-stage";
 // Messages between the figure shell and a sandboxed figure program. They travel over a private
 // MessageChannel handed to the sandbox once; everything received is validated before use.
 
@@ -11,6 +12,7 @@ export interface PresentationChange {
   readonly animate: boolean;
 }
 export interface SandboxInit {
+  readonly parameterRanges?: StageContext["parameterRanges"];
   readonly assets?: Readonly<Record<string, string>>;
   readonly messages?: Readonly<Record<string, string>>;
   readonly selection?: readonly string[];
@@ -35,7 +37,12 @@ export type ToSandbox =
   | { readonly type: "camera"; readonly pose: CameraPose }
   | { readonly type: "selection"; readonly ids: readonly string[] }
   | { readonly type: "focus"; readonly ids: readonly string[] }
-  | { readonly type: "params"; readonly params: Readonly<Record<string, number>> }
+  | {
+      readonly type: "params";
+      readonly params: Readonly<Record<string, number>>;
+      readonly source?: "reader";
+      readonly names?: readonly string[];
+    }
   | { readonly type: "reveal" }
   | { readonly type: "theme"; readonly theme: SandboxInit["theme"] }
   | { readonly type: "size"; readonly size: SandboxInit["size"] };

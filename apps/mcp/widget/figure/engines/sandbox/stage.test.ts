@@ -4,9 +4,10 @@ import * as engine from "@aporia/scene-stage";
 import * as motionAPI from "@aporia/scene-runtime/motion";
 import { sandboxStage } from "./stage.js";
 import type { SandboxCtx } from "./runtime.js";
+type ParamListener = Parameters<SandboxCtx["onParams"]>[0];
 function fixture() {
   const disposals: (() => void)[] = [],
-    params: ((p: Readonly<Record<string, number>>) => void)[] = [],
+    params: ParamListener[] = [],
     themes: (() => void)[] = [];
   const setParam = vi.fn();
   const ctx: SandboxCtx = {
@@ -61,6 +62,58 @@ function fixture() {
   };
   return { ctx, disposals, params, themes, setParam };
 }
+it("uses authoritative parameter grids in programmatic stages, including continuous ranges", async () => {
+  const { ctx, setParam } = fixture();
+  const ranged = { ...ctx, parameterRanges: { p: { min: 1, max: 11, step: 0.25 } } };
+  const handle = await sandboxStage(ranged, engine, undefined, vi.fn()).mount({
+    nodes: [{ id: "p", kind: "circle", x: "$p", label: "Position", drag: { x: "p", step: 0 } }],
+  });
+  ctx.root
+    .querySelector("[data-stage-node]")
+    ?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  expect(setParam).toHaveBeenLastCalledWith("p", 10.25, true);
+  handle.dispose();
+});
+it("yields only explicitly edited quantities even when a same-value reader input carries the full scope", async () => {
+  const { ctx, params } = fixture();
+  ctx.params = { p: 10, q: 20 };
+  const handle = await sandboxStage(
+    { ...ctx, reducedMotion: false },
+    engine,
+    undefined,
+    vi.fn(),
+  ).mount(
+    {
+      nodes: ["p", "q"].map((id) => ({
+        id,
+        kind: "circle",
+        x: id,
+        label: id,
+        drag: { x: id },
+      })),
+    },
+    {
+      clock: { now: () => 0, request: () => 1, cancel: () => {} },
+      presentation: { initial: "a", states: { a: {}, b: { p: { x: 100 }, q: { x: 200 } } } },
+    },
+  );
+  handle.present("b", true);
+  handle.seek(0.5);
+  params.forEach((cb) => {
+    cb({ p: 10, q: 20 }, "reader", ["p"]);
+  });
+  expect(ctx.root.querySelector('[data-stage-node="q"]')?.getAttribute("transform")).toBe(
+    "matrix(1 0 0 1 110 0)",
+  );
+  handle.seek(1);
+  expect(ctx.root.querySelector('[data-stage-node="p"]')?.getAttribute("transform")).toBe(
+    "matrix(1 0 0 1 10 0)",
+  );
+  expect(ctx.root.querySelector('[data-stage-node="q"]')?.getAttribute("transform")).toBe(
+    "matrix(1 0 0 1 200 0)",
+  );
+  handle.dispose();
+});
 it("keeps a programmatic stage reactive without rebuilding its DOM", async () => {
   const { ctx, disposals, params, themes, setParam } = fixture(),
     facade = sandboxStage(ctx, engine, undefined, vi.fn());

@@ -163,7 +163,13 @@ function keyParameter(port: Port, node: StageNode, event: KeyboardEvent): void {
     name,
     clamp(
       node,
-      (params[name] ?? 0) + change[1] * keyStep(port, name, node.drag.step),
+      (params[name] ?? 0) +
+        change[1] *
+          keyStep(
+            port,
+            name,
+            node.drag.step || Math.max(1e-9, (node.drag.max - node.drag.min) / 100),
+          ),
       port.context().parameterRanges?.[name],
     ),
     true,

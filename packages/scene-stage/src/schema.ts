@@ -141,7 +141,7 @@ export const NodeSchema = z
           .optional(),
         min: z.number().default(-1e6),
         max: z.number().default(1e6),
-        step: z.number().positive().default(1),
+        step: z.number().nonnegative().default(1),
       })
       .optional(),
     manipulate: z

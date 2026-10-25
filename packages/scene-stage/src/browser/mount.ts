@@ -1,4 +1,5 @@
 import { browserTextMetrics, type BrowserTextMetrics } from "./text-metrics.js";
+import { parameterHandoffs, type PieceInput } from "./parameter-handoff.js";
 import { handoffFrame, type StageAppearance } from "./continuity.js";
 export type { StageAppearance } from "./continuity.js";
 import { patch, type VNode } from "@aporia/scene-runtime/vdom";
@@ -30,6 +31,7 @@ export interface StageHandle {
   appearance?(): StageAppearance;
   prepareHandoff?(prior: StageAppearance): { commit(): void; activate(): void } | undefined;
   update(context: Partial<StageContext>): void;
+  input?(params: StageContext["params"], names?: readonly string[]): void;
   replace(input: unknown, options: StageMountOptions, animate?: boolean): void;
   present(id: string, animate?: boolean): void;
   preparePresentation?(id: string, animate?: boolean): () => void;
@@ -88,10 +90,7 @@ class StageMount implements StageHandle {
   private reportedHeight = NaN;
   private allocatedHeight = NaN;
   private reportingHeight = false;
-  private pieces = new Map<
-    string,
-    { param: string; axis: number; offset: number; position: readonly number[] }
-  >();
+  private pieces = new Map<string, PieceInput>();
   constructor(
     private readonly host: HTMLElement,
     private stage: CompiledStage,
@@ -149,13 +148,10 @@ class StageMount implements StageHandle {
           this.pieces.set(piece.id, {
             param: name,
             axis,
-            offset: Number(piece.position[axis]) - (this.context.params[name] ?? 0),
             position: piece.position,
           });
         }
-        this.context = { ...this.context, params: { ...this.context.params, [name]: value } };
-        this.syncPieces();
-        this.paint();
+        this.input({ [name]: value });
         this.options.onParam?.(name, value, settled);
       },
       camera: (id, pose) => {
@@ -176,7 +172,7 @@ class StageMount implements StageHandle {
   private syncPieces(): void {
     for (const [id, piece] of this.pieces) {
       const position = [...piece.position];
-      position[piece.axis] = (this.context.params[piece.param] ?? 0) + piece.offset;
+      position[piece.axis] = this.context.params[piece.param] ?? 0;
       const pose = { ...this.context.pose?.[id], position };
       this.context = { ...this.context, pose: { ...this.context.pose, [id]: pose } };
       this.player?.override(id, pose);
@@ -238,11 +234,19 @@ class StageMount implements StageHandle {
         this.options.onSelect?.(id);
       },
       parameter: (name, value, settled) => {
-        this.context = { ...this.context, params: { ...this.context.params, [name]: value } };
-        this.paint();
+        this.input({ [name]: value });
         this.options.onParam?.(name, value, settled);
       },
     });
+  }
+  input(params: StageContext["params"], names?: readonly string[]): void {
+    if (this.disposed) return;
+    if (this.player)
+      for (const input of parameterHandoffs(this.stage, this.context, params, names)) {
+        if (input.piece && !this.pieces.has(input.id)) this.pieces.set(input.id, input.piece);
+        this.player.relinquish(input.id, input.properties);
+      }
+    this.update({ params: { ...this.context.params, ...params } });
   }
   update(context: Partial<StageContext>): void {
     if (this.disposed) return;
@@ -350,7 +354,10 @@ class StageMount implements StageHandle {
       frame = handoffFrame(prior, this.stage, base, this.options.presentation),
       commit = this.player.prepareFrom(frame, prior.state, this.options.presentation.initial);
     return {
-      commit,
+      commit: () => {
+        commit();
+        this.pieces.clear();
+      },
       activate: () => {
         if (this.visible && !this.disposed) this.player?.resume();
       },

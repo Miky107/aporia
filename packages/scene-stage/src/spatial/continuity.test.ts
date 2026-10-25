@@ -92,3 +92,40 @@ it("carries an interrupted native quaternion and a rolled camera through a prepa
   old.dispose();
   next.dispose();
 });
+it("drops reader-held native poses when a new presentation handoff commits", () => {
+  const definition = {
+    ...input,
+    nodes: [
+      {
+        id: "space",
+        kind: "space3d",
+        scene: { pick: true, objects: [{ id: "part", shape: "box", position: ["p", 0, 0] }] },
+        manipulate: [
+          { object: "part", param: "p", axis: "x", min: 0, max: 100, label: "Position" },
+        ],
+      },
+    ],
+  };
+  const handoffStates = {
+    a: { "space.part": { position: [50, 0, 0] } },
+    b: { "space.part": { position: [200, 0, 0] } },
+  };
+  const shared = { ...options, context: { ...context, params: { p: 0 } } };
+  const prior = mountStage(document.createElement("div"), definition, {
+    ...shared,
+    presentation: { initial: "a", states: handoffStates },
+  });
+  const next = mountStage(document.createElement("div"), definition, {
+    ...shared,
+    presentation: { initial: "b", states: handoffStates },
+  });
+  next.input?.({ p: 10 });
+  const appearance = prior.appearance?.();
+  if (!appearance) throw new Error("missing appearance");
+  next.prepareHandoff?.(appearance)?.commit();
+  next.update({ width: 601 });
+  next.seek(1);
+  expect(next.snapshot()["space.part"]?.["position"]).toEqual([200, 0, 0]);
+  prior.dispose();
+  next.dispose();
+});

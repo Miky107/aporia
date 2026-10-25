@@ -27,6 +27,7 @@ export interface ControlsView {
   /** Shows and enables the controls, or hides and disables them (stopping any play run). O(controls). */
   setAvailable(available: boolean): void;
   setActiveParameters?(parameters: ReadonlySet<string>): void;
+  stopPlayback?(): void;
   dispose(): void;
 }
 
@@ -415,6 +416,7 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
   };
   return {
     el: root,
+    stopPlayback: stopAll,
     sync: (params) => {
       visibility.sync(params);
       parts.forEach((p) => {

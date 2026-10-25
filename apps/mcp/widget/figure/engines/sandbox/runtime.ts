@@ -26,7 +26,7 @@ import {
 import { preserveFocus } from "./focus.js";
 import { SETUP_GLOBAL } from "./srcdoc.js";
 
-type Listener<T> = (value: T) => void;
+type Listener<T> = (value: T, source?: "reader", names?: readonly string[]) => void;
 
 const motionHelpers = {
   interpolate,
@@ -42,6 +42,7 @@ const motionHelpers = {
   easingAt,
 };
 export interface SandboxCtx {
+  readonly parameterRanges?: SandboxInit["parameterRanges"];
   readonly assets: Readonly<Record<string, string>>;
   readonly messages?: Readonly<Record<string, string>>;
   stage?: StageFacade;
@@ -88,7 +89,10 @@ interface Globals {
 
 const globals = globalThis as unknown as Globals;
 
-function listeners<T>(): { add: (cb: Listener<T>) => () => void; emit: (v: T) => void } {
+function listeners<T>(): {
+  add: (cb: Listener<T>) => () => void;
+  emit: (v: T, source?: "reader", names?: readonly string[]) => void;
+} {
   const set = new Set<Listener<T>>();
   return {
     add: (cb) => {
@@ -97,9 +101,9 @@ function listeners<T>(): { add: (cb: Listener<T>) => () => void; emit: (v: T) =>
         set.delete(cb);
       };
     },
-    emit: (v) => {
+    emit: (v, source, names) => {
       preserveFocus(document, () => {
-        for (const cb of [...set]) cb(v);
+        for (const cb of [...set]) cb(v, source, names);
       });
     },
   };
@@ -127,6 +131,7 @@ type Signals = ReturnType<typeof signals>;
 type Send = (m: FromSandbox) => void;
 function context(init: SandboxInit, events: Signals, motion: Motion, send: Send): SandboxCtx {
   const ctx: SandboxCtx = {
+    parameterRanges: init.parameterRanges,
     assets: init.assets ?? {},
     ...(init.messages ? { messages: init.messages } : {}),
     motion: Object.assign(motion, motionHelpers),
@@ -312,7 +317,7 @@ function handlersFor(port: MessagePort, ctx: SandboxCtx, events: Signals): Handl
     },
     params: (m) => {
       ctx.params = m.params;
-      events.params.emit(m.params);
+      events.params.emit(m.params, m.source, m.names);
     },
     reveal: () => {
       ctx.revealed = true;

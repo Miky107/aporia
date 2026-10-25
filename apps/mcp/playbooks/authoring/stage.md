@@ -124,6 +124,20 @@ also exposes the same geometry, composition and effect helpers as the native
 kernel. Keep physical quantities in model parameters and transient poses in
 motion. Register disposal for additional resources your own program allocates.
 
+Use `handle.input(params)` for reader quantities and `handle.update({params})`
+for authored or restored state. Reader input yields the corresponding actor's
+tracks from its current appearance until the next requested presentation; other
+actors continue. A native piece's bound local axis equals its snapped parameter;
+other displayed components stay fixed. Keyboard and pointer input start from
+the displayed coordinate and snap it into the declared domain, even if authored
+motion placed it outside that range. The facade propagates this distinction and the model's parameter
+ranges automatically. `ctx.onParams` optionally receives `source: "reader"` as
+its second argument and explicitly edited parameter names as its third. A
+same-value exact commit still takes control; untouched parameters keep their
+tracks. Continuous gestures use `step: 0`; keyboard increments
+still follow the model domain. Reader-started playback stops when the figure
+leaves the viewport or the document becomes hidden, without recording a settle.
+
 ## Inspect before showing
 
 `aporia_preview` can select `presentation: "state"` or sample
@@ -152,7 +166,7 @@ Presentation parameters take effect when the next state is requested. For motion
 of a physical quantity or a computed relation, animate a tracker and bind the
 geometry to it; do not expect `states.params` to interpolate. Transition previews
 use the destination's parameters, matching the open figure. The server checks
-prepared start, midpoint and final transition geometry before saving. These
+prepared start, quarter, midpoint and final transition geometry before saving. These
 checks catch unsupported operations and invalid geometry, not explanatory quality;
 inspect the rendered sequence and its calculations before showing it.
 

@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import type * as Kernel from "@aporia/scene-3d/kernel";
+import { createGraph } from "@aporia/scene-3d/kernel";
 import { mountStage } from "../browser/mount.js";
 import { mountStageSpatial } from "./index.js";
 import type { StageContext } from "../types.js";
-vi.mock("@aporia/scene-3d/kernel", async (original) => ({
-  ...(await original<typeof Kernel>()),
-  createWebGLRenderer: () => ({ setSize: vi.fn(), draw: vi.fn(), dispose: vi.fn() }),
-}));
+vi.mock("@aporia/scene-3d/kernel", async (original) => {
+  const actual = await original<typeof Kernel>();
+  return {
+    ...actual,
+    createGraph: vi.fn(actual.createGraph),
+    createWebGLRenderer: () => ({ setSize: vi.fn(), draw: vi.fn(), dispose: vi.fn() }),
+  };
+});
 const context: StageContext = {
   width: 600,
   height: 360,
@@ -44,6 +49,50 @@ const spec = {
     },
   ],
 };
+it.each([
+  { method: "exact", start: 10, target: 30, value: 2 },
+  { method: "same-value exact", start: 2, target: 30, value: 2 },
+  { method: "keyboard", start: 0, target: 2, value: 1.1 },
+  { method: "bounded keyboard", start: 10, target: 30, value: 4 },
+])(
+  "keeps native $method input faithful to the direct model coordinate",
+  ({ method, start, target, value }) => {
+    const host = document.createElement("div"),
+      onParam = vi.fn();
+    const handle = mountStage(host, spec, {
+      context: {
+        ...context,
+        params: { p: start },
+        parameterRanges: { p: { min: -40, max: 40, step: 0.1 } },
+      },
+      spatial: mountStageSpatial,
+      onParam,
+      clock: { now: () => 0, request: () => 1, cancel: () => {} },
+      presentation: {
+        initial: "a",
+        states: {
+          a: {},
+          b: { "space.part": { position: [target, 6, 8] } },
+        },
+      },
+    });
+    handle.present("b", true);
+    handle.seek(0.5);
+    if (method.includes("exact")) handle.input?.({ p: value });
+    else
+      host
+        .querySelector("[data-stage-piece]")
+        ?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    if (!method.includes("exact")) expect(onParam).toHaveBeenLastCalledWith("p", value, true);
+    handle.seek(1);
+    expect(handle.snapshot()["space.part"]?.["position"]).toEqual([value, 3, 4]);
+    const graph = vi.mocked(createGraph).mock.results.at(-1)?.value as
+        ReturnType<typeof createGraph> | undefined,
+      entry = graph?.byId.get("part");
+    expect(entry?.wrapper.matrix.elements[12]).toBe(value);
+    handle.dispose();
+  },
+);
 function pointer(canvas: HTMLCanvasElement, type: string, x: number, y: number): void {
   canvas.dispatchEvent(
     Object.assign(
@@ -73,12 +122,13 @@ it("yields an animated piece from its displayed position for pointer and keyboar
   const point = handle.project("space", "part");
   if (!point) throw new Error("missing projected piece");
   pointer(canvas, "pointerdown", point.x, point.y);
-  expect(onParam).toHaveBeenLastCalledWith("p", 0, false);
+  expect(onParam).toHaveBeenLastCalledWith("p", 1, false);
   pointer(canvas, "pointermove", point.x + 30, point.y);
   pointer(canvas, "pointerup", point.x + 30, point.y);
   const value = onParam.mock.calls.at(-1)?.[1] as number;
   expect(value).toBeGreaterThan(0);
   expect(onParam).toHaveBeenLastCalledWith("p", value, true);
+  expect(handle.snapshot()["space.part"]?.["position"]).toEqual([value, 2, 0]);
   handle.seek(0.9);
   expect(handle.project("space", "part")?.x).toBeGreaterThan(point.x);
   expect(handle.project("space", "part")?.y).toBeCloseTo(point.y);

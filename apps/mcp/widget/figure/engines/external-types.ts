@@ -14,6 +14,7 @@ export interface Mounted {
   visibility?(visible: boolean): void;
   reset?(): void;
   update(scope: Scope): void;
+  input?(scope: Scope, names?: readonly string[]): void;
   reveal(): void;
   retheme(): void;
   focus(ids: readonly string[]): void;

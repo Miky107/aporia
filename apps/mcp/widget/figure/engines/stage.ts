@@ -159,6 +159,10 @@ export class StageSlot implements Mounted {
     this.scope = scope;
     this.handle?.update({ params: scope });
   }
+  input(scope: Readonly<Record<string, number>>, names?: readonly string[]): void {
+    this.scope = scope;
+    this.handle?.input?.(scope, names);
+  }
   select(ids: readonly string[]): void {
     this.selection = ids
       .filter((id) => id.startsWith(this.slot.id + "."))
