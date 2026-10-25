@@ -32,7 +32,7 @@ export const INSTRUCTIONS =
   "Start/reopen with aporia_begin. " +
   SESSION_CONTINUITY +
   " Before composing, read aporia_guide design and inspection; verify sources and pixels. " +
-  "For predictions, ask in chat, aporia_record the actual reply, then reveal with aporia_update. " +
+  "Check the current figure for each new visual relation. Record actual predictions before revealing them. " +
   "Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence or inspection.";
 
 export interface AporiaServerOptions {

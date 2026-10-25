@@ -33,7 +33,7 @@ const inState = (p: ProjectFile, state: FigureEntry["state"], except?: number): 
   );
 };
 
-/** A revealed figure that had a prediction and has nothing recorded that explains it. O(figures × nodes). */
+/** A revealed figure that had a prediction and has nothing recorded that explains it. O(figures + nodes). */
 function unexplained(p: ProjectFile, except?: number): FigureEntry[] {
   const live = p.nodes.filter((n) => n.supersededBy === undefined);
   const has = (figure: number, kinds: (k: string) => boolean): boolean =>
@@ -81,7 +81,7 @@ const RULES: readonly Rule[] = [
       ),
 ];
 
-/** Every open option, in order of the rules. O(figures × nodes + concepts). */
+/** Every open option, in order of the rules. O(figures + nodes + concepts). */
 export const nudgesOf = (project: ProjectFile, o: NudgeOptions): string[] =>
   project.mode === "create" ? [] : RULES.flatMap((rule) => rule(project, o));
 
