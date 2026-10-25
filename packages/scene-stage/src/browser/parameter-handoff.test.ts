@@ -181,3 +181,26 @@ it("lets external quantities reclaim expression-backed tracker and vector proper
   expect(handle.snapshot()["other"]?.["x"]).toBe(100);
   handle.dispose();
 });
+it("distinguishes viewport locals from same-named tracker parameters", () => {
+  const stage = compileStage({
+    nodes: [
+      { id: "time", kind: "tracker", value: "viewportWidth" },
+      { id: "position", kind: "circle", x: "viewportWidth", y: "$viewportWidth" },
+      {
+        id: "points",
+        kind: "polygon",
+        points: [
+          ["viewportWidth", 0],
+          [0, 1],
+          [1, 0],
+        ],
+      },
+    ],
+  });
+  const inputs = parameterHandoffs(stage, context, { viewportWidth: 30 });
+  expect(inputs).toEqual([
+    { id: "time", properties: ["value"] },
+    { id: "position", properties: ["y"] },
+    { id: "points", properties: ["points"] },
+  ]);
+});

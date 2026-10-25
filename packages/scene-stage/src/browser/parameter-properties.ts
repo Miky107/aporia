@@ -7,7 +7,12 @@ export function parameterProperties(node: StageNode, changed: ReadonlySet<string
   let properties = cache.get(node);
   if (!properties) {
     const entries = [...NUMERIC_PROPERTIES, "value", "affine", "points"] as const;
-    properties = new Map(entries.map((key) => [key, references(node[key])]));
+    properties = new Map(
+      entries.map((key) => [
+        key,
+        references(node[key], (NUMERIC_PROPERTIES as readonly string[]).includes(key)),
+      ]),
+    );
     if (node.text !== undefined)
       properties = new Map(properties).set(
         "text",
@@ -19,7 +24,7 @@ export function parameterProperties(node: StageNode, changed: ReadonlySet<string
     .filter(([, names]) => [...names].some((n) => changed.has(n)))
     .map(([key]) => key);
 }
-function references(value: unknown): ReadonlySet<string> {
+function references(value: unknown, viewportLocals: boolean): ReadonlySet<string> {
   const names = new Set<string>();
   for (const source of [value].flat(4)) {
     if (typeof source !== "string") continue;
@@ -27,7 +32,7 @@ function references(value: unknown): ReadonlySet<string> {
     if (!expression.ok) throw new Error(`stage expression: ${expression.error.message}`);
     expression.value.params.forEach((name) => names.add(name));
     freeVariables(expression.value.ast, true).forEach((name) => {
-      if (!["viewportWidth", "viewportHeight"].includes(name)) names.add(name);
+      if (!viewportLocals || !["viewportWidth", "viewportHeight"].includes(name)) names.add(name);
     });
   }
   return names;
