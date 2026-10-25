@@ -1,3 +1,4 @@
+import { visualAlpha } from "./alpha.js";
 import { h, type VNode, type VChild } from "@aporia/scene-runtime/vdom";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import { poseMatrix } from "../geometry/affine.js";
@@ -71,8 +72,7 @@ function partAttributes(
   return {
     ...tree.attrs,
     transform: `matrix(${multiply(svgMatrix(String(tree.attrs["transform"] ?? "")), partMatrix(part, props, geometry)).join(" ")})`,
-    opacity:
-      Number(tree.attrs["opacity"] ?? 1) * Math.max(0, Math.min(1, Number(props["opacity"] ?? 1))),
+    opacity: Number(tree.attrs["opacity"] ?? 1) * visualAlpha(props),
     ...visibility(props),
   };
 }

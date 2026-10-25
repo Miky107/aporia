@@ -1,6 +1,7 @@
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext } from "../types.js";
 import { roleInk } from "./ink.js";
+import { visualAlpha, unitAlpha } from "./alpha.js";
 import { marks } from "./marks.js";
 
 export function nodeInk(node: ResolvedNode, context: StageContext): string {
@@ -68,8 +69,5 @@ export function nodeVisible(node: ResolvedNode): boolean {
   return isVisible(node.props) && projectedVisible(node);
 }
 export function nodeOpacity(node: ResolvedNode): number {
-  return (
-    Math.max(0, Math.min(1, Number(node.props["opacity"]))) *
-    Math.max(0, Math.min(1, node.projection?.opacity ?? 1))
-  );
+  return visualAlpha(node.props) * unitAlpha(node.projection?.opacity ?? 1);
 }

@@ -69,8 +69,8 @@ export class StagePlayer {
     const plan = authored ?? defaultTransition(current, final);
     const adapted = fromAppearance(plan, current);
     const compiled = compileMotion(adapted, current);
-    assertDestination(sampleMotion(compiled, compiled.duration), state);
-    checkSamples(compiled, state, this.options.check);
+    assertDestination(compiled, final);
+    checkSamples(compiled, final, this.options.check);
     const lanes = compiled.lanes;
     this.timeline?.dispose();
     this.muted.clear();
@@ -147,16 +147,26 @@ function checkSamples(
   check: ((pose: MotionFrame) => void) | undefined,
 ): void {
   if (!check) return;
-  for (const progress of [0, 0.5, 1])
-    check(mergeFrames(state, sampleMotion(compiled, compiled.duration * progress)));
-}
-function assertDestination(frame: MotionFrame, state: MotionFrame): void {
-  for (const [id, properties] of Object.entries(state))
-    for (const [property, value] of Object.entries(properties)) {
-      const actual = frame[id]?.[property];
-      if (actual !== undefined && !sameEndpoint(property, actual, value))
-        throw new Error(`choreography does not reach its absolute state: ${id}.${property}`);
+  for (const progress of [0, 0.5, 1]) {
+    const sampled = sampleMotion(compiled, compiled.duration * progress),
+      lanes: Record<string, Record<string, MotionValue>> = {};
+    for (const { target, property } of compiled.lanes) {
+      const props = lanes[target] ?? {};
+      const value = sampled[target]?.[property];
+      if (value !== undefined) props[property] = value;
+      lanes[target] = props;
     }
+    check(mergeFrames(state, lanes));
+  }
+}
+function assertDestination(compiled: ReturnType<typeof compileMotion>, final: MotionFrame): void {
+  const frame = sampleMotion(compiled, compiled.duration);
+  for (const { target, property } of compiled.lanes) {
+    const actual = frame[target]?.[property],
+      expected = final[target]?.[property];
+    if (actual === undefined || expected === undefined || !sameEndpoint(property, actual, expected))
+      throw new Error(`choreography does not reach its absolute state: ${target}.${property}`);
+  }
 }
 function defaultTransition(from: MotionFrame, to: MotionFrame): MotionPlan {
   return parallel(

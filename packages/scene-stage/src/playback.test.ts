@@ -186,7 +186,7 @@ it("rebases the earliest scheduled lane rather than the first declared clip", ()
   expect(p.snapshot()["p"]?.["x"]).toBe(10);
   p.dispose();
 });
-it("ends on the same canonical state as a direct cut, including transient tracks", () => {
+it("rejects transient tracks that cannot be reconstructed from the destination", () => {
   const c = clock();
   const states = { a: {}, b: { p: { x: 10 } } };
   const p = new StagePlayer(
@@ -210,11 +210,11 @@ it("ends on the same canonical state as a direct cut, including transient tracks
     c.port,
     { base: () => ({ p: { x: 0, opacity: 1 } }), apply: () => {} },
   );
-  p.go("b", true);
-  p.seek(1);
-  const final = p.snapshot();
-  p.go("b");
-  expect(p.snapshot()).toEqual(final);
+  expect(() => {
+    p.go("b", true);
+  }).toThrow("p.opacity");
+  expect(p.stateId()).toBe("a");
+  expect(c.size()).toBe(0);
   p.dispose();
 });
 
@@ -281,5 +281,84 @@ it("rejects invalid intermediate appearance before changing or scheduling the cu
   expect(player.stateId()).toBe("a");
   expect(player.snapshot()).toEqual({ p: { draw: 1 } });
   expect(c.size()).toBe(0);
+  player.dispose();
+});
+
+it("reaches implicit base properties continuously and refuses tracks without an absolute endpoint", () => {
+  const c = clock();
+  const player = new StagePlayer(
+    {
+      initial: "a",
+      states: { a: { p: { x: 8 } }, b: {} },
+      transitions: [
+        { from: "a", to: "b", clips: tween({ target: "p", property: "x", to: 10, duration: 100 }) },
+      ],
+    },
+    c.port,
+    { base: () => ({ p: { x: 0 } }), apply: () => {} },
+  );
+  expect(() => {
+    player.go("b", true);
+  }).toThrow("p.x");
+  expect(player.snapshot()).toEqual({ p: { x: 8 } });
+  player.dispose();
+  const valid = new StagePlayer({ initial: "a", states: { a: { p: { x: 8 } }, b: {} } }, c.port, {
+    base: () => ({ p: { x: 0 } }),
+    apply: () => {},
+  });
+  valid.go("b", true);
+  valid.seek(0.999);
+  expect(Number(valid.snapshot()["p"]?.["x"])).toBeLessThan(0.001);
+  valid.seek(1);
+  expect(valid.snapshot()).toEqual({});
+  valid.dispose();
+  const missing = new StagePlayer(
+    {
+      initial: "a",
+      states: { a: {}, b: {} },
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: tween({ target: "unknown", property: "x", from: 0, to: 10, duration: 100 }),
+        },
+      ],
+    },
+    c.port,
+    { base: () => ({}), apply: () => {} },
+  );
+  expect(() => {
+    missing.go("b", true);
+  }).toThrow("unknown.x");
+  missing.dispose();
+});
+it("allows a transient emphasis that returns to its absolute endpoint", () => {
+  const c = clock(),
+    player = new StagePlayer(
+      {
+        initial: "a",
+        states: { a: {}, b: {} },
+        transitions: [
+          {
+            from: "a",
+            to: "b",
+            clips: tween({
+              target: "p",
+              property: "opacity",
+              to: 0,
+              duration: 100,
+              easing: "thereAndBack",
+            }),
+          },
+        ],
+      },
+      c.port,
+      { base: () => ({ p: { opacity: 1 } }), apply: () => {} },
+    );
+  player.go("b", true);
+  player.seek(0.5);
+  expect(player.snapshot()["p"]?.["opacity"]).toBeCloseTo(0);
+  player.seek(1);
+  expect(player.snapshot()).toEqual({});
   player.dispose();
 });

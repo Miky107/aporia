@@ -157,3 +157,45 @@ it("keeps source opacity percentages and inheritance independent from animated p
       importSvg(`<svg viewBox="0 0 10 10"><rect opacity="${value}" width="1" height="1"/></svg>`),
     ).toThrow("opacity");
 });
+
+it("crossfades numeric visibility consistently for marks, formula parts and outlines", () => {
+  const stage = compileStage({
+    nodes: [
+      { id: "g", kind: "group", visible: 0.5 },
+      {
+        id: "p",
+        kind: "rect",
+        parent: "g",
+        visible: 0.5,
+        opacity: 0.4,
+        selectable: true,
+        label: "Cell",
+      },
+    ],
+  });
+  const tree = nodes(renderStage(stage, { ...context, selection: ["p"] }));
+  expect(tree.find((n) => n.attrs["data-stage-node"] === "p")?.attrs["opacity"]).toBeCloseTo(0.1);
+  expect(
+    tree.find((n) => n.tag === "rect" && n.attrs["pointer-events"] === "none")?.attrs["opacity"],
+  ).toBeCloseTo(0.08);
+  const g = typesetMath("{{a}}+1", { a: "x" });
+  const parts = nodes(
+    mathParts(g.tree, "f", { "f.a": { visible: 0.5, opacity: 0.4 } }, { graphic: g, size: 30 }),
+  );
+  expect(parts.find((n) => n.attrs["data-math-part"] === "a")?.attrs["opacity"]).toBeCloseTo(0.2);
+});
+
+it.each([
+  [2, 0.5, 0.5],
+  [-1, -1, 0],
+  [2, 0.25, 0.25],
+])("clamps inherited visibility before multiplying (%s, %s)", (parent, child, alpha) => {
+  const stage = compileStage({
+    nodes: [
+      { id: "g", kind: "group", visible: parent },
+      { id: "p", kind: "rect", parent: "g", visible: child },
+    ],
+  });
+  const tree = nodes(renderStage(stage, context));
+  expect(tree.find((n) => n.attrs["data-stage-node"] === "p")?.attrs["opacity"]).toBe(alpha);
+});

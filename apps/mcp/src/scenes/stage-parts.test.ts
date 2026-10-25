@@ -144,3 +144,9 @@ it("prepares contour-and-fill mathematical choreography with the live sampling k
   };
   await expect(prepareStageResources(scene)).resolves.toBeUndefined();
 });
+
+it("refuses an undeclared destination override that would jump when reopened", async () => {
+  const invalid = spec();
+  invalid.presentation.states.b = { objects: {} } as typeof invalid.presentation.states.b;
+  await expect(prepareStageResources(invalid)).rejects.toThrow("does not reach");
+});

@@ -37,8 +37,10 @@ state overrides. It rebases interrupted tracks from the current appearance,
 restores a saved state directly, pauses offscreen, supports reverse playback
 and yields manipulated targets. It never creates teaching controls or writes
 learning evidence. An authored choreography must reach its destination state.
-Reduced motion applies the final state. Transient visual tracks do not leak
-into the saved final state.
+Reduced motion applies the final state. Each animated lane must end on its
+absolute base-plus-state value; temporary emphasis returns before completion.
+Numeric visibility fades alongside opacity, including nested parts and 3D
+groups. Zero visibility removes inactive objects from drawing and focus.
 
 Helpers provide appearance, disappearance, growth from an edge, drawing,
 erasing, explicit replacement, subsets, passing highlights, path following,

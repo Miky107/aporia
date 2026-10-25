@@ -1,3 +1,4 @@
+import { visualAlpha } from "../render/alpha.js";
 import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
@@ -118,10 +119,10 @@ export class SpatialView {
   private show(own: NodePose): boolean {
     const shown = Number(own["visible"] ?? 1) > 0 && Number(own["opacity"] ?? 1) > 0;
     this.shown = shown;
-    this.alpha = Number(own["opacity"] ?? 1);
+    this.alpha = visualAlpha(own);
     this.parts.element.hidden = !shown;
     this.parts.element.inert = !shown;
-    this.parts.element.style.opacity = String(own["opacity"] ?? 1);
+    this.parts.element.style.opacity = String(this.alpha);
     return shown;
   }
 

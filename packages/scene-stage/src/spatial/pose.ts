@@ -1,20 +1,28 @@
+import { visualAlpha } from "../render/alpha.js";
 import { Matrix4, Quaternion, Vector3, Euler } from "three";
 import type { SceneGraph, Entry } from "@aporia/scene-3d/kernel";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 /** Visual tracks touch transforms/materials, never rebuild geometry for an opacity change. */
 export function applySpatialPose(graph: SceneGraph, space: string, frame: MotionFrame): void {
+  const inherited = new Map<object, number>();
   for (const entry of graph.entries) {
     const given = frame[`${space}.${entry.node.id}`],
-      prior = cache.get(entry);
-    if (prior?.node === entry.node && prior.pose === given) continue;
-    cache.set(entry, { node: entry.node, pose: given });
-    const pose = given ?? {};
-    applyEntry(entry, pose);
+      prior = cache.get(entry),
+      parent = inherited.get(entry.wrapper.parent ?? graph.root) ?? 1,
+      pose = given ?? {},
+      alpha = parent * visualAlpha({ visible: Number(entry.node.look.visible), ...pose });
+    inherited.set(entry.wrapper, alpha * entry.node.look.opacity);
+    if (prior?.node === entry.node && prior.pose === given && prior.alpha === alpha) continue;
+    cache.set(entry, { node: entry.node, pose: given, alpha });
+    applyEntry(entry, pose, alpha);
   }
   graph.root.updateMatrixWorld(false);
 }
-const cache = new WeakMap<Entry, { node: Entry["node"]; pose: MotionFrame[string] | undefined }>();
-function applyEntry(entry: Entry, pose: MotionFrame[string]): void {
+const cache = new WeakMap<
+  Entry,
+  { node: Entry["node"]; pose: MotionFrame[string] | undefined; alpha: number }
+>();
+function applyEntry(entry: Entry, pose: MotionFrame[string], alpha: number): void {
   const p = entry.node.transform.position,
     r = entry.node.transform.rotation,
     s = entry.node.transform.scale;
@@ -36,9 +44,6 @@ function applyEntry(entry: Entry, pose: MotionFrame[string]): void {
       ),
     );
   entry.wrapper.matrixWorldNeedsUpdate = true;
-  entry.wrapper.visible =
-    Number(pose["visible"] ?? Number(entry.node.look.visible)) > 0 &&
-    Number(pose["opacity"] ?? 1) > 0 &&
-    entry.node.look.opacity > 0;
-  entry.kit.setOpacityFactor(Number(pose["opacity"] ?? 1));
+  entry.wrapper.visible = alpha > 0 && entry.node.look.opacity > 0;
+  entry.kit.setOpacityFactor(alpha);
 }

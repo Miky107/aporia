@@ -89,7 +89,12 @@ pause, marker, sequence, parallel or stagger composition. A tween has
 `{kind: "tween", target, property, to, duration, from?, easing?}`; a composition
 has `{kind, clips}` and stagger also has `delay`. Durations are milliseconds.
 Overlapping writes to the same property are rejected. The choreography must
-reach the declared destination; interrupted tracks start from current appearance.
+reach the absolute destination for every animated property, including defaults
+omitted from that state. A temporary emphasis must return to that value before
+completion; an undefined or different endpoint is rejected before publication.
+Interrupted tracks start from current appearance. Numeric `visible` interpolates
+as an alpha gate; zero also removes the representation from focus and access.
+Sequence outgoing and incoming annotations instead of stacking two explanations.
 
 Reopen or jump directly to an absolute state. Reduced motion reaches that same
 state immediately. Finishing motion does not advance teaching, establish

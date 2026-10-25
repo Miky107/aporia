@@ -1,3 +1,4 @@
+import { unitAlpha } from "../render/alpha.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import { properties, type NodePose } from "./properties.js";
 import { bindProperties } from "./bindings.js";
@@ -12,8 +13,8 @@ export function resolvePoses(stage: CompiledStage, context: StageContext): Map<s
     if (parent && p)
       props.set(node.id, {
         ...p,
-        opacity: Number(p["opacity"]) * Number(parent["opacity"]),
-        visible: Number(p["visible"]) * Number(parent["visible"]),
+        opacity: unitAlpha(p["opacity"]) * unitAlpha(parent["opacity"]),
+        visible: unitAlpha(p["visible"]) * unitAlpha(parent["visible"]),
         draw: Number(p["draw"]) * Number(parent["draw"]),
         fillProgress: Number(p["fillProgress"]) * Number(parent["fillProgress"]),
         trimStart: Math.max(Number(p["trimStart"]), Number(parent["trimStart"])),
