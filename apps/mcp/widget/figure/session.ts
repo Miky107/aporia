@@ -1,3 +1,6 @@
+import { stageParameterRanges } from "../../src/shared/stage-drags.js";
+import { nativeGestureParams } from "@aporia/scene-runtime";
+import type { SceneSpec } from "@aporia/core";
 import { waitForResource } from "../shared/abort.js";
 import type { CameraPose } from "../../src/shared/types.js";
 import { shownParams } from "./shown.js";
@@ -9,7 +12,7 @@ import type { FigureViewState, ShowMeta, TrailStep } from "../../src/shared/type
 import type { Text } from "../shared/i18n.js";
 import { themeSnapshot } from "../shared/theme.js";
 import type { AssetSource } from "./engines/chunks.js";
-import { dragAxisOf, draggablesOf, snapped } from "./interact/targets.js";
+import { axesOf, draggablesOf, snapped } from "./interact/targets.js";
 import { mountExternals, type Externals, type ExternalsOptions } from "./engines/externals.js";
 import { loadScene2d, paintScene2d, type Scene2d } from "./engines/scene2d.js";
 import type { Phase } from "./state/machine.js";
@@ -120,10 +123,14 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
 }
 
 function dragCallbacks(o: SessionOptions, allowed: () => boolean) {
-  const drags = draggablesOf(o.meta.spec, controlsOf(o.meta.spec));
-  // A drag past the control cap has no control: its range comes from the drag itself.
+  const controls = controlsOf(o.meta.spec),
+    drags = draggablesOf(o.meta.spec, controls);
+  // Compile authoritative ranges once; pointer frames only do a map lookup.
+  const ranges = new Map([...drags.flatMap(axesOf), ...controls].map((c) => [c.param, c]));
+  const native = nativeGestureParams(o.meta.spec as SceneSpec),
+    domains = stageParameterRanges(o.meta.spec);
   const rangeOf = (param: string) =>
-    controlsOf(o.meta.spec).find((c) => c.param === param) ?? dragAxisOf(drags, param);
+    (native.has(param) ? domains[param] : undefined) ?? ranges.get(param);
   return {
     drags,
     ...(o.onParamInput === undefined

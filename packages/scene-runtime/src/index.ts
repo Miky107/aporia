@@ -1,3 +1,4 @@
+export { nativeGestureParams } from "./interaction/native-gestures.js";
 export {
   displayProblemsAsync,
   renderScene,

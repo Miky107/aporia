@@ -1,3 +1,4 @@
+import { snapParameter } from "@aporia/core";
 // What the person can do directly on a figure, read from its spec: which parts relate to a tapped node
 // (its neighbours and its callout), which stage a tap on a node steps to, and which marks can be dragged along a param.
 // Defaults make even a minimal spec explorable: a staged graph steps by tapping, a point bound to a ranged param drags.
@@ -165,10 +166,7 @@ export function draggablesOf(spec: unknown, controls: readonly SceneControl[]): 
 
 /** The value nearest `v` on the control's grid, inside its range. O(1). */
 export function snapped(d: Pick<Draggable, "min" | "max" | "step">, v: number): number {
-  const clamped = Math.min(d.max, Math.max(d.min, v));
-  if (!(d.step > 0)) return clamped;
-  const k = Math.round((clamped - d.min) / d.step);
-  return Math.min(d.max, Number((d.min + k * d.step).toFixed(6)));
+  return snapParameter(v, d);
 }
 
 /** Native stage handles perform the gesture; this registers their authoritative ranges for the host. */

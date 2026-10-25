@@ -34,13 +34,4 @@ export function modelAxis(matrix: Matrix4, axis: "x" | "y" | "z"): Vector3 {
     e = matrix.elements;
   return new Vector3(e[i], e[i + 1], e[i + 2]);
 }
-export function snapParameter(
-  value: number,
-  domain: { min: number; max: number; step: number },
-): number {
-  const snapped =
-    domain.step > 0
-      ? domain.min + Math.round((value - domain.min) / domain.step) * domain.step
-      : value;
-  return Math.max(domain.min, Math.min(domain.max, snapped));
-}
+export { snapParameter } from "@aporia/core";

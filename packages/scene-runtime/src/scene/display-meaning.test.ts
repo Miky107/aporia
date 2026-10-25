@@ -246,3 +246,36 @@ describe("the stops a control is probed at", () => {
     expect(stops(0, 10, 10)).toEqual([0, 10]);
   });
 });
+
+it("recognizes native gesture dependencies when the stage uses a bare parameter", () => {
+  const spec = {
+    version: "2",
+    model: {
+      kind: "custom",
+      params: { p: { init: 60, range: [0, 240], owner: "reader" } },
+      checks: [{ invariant: "1 == 1" }],
+    },
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: {
+          nodes: [
+            {
+              id: "point",
+              kind: "circle",
+              x: "p",
+              y: 170,
+              radius: 12,
+              label: "Position",
+              drag: { x: "p" },
+            },
+          ],
+        },
+      },
+    ],
+  };
+  const report = displayReport(spec);
+  expect(report.sweep?.dead).toEqual([]);
+  expect(report.problems.map((p) => p.code)).not.toContain("dead_control");
+});

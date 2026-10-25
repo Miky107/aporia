@@ -1,3 +1,4 @@
+import { snapParameter, intersectParameterDomain } from "@aporia/core";
 import type { StageNode } from "../schema.js";
 import type { CompiledStage, StageContext, Matrix2 } from "../types.js";
 import { resolveStage } from "../resolve/index.js";
@@ -21,10 +22,7 @@ function clamp(
 ): number {
   const d = domain ?? node.drag;
   if (!d) return value;
-  const min = Math.max(d.min, node.drag?.min ?? d.min),
-    max = Math.min(d.max, node.drag?.max ?? d.max);
-  const snapped = d.step > 0 ? min + Math.round((value - min) / d.step) * d.step : value;
-  return Math.min(max, Math.max(min, snapped));
+  return snapParameter(value, node.drag ? intersectParameterDomain(d, node.drag) : d);
 }
 
 interface Drag {

@@ -131,3 +131,74 @@ it("preserves named representations as an accessible select, without autoplay", 
     playable: false,
   });
 });
+
+it("discovers native bare bindings and provides localized exact-input fallbacks", () => {
+  const spec = v2({
+    model: {
+      kind: "custom",
+      params: { p: { init: 0.35, range: [0.2, 0.6], owner: "reader" } },
+      checks: [{ invariant: "1 == 1" }],
+    },
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: {
+          nodes: [
+            {
+              id: "world",
+              kind: "space3d",
+              scene: { pick: true, objects: [{ id: "part", shape: "box", position: ["p", 0, 0] }] },
+              manipulate: [{ object: "part", axis: "x", param: "p", label: "Position" }],
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const [c] = controlsOf(spec);
+  expect(c).toMatchObject({
+    param: "p",
+    label: "Position",
+    precisionOnly: true,
+    kind: "slider",
+    init: 0.35,
+  });
+  expect(c?.step).toBe(0.001);
+});
+
+it("keeps cropped declared controls on the authoritative model grid", () => {
+  const spec = v2({
+    model: { ...base.model, params: { n: { init: 0.2, range: [0, 1], step: 0.1 } } },
+    interaction: [
+      { kind: "slider", sets: "n", label: "Quantity", range: [0.03, 0.35], step: 0.03 },
+    ],
+  });
+  expect(controlsOf(spec)[0]).toMatchObject({ min: 0.1, max: 0.3, step: 0.1 });
+});
+
+it("preserves small scientific quantities in native fallback ranges and stops", () => {
+  const spec = v2({
+    model: {
+      kind: "custom",
+      params: { p: { init: 3e-9, range: [0, 1e-8], step: 1e-9, owner: "reader" } },
+      checks: [{ invariant: "1 == 1" }],
+    },
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: {
+          nodes: [{ id: "point", kind: "circle", x: "p", label: "Position", drag: { x: "p" } }],
+        },
+      },
+    ],
+  });
+  expect(controlsOf(spec)[0]).toMatchObject({
+    min: 0,
+    max: 1e-8,
+    step: 1e-9,
+    init: 3e-9,
+    precisionOnly: true,
+  });
+});

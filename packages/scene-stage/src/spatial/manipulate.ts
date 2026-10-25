@@ -1,3 +1,4 @@
+import { intersectParameterDomain } from "@aporia/core";
 import { Vector3 } from "three";
 import { pickAt } from "@aporia/scene-3d/kernel";
 import type { SpatialParts, SpatialInput } from "./parts.js";
@@ -87,9 +88,7 @@ function begin(port: Port, b: Binding, value: number, settled: boolean): void {
 }
 function bounded(port: Port, b: Binding, value: number): number {
   const range = port.context().parameterRanges?.[b.param];
-  const domain = range
-    ? { min: Math.max(b.min, range.min), max: Math.min(b.max, range.max), step: range.step }
-    : b;
+  const domain = range ? intersectParameterDomain(range, b) : b;
   if (domain.min > domain.max) throw new Error(`empty piece parameter range: ${b.param}`);
   return snapParameter(value, domain);
 }

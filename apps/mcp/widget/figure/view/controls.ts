@@ -1,3 +1,4 @@
+import { bindQuantityInput } from "./quantity-input.js";
 // The figure's own controls, from scene-runtime `controlsOf`: sliders, steppers and switches, each with a visible label and
 // value, plus a calm play button for playable ones. They exist only once the figure is revealed or has no question; until
 // then they are hidden, since moving them would draw the answer.
@@ -37,8 +38,9 @@ export const PLAY_FRAMES = 48;
 const PLAY_MS = 90;
 
 const decimals = (step: number): number => {
-  const s = String(step);
-  return s.includes(".") ? Math.min(4, s.length - s.indexOf(".") - 1) : 0;
+  if (!(step > 0)) return 6;
+  const [mantissa = "", exponent = "0"] = String(step).split("e");
+  return Math.max(0, Math.min(20, (mantissa.split(".")[1]?.length ?? 0) - Number(exponent)));
 };
 
 /** The stops a play run visits: the stepper's values, else the range in even steps. O(stops). */
@@ -54,6 +56,7 @@ export function playStops(c: SceneControl): number[] {
 const nameOf = (c: SceneControl): string => (c.label !== "" ? c.label : c.param);
 
 function slider(c: SceneControl, o: ControlsOptions): Built {
+  let current = c.init;
   const out = el("output", { class: "ctl-value" });
   const input = el("input", {
     attrs: {
@@ -65,20 +68,16 @@ function slider(c: SceneControl, o: ControlsOptions): Built {
       "aria-label": nameOf(c),
     },
   });
-  const show = (v: number): void => {
-    input.value = String(v);
+  const show = (v: number, commit = false): void => {
+    current = v;
+    if (commit || input.type !== "number" || input.ownerDocument.activeElement !== input)
+      input.value = String(v);
     const span = c.max - c.min;
     input.style.setProperty("--fill", `${String(span > 0 ? ((v - c.min) / span) * 100 : 0)}%`);
     out.textContent = o.text.num(v, decimals(c.step));
     input.setAttribute("aria-valuetext", out.textContent);
   };
-  input.addEventListener("input", () => {
-    show(Number(input.value));
-    o.onInput(c.param, Number(input.value));
-  });
-  input.addEventListener("change", () => {
-    o.onSettle(c, Number(input.value));
-  });
+  bindQuantityInput({ input, control: c, options: o, show, current: () => current });
   show(c.init);
   return {
     node: el("label", { class: "ctl ctl-slider" }, [
@@ -327,6 +326,7 @@ function controlParts(
   return controls.map((c) => {
     const built = BUILDERS[c.kind](c, {
       ...o,
+      precisionOnly: o.precisionOnly === true || c.precisionOnly === true,
       onInput: (param, value) => {
         stopAll();
         o.onInput(param, value);
@@ -350,7 +350,7 @@ function controlsContent(fieldset: HTMLElement, o: ControlsOptions): HTMLElement
 function processesOf(parts: Part[], o: ControlsOptions, stopAll: () => void) {
   return new Map(
     parts
-      .filter((p) => p.c.kind === "stepper")
+      .filter((p) => p.c.kind === "stepper" && !p.c.precisionOnly)
       .map((p) => [p.c.param, processControl(p, o, stopAll)]),
   );
 }
@@ -360,6 +360,22 @@ function interactionHint(o: ControlsOptions): HTMLElement {
     class: "interaction-hint",
     text: o.text.t(o.precisionOnly === true ? "widget.directHint" : "widget.manipulateHint"),
   });
+}
+
+function groupedControls(
+  fieldset: HTMLElement,
+  rows: readonly HTMLElement[],
+  controls: readonly SceneControl[],
+  o: ControlsOptions,
+): HTMLElement {
+  if (o.precisionOnly || !controls.some((c) => c.precisionOnly))
+    return controlsContent(fieldset, o);
+  const precise = rows.filter((_, index) => controls[index]?.precisionOnly);
+  if (precise.length === rows.length)
+    return controlsContent(fieldset, { ...o, precisionOnly: true });
+  const fallback = controlsContent(el("div", {}, precise), { ...o, precisionOnly: true });
+  fieldset.append(fallback);
+  return fieldset;
 }
 
 /** Necessary controls live below the drawing; only drag-led figures need a precision disclosure. */
@@ -380,7 +396,7 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
     el("legend", { class: "sr", text: o.text.t("widget.controls") }),
     ...rows,
   ]);
-  const content = controlsContent(fieldset, o);
+  const content = groupedControls(fieldset, rows, controls, o);
   const hint = interactionHint(o);
   const root = el("div", { class: "controls-wrap" }, [hint, content]);
   let hintTimer: ReturnType<typeof setTimeout> | undefined;

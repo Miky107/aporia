@@ -15,3 +15,9 @@ export {
 } from "./model-fields.js";
 
 export { calloutPieces } from "./rules/callouts.js";
+export {
+  snapParameter,
+  intersectParameterDomain,
+  defaultParameterStep,
+  type ParameterDomain,
+} from "./parameter-domain.js";

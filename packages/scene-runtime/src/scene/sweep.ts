@@ -1,3 +1,5 @@
+import { nativeCompositionGestures } from "../interaction/native-gestures.js";
+import { snapParameter } from "@aporia/core";
 import type { SceneControl } from "../interaction/controls.js";
 import type { VChild, VNode } from "../vdom/index.js";
 import { createSceneInstance, type SceneInstance } from "./instance.js";
@@ -106,9 +108,7 @@ function changedLabels(before: VChild, after: VChild, enclosing: readonly string
 
 /** O(1) The value on the control's step grid nearest to `value`, within its range. */
 function snapped(c: SceneControl, value: number): number {
-  if (!(c.step > 0) || !Number.isFinite(c.step)) return value;
-  const onGrid = c.min + Math.round((value - c.min) / c.step) * c.step;
-  return Number(Math.min(c.max, Math.max(c.min, onGrid)).toFixed(6));
+  return snapParameter(value, c);
 }
 
 /** O(1) At most `STOPS` values spread over the control's range, or over its discrete values; a stepped control stops only on its steps. */
@@ -154,10 +154,7 @@ const PARAM_REF = /\$([A-Za-z_]\w*)/g;
 export function externalSignature(scene: SceneInstance): string {
   return JSON.stringify(
     scene.externals.map((slot) => {
-      const names =
-        slot.type === "sandbox"
-          ? Object.keys(slot.scope)
-          : [...JSON.stringify(slot.props).matchAll(PARAM_REF)].map((m) => m[1] ?? "");
+      const names = externalReads(slot.type, slot.props, slot.scope);
       return [slot.id, slot.props, ...[...new Set(names)].sort().map((n) => slot.scope[n])];
     }),
   );
@@ -254,4 +251,16 @@ export function sweepFigure(
     interactive: controls.length > 0,
     spreads,
   };
+}
+
+function externalReads(
+  type: string,
+  props: Readonly<Record<string, unknown>>,
+  scope: Readonly<Record<string, number>>,
+): string[] {
+  if (type === "sandbox") return Object.keys(scope);
+  const refs = [...JSON.stringify(props).matchAll(PARAM_REF)].map((m) => m[1] ?? "");
+  return type === "stage"
+    ? [...refs, ...nativeCompositionGestures(props["composition"]).keys()]
+    : refs;
 }

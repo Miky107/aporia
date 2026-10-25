@@ -1,3 +1,4 @@
+import { intersectParameterDomain } from "@aporia/core";
 import type { InteractionSpec, ParamDecl } from "../spec-extensions.js";
 import { InteractionError } from "./errors.js";
 import { KINDS } from "./kinds.js";
@@ -33,13 +34,18 @@ function applySets(spec: InteractionSpec, value: InteractionValue, host: Interac
 
 type Decls = Readonly<Record<string, ParamDecl>>;
 
-/** O(1) A setter without its own range or step moves over its param's, as the drawn control does. */
+/** O(1) Crop a setter to its model's range without moving the model step grid. */
 function inheritSpan(spec: InteractionSpec, params: Decls): InteractionSpec {
   const decl = spec.sets === undefined ? undefined : params[spec.sets];
   if (!decl) return spec;
   const range = spec.range ?? decl.range;
-  const step = spec.step ?? decl.step;
-  return { ...spec, ...(range ? { range } : {}), ...(step === undefined ? {} : { step }) };
+  const step = decl.step ?? spec.step;
+  const cropped = range ? croppedRange(decl.range ?? range, range, step ?? 0) : undefined;
+  return {
+    ...spec,
+    ...(cropped ? { range: cropped } : {}),
+    ...(step === undefined ? {} : { step }),
+  };
 }
 
 /**
@@ -68,4 +74,16 @@ export function createInteractionRuntime(
       return buildEvent(key, spec, value, predictionKey);
     },
   };
+}
+
+function croppedRange(
+  model: readonly number[],
+  requested: readonly number[],
+  step: number,
+): [number, number] {
+  const domain = intersectParameterDomain(
+    { min: Math.min(...model), max: Math.max(...model), step },
+    { min: Math.min(...requested), max: Math.max(...requested) },
+  );
+  return [domain.min, domain.max];
 }

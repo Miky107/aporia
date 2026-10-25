@@ -1,3 +1,4 @@
+import { snapParameter } from "../scene/parameter-domain.js";
 import { evaluate, parse, type EvalLimits } from "../expression/index.js";
 import { derivedSources } from "../scene/model-fields.js";
 import type { CheckableModel } from "./types.js";
@@ -14,9 +15,7 @@ function declaredAt(decl: ParamDecl, t: number | undefined): number | undefined 
   if (decl.range === undefined || t === undefined) return decl.init;
   const [lo = 0, hi = lo] = decl.range;
   const raw = lo + (hi - lo) * t;
-  const snapped =
-    decl.step === undefined ? raw : lo + Math.round((raw - lo) / decl.step) * decl.step;
-  return Math.min(Math.max(snapped, Math.min(lo, hi)), Math.max(lo, hi));
+  return snapParameter(raw, { min: Math.min(lo, hi), max: Math.max(lo, hi), step: decl.step ?? 0 });
 }
 
 /**

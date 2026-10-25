@@ -1,3 +1,5 @@
+import { intersectParameterDomain } from "@aporia/core";
+import { stageParameterRanges } from "../shared/stage-drags.js";
 import { validatePreparedTransitions } from "./stage-transition-resources.js";
 import {
   compileStage,
@@ -93,15 +95,6 @@ function readerDrags(spec: unknown, stage: CompiledStage): void {
   const names = stage.order
     .flatMap((node) => [node.drag?.x, node.drag?.y, ...(node.manipulate ?? []).map((b) => b.param)])
     .filter((name): name is string => name !== undefined);
-  for (const node of stage.order)
-    for (const b of node.manipulate ?? []) {
-      const range = record(declarations[b.param])["range"];
-      if (
-        Array.isArray(range) &&
-        Math.max(b.min, Number(range[0])) > Math.min(b.max, Number(range[1]))
-      )
-        throw new Error(`piece manipulation has an empty parameter range: ${b.param}`);
-    }
   for (const name of names) {
     const declaration = record(declarations[name]),
       range = declaration["range"];
@@ -112,7 +105,28 @@ function readerDrags(spec: unknown, stage: CompiledStage): void {
     )
       throw new Error(`stage drag requires a reader-owned ranged parameter: ${name}`);
   }
+  validateGestureDomains(stage, stageParameterRanges(spec));
 }
+function validateGestureDomains(
+  stage: CompiledStage,
+  domains: ReturnType<typeof stageParameterRanges>,
+): void {
+  for (const node of stage.order) {
+    if (node.drag)
+      for (const name of [node.drag.x, node.drag.y]) checkGestureDomain(domains, node.drag, name);
+    for (const binding of node.manipulate ?? [])
+      checkGestureDomain(domains, binding, binding.param);
+  }
+}
+function checkGestureDomain(
+  domains: ReturnType<typeof stageParameterRanges>,
+  bounds: { min: number; max: number },
+  name: string | undefined,
+): void {
+  const domain = name === undefined ? undefined : domains[name];
+  if (domain) intersectParameterDomain(domain, bounds);
+}
+
 function validateTransitions(input: {
   spec: unknown;
   id: string;

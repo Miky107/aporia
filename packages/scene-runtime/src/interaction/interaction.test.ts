@@ -160,3 +160,19 @@ describe("properties", () => {
     );
   });
 });
+
+it("keeps runtime setters aligned with their cropped model-grid controls", () => {
+  const sets: unknown[] = [];
+  const rt = createInteractionRuntime(
+    [{ id: "p", kind: "slider", sets: "p", label: "Quantity", range: [0.03, 0.35], step: 0.03 }],
+    {
+      setParams: (p) => {
+        sets.push(p);
+      },
+    },
+    { p: { init: 0.2, range: [0, 1], step: 0.1 } },
+  );
+  expect(rt.dispatch("p", 0.1).value).toBe(0.1);
+  expect(rt.dispatch("p", 0.35).value).toBe(0.3);
+  expect(sets).toEqual([{ p: 0.1 }, { p: 0.3 }]);
+});

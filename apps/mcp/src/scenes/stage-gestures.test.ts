@@ -39,3 +39,12 @@ it("requires reader ownership for a native spatial gesture", () => {
   spec.model.params.p.owner = "agent";
   expect(stageProblems(normalizeSpec(spec))[0]?.message).toContain("reader-owned");
 });
+
+it("rejects cropped ranges without a legal model grid stop", () => {
+  const spec = draft(0.03, 0.09);
+  Object.assign(spec.model.params.p, { range: [0, 1], step: 0.1 });
+  expect(stageProblems(normalizeSpec(spec))[0]?.message).toContain("no legal grid stop");
+  const good = draft(0.03, 0.35);
+  Object.assign(good.model.params.p, { range: [0, 1], step: 0.1 });
+  expect(stageProblems(normalizeSpec(good))).toEqual([]);
+});

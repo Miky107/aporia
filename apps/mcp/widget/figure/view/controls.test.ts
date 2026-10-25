@@ -158,3 +158,76 @@ it("only exposes a manipulation when its representation can use it", () => {
   expect(view.el.querySelector<HTMLElement>(".ctl-row")?.hidden).toBe(false);
   expect(view.el.querySelector<HTMLInputElement>("input")?.value).toBe("20");
 });
+
+it("keeps native exact inputs under a disclosure without duplicating visible sliders", () => {
+  const view = controlsView([control({ precisionOnly: true })], options());
+  const details = view.el.querySelector("details");
+  expect(details?.open).toBe(false);
+  expect(details?.querySelector('input[type="number"]')).not.toBeNull();
+  expect(view.el.querySelector('input[type="range"]')).toBeNull();
+  view.dispose();
+});
+it("keeps a native fallback collapsed beside an independently authored quantity control", () => {
+  const view = controlsView(
+    [control({}), control({ id: "p", param: "p", precisionOnly: true })],
+    options(),
+  );
+  expect(view.el.querySelectorAll('input[type="range"]').length).toBe(1);
+  expect(view.el.querySelector('details input[type="number"]')).not.toBeNull();
+  view.dispose();
+});
+
+it("allows partial exact-input drafts and commits a legal model value", () => {
+  const onInput = vi.fn(),
+    onSettle = vi.fn(),
+    view = controlsView(
+      [control({ min: 0, max: 1, step: 0.1, init: 0.2, precisionOnly: true })],
+      options({ onInput, onSettle }),
+    );
+  document.body.append(view.el);
+  view.setAvailable(true);
+  const input = view.el.querySelector<HTMLInputElement>("input");
+  expect(input).not.toBeNull();
+  if (!input) return;
+  input.focus();
+  input.value = "";
+  input.dispatchEvent(new Event("input"));
+  view.sync({ angle: 0.2 });
+  expect(input.value).toBe("");
+  expect(onInput).not.toHaveBeenCalled();
+  input.value = "0.35";
+  input.dispatchEvent(new Event("input"));
+  expect(input.value).toBe("0.35");
+  input.dispatchEvent(new Event("change"));
+  expect(input.value).toBe("0.3");
+  expect(onSettle).toHaveBeenCalledWith(expect.objectContaining({ param: "angle" }), 0.3);
+  view.dispose();
+  view.el.remove();
+});
+
+it("commits an exact draft on blur or Enter without duplicate settled events", () => {
+  const onSettle = vi.fn(),
+    view = controlsView(
+      [control({ min: 0, max: 1, step: 0.1, init: 0.2, precisionOnly: true })],
+      options({ onSettle }),
+    );
+  const input = view.el.querySelector<HTMLInputElement>("input");
+  expect(input).not.toBeNull();
+  if (!input) return;
+  input.value = "0.26";
+  input.dispatchEvent(new Event("input"));
+  input.dispatchEvent(new FocusEvent("blur"));
+  expect(input.value).toBe("0.3");
+  expect(onSettle).toHaveBeenCalledTimes(1);
+  input.dispatchEvent(new FocusEvent("blur"));
+  expect(onSettle).toHaveBeenCalledTimes(1);
+  input.value = "0.14";
+  input.dispatchEvent(new Event("input"));
+  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+  expect(input.value).toBe("0.1");
+  expect(onSettle).toHaveBeenCalledTimes(2);
+  input.dispatchEvent(new Event("change"));
+  input.dispatchEvent(new FocusEvent("blur"));
+  expect(onSettle).toHaveBeenCalledTimes(2);
+  view.dispose();
+});

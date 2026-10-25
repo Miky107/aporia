@@ -163,3 +163,11 @@ empty or entirely out-of-view geometry has no fabricated anchor. Source visibili
 screen annotations. Inspect geometry, labels and occlusion after camera changes,
 model manipulation and resize; a fixed offset from an object's origin does not
 keep a callout outside a growing or magnified shape.
+
+A gesture's `min`/`max` may crop a model range; the model's step grid remains
+anchored at its original lower bound. A cropped range with no legal model stop
+is rejected before showing it. Native gestures expose exact numeric input under
+a collapsed precision disclosure, using the authored localized piece/mark name.
+Declare an ordinary quantity interaction explicitly when a visible slider below
+the figure will help the reader. An inferred UI step preserves the authored
+initial value; declare the model step when discreteness has domain meaning.

@@ -1,3 +1,4 @@
+import { snapParameter } from "@aporia/core";
 import type { InteractionKind, InteractionSpec } from "../spec-extensions.js";
 import { InteractionError } from "./errors.js";
 import type { InteractionValue } from "./types.js";
@@ -29,9 +30,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 /** O(1) clamp into range, snapped to the step grid anchored at the lower bound. */
 function slider(spec: InteractionSpec, raw: unknown): number {
   const [lo, hi] = boundsOf(spec);
-  const v = clamp(finiteOf(spec, raw), lo, hi);
-  if (spec.step === undefined) return v;
-  return clamp(lo + Math.round((v - lo) / spec.step) * spec.step, lo, hi);
+  return snapParameter(finiteOf(spec, raw), { min: lo, max: hi, step: spec.step ?? 0 });
 }
 
 /** O(n) nearest declared numeric value (ties go to the earlier one); string `values` belong to `select`. */
