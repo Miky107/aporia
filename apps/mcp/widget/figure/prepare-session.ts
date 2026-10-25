@@ -84,6 +84,13 @@ function preparedSession(input: {
   return {
     session,
     commit: (host, target) => {
+      if (!options.allowDegrade) {
+        const degradation = session.scene.instance.degradation;
+        const reason =
+          state.reason ??
+          (degradation.rung === "none" ? undefined : degradation.reasons.join("; "));
+        if (reason !== undefined) throw new Error(reason);
+      }
       swapScene(session, { host, target, layer });
       wrapper.remove();
     },
@@ -118,10 +125,13 @@ function swapScene(
 /** Apply newer same-version metadata before making the prepared drawing visible. */
 export function prepareLatest(
   session: FigureSession,
-  options: Pick<SessionOptions, "meta" | "phase" | "width" | "height">,
+  options: Pick<SessionOptions, "meta" | "phase" | "width" | "height"> & {
+    readerParams?: Readonly<Record<string, number>>;
+  },
 ): void {
   session.reveal(options.phase);
   session.setParams(shownParams(options.meta, session.scene.instance.params));
+  if (options.readerParams) session.setParams(options.readerParams);
   session.present?.(options.meta.presentation, false);
   session.focus(shownFocus(options.meta));
   if (options.meta.view) session.restoreView?.(options.meta.view);

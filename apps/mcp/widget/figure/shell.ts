@@ -1,5 +1,6 @@
 import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
-import { withCamera, versionKey } from "./view-state.js";
+import { readerContinuity } from "./reader-continuity.js";
+import { withCamera, versionKey, restoreView } from "./view-state.js";
 export { versionKey } from "./view-state.js";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
@@ -88,6 +89,9 @@ export class FigureShell {
     this.shown = new ShownFlow(host, {
       controls: () => this.controls,
       view: () => this.viewState,
+      setView: (view) => {
+        this.viewState = view;
+      },
       selection: this.selection,
       changed: this.afterParams.bind(this),
     });
@@ -308,11 +312,21 @@ export class FigureShell {
   }
 
   private mounted(prepared: PreparedSession, next: PendingSession): void {
-    const model = next.model;
+    const retained = readerContinuity(
+      {
+        model: this.model,
+        params: this.session?.scene.instance.params ?? {},
+        view: this.viewState,
+      },
+      next.model,
+    );
+    const model = retained.model;
     const s = prepared.session;
+    const view = this.session ? retained.view : next.view;
     if (model.meta)
       prepareLatest(s, {
-        meta: { ...model.meta, view: next.view },
+        meta: { ...model.meta, view },
+        readerParams: retained.params,
         phase: model.phase,
         width: this.layout.stage.width(),
         height: next.height,
@@ -323,13 +337,13 @@ export class FigureShell {
     this.retext(model.meta?.localization);
     this.sessionKey = next.key;
     this.viewKey = next.key;
-    this.viewState = next.view;
+    this.viewState = view;
     this.height = next.height;
     this.diag("render-ok", next.key);
     this.session = s;
     this.layout.stage.setHeight(this.height);
     s.resize(this.layout.stage.width(), this.height);
-    this.shown.reset();
+    this.shown.reset(model.meta);
     s.reveal(this.model.phase);
     const { stage } = this.layout;
     stage.setLoading(false);
@@ -337,10 +351,12 @@ export class FigureShell {
     this.fitDrawing();
     stage.describe(s.scene.instance.a11yText);
     this.interact.mount(s, this.model.meta?.spec);
+    restoreView(s, view, this.selection);
     this.applyShown(s);
     prepared.activate?.();
     this.render();
     this.speak();
+    this.persistSoon();
   }
   private openFailed(reason: string): void {
     this.live.suspend();

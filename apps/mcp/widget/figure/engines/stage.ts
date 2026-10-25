@@ -32,7 +32,7 @@ export class StageSlot implements Mounted {
     };
     el.setAttribute("aria-busy", "true");
     this.prepared = this.mount()
-      .catch(() => {
+      .catch((error: unknown) => {
         if (this.disposed) return;
         const fallback = slot.props["fallback"],
           caption = slot.props["caption"];
@@ -42,7 +42,7 @@ export class StageSlot implements Mounted {
             : typeof caption === "string"
               ? caption
               : options.t("widget.error");
-        options.onDegrade(el.textContent);
+        options.onDegrade((error instanceof Error ? error.message : String(error)).slice(0, 1600));
       })
       .finally(() => {
         el.removeAttribute("aria-busy");

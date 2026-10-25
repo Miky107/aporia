@@ -121,3 +121,16 @@ it("retains supported fallbacks on first opening but refuses degraded replacemen
   expect(input.onDegrade).toHaveBeenCalledWith("Unavailable engine");
   fallback.dispose();
 });
+it("refuses a candidate that degrades after applying the latest reader values", async () => {
+  const input = options(),
+    prepared = await prepareSession({ ...input, allowDegrade: false });
+  const original = prepared.session.scene.instance;
+  Object.defineProperty(original, "degradation", {
+    get: () => ({ rung: "table", reasons: ["Invalid retained geometry"] }),
+  });
+  expect(() => {
+    prepared.commit(input.host, input.layer);
+  }).toThrow("Invalid retained geometry");
+  expect(input.host.textContent).toBe("Previous figure");
+  prepared.dispose();
+});
