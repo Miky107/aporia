@@ -57,6 +57,7 @@ function semantics(
     "aria-pressed": String(selected),
     style: "cursor:pointer",
     "pointer-events": "bounding-box",
+    ...(n.drag ? { "data-stage-params": [n.drag.x, n.drag.y].filter(Boolean).join(" ") } : {}),
   };
 }
 

@@ -1,4 +1,5 @@
 import { bindQuantityInput } from "./quantity-input.js";
+import { ControlVisibility, controlHint } from "./control-visibility.js";
 // The figure's own controls, from scene-runtime `controlsOf`: sliders, steppers and switches, each with a visible label and
 // value, plus a calm play button for playable ones. They exist only once the figure is revealed or has no question; until
 // then they are hidden, since moving them would draw the answer.
@@ -25,6 +26,7 @@ export interface ControlsView {
   sync(params: Params): void;
   /** Shows and enables the controls, or hides and disables them (stopping any play run). O(controls). */
   setAvailable(available: boolean): void;
+  setActiveParameters?(parameters: ReadonlySet<string>): void;
   dispose(): void;
 }
 
@@ -261,6 +263,7 @@ interface Part {
   c: SceneControl;
   built: Built;
   play: HTMLButtonElement | undefined;
+  stop: (() => void) | undefined;
 }
 
 function processControl(
@@ -334,7 +337,7 @@ function controlParts(
     });
     const play = c.playable && !o.reducedMotion ? player(c, o, built, stopAll) : undefined;
     if (play) stops.push(play.stop);
-    return { c, built, play: play?.node };
+    return { c, built, play: play?.node, stop: play?.stop };
   });
 }
 
@@ -399,40 +402,49 @@ export function controlsView(controls: readonly SceneControl[], o: ControlsOptio
   const content = groupedControls(fieldset, rows, controls, o);
   const hint = interactionHint(o);
   const root = el("div", { class: "controls-wrap" }, [hint, content]);
-  let hintTimer: ReturnType<typeof setTimeout> | undefined;
-  let hinted = false;
+  const visibility = visibilityOf(parts, rows),
+    hintState = controlHint(hint);
   let available = false;
   root.hidden = true;
+  const refresh = (): void => {
+    const shown = available && visibility.visible;
+    root.hidden = !shown;
+    fieldset.disabled = !shown;
+    if (!shown) stopAll();
+    hintState.show(shown);
+  };
   return {
     el: root,
     sync: (params) => {
-      parts.forEach((p, index) => {
-        const condition = p.c.visibleAt;
-        const row = rows[index];
-        if (row)
-          row.hidden =
-            condition !== undefined && !condition.values.includes(params[condition.param] ?? 0);
+      visibility.sync(params);
+      parts.forEach((p) => {
         const v = params[p.c.param] ?? p.c.init;
         p.built.sync(v);
         processes.get(p.c.param)?.sync(v);
       });
-      root.hidden = !available || rows.every((row) => row.hidden);
+      refresh();
     },
     setAvailable: (next) => {
       available = next;
-      if (!available) stopAll();
-      if (available && !hinted) {
-        hinted = true;
-        hintTimer = setTimeout(() => {
-          hint.style.visibility = "hidden";
-        }, 4500);
-      }
-      fieldset.disabled = !available;
-      root.hidden = !available || rows.every((row) => row.hidden);
+      refresh();
+    },
+    setActiveParameters: (parameters) => {
+      visibility.setActive(parameters);
+      refresh();
     },
     dispose: () => {
       stopAll();
-      clearTimeout(hintTimer);
+      hintState.dispose();
     },
   };
+}
+
+function visibilityOf(parts: readonly Part[], rows: readonly HTMLElement[]): ControlVisibility {
+  return new ControlVisibility(
+    parts.map((part) => part.c),
+    rows,
+    (index) => {
+      parts[index]?.stop?.();
+    },
+  );
 }

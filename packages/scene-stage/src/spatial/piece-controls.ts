@@ -25,6 +25,7 @@ export function bindPieceKeys(
       button.textContent = label;
       button.setAttribute("aria-label", label);
       button.dataset["stagePiece"] = entry.node.id;
+      if (binding) button.dataset["stageParams"] = binding.param;
       button.style.cssText = hiddenStyle;
       button.onfocus = () => {
         port.parts.element.style.outline = "1px solid currentColor";

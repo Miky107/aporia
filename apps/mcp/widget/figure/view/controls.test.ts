@@ -57,6 +57,7 @@ describe("controls", () => {
       options({ onInput }),
     );
     view.sync({ angle: 30 });
+    view.setAvailable(true);
     expect(view.el.querySelector<HTMLInputElement>("input")?.value).toBe("30");
     const sw = view.el.querySelector<HTMLButtonElement>("[role=switch]");
     sw?.click();
