@@ -26,6 +26,7 @@ export interface StageHandle {
   update(context: Partial<StageContext>): void;
   replace(input: unknown, options: StageMountOptions, animate?: boolean): void;
   present(id: string, animate?: boolean): void;
+  preparePresentation?(id: string, animate?: boolean): () => void;
   seek(progress: number): void;
   reverse(): void;
   visibility(visible: boolean): void;
@@ -289,9 +290,16 @@ class StageMount implements StageHandle {
     this.paint();
   }
   present(id: string, animate = false): void {
-    if (this.disposed) return;
-    this.player?.go(id, animate);
-    this.pieces.clear();
+    this.preparePresentation(id, animate)();
+  }
+  preparePresentation(id: string, animate = false): () => void {
+    if (this.disposed) return () => {};
+    const commit = this.player?.prepare(id, animate);
+    return () => {
+      if (this.disposed) return;
+      commit?.();
+      this.pieces.clear();
+    };
   }
   seek(progress: number): void {
     if (!this.disposed) this.player?.seek(progress);

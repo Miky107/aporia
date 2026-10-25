@@ -1,3 +1,4 @@
+import { validatePose } from "./resolve/properties.js";
 import { orientationOverrides, assertOrientations } from "./orientation.js";
 import { orientationEndpoints } from "./camera-orientation.js";
 import {
@@ -31,6 +32,7 @@ export class StagePlayer {
   private timeline: ComposedTimeline | undefined;
   private state: string;
   private current: MotionFrame = {};
+  private disposed = false;
   private muted = new Map<string, MotionFrame[string]>();
   constructor(
     private readonly presentation: StagePresentation,
@@ -54,20 +56,42 @@ export class StagePlayer {
     return this.state;
   }
   go(id: string, animate = false): void {
+    this.prepare(id, animate)();
+  }
+  /** Validate a complete transition without changing the displayed appearance or allocating a clock. */
+  prepare(id: string, animate = false): () => void {
+    if (this.disposed) return () => {};
     const state = Object.hasOwn(this.presentation.states, id)
       ? this.presentation.states[id]
       : undefined;
     if (!state) throw new Error(`unknown stage presentation: ${id}`);
+    Object.values(state).forEach(validatePose);
     if (!animate) {
-      this.cut(id, state);
-      return;
+      assertOrientations(state);
+      this.options.check?.(state);
+      return () => {
+        if (!this.disposed) this.cut(id, state);
+      };
     }
+    const prior = this.state,
+      appearance = this.current,
+      base = this.options.base(),
+      signature = JSON.stringify(base);
+    const prepared = this.plan(id, state, base);
+    return () => {
+      if (this.disposed) return;
+      const fresh = this.options.base();
+      const changed =
+        this.current !== appearance || this.state !== prior || JSON.stringify(fresh) !== signature;
+      this.play(id, state, changed ? this.plan(id, state, fresh) : prepared);
+    };
+  }
+  private plan(id: string, state: MotionFrame, base: MotionFrame) {
     const prior = this.state;
-    const base = this.options.base(),
-      { current, final } = orientationEndpoints(
-        mergeFrames(base, this.current),
-        mergeFrames(base, state),
-      );
+    const { current, final } = orientationEndpoints(
+      mergeFrames(base, this.current),
+      mergeFrames(base, state),
+    );
     const authored = this.presentation.transitions?.find(
       (t) => t.from === prior && t.to === id,
     )?.clips;
@@ -76,7 +100,19 @@ export class StagePlayer {
     const compiled = compileMotion(adapted, current);
     assertDestination(compiled, final);
     checkSamples(compiled, final, this.options.check);
-    const lanes = compiled.lanes;
+    return { adapted, current, compiled };
+  }
+  private play(
+    id: string,
+    state: MotionFrame,
+    prepared: {
+      adapted: MotionPlan;
+      current: MotionFrame;
+      compiled: ReturnType<typeof compileMotion>;
+    },
+  ): void {
+    const { adapted, current, compiled } = prepared,
+      lanes = compiled.lanes;
     this.timeline?.dispose();
     this.muted.clear();
     this.state = id;
@@ -128,6 +164,7 @@ export class StagePlayer {
     this.owner.resume();
   }
   dispose(): void {
+    this.disposed = true;
     this.timeline?.dispose();
     this.owner.dispose();
   }
@@ -152,7 +189,6 @@ function checkSamples(
   state: MotionFrame,
   check: ((pose: MotionFrame) => void) | undefined,
 ): void {
-  if (!check) return;
   for (const progress of [0, 0.5, 1]) {
     const sampled = sampleMotion(compiled, compiled.duration * progress),
       lanes: Record<string, Record<string, MotionValue>> = {};
@@ -162,7 +198,9 @@ function checkSamples(
       if (value !== undefined) props[property] = value;
       lanes[target] = props;
     }
-    check(mergeFrames(state, lanes));
+    const pose = mergeFrames(state, lanes);
+    Object.values(pose).forEach(validatePose);
+    check?.(pose);
   }
 }
 function assertDestination(compiled: ReturnType<typeof compileMotion>, final: MotionFrame): void {

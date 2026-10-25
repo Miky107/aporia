@@ -136,8 +136,15 @@ export class StageSlot implements Mounted {
     this.handle?.resetView();
   }
   present(id: string | undefined, animate: boolean): void {
-    this.presentation = id;
-    if (id) this.handle?.present(id, animate);
+    this.preparePresentation(id, animate)();
+  }
+  preparePresentation(id: string | undefined, animate: boolean): () => void {
+    const commit = id ? this.handle?.preparePresentation?.(id, animate) : undefined;
+    return () => {
+      this.presentation = id;
+      if (commit) commit();
+      else if (id) this.handle?.present(id, animate);
+    };
   }
   update(scope: Readonly<Record<string, number>>): void {
     this.scope = scope;

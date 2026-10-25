@@ -232,20 +232,22 @@ export class FigureShell {
       if (!this.text.matches(s.localization, locale) || key !== this.sessionKey) this.open(s, next);
       else {
         this.opening.cancel();
-        this.model = next;
-        this.refresh();
+        this.refreshModel(next);
       }
     }
     this.render();
     this.live.follow(s, s.newerVersion);
   }
 
-  private refresh(): void {
-    const s = this.session;
-    if (!s) return;
-    s.reveal(this.model.phase);
-    this.shown.apply(s);
-    this.persistSoon();
+  private refreshModel(next: FigureModel): void {
+    const reason = this.shown.refresh(next, (model) => {
+      this.model = model;
+    });
+    if (reason !== undefined) this.openFailed(reason);
+    else {
+      this.renderFailure = undefined;
+      this.persistSoon();
+    }
   }
 
   private retext(given: Localization | undefined): boolean {
@@ -361,7 +363,6 @@ export class FigureShell {
     this.persistSoon();
   }
   private openFailed(reason: string): void {
-    this.live.suspend();
     if (this.session) {
       this.renderFailure = reason;
       this.diag("update-failed", reason);

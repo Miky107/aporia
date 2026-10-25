@@ -40,6 +40,9 @@ export class LiveFollow {
   private readonly poll: LivePoll;
   private readonly unbind: () => void;
   private rev: number | undefined;
+  private seen: string | undefined;
+  private generation = 0;
+  private closed = false;
 
   constructor(private readonly host: FollowHost) {
     this.poll = new LivePoll({
@@ -53,23 +56,35 @@ export class LiveFollow {
 
   /** Follows the figure `meta` shows, unless it is an older version (`newer`). */
   follow(meta: ShowMeta, newer: number | undefined): void {
+    if (this.closed) return;
+    this.generation += 1;
     this.rev = meta.rev;
+    this.seen = identity(meta, newer);
     if (newer === undefined) this.poll.start();
     else this.poll.stop();
   }
 
   /** Stops for good (teardown). */
   close(): void {
+    this.closed = true;
+    this.generation += 1;
     this.poll.stop();
     this.unbind();
   }
-  /** Keep a rejected replacement on its last usable version until another explicit update. */
-  suspend(): void {
-    this.poll.stop();
+  private owns(generation: number, ref: NonNullable<FigureModel["ref"]>): boolean {
+    const current = this.host.model().ref;
+    return (
+      !this.closed &&
+      this.generation === generation &&
+      current?.project === ref.project &&
+      current.figure === ref.figure &&
+      current.version === ref.version
+    );
   }
 
   private async read(): Promise<boolean> {
-    const ref = this.host.model().ref;
+    const generation = this.generation,
+      ref = this.host.model().ref;
     if (!ref) return false;
     const meta = this.host.model().meta;
     const known =
@@ -83,11 +98,27 @@ export class LiveFollow {
       follow: true,
       ...known,
     });
+    if (!this.owns(generation, ref)) return false;
     const s = figureStateOf(reply);
     if (!s) return false;
+    const signature = identity(s, s.newerVersion);
+    if (signature === this.seen) return false;
+    this.seen = signature;
     const changed = liveChanged(this.host.model(), this.rev, s);
     this.rev = s.rev ?? 0;
     if (changed) this.host.apply(s);
     return changed;
   }
+}
+
+function identity(meta: ShowMeta, newer: number | undefined): string {
+  return JSON.stringify([
+    meta.project,
+    meta.figure,
+    meta.version,
+    meta.rev,
+    meta.state,
+    meta.localization.locale,
+    newer,
+  ]);
 }

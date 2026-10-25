@@ -72,3 +72,91 @@ describe("live follow", () => {
     follow.close();
   });
 });
+
+it("keeps following after a rejected version without retrying identical failed metadata", async () => {
+  const model = modelOf(result()),
+    timers = { set: vi.fn(() => 1), clear: vi.fn() };
+  let next = result({ version: 2, rev: 1, state: "exploring" });
+  const callTool = vi.fn(() => Promise.resolve({ structuredContent: next })),
+    apply = vi.fn(() => {
+      throw new Error("Rejected view");
+    });
+  const follow = new LiveFollow({
+    port: { callTool } as unknown as HostPort,
+    doc: document,
+    timers,
+    model: () => model,
+    apply,
+  });
+  follow.follow(meta(), undefined);
+  window.dispatchEvent(new Event("focus"));
+  await vi.waitFor(() => {
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+  window.dispatchEvent(new Event("focus"));
+  await vi.waitFor(() => {
+    expect(callTool).toHaveBeenCalledTimes(2);
+  });
+  expect(apply).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => {
+    expect(timers.set).toHaveBeenCalledTimes(3);
+  });
+  next = result({ version: 2, rev: 2, state: "exploring" });
+  window.dispatchEvent(new Event("focus"));
+  await vi.waitFor(() => {
+    expect(apply).toHaveBeenCalledTimes(2);
+  });
+  follow.close();
+});
+
+it("drops a pending server response after teardown", async () => {
+  let resolve: (reply: unknown) => void = () => {};
+  const callTool = vi.fn(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    ),
+    apply = vi.fn();
+  const follow = new LiveFollow({
+    port: { callTool } as unknown as HostPort,
+    doc: document,
+    timers: { set: () => 1, clear: () => {} },
+    model: () => modelOf(result()),
+    apply,
+  });
+  follow.follow(meta(), undefined);
+  window.dispatchEvent(new Event("focus"));
+  expect(callTool).toHaveBeenCalledOnce();
+  follow.close();
+  resolve({ structuredContent: result({ version: 2, rev: 1 }) });
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(apply).not.toHaveBeenCalled();
+});
+it("drops an old figure's response when another figure owns the view", async () => {
+  let resolve: (reply: unknown) => void = () => {},
+    model = modelOf(result());
+  const callTool = vi.fn(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    ),
+    apply = vi.fn();
+  const follow = new LiveFollow({
+    port: { callTool } as unknown as HostPort,
+    doc: document,
+    timers: { set: () => 1, clear: () => {} },
+    model: () => model,
+    apply,
+  });
+  follow.follow(meta(), undefined);
+  window.dispatchEvent(new Event("focus"));
+  model = modelOf(result({ project: "other" }));
+  resolve({ structuredContent: result({ version: 2, rev: 1 }) });
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(apply).not.toHaveBeenCalled();
+  follow.close();
+});

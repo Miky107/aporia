@@ -362,3 +362,46 @@ it("allows a transient emphasis that returns to its absolute endpoint", () => {
   expect(player.snapshot()).toEqual({});
   player.dispose();
 });
+
+it("prepares transitions without touching appearance or allocating playback frames", () => {
+  const c = clock(),
+    frames: MotionFrame[] = [];
+  const p = new StagePlayer(
+    { initial: "a", states: { a: { dot: { x: 0 } }, b: { dot: { x: 100 } } } },
+    c.port,
+    {
+      base: () => ({ dot: { x: 0 } }),
+      apply: (frame) => {
+        frames.push(frame);
+      },
+    },
+  );
+  const prepared = p.prepare("b", true);
+  expect(p.stateId()).toBe("a");
+  expect(p.snapshot()["dot"]?.["x"]).toBe(0);
+  expect(c.size()).toBe(0);
+  p.override("dot", { x: 30 });
+  prepared();
+  p.seek(0.5);
+  expect(p.snapshot()["dot"]?.["x"]).toBe(65);
+  p.dispose();
+  const count = frames.length;
+  prepared();
+  expect(frames).toHaveLength(count);
+});
+
+it("rebases a prepared transition when a model baseline changed without a visual override", () => {
+  const c = clock();
+  let x = 0;
+  const p = new StagePlayer({ initial: "a", states: { a: {}, b: { dot: { x: 10 } } } }, c.port, {
+    base: () => ({ dot: { x } }),
+    apply: () => {},
+  });
+  const prepared = p.prepare("b", true);
+  x = 5;
+  prepared();
+  expect(p.snapshot()["dot"]?.["x"]).toBe(5);
+  p.seek(0.5);
+  expect(p.snapshot()["dot"]?.["x"]).toBe(7.5);
+  p.dispose();
+});

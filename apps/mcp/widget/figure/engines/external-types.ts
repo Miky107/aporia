@@ -6,6 +6,7 @@ export interface Mounted {
   restore?(view: FigureViewState): void;
   select?(ids: readonly string[]): void;
   present?(id: string | undefined, animate: boolean): void;
+  preparePresentation?(id: string | undefined, animate: boolean): () => void;
   frame?(cue: CameraCue, animate: boolean): void;
   highlight?(ids: readonly string[]): void;
   visibility?(visible: boolean): void;

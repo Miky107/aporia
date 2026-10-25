@@ -79,6 +79,9 @@ Repair the model, composition or renderer responsible for a defect; then inspect
 again. Do not hide defects with fixture-specific offsets or polish colors around
 a wrong representation. A schema pass proves accepted structure, not explanatory
 quality. A successful tool update does not prove the browser interaction works.
+If the widget reports a rejected update, describe the last confirmed view rather
+than the requested destination. Repair the cause and issue a corrected update;
+the saved presentation id alone does not prove that state was painted.
 
 Keep a concise internal record of states viewed, interactions exercised and
 remaining limits. Do not tell the person a touch or WebGL inspection happened

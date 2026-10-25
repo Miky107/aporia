@@ -55,6 +55,7 @@ export interface FigureSession {
   readonly hasSpatial: boolean;
   resetView(): void;
   present?(id: string | undefined, animate: boolean): void;
+  preparePresentation?(id: string | undefined, animate: boolean): () => void;
   restoreView?(view: FigureViewState): void;
   highlight?(ids: readonly string[]): void;
   readonly scene: Scene2d;
@@ -259,8 +260,17 @@ function writeSandboxReadout(
 function viewCommands(
   externals: Externals,
   o: SessionOptions,
-): Pick<FigureSession, "present" | "restoreView" | "highlight"> {
+): Pick<FigureSession, "present" | "preparePresentation" | "restoreView" | "highlight"> {
   return {
+    preparePresentation: (id, animate) =>
+      externals.preparePresentation?.(
+        id,
+        presentationState(o.meta.spec, id)?.cameras ?? {},
+        animate,
+      ) ??
+      (() => {
+        externals.present(id, presentationState(o.meta.spec, id)?.cameras ?? {}, animate);
+      }),
     present: (id, animate) => {
       externals.present(id, presentationState(o.meta.spec, id)?.cameras ?? {}, animate);
     },

@@ -52,6 +52,11 @@ export interface Externals {
     cameras: Readonly<Record<string, CameraCue>>,
     animate: boolean,
   ): void;
+  preparePresentation?(
+    id: string | undefined,
+    cameras: Readonly<Record<string, CameraCue>>,
+    animate: boolean,
+  ): () => void;
   highlight(ids: readonly string[]): void;
   restore(view: FigureViewState): void;
   readonly reset: () => void;
@@ -129,20 +134,15 @@ function externalHandle(
   initial: string | undefined,
   stopVisibility: () => void,
 ): Externals {
-  let current = initial;
   const each = (fn: (m: Mounted) => void): void => {
     eachMounted(entries, fn);
   };
+  const preparePresentation = presentationCoordinator(entries, initial);
   return {
     ready: preparedEntries(entries),
+    preparePresentation,
     present: (id, cameras, animate) => {
-      if (id === current) return;
-      current = id;
-      entries.forEach((e) => {
-        e.mounted.present?.(id, animate);
-        const cue = cameras[e.slot.id];
-        if (cue) e.mounted.frame?.(cue, animate);
-      });
+      preparePresentation(id, cameras, animate)();
     },
     highlight: (ids) => {
       each((m) => m.highlight?.(ids));
@@ -246,4 +246,36 @@ function preparedEntries(entries: readonly Entry[]): Promise<void> {
   return Promise.all(entries.flatMap((e) => (e.mounted.prepared ? [e.mounted.prepared] : []))).then(
     () => {},
   );
+}
+
+function prepareEntry(
+  entry: Entry,
+  id: string | undefined,
+  cue: CameraCue | undefined,
+  animate: boolean,
+): () => void {
+  const ready = entry.mounted.preparePresentation?.(id, animate);
+  return () => {
+    if (ready) ready();
+    else entry.mounted.present?.(id, animate);
+    if (cue) entry.mounted.frame?.(cue, animate);
+  };
+}
+
+function presentationCoordinator(entries: Entry[], initial: string | undefined) {
+  let current = initial;
+  return (
+    id: string | undefined,
+    cameras: Readonly<Record<string, CameraCue>>,
+    animate: boolean,
+  ): (() => void) => {
+    if (id === current) return () => {};
+    const commits = entries.map((e) => prepareEntry(e, id, cameras[e.slot.id], animate));
+    return () => {
+      commits.forEach((commit) => {
+        commit();
+      });
+      current = id;
+    };
+  };
 }
