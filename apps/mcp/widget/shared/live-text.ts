@@ -1,4 +1,4 @@
-import { textFor, localizationOf, type Text } from "./i18n.js";
+import { textFor, localizationOf, type Text, type MissingTranslation } from "./i18n.js";
 import type { Localization } from "../../src/shared/types.js";
 export interface LiveText extends Text {
   readonly key: string;
@@ -6,8 +6,8 @@ export interface LiveText extends Text {
   set(localization: Localization | undefined, host?: string): boolean;
 }
 /** Views retain this facade while a language update replaces only its catalog data. */
-export function liveText(localization: Localization): LiveText {
-  let text = textFor(localization);
+export function liveText(localization: Localization, missing?: MissingTranslation): LiveText {
+  let text = textFor(localization, missing);
   let key = JSON.stringify(localization);
   return {
     get key() {
@@ -25,7 +25,7 @@ export function liveText(localization: Localization): LiveText {
         id = JSON.stringify(data);
       if (id === key) return false;
       key = id;
-      text = textFor(data);
+      text = textFor(data, missing);
       return true;
     },
   };

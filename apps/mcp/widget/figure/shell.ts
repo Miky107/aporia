@@ -9,8 +9,8 @@ import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { prepareVersionHandoff } from "./version-handoff.js";
 import { mount } from "../shared/dom.js";
 import { applyHostContext } from "../shared/host.js";
-import { applyLocale, localizationOf, textFor } from "../shared/i18n.js";
-import { liveText, type LiveText } from "../shared/live-text.js";
+import { applyLocale, localizationOf } from "../shared/i18n.js";
+import { type LiveText } from "../shared/live-text.js";
 import { figureStateOf, showStructuredOf, type ToolResultLike } from "../shared/tool-result.js";
 import { figureContext } from "./context/figure-context.js";
 import { DisplayFlow } from "./display.js";
@@ -24,6 +24,7 @@ import { sessionControls } from "./session-controls.js";
 import type { ShellHost, ShellOptions } from "./shell-host.js";
 import { InteractFlow } from "./interact/flow.js";
 import { resultShape } from "./live/diag.js";
+import { monitoredLiveText, monitoredText } from "./live/localization.js";
 import { LiveFollow } from "./live/follow.js";
 import { readBack, type FigureHint } from "./live/recover.js";
 import { shownText } from "./shown.js";
@@ -68,7 +69,7 @@ export class FigureShell {
   constructor(private readonly o: ShellOptions) {
     this.timers = o.timers ?? REAL_TIMERS;
     const localization = localizationOf(undefined, o.port.context()?.locale);
-    this.text = liveText(localization);
+    this.text = monitoredLiveText(localization, o.diag, () => this.model.meta !== undefined);
     const host = this.hostView();
     this.display = new DisplayFlow(host, {
       resize: (width) => {
@@ -126,12 +127,12 @@ export class FigureShell {
   }
 
   input(): void {
-    this.diag("tool-input");
+    this.o.diag?.("tool-input");
     if (!this.model.ref) this.layout.stage.setLoading(true);
   }
 
   result(r: ToolResultLike): void {
-    this.diag("tool-result", resultShape(r));
+    this.o.diag?.("tool-result", resultShape(r));
     const s = figureStateOf(r),
       fallback = showStructuredOf(r);
     if (s) this.show(s);
@@ -149,14 +150,10 @@ export class FigureShell {
    * figure this server last showed, for a host that handed the view nothing.
    */
   async resume(hint: FigureHint, why: string): Promise<void> {
-    this.diag(`fallback-${why}`, JSON.stringify(hint));
+    this.o.diag?.(`fallback-${why}`, JSON.stringify(hint));
     const s = await readBack(this.o.port, hint);
     if (s) this.show(s);
     else if (!this.model.ref) this.fail(`no figure from ${why}`);
-  }
-
-  private diag(event: string, detail?: string): void {
-    this.o.diag?.(event, detail);
   }
 
   /** Theme, fonts, display mode or locale changed on the host. */
@@ -248,7 +245,7 @@ export class FigureShell {
   }
 
   private fail(reason = "render failed"): void {
-    this.diag("render-failed", reason);
+    this.o.diag?.("render-failed", reason);
     this.disposeSession();
     this.dispatch({ type: "fail" });
     this.render();
@@ -276,7 +273,7 @@ export class FigureShell {
         },
         host: stage.host,
         layer: stage.layer,
-        text: textFor(meta.localization),
+        text: monitoredText(meta.localization, this.o.diag),
         reducedMotion: this.o.reducedMotion,
         assets: assetsOf(meta, (uri) => this.o.port.readResource(uri)),
         phase: model.phase,
@@ -342,7 +339,7 @@ export class FigureShell {
     this.viewKey = next.key;
     this.viewState = view;
     this.height = height;
-    this.diag("render-ok", next.key);
+    this.o.diag?.("render-ok", next.key);
     this.session = s;
     this.layout.stage.setHeight(this.height);
     s.resize(this.layout.stage.width(), this.height);
@@ -366,7 +363,7 @@ export class FigureShell {
   private openFailed(reason: string): void {
     if (this.session) {
       this.renderFailure = reason;
-      this.diag("update-failed", reason);
+      this.o.diag?.("update-failed", reason);
       this.sync.context();
     } else this.fail("the drawing could not be painted");
     this.render();
@@ -388,15 +385,16 @@ export class FigureShell {
     const m = this.model;
     const { interactive } = flagsOf(m);
     const l = this.layout;
+    const reset = interactive && this.session?.hasSpatial;
     l.stage.setResetView(
-      interactive && this.session?.hasSpatial ? () => this.session?.resetView() : undefined,
-      this.text.t("widget.resetView"),
+      reset ? () => this.session?.resetView() : undefined,
+      reset ? this.text.t("widget.resetView") : "",
     );
     l.root.dataset["phase"] = m.phase;
     l.caption.render(m);
     l.notices.render(m, this.nativeReason(), this.renderFailure !== undefined);
     l.error.hidden = m.phase !== "error";
-    l.error.textContent = this.text.t("widget.error");
+    l.error.textContent = m.phase === "error" ? this.text.t("widget.error") : "";
     l.stage.el.hidden = m.phase === "error";
     this.controls?.setAvailable(interactive);
     l.stage.setTappable(this.session && interactive ? [] : undefined);

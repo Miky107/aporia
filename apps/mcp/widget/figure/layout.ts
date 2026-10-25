@@ -25,11 +25,10 @@ export interface Layout {
 }
 
 /** The hidden alert paragraph shown when the figure cannot render. */
-function errorBanner(text: Text): HTMLElement {
+function errorBanner(): HTMLElement {
   const error = el("p", {
     class: "fig-error",
     attrs: { role: "alert" },
-    text: text.t("widget.error"),
   });
   error.hidden = true;
   return error;
@@ -41,7 +40,7 @@ export function buildLayout(text: Text, h: LayoutHandlers): Layout {
   const notices = noticesView(text);
   const controlsSlot = el("div", { class: "controls-slot" });
   const live = liveView();
-  const error = errorBanner(text);
+  const error = errorBanner();
   stage.el.append(controlsSlot);
   stage.el.append(el("figcaption", { class: "fig-foot" }, [caption.el]));
   const main = el("main", { class: "fig-main" }, [stage.el, error, notices.el, live.el]);

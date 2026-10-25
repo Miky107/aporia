@@ -8,6 +8,7 @@ export type { MessageKey };
 
 export type Vars = Readonly<Record<string, string | number>>;
 export type Translate = (key: MessageKey, vars?: Vars) => string;
+export type MissingTranslation = (key: MessageKey) => void;
 
 /** How the widget writes text for one person. */
 export interface Text {
@@ -37,10 +38,15 @@ export const fill = (template: string, vars: Vars = {}): string =>
   );
 
 /** A translator over `messages` with the English catalog behind it. O(template length) per call. */
-export function translator(messages: Readonly<Record<string, string>> = {}): Translate {
+export function translator(
+  messages: Readonly<Record<string, string>> = {},
+  missing?: MissingTranslation,
+): Translate {
   return (key, vars) => {
     const given = messages[key];
-    return fill(typeof given === "string" && given !== "" ? given : MESSAGES[key], vars);
+    if (typeof given === "string" && given !== "") return fill(given, vars);
+    missing?.(key);
+    return fill(MESSAGES[key], vars);
   };
 }
 
@@ -76,11 +82,11 @@ function dateFormat(locale: string): Intl.DateTimeFormat {
 }
 
 /** Text for one localization; formatters are cached per locale and shared across views. O(1). */
-export function textFor(localization: Localization): Text {
+export function textFor(localization: Localization, missing?: MissingTranslation): Text {
   const locale = safeLocale(localization.locale);
   return {
     locale,
-    t: translator(localization.messages),
+    t: translator(localization.messages, locale.split("-")[0] === "en" ? undefined : missing),
     num: (n, digits = 2) =>
       Number.isFinite(n) ? numberFormat(locale, digits).format(n) : String(n),
     date: (iso) => {

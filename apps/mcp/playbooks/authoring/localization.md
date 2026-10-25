@@ -36,3 +36,6 @@ in the scene. A localized shell does not translate previously authored content.
 Inspect visible and accessible names in the actual host at narrow widths too.
 Updating messages also refreshes figures that are already open, including changes
 within the same locale. It preserves their parameters, presentation and camera.
+Host diagnostics report missing widget translations that the figure actually
+uses. Add those stable keys to the project messages and inspect the view again;
+do not translate an unused catalog or show diagnostics as figure content.
