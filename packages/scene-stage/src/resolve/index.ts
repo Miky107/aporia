@@ -1,3 +1,5 @@
+import { stageRegions } from "../geometry/regions.js";
+import { nodeViewport } from "../geometry/viewports.js";
 import { projectedPoint } from "./projected.js";
 import type { CompiledStage, ResolvedNode, StageContext } from "../types.js";
 import { STAGE_LIMITS } from "../schema.js";
@@ -18,10 +20,20 @@ export function resolveStage(stage: CompiledStage, given: StageContext): Resolve
     if (count > STAGE_LIMITS.points) throw new Error("stage geometry exceeds point budget");
     paths.set(node.id, geometry);
   }
+  const regions = new Map(stageRegions(stage, context).map((region) => [region.id, region.box]));
   const own = new Map(
     stage.order.map((n) => [
       n.id,
-      localBounds(n, props.get(n.id) ?? {}, paths.get(n.id) ?? [], context),
+      n.kind === "space3d"
+        ? {
+            ...(regions.get(nodeViewport(stage, n.id)) ?? {
+              width: context.width,
+              height: context.height,
+            }),
+            x: 0,
+            y: 0,
+          }
+        : localBounds(n, props.get(n.id) ?? {}, paths.get(n.id) ?? [], context),
     ]),
   );
   const layout = createLayout(

@@ -132,3 +132,28 @@ it("hides projected marks along with a hidden spatial piece", () => {
   expect(label()?.getAttribute("aria-hidden")).toBe("true");
   handle.dispose();
 });
+
+it("picks and drags through a scaled and rotated panel rather than its screen bounding rectangle", () => {
+  const host = document.createElement("div"),
+    onParam = vi.fn(),
+    input = {
+      ...spec,
+      nodes: [
+        { id: "group", kind: "group", affine: [0.6, 0.3, -0.3, 0.6, 80, 20] },
+        ...spec.nodes.map((node) => ({ ...node, parent: "group" })),
+      ],
+    };
+  const handle = mountStage(host, input, { context, spatial: mountStageSpatial, onParam });
+  const canvas = host.querySelector("canvas");
+  if (!canvas) throw new Error("Missing canvas");
+  canvas.getBoundingClientRect = () => ({ left: -28, top: 20, width: 468, height: 396 }) as DOMRect;
+  canvas.setPointerCapture = vi.fn();
+  const start = handle.project("space", "part");
+  if (!start) throw new Error("Missing projected piece");
+  pointer(canvas, "pointerdown", start.x, start.y);
+  expect(onParam).toHaveBeenCalledWith("p", 0, false);
+  pointer(canvas, "pointermove", start.x + 30, start.y + 15);
+  pointer(canvas, "pointerup", start.x + 30, start.y + 15);
+  expect(onParam.mock.calls.at(-1)?.[1]).toBeGreaterThan(0);
+  handle.dispose();
+});

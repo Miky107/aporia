@@ -1,4 +1,6 @@
-import { orbitOrientation, readerOrbitPose } from "./orbit-pose.js";
+import { orbitOrientation, readerOrbitPose, orbitDrag } from "./orbit-pose.js";
+import { SpatialPanel } from "./panel.js";
+import { resolveStage } from "../resolve/index.js";
 import { visualAlpha } from "../render/alpha.js";
 import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
@@ -13,11 +15,10 @@ import {
   orbitPosition,
   worldBounds,
   pickAt,
-  toNdc,
   setEmphasis,
 } from "@aporia/scene-3d/kernel";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
-import type { Bounds, Point, StageContext } from "../types.js";
+import type { Bounds, Point, StageContext, Matrix2 } from "../types.js";
 import { stageViewports } from "../geometry/viewports.js";
 import { setSpatialCamera, cameraPose, projectPoint, fitSpatialCamera } from "./camera.js";
 import { applySpatialPose } from "./pose.js";
@@ -52,11 +53,17 @@ export class SpatialView {
       target: p.initial.target as [number, number, number],
       damping: false,
       interactive: p.interactive,
+      mapDrag: (x, y) =>
+        orbitDrag(
+          p.panel.delta({ x, y }, p.canvas.getBoundingClientRect()),
+          this.gestureOrientation,
+        ),
       onChange: () => {
         this.changed();
       },
       onTap: (x, y) => {
-        const id = pickAt(toNdc(x, y, p.canvas.getBoundingClientRect()), p.camera, p.graph.root);
+        const point = p.panel.ndc({ x, y }, p.canvas.getBoundingClientRect()),
+          id = point && pickAt(point, p.camera, p.graph.root);
         if (id) this.callbacks.select(`${input.node.id}.${id}`);
       },
     });
@@ -71,9 +78,14 @@ export class SpatialView {
       stopPieces();
       stopCamera();
     };
-    input.host.append(p.element);
+    input.host.append(p.viewport);
     try {
-      this.update(input.context, resolvePoses(input.stage, input.context).get(input.node.id));
+      this.update(
+        input.context,
+        resolvePoses(input.stage, input.context).get(input.node.id),
+        resolveStage(input.stage, input.context).find((n) => n.source.id === input.node.id)
+          ?.transform,
+      );
     } catch (error) {
       this.dispose();
       throw error;
@@ -103,21 +115,28 @@ export class SpatialView {
     this.userCamera = true;
     this.pose = undefined;
   }
-  update(context: StageContext, own: NodePose = {}): void {
+  update(context: StageContext, own: NodePose = {}, matrix: Matrix2 = [1, 0, 0, 1, 0, 0]): void {
     if (this.disposed) return;
     this.current = context;
     this.retheme(context);
     updateGraph(this.parts.graph, { ...context.params, stageTime: context.time ?? 0 });
     applySpatialPose(this.parts.graph, this.input.node.id, context.pose ?? {});
     updatePieceKeys(this.parts);
-    this.layout(context);
+    this.layout(context, matrix);
     this.updateCamera(context);
     this.emphasis(context);
     const shown = this.show(own);
     if (this.visible && shown) this.parts.renderer.draw(this.parts.scene, this.parts.camera);
   }
   private show(own: NodePose): boolean {
-    const shown = Number(own["visible"] ?? 1) > 0 && Number(own["opacity"] ?? 1) > 0;
+    const shown =
+      Number(own["visible"] ?? 1) > 0 &&
+      Number(own["opacity"] ?? 1) > 0 &&
+      this.parts.panel.drawable();
+    if (!shown && this.parts.element.contains(this.parts.element.ownerDocument.activeElement)) {
+      this.input.host.tabIndex = -1;
+      this.input.host.focus({ preventScroll: true });
+    }
     this.shown = shown;
     this.alpha = visualAlpha(own);
     this.parts.element.hidden = !shown;
@@ -187,7 +206,9 @@ export class SpatialView {
       p.applyMatrix4(entry.wrapper.matrixWorld);
     }
     const screen = projectPoint(p.toArray(), this.parts.camera, this.box);
-    return screen ? { ...screen, opacity: this.alpha } : undefined;
+    if (!screen) return undefined;
+    const projected = this.parts.panel.project(screen);
+    return insideViewport(projected, this.box) ? { ...projected, opacity: this.alpha } : undefined;
   }
   frame(objects: readonly string[] | undefined, padding: number): MotionFrame[string] | undefined {
     const roots = objects
@@ -212,18 +233,27 @@ export class SpatialView {
     this.orbit.dispose();
     this.parts.renderer.dispose();
     disposeGraph(this.parts.graph);
-    this.parts.element.remove();
+    this.parts.viewport.remove();
   }
-  private layout(context: StageContext): void {
+  private layout(context: StageContext, matrix: Matrix2): void {
     const view = stageViewports(this.input.stage, context).find((v) => v.id === this.parts.view.id);
     if (!view) return;
     const old = this.box;
     this.box = view.box;
-    Object.assign(this.parts.element.style, {
+    this.parts.panel = new SpatialPanel(this.box, matrix);
+    Object.assign(this.parts.viewport.style, {
       left: `${String(this.box.x)}px`,
       top: `${String(this.box.y)}px`,
       width: `${String(this.box.width)}px`,
       height: `${String(this.box.height)}px`,
+    });
+    Object.assign(this.parts.element.style, {
+      left: "0px",
+      top: "0px",
+      width: `${String(this.box.width)}px`,
+      height: `${String(this.box.height)}px`,
+      transformOrigin: "0 0",
+      transform: `matrix(${matrix.join(",")})`,
     });
     if (old.width !== this.box.width || old.height !== this.box.height)
       this.parts.renderer.setSize(this.box.width, this.box.height);
@@ -286,4 +316,14 @@ function shownObject(object: Object3D): boolean {
     current = current.parent;
   }
   return true;
+}
+
+function insideViewport(point: Point, box: Bounds): boolean {
+  const epsilon = 1e-7;
+  return (
+    point.x >= box.x - epsilon &&
+    point.x <= box.x + box.width + epsilon &&
+    point.y >= box.y - epsilon &&
+    point.y <= box.y + box.height + epsilon
+  );
 }

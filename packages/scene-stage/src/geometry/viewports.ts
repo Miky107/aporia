@@ -1,3 +1,4 @@
+import { stageRegions } from "./regions.js";
 import { framingBounds } from "./framing.js";
 import type { StageViewport } from "../schema.js";
 import type { Bounds, CompiledStage, Matrix2, StageContext } from "../types.js";
@@ -12,21 +13,15 @@ export interface Viewport {
 export function stageViewports(stage: CompiledStage, context: StageContext): Viewport[] {
   const views = stage.spec.viewports;
   if (!views?.length) return [mainViewport(stage, context)];
-  let top = 0;
-  return views.map((view) => {
-    const narrow = stage.spec.responsive && context.width < 480;
-    const box = narrow
-      ? { x: 0, y: top, width: context.width, height: view.box[3] }
-      : { x: view.box[0], y: view.box[1], width: view.box[2], height: view.box[3] };
-    top += box.height + 16;
-    return {
-      id: view.id,
-      mode: view.mode,
-      box,
-      matrix:
-        view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context, stage),
-    };
-  });
+  return stageRegions(stage, context).map(({ id, mode, box, definition }) => ({
+    id,
+    mode,
+    box,
+    matrix:
+      mode === "3d"
+        ? [1, 0, 0, 1, box.x, box.y]
+        : cameraMatrix(definition as StageViewport, box, context, stage),
+  }));
 }
 function cameraMatrix(
   view: StageViewport,

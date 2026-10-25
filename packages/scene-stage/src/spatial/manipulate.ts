@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import { pickAt, toNdc } from "@aporia/scene-3d/kernel";
+import { pickAt } from "@aporia/scene-3d/kernel";
 import type { SpatialParts, SpatialInput } from "./parts.js";
 import type { SpatialCallbacks } from "./types.js";
 import type { StageContext } from "../types.js";
@@ -40,11 +40,7 @@ export function bindSpatialManipulation(port: Port): () => void {
   const move = (e: PointerEvent): void => {
     if (!drag || drag.pointer !== e.pointerId) return;
     consume(e);
-    const t = axisCoordinate(
-      pointerRay(e, port.parts.canvas, port.parts.camera),
-      drag.origin,
-      drag.axis,
-    );
+    const t = axisCoordinate(panelRay(port.parts, e), drag.origin, drag.axis);
     if (t === undefined) return;
     drag.value = bounded(port, drag.binding, drag.start + t - drag.coordinate);
     port.callbacks.parameter(drag.binding.param, drag.value, false);
@@ -77,7 +73,8 @@ export function bindSpatialManipulation(port: Port): () => void {
 }
 function pickedBinding(port: Port, e: PointerEvent): Binding | undefined {
   const { canvas, camera, graph } = port.parts,
-    id = pickAt(toNdc(e.clientX, e.clientY, canvas.getBoundingClientRect()), camera, graph.root);
+    point = port.parts.panel.ndc({ x: e.clientX, y: e.clientY }, canvas.getBoundingClientRect()),
+    id = point && pickAt(point, camera, graph.root);
   return port.input.node.manipulate?.find((b) => b.object === id);
 }
 function begin(port: Port, b: Binding, value: number, settled: boolean): void {
@@ -107,8 +104,17 @@ function startDrag(port: Port, binding: Binding, e: PointerEvent): Drag | undefi
   entry.wrapper.updateWorldMatrix(true, false);
   const origin = new Vector3().setFromMatrixPosition(entry.wrapper.matrixWorld),
     axis = modelAxis(entry.wrapper.matrixWorld, binding.axis),
-    coordinate = axisCoordinate(pointerRay(e, port.parts.canvas, port.parts.camera), origin, axis);
+    coordinate = axisCoordinate(panelRay(port.parts, e), origin, axis);
   if (coordinate === undefined) return undefined;
   const start = bounded(port, binding, port.context().params[binding.param] ?? 0);
   return { pointer: e.pointerId, binding, origin, axis, coordinate, start, value: start };
+}
+
+function panelRay(parts: SpatialParts, event: PointerEvent) {
+  const point = parts.panel.ndc(
+    { x: event.clientX, y: event.clientY },
+    parts.canvas.getBoundingClientRect(),
+  );
+  if (!point) throw new Error("cannot manipulate a singular spatial panel");
+  return pointerRay(event, parts.canvas, parts.camera, point);
 }

@@ -129,3 +129,12 @@ as its scale. Otherwise position and target determine the radius. Returning from
 a quaternion state to a look-at state creates an orientation track with the same
 final pose as direct reopening. Reader orbit starts from the displayed pose,
 including its radius and roll, rather than the initial camera coordinates.
+
+A native `space3d` node's `x`, `y`, scale, rotation, growth and parent-group
+transforms position its panel in the viewport's pixel plane. Its intrinsic bounds
+match that viewport. Scene-object `position`, `scale` and orientation still refer
+to the three-dimensional world. The viewport clips the transformed panel; labels
+whose source point leaves it also leave drawing and keyboard focus. Authored
+annotation offsets can still place a visible source's label outside the panel.
+Picking, piece dragging and camera dragging use the inverse panel transform,
+including host scaling, so a transformed view keeps its direct manipulation.

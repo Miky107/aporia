@@ -26,6 +26,8 @@ export interface OrbitOptions {
   readonly interactive: boolean;
   readonly now?: () => number;
   readonly onChange: () => void;
+  /** Optional client-to-view drag mapping for transformed native panels. */
+  readonly mapDrag?: (dx: number, dy: number) => readonly [number, number];
   /** A press that did not drag, at client coordinates; the mount picks the object under it. */
   readonly onTap: (x: number, y: number) => void;
 }
@@ -120,7 +122,8 @@ class Orbit implements OrbitController {
         this.flight = undefined;
       },
       drag: (dx, dy) => {
-        this.velocity = dragVelocity(dx, dy);
+        const [x, y] = options.mapDrag?.(dx, dy) ?? [dx, dy];
+        this.velocity = dragVelocity(x, y);
         this.rotate(this.velocity.theta, this.velocity.phi);
       },
       release: () => {

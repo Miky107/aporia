@@ -380,3 +380,99 @@ it("starts reader orbit from the displayed camera distance and roll", () => {
   expect(Math.hypot(...(saved?.["position"] as number[]))).toBeCloseTo(5);
   handle.dispose();
 });
+
+it("lays out native panels with viewport-sized bounds and transforms projected labels with their panel", () => {
+  const host = document.createElement("div"),
+    input = {
+      ...definition,
+      nodes: [
+        { id: "group", kind: "group", affine: [0.6, 0.3, -0.3, 0.6, 80, 20] },
+        ...definition.nodes.map((node) =>
+          node.id === "world" ? { ...node, parent: "group" } : node,
+        ),
+      ],
+    };
+  const plain = mountStage(document.createElement("div"), definition, {
+      context,
+      spatial: mountStageSpatial,
+    }),
+    before = plain.project("world", "part"),
+    handle = mountStage(host, input, { context, spatial: mountStageSpatial });
+  const after = handle.project("world", "part");
+  expect(after?.x).toBeCloseTo(0.6 * Number(before?.x) - 0.3 * Number(before?.y) + 80);
+  expect(after?.y).toBeCloseTo(0.3 * Number(before?.x) + 0.6 * Number(before?.y) + 20);
+  expect(host.querySelector<HTMLElement>("[data-stage-space]")?.style.transform).toBe(
+    "matrix(0.6,0.3,-0.3,0.6,80,20)",
+  );
+  handle.update({ pose: { group: { growth: 0 } } });
+  expect(host.querySelector<HTMLElement>("[data-stage-space]")?.hidden).toBe(true);
+  expect(handle.project("world", "part")).toBeUndefined();
+  handle.dispose();
+  plain.dispose();
+});
+
+function dragPanel(
+  host: HTMLElement,
+  values: { x: number; y: number; dx: number; dy: number; rect: DOMRect },
+): void {
+  const canvas = host.querySelector("canvas");
+  if (!canvas) throw new Error("Missing canvas");
+  canvas.getBoundingClientRect = () => values.rect;
+  canvas.setPointerCapture = vi.fn();
+  for (const [type, x, y] of [
+    ["pointerdown", values.x, values.y],
+    ["pointermove", values.x + values.dx, values.y + values.dy],
+    ["pointerup", values.x + values.dx, values.y + values.dy],
+  ] as const)
+    canvas.dispatchEvent(
+      Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), {
+        pointerId: 1,
+      }),
+    );
+}
+it("maps background orbit drags through the panel transform at the same sensitivity", () => {
+  const jobs: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+    jobs.push(fn);
+    return jobs.length;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  const plainHost = document.createElement("div"),
+    movedHost = document.createElement("div"),
+    plain = mountStage(plainHost, definition, { context, spatial: mountStageSpatial }),
+    moved = mountStage(
+      movedHost,
+      {
+        ...definition,
+        nodes: [
+          { id: "g", kind: "group", affine: [0.6, 0.3, -0.3, 0.6, 80, 20] },
+          ...definition.nodes.map((n) => (n.id === "world" ? { ...n, parent: "g" } : n)),
+        ],
+      },
+      { context, spatial: mountStageSpatial },
+    );
+  dragPanel(plainHost, {
+    x: 50,
+    y: 50,
+    dx: 20,
+    dy: 10,
+    rect: { left: 0, top: 0, width: 600, height: 360 } as DOMRect,
+  });
+  dragPanel(movedHost, {
+    x: 95,
+    y: 65,
+    dx: 9,
+    dy: 12,
+    rect: { left: -28, top: 20, width: 468, height: 396 } as DOMRect,
+  });
+  jobs.forEach((fn) => {
+    fn(1);
+  });
+  const a = plain.snapshot()["_camera.space"]?.["position"] as number[],
+    b = moved.snapshot()["_camera.space"]?.["position"] as number[];
+  a.forEach((value, i) => {
+    expect(b[i]).toBeCloseTo(value);
+  });
+  plain.dispose();
+  moved.dispose();
+});

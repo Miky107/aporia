@@ -29,3 +29,12 @@ export function readerOrbitPose(
       : {}),
   };
 }
+
+export function orbitDrag(
+  delta: readonly [number, number],
+  offset?: Quaternion,
+): readonly [number, number] {
+  const vector = new Vector3(delta[0], -delta[1], 0);
+  if (offset) vector.applyQuaternion(offset);
+  return [vector.x, -vector.y];
+}

@@ -1,3 +1,4 @@
+import { resolveStage } from "../resolve/index.js";
 import { resolvePoses, clockContext } from "../resolve/poses.js";
 import { SpatialView } from "./view.js";
 import type { SpatialFactory } from "./types.js";
@@ -34,8 +35,9 @@ export const mountStageSpatial: SpatialFactory = (host, stage, context, callback
     update: (c) => {
       const poses = resolvePoses(stage, c);
       const context = clockContext(stage, c, poses);
+      const resolved = new Map(resolveStage(stage, context).map((node) => [node.source.id, node]));
       views.forEach((v, id) => {
-        v.update(context, poses.get(id));
+        v.update(context, poses.get(id), resolved.get(id)?.transform);
       });
     },
     project: (space, id, point) => views.get(space)?.project(id, point),

@@ -16,13 +16,14 @@ export function pointerRay(
   event: { clientX: number; clientY: number },
   canvas: HTMLCanvasElement,
   camera: Camera,
+  ndc?: { x: number; y: number },
 ): Ray {
   const box = canvas.getBoundingClientRect(),
     ray = new Raycaster();
   ray.setFromCamera(
     new Vector2(
-      (2 * (event.clientX - box.left)) / box.width - 1,
-      1 - (2 * (event.clientY - box.top)) / box.height,
+      ndc?.x ?? (2 * (event.clientX - box.left)) / box.width - 1,
+      ndc?.y ?? 1 - (2 * (event.clientY - box.top)) / box.height,
     ),
     camera,
   );

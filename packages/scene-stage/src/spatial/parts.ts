@@ -1,3 +1,4 @@
+import { SpatialPanel } from "./panel.js";
 import { Space3dPropsSchema } from "@aporia/core/generated";
 import {
   createGraph,
@@ -23,13 +24,15 @@ export interface SpatialParts {
   readonly scene: ReturnType<typeof createScene>;
   readonly initial: SpatialPose;
   readonly element: HTMLDivElement;
+  readonly viewport: HTMLDivElement;
+  panel: SpatialPanel;
   readonly canvas: HTMLCanvasElement;
   readonly renderer: ReturnType<typeof createWebGLRenderer>;
   readonly view: StageViewport;
   readonly interactive: boolean;
 }
 export function buildSpatialParts(input: SpatialInput): SpatialParts {
-  const { host, stage, node, context } = input,
+  const { stage, node, context } = input,
     id = nodeViewport(stage, node.id),
     props = Space3dPropsSchema.parse(node.scene);
   const view: StageViewport = stage.spec.viewports?.find((v) => v.id === id) ?? {
@@ -50,15 +53,7 @@ export function buildSpatialParts(input: SpatialInput): SpatialParts {
         position: [4, 3, 5],
         target: [0, 0, 0],
       };
-    const element = host.ownerDocument.createElement("div"),
-      canvas = host.ownerDocument.createElement("canvas");
-    element.dataset["stageSpace"] = node.id;
-    element.style.cssText = "position:absolute;pointer-events:auto;overflow:hidden";
-    element.setAttribute("aria-label", node.label ?? props.caption ?? node.id);
-    element.setAttribute("role", "group");
-    element.tabIndex = 0;
-    canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
-    element.append(canvas);
+    const { viewport, element, canvas } = panelElements(input, props.caption);
     const renderer = createWebGLRenderer(canvas);
     return {
       graph,
@@ -66,6 +61,8 @@ export function buildSpatialParts(input: SpatialInput): SpatialParts {
       scene,
       initial,
       element,
+      viewport,
+      panel: new SpatialPanel({ x: 0, y: 0, width: context.width, height: context.height }),
       canvas,
       renderer,
       view,
@@ -75,4 +72,21 @@ export function buildSpatialParts(input: SpatialInput): SpatialParts {
     disposeGraph(graph);
     throw error;
   }
+}
+
+function panelElements(input: SpatialInput, caption: string | undefined) {
+  const { host, stage, node } = input;
+  const viewport = host.ownerDocument.createElement("div");
+  viewport.style.cssText = "position:absolute;overflow:hidden;pointer-events:none";
+  const element = host.ownerDocument.createElement("div"),
+    canvas = host.ownerDocument.createElement("canvas");
+  element.dataset["stageSpace"] = node.id;
+  element.style.cssText = "position:absolute;pointer-events:auto;overflow:hidden";
+  element.setAttribute("aria-label", node.label ?? caption ?? stage.spec.caption ?? "");
+  element.setAttribute("role", "group");
+  element.tabIndex = 0;
+  canvas.style.cssText = "width:100%;height:100%;display:block;touch-action:none";
+  element.append(canvas);
+  viewport.append(element);
+  return { viewport, element, canvas };
 }
