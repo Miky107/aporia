@@ -19,8 +19,8 @@ test("disposing an object frees its geometry and materials, and is safe to repea
   const materialSpy = vi.spyOn(material, "dispose");
   disposeObject(group);
   disposeObject(group);
-  expect(geometrySpy).toHaveBeenCalled();
-  expect(materialSpy).toHaveBeenCalled();
+  expect(geometrySpy).toHaveBeenCalledTimes(1);
+  expect(materialSpy).toHaveBeenCalledTimes(1);
 });
 
 test("an object with several materials frees each of them", () => {

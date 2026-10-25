@@ -5,15 +5,22 @@ interface Disposable3d {
   readonly material?: Material | readonly Material[];
 }
 
+const released = new WeakSet<object>();
+
 const isTexture = (v: unknown): v is Texture =>
   typeof v === "object" && v !== null && (v as { isTexture?: boolean }).isTexture === true;
 
 /** Frees a material and every texture it holds (labels own a canvas texture). */
 export function disposeMaterial(material: Material): void {
+  if (released.has(material)) return;
+  released.add(material);
   Object.values(material)
     .filter(isTexture)
     .forEach((t) => {
-      t.dispose();
+      if (!released.has(t)) {
+        released.add(t);
+        t.dispose();
+      }
     });
   material.dispose();
 }
@@ -22,7 +29,10 @@ export function disposeMaterial(material: Material): void {
 export function disposeObject(object: Object3D): void {
   object.traverse((child) => {
     const { geometry, material } = child as Object3D & Disposable3d;
-    geometry?.dispose();
+    if (geometry && !released.has(geometry)) {
+      released.add(geometry);
+      geometry.dispose();
+    }
     const materials: readonly Material[] =
       material === undefined ? [] : Array.isArray(material) ? material : [material as Material];
     materials.forEach(disposeMaterial);

@@ -1,3 +1,4 @@
+import { Box3, Vector3 } from "three";
 import { expect, test } from "vitest";
 import { LIGHT_THEME } from "../materials/resolve.js";
 import { Space3dLimitError } from "../scene/limits.js";
@@ -42,12 +43,16 @@ test("an update re-resolves only the objects that read a changed name", () => {
   expect(graph.scope.flexion).toBe(0);
 });
 
-test("a geometry change rebuilds that object's content", () => {
+test("a geometry change retains compatible content and updates its sampled geometry", () => {
   const graph = createGraph(SPEC, SCOPE, LIGHT_THEME);
   const arrow = graph.byId.get("f");
   const before = arrow?.content;
+  if (!before) throw new Error("Missing arrow");
+  const initialHeight = new Box3().setFromObject(before).getSize(new Vector3()).y;
   updateGraph(graph, { ...SCOPE, force: 5 });
-  expect(arrow?.content).not.toBe(before);
+  expect(arrow.content).toBe(before);
+  expect(new Box3().setFromObject(before).getSize(new Vector3()).y).toBeGreaterThan(initialHeight);
+  disposeGraph(graph);
 });
 
 test("a frame over the object or vertex limit is refused when it is built", () => {

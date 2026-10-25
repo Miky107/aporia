@@ -159,3 +159,10 @@ using the current dimensions. Preparation is cancelled when superseded or after
 30 seconds; a late resource cannot replace the latest figure. This bounds resource
 loading, not the conversation or a teaching turn. If an update fails, inspect its
 reported cause, repair the definition or resource and request the update again.
+
+Native 3D model updates retain compatible meshes, materials and GPU buffer
+identities. Changed samples update their arrays; unchanged transform and opacity
+frames do not regenerate geometry. A topology or shared-resource correspondence
+change replaces the affected content. Prefer a stable sampling grid for continuous
+quantities, and declare representation changes as a choreography instead of
+relying on incidental vertex indices to imply semantic equivalence.

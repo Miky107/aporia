@@ -9,6 +9,7 @@ import {
   type Material,
 } from "three";
 import { resolveMaterial, type MaterialLook, type Space3dTheme } from "../materials/resolve.js";
+import { disposeMaterial } from "./dispose.js";
 import { elementLook } from "../molecule/elements.js";
 
 export type SurfaceMaterial = MeshStandardMaterial | MeshPhysicalMaterial;
@@ -119,7 +120,7 @@ export function createKit(
     },
     dispose: () => {
       made.forEach((m) => {
-        m.dispose();
+        disposeMaterial(m);
       });
     },
   };
@@ -127,20 +128,24 @@ export function createKit(
 
 function restyleMaterials(materials: readonly Material[], look: MaterialLook): void {
   for (const m of materials) {
+    const effective = {
+      ...look,
+      ...(m.userData["fixedSurface"] as Partial<MaterialLook> | undefined),
+    };
     const color = (m as Material & { color?: Color }).color;
-    color?.set(
-      typeof m.userData["fixedColor"] === "string" ? m.userData["fixedColor"] : look.color,
-    );
+    const resolvedColor =
+      typeof m.userData["fixedColor"] === "string" ? m.userData["fixedColor"] : look.color;
+    color?.set(resolvedColor);
     m.opacity = look.opacity;
     m.transparent = look.transparent;
     m.depthWrite = !look.transparent;
     m.needsUpdate = true;
     if (m instanceof MeshStandardMaterial) {
-      m.roughness = look.roughness;
-      m.metalness = look.metalness;
-      m.userData["baseEmissive"] = { color: look.color, intensity: look.emissive };
-      m.emissive.set(look.color);
-      m.emissiveIntensity = look.emissive;
+      m.roughness = effective.roughness;
+      m.metalness = effective.metalness;
+      m.userData["baseEmissive"] = { color: resolvedColor, intensity: effective.emissive };
+      m.emissive.set(resolvedColor);
+      m.emissiveIntensity = effective.emissive;
     }
   }
 }
@@ -169,5 +174,6 @@ function atomMaterial(look: MaterialLook, element: string): SurfaceMaterial {
     emissive: 0.02,
   });
   material.userData["fixedColor"] = color;
+  material.userData["fixedSurface"] = { roughness: 0.35, metalness: 0, emissive: 0.02 };
   return material;
 }

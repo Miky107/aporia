@@ -59,3 +59,18 @@ test("disposing a kit frees every material it made", () => {
   kit.dispose();
   expect(spy).toHaveBeenCalledTimes(1);
 });
+
+test("keeps specialized surface properties when restyling fixed-color materials", () => {
+  const kit = createKit("plastic", LIGHT_THEME, 1),
+    atom = kit.atom("O");
+  const emissive = atom.emissive.clone(),
+    base = structuredClone(atom.userData["baseEmissive"] as { color: string; intensity: number });
+  kit.restyle({ ...LIGHT_THEME, accent: "#ff0000" }, 0.5);
+  expect(atom.emissive.equals(emissive)).toBe(true);
+  expect(atom.userData["baseEmissive"]).toEqual(base);
+  expect(atom.roughness).toBe(0.35);
+  expect(atom.metalness).toBe(0);
+  expect(atom.emissiveIntensity).toBe(0.02);
+  expect(atom.opacity).toBe(0.5);
+  kit.dispose();
+});

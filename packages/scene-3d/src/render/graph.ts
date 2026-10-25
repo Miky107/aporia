@@ -17,6 +17,7 @@ import type { Space3dObject } from "../scene/spec.js";
 import { localMatrix } from "../scene/transform.js";
 import type { OwnNode, ResolvedNode } from "../scene/types.js";
 import { createKit, type MaterialKit } from "./materials.js";
+import { retainGeometry } from "./retain-geometry.js";
 import { disposeObject } from "./dispose.js";
 
 /** One object of the scene: its wrapper (placement and visibility) and the content and materials it owns. */
@@ -54,7 +55,12 @@ interface Prepared {
 /** O(generated vertices) Content and the kit that owns its materials, for one resolution. */
 function contentOf(node: OwnNode, theme: Space3dTheme): { kit: MaterialKit; content: Object3D } {
   const kit = createKit(node.look.material, theme, node.look.opacity);
-  return { kit, content: buildContent(node.shape, node.geometry, kit) };
+  try {
+    return { kit, content: buildContent(node.shape, node.geometry, kit) };
+  } catch (error) {
+    kit.dispose();
+    throw error;
+  }
 }
 
 /** O(generated vertices) One object's wrapper, placed and tagged for picking, with its content inside. */
@@ -126,9 +132,15 @@ function prepare(graph: SceneGraph, path: string, ctx: EvalCtx): Prepared | unde
   return hasWork(plan) ? { entry, next, plan } : undefined;
 }
 
-/** O(generated vertices) Replaces an entry's content and kit; the old ones are freed. */
+/** O(generated vertices) Retains compatible meshes and buffers; replaces incompatible topology. */
 function swapContent(entry: Entry, node: OwnNode, theme: Space3dTheme): void {
   const fresh = contentOf(node, theme);
+  if (node.shape !== "label" && retainGeometry(entry.content, fresh.content)) {
+    disposeObject(fresh.content);
+    fresh.kit.dispose();
+    entry.kit.restyle(theme, node.look.opacity);
+    return;
+  }
   entry.wrapper.remove(entry.content);
   disposeObject(entry.content);
   entry.kit.dispose();
