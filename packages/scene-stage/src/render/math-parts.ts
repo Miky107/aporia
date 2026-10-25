@@ -49,12 +49,17 @@ function renderPart(tree: VNode, options: PartRender): VNode {
   const viewport = graphicViewport(tree, options.viewport);
   const part = tree.attrs["data-math-part"],
     props = typeof part === "string" ? options.pose[`${options.id}.${part}`] : undefined,
-    effect = effectFor(tree, options, props);
+    drawing = effectFor(tree, options, props),
+    hidden = drawing.draw <= 0 || drawing.end <= drawing.start,
+    effect = hidden ? { ...drawing, draw: 1, start: 0, end: 1, fill: 1 } : drawing;
   const children = tree.children.map((child): VChild =>
     typeof child === "object" ? renderPart(child, { ...options, effect, viewport }) : child,
   );
   const base = props ? partAttributes(tree, String(part), props, options.geometry) : tree.attrs;
-  const attrs = graphicAttributes({ ...tree, attrs: base }, effect);
+  const attrs = graphicAttributes(
+    { ...tree, attrs: hidden ? { ...base, display: "none", "aria-hidden": "true" } : base },
+    effect,
+  );
   const clipped = constructGraphic(tree, attrs, effect, { viewport, budget: options.budget });
   if (clipped) return clipped;
   if (attrs === tree.attrs && children.every((child, i) => child === tree.children[i])) return tree;

@@ -4,6 +4,7 @@ import { styledContext } from "../render/palette.js";
 import { SpatialPanel } from "./panel.js";
 import { resolveStage } from "../resolve/index.js";
 import { visualAlpha } from "../render/alpha.js";
+import { isVisible } from "../render/node.js";
 import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
@@ -153,8 +154,7 @@ export class SpatialView {
   }
   private show(own: NodePose): boolean {
     const shown =
-      Number(own["visible"] ?? 1) > 0 &&
-      Number(own["opacity"] ?? 1) > 0 &&
+      isVisible({ visible: 1, opacity: 1, draw: 1, trimStart: 0, trimEnd: 1, ...own }) &&
       this.parts.panel.drawable();
     if (!shown && this.parts.element.contains(this.parts.element.ownerDocument.activeElement)) {
       this.input.host.tabIndex = -1;

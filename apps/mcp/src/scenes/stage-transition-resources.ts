@@ -22,7 +22,7 @@ export async function validatePreparedTransitions(
         params: { ...context.params, ...presentationOf(spec)?.states[transition.to]?.params },
       },
       base = baseStageFrame(stage.composition, current);
-    for (const progress of [0, 0.5, 1]) {
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
       const pose = samplePresentation(presentation, base, { ...transition, progress }),
         sample = { ...current, pose };
       renderStage(stage.composition, sample);

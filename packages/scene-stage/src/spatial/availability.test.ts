@@ -29,6 +29,7 @@ afterEach(() => {
 it.each([
   { world: { visible: 0 } },
   { world: { opacity: 0 } },
+  { world: { draw: 0 } },
   { world: { scaleX: 0 } },
   { world: { x: 2000 } },
   { "world.part": { visible: 0 } },

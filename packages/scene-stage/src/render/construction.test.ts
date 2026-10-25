@@ -29,7 +29,7 @@ it("constructs formula contours then fills, including arbitrary seeks and a dire
   const at = (time: number) =>
     nodes(mathParts(graphic.tree, "f", sampleMotion(timeline, time), { graphic, size: 30 }));
   const glyph = (time: number) => at(time).find((n) => n.tag === "path");
-  expect(glyph(0)?.attrs["opacity"]).toBe(0);
+  expect(at(0).some((node) => node.attrs["display"] === "none")).toBe(true);
   const length = (time: number) => pathLength(parsePath(String(glyph(time)?.attrs["d"])));
   expect(length(300) / length(1000)).toBeCloseTo(
     Number(sampleMotion(timeline, 300)["f.a"]?.["draw"]),
@@ -40,7 +40,7 @@ it("constructs formula contours then fills, including arbitrary seeks and a dire
   expect(glyph(800)?.attrs["fill-opacity"]).toBeLessThan(1);
   expect(glyph(800)?.attrs["stroke"]).not.toBe("none");
   expect(glyph(1000)?.attrs["pathLength"]).toBeUndefined();
-  expect(glyph(0)?.attrs["opacity"]).toBe(0);
+  expect(at(0).some((node) => node.attrs["display"] === "none")).toBe(true);
   expect(
     nodes(
       mathParts(graphic.tree, "f", { "f.a": { draw: 1, fillProgress: 1 } }, { graphic, size: 30 }),

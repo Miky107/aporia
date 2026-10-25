@@ -131,8 +131,14 @@ export const NodeSchema = z
       .optional(),
     drag: z
       .object({
-        x: z.string().optional(),
-        y: z.string().optional(),
+        x: z
+          .string()
+          .regex(/^[A-Za-z_]\w*$/, "drag requires a parameter name without a dollar prefix")
+          .optional(),
+        y: z
+          .string()
+          .regex(/^[A-Za-z_]\w*$/, "drag requires a parameter name without a dollar prefix")
+          .optional(),
         min: z.number().default(-1e6),
         max: z.number().default(1e6),
         step: z.number().positive().default(1),

@@ -209,7 +209,7 @@ function checkSamples(
   state: MotionFrame,
   check: ((pose: MotionFrame) => void) | undefined,
 ): void {
-  for (const progress of [0, 0.5, 1]) {
+  for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
     const sampled = sampleMotion(compiled, compiled.duration * progress),
       lanes: Record<string, Record<string, MotionValue>> = {};
     for (const { target, property } of compiled.lanes) {

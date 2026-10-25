@@ -3,6 +3,7 @@ import { unitAlpha } from "../render/alpha.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import { properties, type NodePose } from "./properties.js";
 import { bindProperties } from "./bindings.js";
+import { validateConstruction } from "./construction.js";
 /** Resolve shared visual inheritance without generating geometry. */
 export function resolvePoses(stage: CompiledStage, context: StageContext): Map<string, NodePose> {
   validateSpatialFrame(stage, context.pose);
@@ -22,6 +23,7 @@ export function resolvePoses(stage: CompiledStage, context: StageContext): Map<s
         trimEnd: Math.min(Number(p["trimEnd"]), Number(parent["trimEnd"])),
       });
   }
+  for (const node of stage.order) validateConstruction(node, props.get(node.id) ?? {});
   return props;
 }
 export function clockContext(

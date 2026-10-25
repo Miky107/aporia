@@ -35,6 +35,12 @@ Object kinds:
 Common visual fields are `x`, `y`, `scaleX`, `scaleY`, `rotate`, `opacity`, `visible`,
 `width`, `height`, `radius`, `role`, `fill`, `strokeWidth`, `fontSize`, `growth`,
 `growthOrigin`, `draw`, `fillProgress`, `trimStart`, `trimEnd` and `emphasis`.
+Contour construction requires geometric shapes/paths, formulas/matrices or
+explicit imported SVG geometry. Ordinary text, numeric labels, axes, images,
+primitive adapters and native 3D panels use opacity or growth; fractional
+contour fields on them are refused. Binary `draw: 0 | 1` may hide or show the
+whole object. A group's contour settings also apply to its descendants, so
+use opacity for a group that mixes geometric and non-geometric content.
 `value` holds a numeric, vector or complex tracker; a `number` displays it using
 locale-aware formatting. Use number objects for changing numerical readouts.
 Typeset formulas represent notation; motion alone does not verify their values.
