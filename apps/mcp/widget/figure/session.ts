@@ -51,6 +51,7 @@ export function assetsOf(
 }
 
 export interface FigureSession {
+  prepareHandoff?(prior: FigureSession): { commit(): void; activate(): void } | undefined;
   readonly ready?: Promise<void>;
   readonly hasSpatial: boolean;
   resetView(): void;
@@ -173,6 +174,7 @@ function contentSizing(scene: Scene2d, o: SessionOptions): Pick<ExternalsOptions
     : {};
 }
 
+const sessionExternals = new WeakMap<FigureSession, Externals>();
 function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   const sandboxRows = new Map<string, ReadoutRow>();
   let stages = stagesOf(o.phase);
@@ -196,7 +198,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     onSelect: o.onSelect,
     onDegrade: o.onDegrade,
   });
-  return {
+  const session: FigureSession = {
     ready: externals.ready ?? Promise.resolve(),
     hasSpatial: scene.instance.externals.some(spatialSlot),
     resetView: externals.reset,
@@ -230,6 +232,8 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
       scene.dispose();
     },
   };
+  sessionExternals.set(session, externals);
+  return session;
 }
 
 function externalState(
@@ -260,8 +264,15 @@ function writeSandboxReadout(
 function viewCommands(
   externals: Externals,
   o: SessionOptions,
-): Pick<FigureSession, "present" | "preparePresentation" | "restoreView" | "highlight"> {
+): Pick<
+  FigureSession,
+  "present" | "preparePresentation" | "restoreView" | "highlight" | "prepareHandoff"
+> {
   return {
+    prepareHandoff: (prior) => {
+      const old = sessionExternals.get(prior);
+      return old ? externals.prepareHandoff?.(old) : undefined;
+    },
     preparePresentation: (id, animate) =>
       externals.preparePresentation?.(
         id,

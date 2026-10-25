@@ -1,4 +1,6 @@
 import { browserTextMetrics, type BrowserTextMetrics } from "./text-metrics.js";
+import { handoffFrame, type StageAppearance } from "./continuity.js";
+export type { StageAppearance } from "./continuity.js";
 import { patch, type VNode } from "@aporia/scene-runtime/vdom";
 import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
@@ -23,6 +25,8 @@ export interface StageMountOptions {
   readonly onParam?: (name: string, value: number, settled: boolean) => void;
 }
 export interface StageHandle {
+  appearance?(): StageAppearance;
+  prepareHandoff?(prior: StageAppearance): { commit(): void; activate(): void } | undefined;
   update(context: Partial<StageContext>): void;
   replace(input: unknown, options: StageMountOptions, animate?: boolean): void;
   present(id: string, animate?: boolean): void;
@@ -243,8 +247,7 @@ class StageMount implements StageHandle {
       context: this.textMetrics?.context(given.context) ?? given.context,
     };
     const stage = compileStage(input),
-      appearance = mergeFrames(baseStageFrame(this.stage, this.context), this.snapshot()),
-      prior = this.player?.stateId(),
+      appearance = this.appearance(),
       oldSpatial = this.spatial;
     const focused = focusedNode(this.host);
     const next = prepareReplacement({
@@ -254,7 +257,7 @@ class StageMount implements StageHandle {
       clock: browserClock(),
       callbacks: (enabled) => this.callbacks(enabled),
       current: () => this.context,
-      ...(animate ? { handoff: { appearance, from: prior } } : {}),
+      ...(animate ? { handoff: appearance } : {}),
       paint: (context) => {
         this.context = context;
         this.paint();
@@ -316,6 +319,31 @@ class StageMount implements StageHandle {
   }
   snapshot(): MotionFrame {
     return this.disposed ? {} : (this.player?.snapshot() ?? this.context.pose ?? {});
+  }
+  appearance(): StageAppearance {
+    return {
+      stage: this.stage,
+      frame: mergeFrames(
+        mergeFrames(baseStageFrame(this.stage, this.context), this.spatial?.baseline() ?? {}),
+        this.snapshot(),
+      ),
+      state: this.player?.stateId(),
+    };
+  }
+  prepareHandoff(prior: StageAppearance): { commit(): void; activate(): void } | undefined {
+    if (this.disposed || !this.player || !this.options.presentation) return;
+    const base = mergeFrames(
+        baseStageFrame(this.stage, this.context),
+        this.spatial?.baseline() ?? {},
+      ),
+      frame = handoffFrame(prior, this.stage, base, this.options.presentation),
+      commit = this.player.prepareFrom(frame, prior.state, this.options.presentation.initial);
+    return {
+      commit,
+      activate: () => {
+        if (this.visible && !this.disposed) this.player?.resume();
+      },
+    };
   }
   frame(
     view: string,

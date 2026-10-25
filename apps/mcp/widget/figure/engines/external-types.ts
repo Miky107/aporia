@@ -2,6 +2,7 @@ import type { FigureViewState } from "../../../src/shared/types.js";
 import type { CameraCue } from "@aporia/scene-3d";
 type Scope = Readonly<Record<string, number>>;
 export interface Mounted {
+  prepareHandoff?(prior: Mounted): { commit(): void; activate(): void } | undefined;
   readonly prepared?: Promise<void>;
   restore?(view: FigureViewState): void;
   select?(ids: readonly string[]): void;

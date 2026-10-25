@@ -96,6 +96,14 @@ Interrupted tracks start from current appearance. Numeric `visible` interpolates
 as an alpha gate; zero also removes the representation from focus and access.
 Sequence outgoing and incoming annotations instead of stacking two explanations.
 
+A native stage can also continue across an open figure's version update. Keep
+object ids, kinds and coordinate hierarchies stable and request `transition:
+"animate"` with the new presentation. Resources prepare while the old version
+remains usable; motion starts at publication from its latest appearance. Changed
+kinds, moved parents and incompatible viewports do not acquire guessed
+correspondences. Declare an explicit outgoing/incoming construction for them.
+Inspect an interrupted version update, including a reader gesture during loading.
+
 Reopen or jump directly to an absolute state. Reduced motion reaches that same
 state immediately. Finishing motion does not advance teaching, establish
 understanding, create a prediction or count as a reader gesture. A new question

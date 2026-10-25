@@ -6,6 +6,7 @@ import { withCamera, versionKey, restoreView } from "./view-state.js";
 export { versionKey } from "./view-state.js";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
+import { prepareVersionHandoff } from "./version-handoff.js";
 import { mount } from "../shared/dom.js";
 import { applyHostContext } from "../shared/host.js";
 import { applyLocale, localizationOf, textFor } from "../shared/i18n.js";
@@ -131,9 +132,10 @@ export class FigureShell {
 
   result(r: ToolResultLike): void {
     this.diag("tool-result", resultShape(r));
-    const s = figureStateOf(r);
+    const s = figureStateOf(r),
+      fallback = showStructuredOf(r);
     if (s) this.show(s);
-    else if (r.isError !== true && showStructuredOf(r)) void this.fetch(r);
+    else if (r.isError !== true && fallback) void this.resume(fallback, "fetch");
     else if (r.isError === true || !this.model.ref) this.fail("unusable result");
   }
 
@@ -151,17 +153,6 @@ export class FigureShell {
     const s = await readBack(this.o.port, hint);
     if (s) this.show(s);
     else if (!this.model.ref) this.fail(`no figure from ${why}`);
-  }
-
-  /**
-   * Some hosts hand the view the tool's structuredContent but not its `_meta`, where the spec travels. The summary still
-   * names the figure, so the full state is read back from the server with `figure_state`.
-   */
-  private async fetch(r: ToolResultLike): Promise<void> {
-    const ref = showStructuredOf(r);
-    if (!ref) return;
-    const { project, figure, version } = ref;
-    await this.resume({ project, figure, version }, "fetch");
   }
 
   private diag(event: string, detail?: string): void {
@@ -333,7 +324,13 @@ export class FigureShell {
       width: this.layout.stage.width(),
       maxHeight: this.display.maxHeight(),
     });
-    const s = prepared.session;
+    const s = prepared.session,
+      animate = prepareVersionHandoff({
+        prior: this.session,
+        previous: this.model,
+        next: model,
+        session: s,
+      });
     prepared.commit(this.layout.stage.host, this.layout.stage.layer);
     this.disposeSession();
     this.model = model;
@@ -359,6 +356,7 @@ export class FigureShell {
     this.render();
     restoreFocus();
     prepared.activate?.();
+    animate?.();
     this.speak();
     this.persistSoon();
   }

@@ -133,6 +133,11 @@ export class StageSlot implements Mounted {
   reset(): void {
     this.handle?.resetView();
   }
+  prepareHandoff(prior: Mounted): { commit(): void; activate(): void } | undefined {
+    if (!(prior instanceof StageSlot)) return;
+    const appearance = prior.handle?.appearance?.();
+    return appearance ? this.handle?.prepareHandoff?.(appearance) : undefined;
+  }
   present(id: string | undefined, animate: boolean): void {
     this.preparePresentation(id, animate)();
   }

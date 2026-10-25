@@ -87,10 +87,29 @@ export class StagePlayer {
       this.play(id, state, changed ? this.plan(id, state, fresh) : prepared);
     };
   }
-  private plan(id: string, state: MotionFrame, base: MotionFrame) {
-    const prior = this.state;
+  /** Prepare a paused handoff without changing the destination until every view is ready. */
+  prepareFrom(frame: MotionFrame, from: string | undefined, id: string): () => void {
+    const state = this.presentation.states[id];
+    if (!state) throw new Error(`unknown stage presentation: ${id}`);
+    const planned = this.plan(id, state, this.options.base(), { frame, from });
+    return () => {
+      if (this.disposed) return;
+      this.pause();
+      this.play(id, state, planned);
+    };
+  }
+  private plan(
+    id: string,
+    state: MotionFrame,
+    base: MotionFrame,
+    origin = {
+      frame: this.current,
+      from: this.state as string | undefined,
+    },
+  ) {
+    const prior = origin.from;
     const { current, final } = orientationEndpoints(
-      mergeFrames(base, this.current),
+      mergeFrames(base, origin.frame),
       mergeFrames(base, state),
     );
     const authored = this.presentation.transitions?.find(

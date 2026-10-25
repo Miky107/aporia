@@ -46,6 +46,7 @@ export interface ExternalsOptions {
 
 /** The mounted slots of one figure. */
 export interface Externals {
+  prepareHandoff?(prior: Externals): { commit(): void; activate(): void };
   readonly ready?: Promise<void>;
   present(
     id: string | undefined,
@@ -129,6 +130,7 @@ interface Entry {
   el: HTMLElement;
   mounted: Mounted;
 }
+const mountedEntries = new WeakMap<Externals, readonly Entry[]>();
 function externalHandle(
   entries: Entry[],
   initial: string | undefined,
@@ -138,8 +140,9 @@ function externalHandle(
     eachMounted(entries, fn);
   };
   const preparePresentation = presentationCoordinator(entries, initial);
-  return {
+  const handle: Externals = {
     ready: preparedEntries(entries),
+    prepareHandoff: (prior) => handoffEntries(entries, mountedEntries.get(prior) ?? []),
     preparePresentation,
     present: (id, cameras, animate) => {
       preparePresentation(id, cameras, animate)();
@@ -180,6 +183,27 @@ function externalHandle(
     dispose: () => {
       stopVisibility();
       disposeEntries(entries);
+    },
+  };
+  mountedEntries.set(handle, entries);
+  return handle;
+}
+function handoffEntries(entries: readonly Entry[], prior: readonly Entry[]) {
+  const prepared = entries.flatMap((entry) => {
+    const old = prior.find((p) => p.slot.id === entry.slot.id && p.slot.type === entry.slot.type),
+      handoff = old ? entry.mounted.prepareHandoff?.(old.mounted) : undefined;
+    return handoff ? [handoff] : [];
+  });
+  return {
+    commit: () => {
+      prepared.forEach((p) => {
+        p.commit();
+      });
+    },
+    activate: () => {
+      prepared.forEach((p) => {
+        p.activate();
+      });
     },
   };
 }
@@ -231,6 +255,7 @@ function watchVisibility(entries: Entry[], doc: Document): () => void {
     observer?.observe(e.el);
   });
   doc.addEventListener("visibilitychange", apply);
+  apply();
   return () => {
     observer?.disconnect();
     doc.removeEventListener("visibilitychange", apply);

@@ -4,7 +4,7 @@ import type { StageMountOptions } from "./mount.js";
 import { StagePlayer, mergeFrames } from "../playback.js";
 import { baseStageFrame } from "../frame.js";
 import { renderStage } from "../render/index.js";
-import type { MotionFrame } from "@aporia/scene-runtime/motion";
+import { handoffFrame, type StageAppearance } from "./continuity.js";
 export interface PreparedReplacement {
   context: StageContext;
   active: boolean;
@@ -21,7 +21,7 @@ interface ReplacementInput {
   clock: NonNullable<StageMountOptions["clock"]>;
   paint: (context: StageContext) => void;
   current: () => StageContext;
-  handoff?: { appearance: MotionFrame; from?: string | undefined };
+  handoff?: StageAppearance;
 }
 export function prepareReplacement(input: ReplacementInput): PreparedReplacement {
   const { stage, options } = input,
@@ -74,7 +74,8 @@ function preparePlayer(input: ReplacementInput, next: PreparedReplacement): void
     },
   });
   if (input.handoff) {
-    next.player.fromAppearance(input.handoff.appearance, input.handoff.from);
-    next.player.go(options.presentation.initial, true);
+    const base = mergeFrames(baseStageFrame(stage, next.context), next.spatial?.baseline() ?? {}),
+      frame = handoffFrame(input.handoff, stage, base, options.presentation);
+    next.player.prepareFrom(frame, input.handoff.state, options.presentation.initial)();
   }
 }
