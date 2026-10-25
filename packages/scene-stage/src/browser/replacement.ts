@@ -45,7 +45,8 @@ export function prepareReplacement(input: ReplacementInput): PreparedReplacement
     next.spatial?.update(next.context);
     renderStage(stage, {
       ...next.context,
-      project: (space, object, point) => next.spatial?.project(space, object, point),
+      project: (space, object, point, anchor) =>
+        next.spatial?.project(space, object, point, anchor),
     });
     return next;
   } catch (error) {

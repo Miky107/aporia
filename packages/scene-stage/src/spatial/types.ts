@@ -1,11 +1,16 @@
-import type { Bounds, CompiledStage, Point, StageContext } from "../types.js";
+import type { Bounds, CompiledStage, Point, StageContext, ProjectionAnchor } from "../types.js";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 export interface StageSpatial {
   baseline(): MotionFrame;
   restoreCamera?(id: string): void;
   update(context: StageContext): void;
   visibility(visible: boolean): void;
-  project(space: string, object: string | undefined, point: readonly number[]): Point | undefined;
+  project(
+    space: string,
+    object: string | undefined,
+    point: readonly number[],
+    anchor?: ProjectionAnchor,
+  ): Point | undefined;
   frame(
     view: string,
     objects?: readonly string[],

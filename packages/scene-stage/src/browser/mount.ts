@@ -1,3 +1,4 @@
+import { browserTextMetrics, type BrowserTextMetrics } from "./text-metrics.js";
 import { patch, type VNode } from "@aporia/scene-runtime/vdom";
 import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
@@ -8,7 +9,7 @@ import type { SpatialFactory, StageSpatial, SpatialCallbacks } from "../spatial/
 import { prepareReplacement } from "./replacement.js";
 import { mergeFrames, StagePlayer, type StagePresentation } from "../playback.js";
 import { baseStageFrame } from "../frame.js";
-import type { CompiledStage, StageContext, Point } from "../types.js";
+import type { CompiledStage, StageContext, Point, ProjectionAnchor } from "../types.js";
 import { bindGestures } from "./gestures.js";
 export interface StageMountOptions {
   readonly context: StageContext;
@@ -36,7 +37,12 @@ export interface StageHandle {
     objects?: readonly string[],
     padding?: number,
   ): MotionFrame[string] | undefined;
-  project(space: string, object?: string, point?: readonly number[]): Point | undefined;
+  project(
+    space: string,
+    object?: string,
+    point?: readonly number[],
+    anchor?: ProjectionAnchor,
+  ): Point | undefined;
   dispose(): void;
 }
 const browserClock = (): MotionClock => ({
@@ -69,6 +75,7 @@ class StageMount implements StageHandle {
   private stop: (() => void) | undefined;
   private context: StageContext;
   private disposed = false;
+  private readonly textMetrics: BrowserTextMetrics | undefined;
   private visible = true;
   private reportedHeight = NaN;
   private allocatedHeight = NaN;
@@ -82,7 +89,10 @@ class StageMount implements StageHandle {
     private stage: CompiledStage,
     private options: StageMountOptions,
   ) {
-    this.context = options.context;
+    this.textMetrics = browserTextMetrics(host, () => {
+      this.paint();
+    });
+    this.context = this.textMetrics?.context(options.context) ?? options.context;
   }
   start(): void {
     this.mountSpatial();
@@ -166,10 +176,12 @@ class StageMount implements StageHandle {
   }
   private paint(): void {
     if (this.disposed) return;
+    this.context = this.textMetrics?.context(this.context) ?? this.context;
     this.spatial?.update(this.context);
     const next = renderStage(this.stage, {
       ...this.context,
-      project: (space, object, point) => this.spatial?.project(space, object, point),
+      project: (space, object, point, anchor) =>
+        this.spatial?.project(space, object, point, anchor),
     });
     if (this.root && this.tree)
       this.root = applyDomPatch(this.root, patch(this.tree, next)) as Element;
@@ -218,12 +230,17 @@ class StageMount implements StageHandle {
   }
   update(context: Partial<StageContext>): void {
     if (this.disposed) return;
-    this.context = { ...this.context, ...context };
+    const next = { ...this.context, ...context };
+    this.context = this.textMetrics?.context(next) ?? next;
     this.syncPieces();
     this.paint();
   }
-  replace(input: unknown, options: StageMountOptions, animate = false): void {
+  replace(input: unknown, given: StageMountOptions, animate = false): void {
     if (this.disposed) return;
+    const options = {
+      ...given,
+      context: this.textMetrics?.context(given.context) ?? given.context,
+    };
     const stage = compileStage(input),
       appearance = mergeFrames(baseStageFrame(this.stage, this.context), this.snapshot()),
       prior = this.player?.stateId(),
@@ -311,12 +328,18 @@ class StageMount implements StageHandle {
       })
     );
   }
-  project(space: string, object?: string, point: readonly number[] = [0, 0, 0]): Point | undefined {
-    return this.disposed ? undefined : this.spatial?.project(space, object, point);
+  project(
+    space: string,
+    object?: string,
+    point: readonly number[] = [0, 0, 0],
+    anchor?: ProjectionAnchor,
+  ): Point | undefined {
+    return this.disposed ? undefined : this.spatial?.project(space, object, point, anchor);
   }
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.textMetrics?.dispose();
     this.pieces.clear();
     this.stop?.();
     this.player?.dispose();

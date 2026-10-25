@@ -40,7 +40,7 @@ export const mountStageSpatial: SpatialFactory = (host, stage, context, callback
         v.update(context, poses.get(id), resolved.get(id)?.transform);
       });
     },
-    project: (space, id, point) => views.get(space)?.project(id, point),
+    project: (space, id, point, anchor) => views.get(space)?.project(id, point, anchor),
     frame: (view, objects, padding = 1.15) =>
       [...views.entries()]
         .find(([id]) => nodeViewport(stage, id) === view)?.[1]

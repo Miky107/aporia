@@ -11,5 +11,5 @@ export function projectedPoint(
   const point = project.point?.map((v) =>
     typeof v === "number" ? v : stage.evaluate(v, context.params),
   ) ?? [0, 0, 0];
-  return context.project?.(project.space, project.object, point);
+  return context.project?.(project.space, project.object, point, project.anchor);
 }

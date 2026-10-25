@@ -68,7 +68,7 @@ Cartesian parameterization. Do not supply both `z` and `r`. Sampling and cumulat
 geometry are bounded before later objects are allocated. A composition supports
 up to four spatial views within the shared 50,000-vertex budget.
 
-A screen annotation uses `project: {space, object?, point?, offset?}`. Its position
+A screen annotation uses `project: {space, object?, point?, anchor?, margin?, offset?}`. Its position
 is computed through the actual camera after camera, object and size changes.
 Keep annotation offsets small and inspect occlusion. A hidden spatial parent
 also hides its projected marks. Ordinary 2D text and notation attached to axes
@@ -77,7 +77,7 @@ must transform with the coordinate geometry.
 
 In a program, include the `stage3d` library alongside `stage` and `math` when
 needed. `ctx.stage.mount` uses the same composition kernel. Its handle exposes
-`project(space, object?, point?)`, `frame(view, objectIds?, padding?)`,
+`project(space, object?, point?, anchor?)`, `frame(view, objectIds?, padding?)`,
 `restoreCamera(view, pose)` and `resetView()`. Framing returns a pose computed from
 real transformed geometry. Selection, focus and camera movement remain separate.
 For spatial object paths, use `followPath(target, points, duration, "position")`;
@@ -138,3 +138,19 @@ whose source point leaves it also leave drawing and keyboard focus. Authored
 annotation offsets can still place a visible source's label outside the panel.
 Picking, piece dragging and camera dragging use the inverse panel transform,
 including host scaling, so a transformed view keeps its direct manipulation.
+
+Use `project.anchor: "top" | "bottom" | "left" | "right"` for a label outside a
+changing object. The anchor follows its transformed geometric bounds through the
+actual camera and panel; `margin` defaults to eight screen pixels. Measured label
+ink, including scale and rotation, aligns outside that edge. Label `x`/`y` and
+`project.offset` remain explicit screen offsets. `center` centers the annotation
+on the projected bounds. The default `origin` preserves point-based projection.
+Supply a geometric anchor or an explicit local `point`, never both. The same
+optional anchor is the fourth argument of `ctx.stage.project`.
+
+Bounds anchors clip conservative geometric bounds against the camera frustum
+and viewport before projecting them. A partially visible object keeps an anchor;
+empty or entirely out-of-view geometry has no fabricated anchor. Source visibility and visual alpha also apply to its
+screen annotations. Inspect geometry, labels and occlusion after camera changes,
+model manipulation and resize; a fixed offset from an object's origin does not
+keep a callout outside a growing or magnified shape.

@@ -153,7 +153,7 @@ function lifecycleHandle(mounted: StageHandle, dispose: () => void): StageHandle
       mounted.resetView();
     },
     frame: (view, objects, padding) => mounted.frame(view, objects, padding),
-    project: (space, object, point) => mounted.project(space, object, point),
+    project: (space, object, point, anchor) => mounted.project(space, object, point, anchor),
     dispose,
   };
 }

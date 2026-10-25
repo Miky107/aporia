@@ -49,3 +49,7 @@ function applyEntry(entry: Entry, pose: MotionFrame[string], alpha: number): voi
   entry.wrapper.visible = alpha > 0 && entry.node.look.opacity > 0;
   entry.kit.setOpacityFactor(alpha);
 }
+
+export function spatialOpacity(entry: Entry): number {
+  return (cache.get(entry)?.alpha ?? 1) * entry.node.look.opacity;
+}

@@ -51,8 +51,14 @@ export const NodeSchema = z
         space: id,
         object: id.optional(),
         point: z.tuple([num, num, num]).optional(),
+        anchor: z.enum(["origin", "center", "top", "bottom", "left", "right"]).default("origin"),
+        margin: z.number().min(0).max(1000).default(8),
         offset: z.tuple([z.number(), z.number()]).default([0, 0]),
       })
+      .refine(
+        (p) => p.anchor === "origin" || p.point === undefined,
+        "use a point or a geometry anchor, not both",
+      )
       .optional(),
     parent: id.optional(),
     coordinates: id.optional(),

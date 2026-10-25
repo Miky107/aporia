@@ -3,6 +3,7 @@ import type { StageNode, StageSpec } from "./schema.js";
 import type { Subpath } from "./geometry/paths.js";
 import type { VNode } from "@aporia/scene-runtime";
 
+export type ProjectionAnchor = "origin" | "center" | "top" | "bottom" | "left" | "right";
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -50,6 +51,7 @@ export interface StageContext {
     space: string,
     object: string | undefined,
     point: readonly number[],
+    anchor?: ProjectionAnchor,
   ) => Point | undefined;
   readonly namespace?: string;
   readonly width: number;
@@ -71,6 +73,7 @@ export interface StageContext {
     Record<string, { readonly center: readonly [number, number]; readonly scale: number }>
   >;
   readonly measureText?: (text: string, size: number) => number;
+  readonly measureTextBounds?: (text: string, size: number) => Bounds;
 }
 export interface ResolvedNode {
   readonly projection?: Point | undefined;

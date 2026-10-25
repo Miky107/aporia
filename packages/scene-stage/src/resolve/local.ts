@@ -66,22 +66,26 @@ export function localBounds(
 ): Bounds {
   if (node.kind === "tracker") return { x: 0, y: 0, width: 0, height: 0 };
   if (paths.length) return bounds(paths.flatMap((p) => p.points));
-  const size = Number(props["fontSize"]);
   const graphic = resolveGraphicBounds(node, props, context);
   if (graphic) return graphic;
-  if (node.kind === "text" || node.kind === "number") {
-    const text =
-      node.kind === "number"
-        ? new Intl.NumberFormat(context.locale, { maximumFractionDigits: 4 }).format(
-            Number(props["value"]),
-          )
-        : String(props["text"] ?? "");
-    const width = textWidth(text, size, context);
-    return { x: 0, y: 0, width, height: size * 1.3 };
-  }
+  if (node.kind === "text" || node.kind === "number") return textBounds(node, props, context);
   if (node.kind === "svg")
     return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };
   return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };
+}
+function textBounds(node: StageNode, props: NodePose, context: StageContext): Bounds {
+  const size = Number(props["fontSize"]);
+
+  const text =
+    node.kind === "number"
+      ? new Intl.NumberFormat(context.locale, { maximumFractionDigits: 4 }).format(
+          Number(props["value"]),
+        )
+      : String(props["text"] ?? "");
+  const measured = context.measureTextBounds?.(text, size);
+  if (measured) return measured;
+  const width = textWidth(text, size, context);
+  return { x: 0, y: 0, width, height: size * 1.3 };
 }
 function textWidth(text: string, size: number, context: StageContext): number {
   return (

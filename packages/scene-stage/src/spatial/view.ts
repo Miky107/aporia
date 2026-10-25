@@ -1,4 +1,5 @@
 import { orbitOrientation, readerOrbitPose, orbitDrag } from "./orbit-pose.js";
+import { projectSpatial } from "./projection.js";
 import { SpatialPanel } from "./panel.js";
 import { resolveStage } from "../resolve/index.js";
 import { visualAlpha } from "../render/alpha.js";
@@ -6,7 +7,7 @@ import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
 import type { NodePose } from "../resolve/properties.js";
-import { Vector3, type Quaternion, type Object3D } from "three";
+import { type Quaternion } from "three";
 import {
   updateGraph,
   rethemeGraph,
@@ -18,9 +19,9 @@ import {
   setEmphasis,
 } from "@aporia/scene-3d/kernel";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
-import type { Bounds, Point, StageContext, Matrix2 } from "../types.js";
+import type { Bounds, Point, StageContext, Matrix2, ProjectionAnchor } from "../types.js";
 import { stageViewports } from "../geometry/viewports.js";
-import { setSpatialCamera, cameraPose, projectPoint, fitSpatialCamera } from "./camera.js";
+import { setSpatialCamera, cameraPose, fitSpatialCamera } from "./camera.js";
 import { applySpatialPose } from "./pose.js";
 import type { SpatialCallbacks } from "./types.js";
 import { buildSpatialParts, type SpatialInput } from "./parts.js";
@@ -195,20 +196,14 @@ export class SpatialView {
     rethemeGraph(this.parts.graph, { ...context.theme, dark: context.theme.mode === "dark" });
     this.emphasisKey = "";
   }
-  project(object: string | undefined, point: readonly number[]): Point | undefined {
+  project(
+    object: string | undefined,
+    point: readonly number[],
+    anchor: ProjectionAnchor = "origin",
+  ): Point | undefined {
     if (!this.shown) return undefined;
-    if (point.length !== 3 || !point.every(Number.isFinite))
-      throw new Error("invalid projected point");
-    const p = new Vector3(...(point as [number, number, number]));
-    if (object) {
-      const entry = this.parts.graph.byId.get(object);
-      if (!entry || !shownObject(entry.wrapper)) return undefined;
-      p.applyMatrix4(entry.wrapper.matrixWorld);
-    }
-    const screen = projectPoint(p.toArray(), this.parts.camera, this.box);
-    if (!screen) return undefined;
-    const projected = this.parts.panel.project(screen);
-    return insideViewport(projected, this.box) ? { ...projected, opacity: this.alpha } : undefined;
+    const projected = projectSpatial(this.parts, { object, point, anchor });
+    return projected ? { ...projected, opacity: (projected.opacity ?? 1) * this.alpha } : undefined;
   }
   frame(objects: readonly string[] | undefined, padding: number): MotionFrame[string] | undefined {
     const roots = objects
@@ -307,23 +302,4 @@ export class SpatialView {
       element.removeEventListener("keydown", key);
     };
   }
-}
-
-function shownObject(object: Object3D): boolean {
-  let current: Object3D | null = object;
-  while (current) {
-    if (!current.visible) return false;
-    current = current.parent;
-  }
-  return true;
-}
-
-function insideViewport(point: Point, box: Bounds): boolean {
-  const epsilon = 1e-7;
-  return (
-    point.x >= box.x - epsilon &&
-    point.x <= box.x + box.width + epsilon &&
-    point.y >= box.y - epsilon &&
-    point.y <= box.y + box.height + epsilon
-  );
 }
