@@ -25,6 +25,7 @@ export function spatialBaseline(stage: CompiledStage, context: StageContext): Mo
           : (Array(3).fill(evaluate(scale, 1)) as number[]),
         rotation: r,
         opacity: 1,
+        role: "",
         visible: n["visible"] === false ? 0 : 1,
       };
       walk(space, n["children"]);

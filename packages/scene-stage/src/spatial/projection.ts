@@ -1,6 +1,6 @@
 import { projectedBoundsPoints } from "./frustum-bounds.js";
 import { Vector3, type Object3D } from "three";
-import { worldBounds, type SceneGraph } from "@aporia/scene-3d/kernel";
+import { worldBounds, type Entry, type SceneGraph } from "@aporia/scene-3d/kernel";
 import { projectPoint, type SpatialCamera } from "./camera.js";
 import type { SpatialPanel } from "./panel.js";
 import { bounds } from "../geometry/affine.js";
@@ -22,7 +22,7 @@ export function projectSpatial(
 ): Point | undefined {
   const entry = request.object ? view.graph.byId.get(request.object) : undefined,
     root = entry?.wrapper ?? view.graph.root;
-  if ((request.object && !entry) || !shown(root)) return undefined;
+  if (!projectable(request.object, entry, root)) return undefined;
   const point =
     request.anchor === "origin"
       ? origin(view, root, request.point)
@@ -71,4 +71,8 @@ function intersection(a: Bounds, b: Bounds): Bounds | undefined {
     right = Math.min(a.x + a.width, b.x + b.width),
     bottom = Math.min(a.y + a.height, b.y + b.height);
   return right >= x && bottom >= y ? { x, y, width: right - x, height: bottom - y } : undefined;
+}
+
+function projectable(id: string | undefined, entry: Entry | undefined, root: Object3D): boolean {
+  return !(id && !entry) && shown(root) && (!entry || spatialOpacity(entry) > 0);
 }

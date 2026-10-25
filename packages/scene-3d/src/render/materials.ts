@@ -6,6 +6,8 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PointsMaterial,
+  SpriteMaterial,
+  type Texture,
   type Material,
 } from "three";
 import { resolveMaterial, type MaterialLook, type Space3dTheme } from "../materials/resolve.js";
@@ -54,10 +56,13 @@ export function createSurfaceMaterial(look: MaterialLook): SurfaceMaterial {
 /** Materials one object needs, created lazily from its look; `dispose` frees all of them. */
 export interface MaterialKit {
   readonly look: MaterialLook;
+  readonly opacity: number;
   surface(): SurfaceMaterial;
   line(): LineBasicMaterial;
   points(size: number): PointsMaterial;
   atom(element: string): SurfaceMaterial;
+  sprite(map?: Texture): SpriteMaterial;
+  setColor(color: string | undefined): boolean;
   restyle(theme: Space3dTheme, opacity: number): void;
   setOpacityFactor(factor: number): void;
   dispose(): void;
@@ -82,8 +87,14 @@ export function createKit(
 ): MaterialKit {
   let look = resolveMaterial(name, theme, opacity);
   const made: Material[] = [];
-  let factor = 1;
-  const keep = <M extends Material>(m: M): M => (made.push(m), m);
+  let factor = 1,
+    color: string | undefined;
+  const keep = <M extends Material>(m: M): M => {
+    made.push(m);
+    restyleMaterials([m], look, color);
+    materialOpacity([m], look.opacity * factor * colorAlpha(color));
+    return m;
+  };
   let surface: SurfaceMaterial | undefined;
   let line: LineBasicMaterial | undefined;
   const atoms = new Map<string, SurfaceMaterial>();
@@ -91,17 +102,12 @@ export function createKit(
     get look() {
       return look;
     },
+    get opacity() {
+      return made.length ? look.opacity * factor * colorAlpha(color) : 0;
+    },
     surface: () => (surface ??= keep(createSurfaceMaterial(look))),
     line: () => (line ??= keep(lineMaterial(look))),
-    points: (size) =>
-      keep(
-        new PointsMaterial({
-          color: new Color(look.color),
-          size,
-          transparent: look.transparent,
-          opacity: look.opacity,
-        }),
-      ),
+    points: (size) => keep(pointsMaterial(look, size)),
     atom: (element) => {
       const hit = atoms.get(element);
       if (hit) return hit;
@@ -109,14 +115,22 @@ export function createKit(
       atoms.set(element, material);
       return material;
     },
+    sprite: (map) => keep(spriteMaterial(map)),
+    setColor: (value) => {
+      if (color === value) return false;
+      color = value;
+      restyleMaterials(made, look, color);
+      materialOpacity(made, look.opacity * factor * colorAlpha(color));
+      return true;
+    },
     setOpacityFactor: (value) => {
       factor = Math.max(0, Math.min(1, value));
-      materialOpacity(made, look.opacity * factor);
+      materialOpacity(made, look.opacity * factor * colorAlpha(color));
     },
     restyle: (nextTheme, nextOpacity) => {
       look = resolveMaterial(name, nextTheme, nextOpacity);
-      restyleMaterials(made, look);
-      materialOpacity(made, look.opacity * factor);
+      restyleMaterials(made, look, color);
+      materialOpacity(made, look.opacity * factor * colorAlpha(color));
     },
     dispose: () => {
       made.forEach((m) => {
@@ -126,7 +140,11 @@ export function createKit(
   };
 }
 
-function restyleMaterials(materials: readonly Material[], look: MaterialLook): void {
+function restyleMaterials(
+  materials: readonly Material[],
+  look: MaterialLook,
+  override?: string,
+): void {
   for (const m of materials) {
     const effective = {
       ...look,
@@ -134,8 +152,9 @@ function restyleMaterials(materials: readonly Material[], look: MaterialLook): v
     };
     const color = (m as Material & { color?: Color }).color;
     const resolvedColor =
-      typeof m.userData["fixedColor"] === "string" ? m.userData["fixedColor"] : look.color;
-    color?.set(resolvedColor);
+      override ??
+      (typeof m.userData["fixedColor"] === "string" ? m.userData["fixedColor"] : look.color);
+    color?.set(colorInk(resolvedColor));
     m.opacity = look.opacity;
     m.transparent = look.transparent;
     m.depthWrite = !look.transparent;
@@ -143,8 +162,11 @@ function restyleMaterials(materials: readonly Material[], look: MaterialLook): v
     if (m instanceof MeshStandardMaterial) {
       m.roughness = effective.roughness;
       m.metalness = effective.metalness;
-      m.userData["baseEmissive"] = { color: resolvedColor, intensity: effective.emissive };
-      m.emissive.set(resolvedColor);
+      m.userData["baseEmissive"] = {
+        color: colorInk(resolvedColor),
+        intensity: effective.emissive,
+      };
+      m.emissive.set(colorInk(resolvedColor));
       m.emissiveIntensity = effective.emissive;
     }
   }
@@ -153,7 +175,7 @@ function restyleMaterials(materials: readonly Material[], look: MaterialLook): v
 function materialOpacity(materials: readonly Material[], alpha: number): void {
   for (const m of materials) {
     m.opacity = alpha;
-    const transparent = alpha < 1;
+    const transparent = alpha < 1 || m.userData["alphaMask"] === true;
     if (m.transparent !== transparent) {
       m.transparent = transparent;
       m.depthWrite = !transparent;
@@ -176,4 +198,26 @@ function atomMaterial(look: MaterialLook, element: string): SurfaceMaterial {
   material.userData["fixedColor"] = color;
   material.userData["fixedSurface"] = { roughness: 0.35, metalness: 0, emissive: 0.02 };
   return material;
+}
+
+function pointsMaterial(look: MaterialLook, size: number): PointsMaterial {
+  return new PointsMaterial({
+    color: new Color(look.color),
+    size,
+    transparent: look.transparent,
+    opacity: look.opacity,
+  });
+}
+function spriteMaterial(map?: Texture): SpriteMaterial {
+  const material = new SpriteMaterial({ map: map ?? null });
+  material.userData["alphaMask"] = true;
+  return material;
+}
+
+function colorAlpha(color: string | undefined): number {
+  return color && /^#[a-f\d]{8}$/i.test(color) ? parseInt(color.slice(7), 16) / 255 : 1;
+}
+
+function colorInk(color: string): string {
+  return /^#[a-f\d]{8}$/i.test(color) ? color.slice(0, 7) : color;
 }

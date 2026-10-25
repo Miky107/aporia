@@ -1,3 +1,4 @@
+import { styledContext } from "./palette.js";
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import { resolveStage } from "../resolve/index.js";
 import type { CompiledStage, StageContext } from "../types.js";
@@ -88,15 +89,4 @@ function clipAncestors(stage: CompiledStage, node: ResolvedNode, context: StageC
     ancestor = stage.byId.get(a.parent ?? "");
   }
   return { ...body, attrs: { ...body.attrs, "data-key": node.source.id } };
-}
-
-function styledContext(stage: CompiledStage, context: StageContext): StageContext {
-  if (!stage.spec.palette) return context;
-  const roles = Object.fromEntries(
-    Object.entries(stage.spec.palette).map(([role, value]) => [
-      role,
-      typeof value === "string" ? value : value[context.theme.mode ?? "light"],
-    ]),
-  );
-  return { ...context, theme: { ...context.theme, roles: { ...roles, ...context.theme.roles } } };
 }

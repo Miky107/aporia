@@ -1,5 +1,6 @@
 import { orbitOrientation, readerOrbitPose, orbitDrag } from "./orbit-pose.js";
 import { projectSpatial } from "./projection.js";
+import { styledContext } from "../render/palette.js";
 import { SpatialPanel } from "./panel.js";
 import { resolveStage } from "../resolve/index.js";
 import { visualAlpha } from "../render/alpha.js";
@@ -101,6 +102,7 @@ export class SpatialView {
         rotation: e.node.transform.rotation,
         visible: Number(e.node.look.visible),
         opacity: 1,
+        role: "",
       };
     result[`_camera.${this.parts.view.id}`] = {
       position: this.parts.initial.position,
@@ -121,7 +123,15 @@ export class SpatialView {
     this.current = context;
     this.retheme(context);
     updateGraph(this.parts.graph, { ...context.params, stageTime: context.time ?? 0 });
-    applySpatialPose(this.parts.graph, this.input.node.id, context.pose ?? {});
+    if (
+      applySpatialPose(
+        this.parts.graph,
+        this.input.node.id,
+        context.pose ?? {},
+        styledContext(this.input.stage, context).theme,
+      )
+    )
+      this.emphasisKey = "";
     updatePieceKeys(this.parts);
     this.layout(context, matrix);
     this.updateCamera(context);

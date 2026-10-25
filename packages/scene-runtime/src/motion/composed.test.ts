@@ -211,3 +211,10 @@ it("uses the owner's clock, hidden lifecycle and reduced motion for a whole comp
     .play();
   expect(value).toBe(10);
 });
+
+it("preserves authored color endpoint identities through six- and eight-digit interpolation", () => {
+  expect(mix("#3366FF", "#ee6633", 0)).toBe("#3366FF");
+  expect(mix("#3366FF", "#ee6633", 1)).toBe("#ee6633");
+  expect(mix("#3366ff80", "#ee6633", 0.5)).toMatch(/^#[a-f0-9]{8}$/);
+  expect(mix("#3366ff80", "#ee6633", 1)).toBe("#ee6633");
+});

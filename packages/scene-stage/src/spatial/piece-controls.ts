@@ -1,3 +1,4 @@
+import { spatialOpacity } from "./pose.js";
 import type { SpatialParts, SpatialInput } from "./parts.js";
 import type { SpatialCallbacks } from "./types.js";
 import type { StageNode } from "../schema.js";
@@ -45,7 +46,7 @@ export function updatePieceKeys(parts: SpatialParts): void {
     parts.element.querySelectorAll<HTMLButtonElement>("[data-stage-piece]"),
   )) {
     const entry = parts.graph.byId.get(button.dataset["stagePiece"] ?? "");
-    button.hidden = !entry || !ancestorsVisible(entry.wrapper) || entry.node.look.opacity <= 0;
+    button.hidden = !entry || !ancestorsVisible(entry.wrapper) || spatialOpacity(entry) <= 0;
     button.disabled = button.hidden;
     if (button.hidden && button.ownerDocument.activeElement === button)
       parts.element.focus({ preventScroll: true });

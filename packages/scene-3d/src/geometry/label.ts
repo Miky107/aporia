@@ -1,12 +1,4 @@
-import {
-  CanvasTexture,
-  Color,
-  LinearFilter,
-  SRGBColorSpace,
-  Sprite,
-  SpriteMaterial,
-  type Object3D,
-} from "three";
+import { CanvasTexture, LinearFilter, SRGBColorSpace, Sprite, type Object3D } from "three";
 import type { MaterialKit } from "../render/materials.js";
 import type { GeometryMap } from "../scene/types.js";
 
@@ -34,19 +26,14 @@ function textCanvas(text: string, color: string): HTMLCanvasElement | undefined 
 
 /** Text sprite that always faces the camera. Generated texture, never external. */
 export function buildLabel(g: GeometryMap["label"], kit: MaterialKit): Object3D {
-  const canvas = textCanvas(g.text, `#${new Color(kit.look.color).getHexString()}`);
-  const material = new SpriteMaterial({
-    transparent: true,
-    depthWrite: false,
-    opacity: kit.look.opacity,
-  });
+  const canvas = textCanvas(g.text, "#ffffff");
+  let texture: CanvasTexture | undefined;
   if (canvas) {
-    const texture = new CanvasTexture(canvas);
+    texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     texture.minFilter = LinearFilter;
-    material.map = texture;
   }
-  const sprite = new Sprite(material);
+  const sprite = new Sprite(kit.sprite(texture));
   const aspect = canvas ? canvas.width / canvas.height : Math.max(1, g.text.length * 0.6);
   sprite.scale.set(LABEL_HEIGHT * aspect, LABEL_HEIGHT, 1);
   sprite.userData["text"] = g.text;

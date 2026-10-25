@@ -74,3 +74,55 @@ test("keeps specialized surface properties when restyling fixed-color materials"
   expect(atom.opacity).toBe(0.5);
   kit.dispose();
 });
+
+test("visual colors affect retained surfaces, lines, points and future materials", () => {
+  const kit = createKit("plastic", LIGHT_THEME, 1),
+    surface = kit.surface();
+  const original = surface.color.clone();
+  kit.setOpacityFactor(0.4);
+  expect(kit.setColor("#ff0000")).toBe(true);
+  expect(kit.setColor("#ff0000")).toBe(false);
+  expect(surface.color.getHexString()).toBe("ff0000");
+  expect(kit.line().color.getHexString()).toBe("ff0000");
+  expect(kit.points(0.1).opacity).toBe(0.4);
+  expect(kit.atom("O").color.getHexString()).toBe("ff0000");
+  kit.restyle({ ...LIGHT_THEME, accent: "#00ff00" }, 0.5);
+  expect(kit.surface()).toBe(surface);
+  expect(surface.color.getHexString()).toBe("ff0000");
+  expect(surface.opacity).toBe(0.2);
+  kit.setColor(undefined);
+  expect(surface.color.equals(original)).toBe(true);
+  expect(kit.atom("O").color.equals(original)).toBe(false);
+  kit.dispose();
+});
+
+test("sprite glyph masks preserve transparency through restyles and opacity changes", () => {
+  const kit = createKit("accent", LIGHT_THEME, 1),
+    sprite = kit.sprite();
+  expect(sprite).toMatchObject({ transparent: true, depthWrite: false, opacity: 1 });
+  kit.setColor("#663399");
+  kit.setOpacityFactor(0.3);
+  expect(sprite.color.getHexString()).toBe("663399");
+  expect(sprite.opacity).toBe(0.3);
+  kit.restyle({ ...LIGHT_THEME, accent: "#00ff00" }, 1);
+  kit.setColor(undefined);
+  kit.setOpacityFactor(1);
+  expect(sprite).toMatchObject({ transparent: true, depthWrite: false, opacity: 1 });
+  expect(sprite.color.getHexString()).toBe("00ff00");
+  kit.dispose();
+});
+
+test("color alpha multiplies material and motion alpha without breaking glyph masks", () => {
+  const kit = createKit("accent", LIGHT_THEME, 0.5),
+    surface = kit.surface(),
+    sprite = kit.sprite();
+  kit.setOpacityFactor(0.4);
+  kit.setColor("#ff000080");
+  expect(surface.color.getHexString()).toBe("ff0000");
+  expect(surface.opacity).toBeCloseTo((0.2 * 128) / 255);
+  expect(sprite.opacity).toBeCloseTo(surface.opacity);
+  kit.setColor("rgb(0, 255, 0)");
+  expect(surface.color.getHexString()).toBe("00ff00");
+  expect(surface.opacity).toBeCloseTo(0.2);
+  kit.dispose();
+});

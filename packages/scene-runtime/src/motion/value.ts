@@ -38,6 +38,8 @@ function rgba(s: string): number[] | undefined {
   return [1, 3, 5, 7].map((i) => parseInt(s.slice(i, i + 2) || "ff", 16));
 }
 function colorMix(a: string, b: string, t: number): string {
+  if (t === 0) return a;
+  if (t === 1) return b;
   const x = rgba(a),
     y = rgba(b);
   if (!x || !y) return t < 1 ? a : b;

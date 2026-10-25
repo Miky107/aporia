@@ -1,29 +1,58 @@
+import type { StageTheme } from "../types.js";
+import { roleInk } from "../render/ink.js";
 import { validatePose } from "../resolve/properties.js";
 import { visualAlpha } from "../render/alpha.js";
 import { Matrix4, Quaternion, Vector3, Euler } from "three";
 import type { SceneGraph, Entry } from "@aporia/scene-3d/kernel";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 /** Visual tracks touch transforms/materials, never rebuild geometry for an opacity change. */
-export function applySpatialPose(graph: SceneGraph, space: string, frame: MotionFrame): void {
+export function applySpatialPose(
+  graph: SceneGraph,
+  space: string,
+  frame: MotionFrame,
+  theme?: StageTheme,
+): boolean {
+  let changed = false;
+  const roles = new Map<object, string>();
   const inherited = new Map<object, number>();
   for (const entry of graph.entries) {
     const given = frame[`${space}.${entry.node.id}`],
       prior = cache.get(entry),
       parent = inherited.get(entry.wrapper.parent ?? graph.root) ?? 1,
       pose = given ?? {},
-      alpha = parent * visualAlpha({ visible: Number(entry.node.look.visible), ...pose });
+      role = inheritedRole(entry, pose, roles),
+      color = role && theme ? roleInk(role, theme) : undefined;
+    roles.set(entry.wrapper, role);
+    const alpha = parent * visualAlpha({ visible: Number(entry.node.look.visible), ...pose });
     inherited.set(entry.wrapper, alpha * entry.node.look.opacity);
-    if (prior?.node === entry.node && prior.pose === given && prior.alpha === alpha) continue;
+    const current = { node: entry.node, pose: given, alpha, color, kit: entry.kit };
+    if (samePose(prior, current)) continue;
     validatePose(given);
-    cache.set(entry, { node: entry.node, pose: given, alpha });
+    cache.set(entry, current);
+    changed = entry.kit.setColor(color) || changed;
     applyEntry(entry, pose, alpha);
   }
+  resolvePaintOpacity(graph);
   graph.root.updateMatrixWorld(false);
+  return changed;
 }
-const cache = new WeakMap<
-  Entry,
-  { node: Entry["node"]; pose: MotionFrame[string] | undefined; alpha: number }
->();
+interface CachedPose {
+  node: Entry["node"];
+  pose: MotionFrame[string] | undefined;
+  alpha: number;
+  color: string | undefined;
+  kit: Entry["kit"];
+}
+const cache = new WeakMap<Entry, CachedPose>();
+function samePose(prior: CachedPose | undefined, next: CachedPose): boolean {
+  return (
+    prior?.node === next.node &&
+    prior.pose === next.pose &&
+    prior.alpha === next.alpha &&
+    prior.color === next.color &&
+    prior.kit === next.kit
+  );
+}
 function applyEntry(entry: Entry, pose: MotionFrame[string], alpha: number): void {
   const p = entry.node.transform.position,
     r = entry.node.transform.rotation,
@@ -48,8 +77,33 @@ function applyEntry(entry: Entry, pose: MotionFrame[string], alpha: number): voi
   entry.wrapper.matrixWorldNeedsUpdate = true;
   entry.wrapper.visible = alpha > 0 && entry.node.look.opacity > 0;
   entry.kit.setOpacityFactor(alpha);
+  entry.content.visible = entry.kit.opacity > 0;
 }
 
 export function spatialOpacity(entry: Entry): number {
-  return (cache.get(entry)?.alpha ?? 1) * entry.node.look.opacity;
+  return paintOpacity.get(entry) ?? entry.kit.opacity;
+}
+
+function inheritedRole(
+  entry: Entry,
+  pose: MotionFrame[string],
+  roles: Map<object, string>,
+): string {
+  return String(pose["role"] || roles.get(entry.wrapper.parent ?? entry.wrapper) || "");
+}
+
+const paintOpacity = new WeakMap<Entry, number>();
+/** Group annotations follow visible descendant paint, without multiplying inherited color alpha twice. */
+function resolvePaintOpacity(graph: SceneGraph): void {
+  const subtrees = new Map<object, number>();
+  for (let i = graph.entries.length - 1; i >= 0; i -= 1) {
+    const entry = graph.entries[i];
+    if (!entry) continue;
+    const alpha = entry.wrapper.visible
+      ? Math.max(entry.kit.opacity, subtrees.get(entry.wrapper) ?? 0)
+      : 0;
+    paintOpacity.set(entry, alpha);
+    const parent = entry.wrapper.parent ?? graph.root;
+    subtrees.set(parent, Math.max(subtrees.get(parent) ?? 0, alpha));
+  }
 }

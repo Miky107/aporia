@@ -56,7 +56,16 @@ A native state may set `stageCameras["<stage>.<view>"]` to absolute
 `{position, target, quaternion?, distance?}`. Tracks address
 `<stage>._camera.<view>`. Object tracks address `<stage>.<space>.<object>` with
 `position`, `scale`, `rotation` (Euler radians), `quaternion`, `opacity` and
-`visible`. Quaternion motion follows the shortest arc; it does not infer a
+`visible` and `role`. A role follows the stage palette in both 2D and 3D.
+A spatial group passes its role to children unless they declare their own;
+`role: ""` restores inherited or intrinsic material colors. Named roles change
+categorically. Use explicit hex endpoints for a smooth color interpolation.
+Colors and opacity reuse the existing mesh, buffers and materials; selection
+remains a separate emphasis. World-space text sprites preserve their glyph mask
+while changing color, opacity or theme. Fully transparent paint leaves picking
+and keyboard access; linked annotations follow its paint alpha. A group callout
+uses the largest visible descendant alpha, so it remains attached when any
+child is still painted. Quaternion motion follows the shortest arc; it does not infer a
 pedagogical relationship. Keep camera distance and 2D zoom strictly positive.
 Distance and zoom tracks use positive scalar interpolation, including when an
 easing anticipates or overshoots. For a camera orbit, declare quaternion and
