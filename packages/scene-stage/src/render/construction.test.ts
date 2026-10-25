@@ -6,6 +6,7 @@ import { mathParts } from "./math-parts.js";
 import { draw } from "../effects.js";
 import { importSvg } from "../assets/svg.js";
 import { compileStage, renderStage, type StageContext } from "../index.js";
+import { parsePath, pathLength } from "../geometry/paths.js";
 function nodes(tree: VNode): VNode[] {
   return [tree, ...tree.children.filter((c): c is VNode => typeof c === "object").flatMap(nodes)];
 }
@@ -29,7 +30,11 @@ it("constructs formula contours then fills, including arbitrary seeks and a dire
     nodes(mathParts(graphic.tree, "f", sampleMotion(timeline, time), { graphic, size: 30 }));
   const glyph = (time: number) => at(time).find((n) => n.tag === "path");
   expect(glyph(0)?.attrs["opacity"]).toBe(0);
-  expect(glyph(300)?.attrs["pathLength"]).toBe(1);
+  const length = (time: number) => pathLength(parsePath(String(glyph(time)?.attrs["d"])));
+  expect(length(300) / length(1000)).toBeCloseTo(
+    Number(sampleMotion(timeline, 300)["f.a"]?.["draw"]),
+    5,
+  );
   expect(glyph(300)?.attrs["fill-opacity"]).toBe(0);
   expect(glyph(800)?.attrs["fill-opacity"]).toBeGreaterThan(0);
   expect(glyph(800)?.attrs["fill-opacity"]).toBeLessThan(1);
@@ -96,7 +101,7 @@ it("leaves clip definitions intact and refuses contour effects on non-geometric 
     mathParts(graphic.tree, "art", {}, { graphic, size: 1, drawing: { draw: 0.5 } }),
   );
   expect(result.find((n) => n.tag === "rect")?.attrs["pathLength"]).toBeUndefined();
-  expect(result.find((n) => n.tag === "path")?.attrs["pathLength"]).toBe(1);
+  expect(result.find((n) => n.tag === "path")?.attrs["d"]).toBe("M0,0 L50,50");
   for (const source of [
     "<text>Label</text>",
     '<defs><path id="p" d="M0 0L1 1"/></defs><use href="#p"/>',

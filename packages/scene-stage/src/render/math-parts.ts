@@ -6,6 +6,8 @@ import { inverse, multiply } from "../geometry/affine.js";
 import { svgMatrix } from "../geometry/svg-matrix.js";
 import type { MathGraphic, Matrix2 } from "../types.js";
 import { partTransform } from "../math/part-transform.js";
+import { graphicViewport, constructGraphic } from "./graphic-contour.js";
+import type { SvgViewport } from "../math/svg-shapes.js";
 
 import {
   graphicEffect,
@@ -24,6 +26,8 @@ interface PartRender {
   readonly pose: MotionFrame;
   readonly geometry?: MathPartGeometry;
   readonly effect: GraphicEffect;
+  readonly viewport: SvgViewport;
+  readonly budget: { points: number };
 }
 /** Structural sharing retains untouched glyph subtrees between samples. */
 export function mathParts(
@@ -37,26 +41,33 @@ export function mathParts(
     pose,
     ...(geometry ? { geometry } : {}),
     effect: graphicEffect(REST_EFFECT, geometry?.drawing),
+    viewport: { width: geometry?.graphic.width ?? 1, height: geometry?.graphic.height ?? 1 },
+    budget: { points: 0 },
   });
 }
 function renderPart(tree: VNode, options: PartRender): VNode {
+  const viewport = graphicViewport(tree, options.viewport);
   const part = tree.attrs["data-math-part"],
     props = typeof part === "string" ? options.pose[`${options.id}.${part}`] : undefined,
-    color =
-      props?.["role"] === undefined ? undefined : options.geometry?.ink?.(String(props["role"])),
-    effect = graphicEffect(
-      definition(tree) ? REST_EFFECT : options.effect,
-      props,
-      color,
-      tree.attrs,
-    );
+    effect = effectFor(tree, options, props);
   const children = tree.children.map((child): VChild =>
-    typeof child === "object" ? renderPart(child, { ...options, effect }) : child,
+    typeof child === "object" ? renderPart(child, { ...options, effect, viewport }) : child,
   );
   const base = props ? partAttributes(tree, String(part), props, options.geometry) : tree.attrs;
   const attrs = graphicAttributes({ ...tree, attrs: base }, effect);
+  const clipped = constructGraphic(tree, attrs, effect, { viewport, budget: options.budget });
+  if (clipped) return clipped;
   if (attrs === tree.attrs && children.every((child, i) => child === tree.children[i])) return tree;
   return h(tree.tag, attrs, children);
+}
+function effectFor(
+  tree: VNode,
+  options: PartRender,
+  props: MotionFrame[string] | undefined,
+): GraphicEffect {
+  const color =
+    props?.["role"] === undefined ? undefined : options.geometry?.ink?.(String(props["role"]));
+  return graphicEffect(definition(tree) ? REST_EFFECT : options.effect, props, color, tree.attrs);
 }
 function definition(tree: VNode): boolean {
   return ["defs", "clipPath", "mask", "symbol", "linearGradient", "radialGradient"].includes(

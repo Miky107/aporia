@@ -80,13 +80,10 @@ function tint(effect: GraphicEffect): Attrs {
 function contour(effect: GraphicEffect): Attrs {
   const stroke = effect.strokePaint === "none" ? effect.fillPaint : effect.strokePaint;
   return {
-    pathLength: 1,
     stroke: stroke === "none" ? "none" : (effect.color ?? stroke),
     "stroke-width": effect.strokeWidth,
     "stroke-opacity": effect.strokePaint === "none" ? effect.fillOpacity : effect.strokeOpacity,
     "vector-effect": "non-scaling-stroke",
-    "stroke-dasharray": `${String(Math.max(0, effect.end - effect.start) * effect.draw)} 2`,
-    "stroke-dashoffset": -effect.start,
     "fill-opacity": effect.draw < 1 ? 0 : effect.fillOpacity * effect.fill,
     ...(effect.draw <= 0 || effect.end <= effect.start
       ? { opacity: 0, "aria-hidden": "true" }
