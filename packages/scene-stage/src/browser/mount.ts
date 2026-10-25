@@ -124,19 +124,19 @@ class StageMount implements StageHandle {
   private callbacks(enabled: () => boolean = () => true): SpatialCallbacks {
     return {
       repaint: () => {
-        if (enabled()) this.paint();
+        if (!this.disposed && enabled()) this.paint();
       },
       relinquish: (id, properties) => {
-        if (enabled()) this.player?.relinquish(id, properties);
+        if (!this.disposed && enabled()) this.player?.relinquish(id, properties);
       },
       select: (id) => {
-        if (!enabled()) return;
+        if (this.disposed || !enabled()) return;
         this.context = { ...this.context, selection: [id] };
         this.paint();
         this.options.onSelect?.(id);
       },
       parameter: (name, value, settled, piece) => {
-        if (!enabled()) return;
+        if (this.disposed || !enabled()) return;
         if (piece && !this.pieces.has(piece.id)) {
           const axis = { x: 0, y: 1, z: 2 }[piece.axis];
           this.pieces.set(piece.id, {
@@ -152,7 +152,7 @@ class StageMount implements StageHandle {
         this.options.onParam?.(name, value, settled);
       },
       camera: (id, pose) => {
-        if (!enabled()) return;
+        if (this.disposed || !enabled()) return;
         this.restoreCamera(id, pose);
         this.options.onCamera?.(id, pose);
       },

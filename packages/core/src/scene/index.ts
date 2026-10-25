@@ -21,3 +21,5 @@ export {
   defaultParameterStep,
   type ParameterDomain,
 } from "./parameter-domain.js";
+
+export { normalizeQuaternion } from "./quaternion.js";

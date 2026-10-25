@@ -65,6 +65,8 @@ export interface ShowStructured extends FigureRef {
  * the figure already on screen to show. `rev` grows by one on every change, so an open view knows when to apply it.
  */
 export interface CameraPose {
+  readonly quaternion?: readonly [number, number, number, number] | undefined;
+  readonly distance?: number | undefined;
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
 }

@@ -428,3 +428,34 @@ test("keeps mathematical part references on copied objects", async () => {
   };
   expect((await invoke(showTool(deps), { project, spec: scene })).isError).not.toBe(true);
 });
+
+test("round-trips complete camera poses through storage and compatible updates", async () => {
+  await invoke(showTool(deps), { project, spec });
+  const pose = { position: [0, 0, 7], target: [0, 0, 0], quaternion: [0, 0, 1, 0], distance: 7 };
+  const saved = await invoke(figureStateTool(deps), {
+    project,
+    figure: 1,
+    version: 1,
+    view: { cameras: { scene: pose } },
+  });
+  expect(saved.isError).not.toBe(true);
+  const reopened = await invoke(figureStateTool({ ...deps, store: createFsStore(home) }), {
+    project,
+    figure: 1,
+    version: 1,
+  });
+  expect(reopened.structuredContent?.view).toEqual({ cameras: { scene: pose } });
+  await invoke(updateTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
+  const updated = await invoke(figureStateTool(deps), { project, figure: 1, version: 2 });
+  expect(updated.structuredContent?.view).toEqual({ cameras: { scene: pose } });
+  expect(() =>
+    invoke(figureStateTool(deps), {
+      project,
+      figure: 1,
+      version: 2,
+      view: { cameras: { scene: { ...pose, quaternion: [0, 0, 0, 0] } } },
+    }),
+  ).toThrow("zero quaternion");
+  const retained = await invoke(figureStateTool(deps), { project, figure: 1, version: 2 });
+  expect(retained.structuredContent?.view).toEqual({ cameras: { scene: pose } });
+});

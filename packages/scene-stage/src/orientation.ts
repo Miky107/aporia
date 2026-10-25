@@ -1,3 +1,4 @@
+import { normalizeQuaternion } from "@aporia/core/quaternion";
 import type { MotionFrame, MotionValue } from "@aporia/scene-runtime/motion";
 /** Rotation and quaternion are alternative descriptions of one orientation. */
 export function orientationOverrides(
@@ -50,10 +51,7 @@ function quaternionOf(value: MotionValue | undefined): number[] {
   ];
 }
 function rotationOf(value: MotionValue | undefined): number[] {
-  const raw = vector(value, 4),
-    length = Math.hypot(...raw);
-  if (length < 1e-9) throw new Error("zero quaternion");
-  const [x = 0, y = 0, z = 0, w = 1] = raw.map((v) => v / length),
+  const [x, y, z, w] = normalizeQuaternion(vector(value, 4)),
     m13 = 2 * (x * z + y * w),
     middle = Math.asin(Math.max(-1, Math.min(1, m13)));
   return Math.abs(m13) < 0.9999999

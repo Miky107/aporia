@@ -175,7 +175,10 @@ export const ViewportSchema = z.object({
     .object({
       position: z.tuple([z.number(), z.number(), z.number()]),
       target: z.tuple([z.number(), z.number(), z.number()]),
-      quaternion: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+      quaternion: z
+        .tuple([z.number(), z.number(), z.number(), z.number()])
+        .refine((q) => q.some((v) => v !== 0), "zero quaternion")
+        .optional(),
       distance: z.number().positive().optional(),
       fov: z.number().min(1).max(170).default(45),
     })

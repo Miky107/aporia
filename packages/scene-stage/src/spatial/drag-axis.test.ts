@@ -47,3 +47,26 @@ it("requires direct model binding and pickable pieces", () => {
     }),
   ).toThrow("directly bind");
 });
+
+it("rejects a zero initial camera quaternion before mounting a renderer", () => {
+  expect(() =>
+    compileStage({
+      viewports: [
+        {
+          id: "v",
+          box: [0, 0, 300, 200],
+          mode: "3d",
+          camera: { position: [0, 0, 7], target: [0, 0, 0], quaternion: [0, 0, 0, 0] },
+        },
+      ],
+      nodes: [
+        {
+          id: "world",
+          kind: "space3d",
+          viewport: "v",
+          scene: { objects: [{ id: "part", shape: "box" }] },
+        },
+      ],
+    }),
+  ).toThrow("zero quaternion");
+});

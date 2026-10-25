@@ -1,3 +1,4 @@
+import { readCameraPose } from "../../shared/camera-pose.js";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import type { FigureViewState } from "../../../src/shared/types.js";
 import { loadProjectAssets } from "./project-assets.js";
@@ -83,13 +84,8 @@ export class StageSlot implements Mounted {
     this.handle.visibility(this.visible);
   }
   private camera(id: string, pose: MotionFrame[string]): void {
-    const position = pose["position"],
-      target = pose["target"];
-    if (Array.isArray(position) && Array.isArray(target))
-      this.options.onView?.(`${this.slot.id}._camera.${id}`, {
-        position: position as [number, number, number],
-        target: target as [number, number, number],
-      });
+    const camera = readCameraPose(pose);
+    if (camera) this.options.onView?.(`${this.slot.id}._camera.${id}`, camera);
   }
   private async assetData(): Promise<Record<string, string>> {
     return loadProjectAssets(
@@ -130,6 +126,8 @@ export class StageSlot implements Mounted {
         this.handle?.restoreCamera(ref.slice(prefix.length), {
           position: pose.position,
           target: pose.target,
+          ...(pose.quaternion ? { quaternion: pose.quaternion } : {}),
+          ...(pose.distance === undefined ? {} : { distance: pose.distance }),
         });
   }
   reset(): void {

@@ -141,6 +141,6 @@ function finiteVector(value: MotionValue, length: number): boolean {
 }
 
 function validateQuaternion(key: string, value: MotionValue): void {
-  if (key === "quaternion" && Array.isArray(value) && Math.hypot(...(value as number[])) < 1e-9)
+  if (key === "quaternion" && Array.isArray(value) && value.every((v) => v === 0))
     throw new Error("zero quaternion");
 }

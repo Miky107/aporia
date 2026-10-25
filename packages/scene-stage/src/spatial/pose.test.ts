@@ -42,3 +42,12 @@ it("propagates group opacity and fractional visibility without rebuilding child 
   expect(material?.opacity).toBeCloseTo(0.2);
   disposeGraph(graph);
 });
+
+it("keeps spatial orientation matrices finite for scaled quaternion representations", () => {
+  const graph = createGraph({ objects: [{ id: "part", shape: "box" }] }, {}, theme);
+  applySpatialPose(graph, "world", { "world.part": { quaternion: [1e308, 0, 0, 1e308] } });
+  const matrix = graph.byId.get("part")?.wrapper.matrix;
+  expect(matrix?.elements.every(Number.isFinite)).toBe(true);
+  expect(matrix?.determinant()).toBeCloseTo(1);
+  disposeGraph(graph);
+});

@@ -1,3 +1,4 @@
+import { normalizeQuaternion } from "@aporia/core/quaternion";
 import { validatePose } from "./resolve/properties.js";
 import { orientationOverrides, assertOrientations } from "./orientation.js";
 import { orientationEndpoints } from "./camera-orientation.js";
@@ -280,9 +281,8 @@ function scheduled(
 function sameEndpoint(property: string, a: MotionValue, b: MotionValue): boolean {
   if (property !== "quaternion" || !Array.isArray(a) || !Array.isArray(b))
     return JSON.stringify(a) === JSON.stringify(b);
-  const x = a as number[],
-    y = b as number[],
-    dot = x.reduce((sum, v, i) => sum + v * (y[i] ?? 0), 0),
-    length = Math.hypot(...x) * Math.hypot(...y);
-  return length > 1e-12 && Math.abs(Math.abs(dot / length) - 1) < 1e-9;
+  const x = normalizeQuaternion(a as number[]),
+    y = normalizeQuaternion(b as number[]),
+    dot = x.reduce((sum, v, i) => sum + v * (y[i] ?? 0), 0);
+  return Math.abs(Math.abs(dot) - 1) < 1e-9;
 }

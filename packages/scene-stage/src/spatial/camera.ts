@@ -1,3 +1,4 @@
+import { normalizeQuaternion } from "@aporia/core/quaternion";
 import {
   OrthographicCamera,
   PerspectiveCamera,
@@ -111,9 +112,7 @@ function applyOrientation(camera: SpatialCamera, pose: SpatialPose, target: Vect
   if (pose.quaternion) {
     if (pose.quaternion.length !== 4 || !pose.quaternion.every(Number.isFinite))
       throw new Error("invalid camera quaternion");
-    const q = new Quaternion(...(pose.quaternion as [number, number, number, number]));
-    if (q.length() < 1e-9) throw new Error("zero quaternion");
-    camera.quaternion.copy(q.normalize());
+    camera.quaternion.copy(new Quaternion(...normalizeQuaternion(pose.quaternion)));
   }
   if (pose.distance !== undefined)
     camera.position

@@ -171,3 +171,9 @@ a collapsed precision disclosure, using the authored localized piece/mark name.
 Declare an ordinary quantity interaction explicitly when a visible slider below
 the figure will help the reader. An inferred UI step preserves the authored
 initial value; declare the model step when discreteness has domain meaning.
+
+Native reader camera state retains position, target, optional quaternion and
+distance when reopened or carried into a compatible figure update. A legacy
+position/target-only view remains valid and keeps its look-at orientation.
+A program using `ctx.setCamera` may save the same complete pose; restore it
+through the native stage handle when quaternion orientation matters.

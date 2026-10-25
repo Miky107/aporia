@@ -1,3 +1,4 @@
+import { normalizeQuaternion } from "@aporia/core/quaternion";
 import type { MotionValue } from "./plan.js";
 /** Log-space motion keeps zoom and distance positive, including anticipatory easings. */
 export function positiveMix(a: MotionValue, b: MotionValue, t: number): number {
@@ -75,8 +76,5 @@ export function quaternionMix(a: MotionValue, b: MotionValue, t: number): number
 function quaternion(value: MotionValue): number[] {
   if (!Array.isArray(value) || value.length !== 4 || !value.every((v) => typeof v === "number"))
     throw new Error("rotation needs four quaternion coordinates");
-  const coords = value,
-    length = Math.hypot(...coords);
-  if (!Number.isFinite(length) || length < 1e-12) throw new Error("invalid quaternion");
-  return coords.map((v) => v / length);
+  return normalizeQuaternion(value);
 }

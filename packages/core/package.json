@@ -4,14 +4,20 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "exports": { ".": "./src/index.ts", "./generated": "./generated/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./generated": "./generated/index.ts",
+    "./quaternion": "./src/scene/quaternion.ts"
+  },
   "scripts": {
     "build": "tsc --noEmit",
     "test": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "zod": "^4.6.7" },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "@vitest/coverage-v8": "^3.2.0",
     "fast-check": "^4.0.0",

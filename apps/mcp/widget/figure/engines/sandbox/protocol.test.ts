@@ -97,3 +97,11 @@ it("accepts finite camera poses and rejects malformed program state", () => {
     readFromSandbox({ type: "camera", pose: { ...pose, position: [Infinity, 0, 0] } }),
   ).toBeUndefined();
 });
+
+it("preserves camera roll and radius through the program message boundary", () => {
+  const pose = { position: [0, 0, 7], target: [0, 0, 0], quaternion: [0, 0, 1, 0], distance: 7 };
+  expect(readFromSandbox({ type: "camera", pose })).toEqual({ type: "camera", pose });
+  expect(
+    readFromSandbox({ type: "camera", pose: { ...pose, quaternion: [0, 0, 0, 0] } }),
+  ).toBeUndefined();
+});

@@ -1,3 +1,4 @@
+import { normalizeQuaternion } from "@aporia/core/quaternion";
 import type { StageTheme } from "../types.js";
 import { roleInk } from "../render/ink.js";
 import { validatePose } from "../resolve/properties.js";
@@ -60,7 +61,7 @@ function applyEntry(entry: Entry, pose: MotionFrame[string], alpha: number): voi
   const position = new Vector3(...((pose["position"] ?? p) as [number, number, number]));
   const scale = new Vector3(...((pose["scale"] ?? s) as [number, number, number]));
   const quaternion = Array.isArray(pose["quaternion"])
-    ? new Quaternion(...(pose["quaternion"] as [number, number, number, number])).normalize()
+    ? new Quaternion(...normalizeQuaternion(pose["quaternion"] as number[]))
     : new Quaternion().setFromEuler(
         new Euler(...((pose["rotation"] ?? r) as [number, number, number])),
       );

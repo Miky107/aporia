@@ -1,3 +1,4 @@
+import { readCameraPose as cameraPose } from "../../../shared/camera-pose.js";
 import type { CameraPose } from "../../../../src/shared/types.js";
 // Messages between the figure shell and a sandboxed figure program. They travel over a private
 // MessageChannel handed to the sandbox once; everything received is validated before use.
@@ -79,17 +80,6 @@ const isValue = (v: unknown): v is ReadoutValue =>
   (typeof v === "number" && Number.isFinite(v)) ||
   typeof v === "boolean" ||
   (typeof v === "string" && v.length <= MAX_TEXT);
-
-function cameraPose(value: unknown): CameraPose | undefined {
-  if (!isRecord(value)) return undefined;
-  const vector = (v: unknown): v is [number, number, number] =>
-    Array.isArray(v) &&
-    v.length === 3 &&
-    v.every((n) => typeof n === "number" && Number.isFinite(n));
-  return vector(value["position"]) && vector(value["target"])
-    ? { position: value["position"], target: value["target"] }
-    : undefined;
-}
 
 const READERS: Readonly<Record<FromSandbox["type"], (d: Rec) => FromSandbox | undefined>> = {
   camera: (d) => {
