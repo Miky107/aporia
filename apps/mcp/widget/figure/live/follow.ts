@@ -63,6 +63,10 @@ export class LiveFollow {
     this.poll.stop();
     this.unbind();
   }
+  /** Keep a rejected replacement on its last usable version until another explicit update. */
+  suspend(): void {
+    this.poll.stop();
+  }
 
   private async read(): Promise<boolean> {
     const ref = this.host.model().ref;

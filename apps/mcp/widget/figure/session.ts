@@ -17,6 +17,7 @@ import { sceneReadouts, type ReadoutRow } from "./view/readouts.js";
 type Numbers = Readonly<Record<string, number>>;
 
 export interface SessionOptions {
+  readonly allowDegrade?: boolean;
   readonly meta: ShowMeta;
   readonly host: HTMLElement;
   readonly layer: HTMLElement;

@@ -1,0 +1,129 @@
+import { openSession, type FigureSession, type SessionOptions } from "./session.js";
+import { shownParams, shownFocus } from "./shown.js";
+export interface PreparedSession {
+  readonly session: FigureSession;
+  commit(host: HTMLElement, layer: HTMLElement): void;
+  readonly activate?: () => void;
+  readonly dispose: () => void;
+}
+interface Preparation {
+  active: boolean;
+  height?: number;
+  reason?: string;
+}
+/** Load and draw in an inert container while the old figure remains visible and usable. */
+export async function prepareSession(
+  options: SessionOptions,
+  open = openSession,
+): Promise<PreparedSession> {
+  const wrapper = options.host.ownerDocument.createElement("div"),
+    host = wrapper.ownerDocument.createElement("div"),
+    layer = wrapper.ownerDocument.createElement("div"),
+    state: Preparation = { active: false };
+  wrapper.inert = true;
+  wrapper.setAttribute("aria-hidden", "true");
+  wrapper.style.cssText = `position:fixed;left:-100000px;top:0;visibility:hidden;width:${String(options.width)}px;height:${String(options.height)}px;pointer-events:none`;
+  host.className = "svg-host";
+  layer.className = "externals";
+  wrapper.append(host, layer);
+  options.host.ownerDocument.body.append(wrapper);
+  let session: FigureSession | undefined;
+  try {
+    session = await open(preparingOptions(options, { host, layer }, state));
+    if (session.scene.instance.degradation.rung !== "none")
+      state.reason ??= session.scene.instance.degradation.reasons.join("; ");
+    if (state.reason && !options.allowDegrade) throw new Error(state.reason);
+    return preparedSession({ session, wrapper, layer, state, options });
+  } catch (error) {
+    session?.dispose();
+    wrapper.remove();
+    throw error;
+  }
+}
+function preparingOptions(
+  options: SessionOptions,
+  slots: { host: HTMLElement; layer: HTMLElement },
+  state: Preparation,
+): SessionOptions {
+  return {
+    ...options,
+    ...slots,
+    onChange: () => {
+      if (state.active) options.onChange();
+    },
+    onParamInput: (name, value) => {
+      if (state.active) options.onParamInput?.(name, value);
+    },
+    onParamSettle: (name, value) => {
+      if (state.active) options.onParamSettle?.(name, value);
+    },
+    onSelect: (id) => {
+      if (state.active) options.onSelect(id);
+    },
+    onView: (id, pose) => {
+      if (state.active) options.onView?.(id, pose);
+    },
+    onHeight: (height) => {
+      state.height = height;
+      if (state.active) options.onHeight?.(height);
+    },
+    onDegrade: (reason) => {
+      state.reason = reason;
+      if (state.active) options.onDegrade(reason);
+    },
+  };
+}
+function preparedSession(input: {
+  session: FigureSession;
+  wrapper: HTMLElement;
+  layer: HTMLElement;
+  state: Preparation;
+  options: SessionOptions;
+}): PreparedSession {
+  const { session, wrapper, layer, state, options } = input;
+  return {
+    session,
+    commit: (host, target) => {
+      swapScene(session, { host, target, layer });
+      wrapper.remove();
+    },
+    activate: () => {
+      state.active = true;
+      if (state.height !== undefined) options.onHeight?.(state.height);
+      if (state.reason) options.onDegrade(state.reason);
+    },
+    dispose: () => {
+      state.active = false;
+      session.dispose();
+      wrapper.remove();
+    },
+  };
+}
+function swapScene(
+  session: FigureSession,
+  slots: { host: HTMLElement; target: HTMLElement; layer: HTMLElement },
+): void {
+  const old = Array.from(slots.host.childNodes),
+    previous = Array.from(slots.target.childNodes);
+  try {
+    if (session.scene.adopt) session.scene.adopt(slots.host);
+    else slots.host.replaceChildren(session.scene.root);
+    slots.target.replaceChildren(...Array.from(slots.layer.childNodes));
+  } catch (error) {
+    slots.host.replaceChildren(...old);
+    slots.target.replaceChildren(...previous);
+    throw error;
+  }
+}
+/** Apply newer same-version metadata before making the prepared drawing visible. */
+export function prepareLatest(
+  session: FigureSession,
+  options: Pick<SessionOptions, "meta" | "phase" | "width" | "height">,
+): void {
+  session.reveal(options.phase);
+  session.setParams(shownParams(options.meta, session.scene.instance.params));
+  session.present?.(options.meta.presentation, false);
+  session.focus(shownFocus(options.meta));
+  if (options.meta.view) session.restoreView?.(options.meta.view);
+  session.resize(options.width, options.height);
+}

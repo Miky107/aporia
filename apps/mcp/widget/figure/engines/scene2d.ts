@@ -24,6 +24,7 @@ export interface Scene2dOptions {
 
 /** A painted scene. `instance` changes only on `resize`, which lays the scene out again. */
 export interface Scene2d {
+  adopt?(host: Element): void;
   readonly instance: SceneInstance;
   /** The painted `<svg>` (replaced only when a patch replaces the root). */
   readonly root: Node;
@@ -66,6 +67,7 @@ export function renderOptions(o: Scene2dOptions): RenderOptions {
  * costs: O(affected nodes). A resize rebuilds the instance with the current params and stages, O(primitives + samples).
  */
 export function paintScene2d(host: Element, spec: unknown, options: Scene2dOptions): Scene2d {
+  let destination = host;
   let settings = options;
   let instance = createSceneInstance(spec, renderOptions(settings));
   let root: Node = toDom(instance.tree, host.ownerDocument);
@@ -74,6 +76,10 @@ export function paintScene2d(host: Element, spec: unknown, options: Scene2dOptio
     root = applyDomPatch(root, ops);
   };
   return {
+    adopt: (next) => {
+      destination = next;
+      destination.replaceChildren(root);
+    },
     get instance() {
       return instance;
     },
@@ -93,7 +99,7 @@ export function paintScene2d(host: Element, spec: unknown, options: Scene2dOptio
       instance.dispose();
       instance = createSceneInstance(spec, renderOptions(settings));
       root = toDom(instance.tree, host.ownerDocument);
-      host.replaceChildren(root);
+      destination.replaceChildren(root);
     },
     dispose: () => {
       instance.dispose();

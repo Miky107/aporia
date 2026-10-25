@@ -1,32 +1,29 @@
 import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
-import { withCamera, versionKey, restoreView } from "./view-state.js";
+import { withCamera, versionKey } from "./view-state.js";
 export { versionKey } from "./view-state.js";
-// Widget controller: server presentation, reader interaction and debounced persistence (decision 002).
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
 import { mount } from "../shared/dom.js";
 import { applyHostContext } from "../shared/host.js";
-import { applyLocale, localizationOf, textFor, type Text } from "../shared/i18n.js";
+import { applyLocale, localizationOf, textFor } from "../shared/i18n.js";
+import { liveText, type LiveText } from "../shared/live-text.js";
 import { figureStateOf, showStructuredOf, type ToolResultLike } from "../shared/tool-result.js";
 import { figureContext } from "./context/figure-context.js";
 import { DisplayFlow } from "./display.js";
 import { MAX_CONTENT_HEIGHT } from "./engines/sandbox/protocol.js";
 import { buildLayout, type Layout } from "./layout.js";
 import { SelectionFlow } from "./selection.js";
-import { assetsOf, openSession, type FigureSession } from "./session.js";
+import { assetsOf, type FigureSession } from "./session.js";
+import { prepareLatest, type PreparedSession } from "./prepare-session.js";
+import { SessionOpening, type PendingSession } from "./session-opening.js";
+import { sessionControls } from "./session-controls.js";
 import type { ShellHost, ShellOptions } from "./shell-host.js";
 import { InteractFlow } from "./interact/flow.js";
 import { resultShape } from "./live/diag.js";
 import { LiveFollow } from "./live/follow.js";
 import { readBack, type FigureHint } from "./live/recover.js";
-import {
-  appliedOf,
-  changedParams,
-  NOTHING_APPLIED,
-  shownFocus,
-  shownText,
-  type Applied,
-} from "./shown.js";
+import { shownText } from "./shown.js";
+import { ShownFlow } from "./shown-flow.js";
 import {
   flagsOf,
   INITIAL,
@@ -38,7 +35,7 @@ import {
 } from "./state/machine.js";
 import { figureSync, persistInput, type FigureSync } from "./sync.js";
 import { aspectOf } from "./view/aspect.js";
-import { controlsView, type ControlsView } from "./view/controls.js";
+import type { ControlsView } from "./view/controls.js";
 import type { ReadoutRow } from "./view/readouts.js";
 import { fitSession } from "./view/fit-session.js";
 import { figureHeight } from "./view/stage.js";
@@ -47,12 +44,12 @@ export class FigureShell {
   private readonly timers: Timers;
   private readonly sync: FigureSync;
   private model: FigureModel = INITIAL;
-  private text: Text;
-  private textKey: string;
+  private text: LiveText;
   private layout: Layout;
   private session: FigureSession | undefined;
   private sessionKey = "";
-  private opening = 0;
+  private readonly opening: SessionOpening;
+  private renderFailure: string | undefined;
   private height = 0;
   private controls: ControlsView | undefined;
   private viewState: FigureViewState = {};
@@ -62,13 +59,12 @@ export class FigureShell {
   private readonly display: DisplayFlow;
   private readonly live: LiveFollow;
   private readonly interact: InteractFlow;
-  private applied: Applied = NOTHING_APPLIED;
+  private readonly shown: ShownFlow;
 
   constructor(private readonly o: ShellOptions) {
     this.timers = o.timers ?? REAL_TIMERS;
     const localization = localizationOf(undefined, o.port.context()?.locale);
-    this.text = textFor(localization);
-    this.textKey = JSON.stringify(localization);
+    this.text = liveText(localization);
     const host = this.hostView();
     this.display = new DisplayFlow(host, {
       resize: (width) => {
@@ -85,6 +81,16 @@ export class FigureShell {
       },
     });
     this.layout = this.build();
+    this.opening = new SessionOpening({
+      ready: this.mounted.bind(this),
+      failed: this.openFailed.bind(this),
+    });
+    this.shown = new ShownFlow(host, {
+      controls: () => this.controls,
+      view: () => this.viewState,
+      selection: this.selection,
+      changed: this.afterParams.bind(this),
+    });
     this.interact = new InteractFlow(host, {
       allowed: () => flagsOf(this.model).interactive,
       input: (partial) => {
@@ -98,7 +104,7 @@ export class FigureShell {
       port: o.port,
       doc: o.doc,
       timers: this.timers,
-      model: () => this.model,
+      model: () => this.opening.pending?.model ?? this.model,
       apply: (s) => {
         this.show(s, true);
       },
@@ -113,13 +119,11 @@ export class FigureShell {
     );
   }
 
-  /** The tool's arguments arrived: the result is on its way. */
   input(): void {
     this.diag("tool-input");
     if (!this.model.ref) this.layout.stage.setLoading(true);
   }
 
-  /** An `aporia_show` or `figure_state` result. */
   result(r: ToolResultLike): void {
     this.diag("tool-result", resultShape(r));
     const s = figureStateOf(r);
@@ -130,7 +134,7 @@ export class FigureShell {
 
   /** True once a figure arrived (or is being read back). */
   get hasFigure(): boolean {
-    return this.model.ref !== undefined;
+    return this.model.ref !== undefined || this.opening.pending !== undefined;
   }
 
   /**
@@ -174,6 +178,7 @@ export class FigureShell {
     this.live.close();
     this.sync.close();
     this.disposeSession();
+    this.layout.stage.dispose();
   }
 
   /** What the flows the shell delegates to may read and do. */
@@ -214,17 +219,22 @@ export class FigureShell {
     this.model = reduce(this.model, e);
   }
 
-  /** A figure state: a tool result, or (`live`) a change the poll read while the figure is on screen. */
   private show(s: FigureStateResult, live = false): void {
-    this.dispatch(live ? liveOf(s) : showOf(s));
-    const rebuilt = this.retext(s.localization);
-    if (rebuilt || versionKey(s) !== this.sessionKey) this.open(s);
-    else this.refresh();
+    const next = reduce(this.opening.pending?.model ?? this.model, live ? liveOf(s) : showOf(s));
+    const key = versionKey(s);
+    const locale = this.o.port.context()?.locale;
+    if (!this.opening.updatePending(key, next)) {
+      if (!this.text.matches(s.localization, locale) || key !== this.sessionKey) this.open(s, next);
+      else {
+        this.opening.cancel();
+        this.model = next;
+        this.refresh();
+      }
+    }
     this.render();
     this.live.follow(s, s.newerVersion);
   }
 
-  /** The same version again (a reveal, a narrated step): reveal what the server allows and draw the asked state. */
   private refresh(): void {
     const s = this.session;
     if (!s) return;
@@ -233,16 +243,9 @@ export class FigureShell {
     this.persistSoon();
   }
 
-  /** Switches the person's language; rebuilds the views (and drops the session) only when it changed. */
   private retext(given: Localization | undefined): boolean {
-    const localization = localizationOf(given, this.o.port.context()?.locale);
-    const key = JSON.stringify(localization);
-    if (key === this.textKey) return false;
-    this.textKey = key;
-    this.text = textFor(localization);
+    if (!this.text.set(given, this.o.port.context()?.locale)) return false;
     applyLocale(this.o.doc, this.text.locale);
-    this.disposeSession();
-    this.layout = this.build();
     return true;
   }
 
@@ -253,74 +256,80 @@ export class FigureShell {
     this.render();
   }
 
-  private open(meta: ShowMeta): void {
+  private open(meta: ShowMeta, model = this.model): void {
+    this.renderFailure = undefined;
     const { stage } = this.layout;
-    this.disposeSession();
     const key = versionKey(meta);
-    if (this.viewKey !== key) {
-      this.viewKey = key;
-      this.viewState = meta.view ?? {};
-    }
-    this.sessionKey = key;
-    const seq = this.opening;
-    stage.setLoading(true);
+    const view = this.viewKey === key ? this.viewState : (meta.view ?? {});
+    if (!this.session) stage.setLoading(true);
     const width = stage.width();
-    this.height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
-    stage.setHeight(this.height);
-    void openSession({
-      meta: { ...meta, view: this.viewState },
-      onView: (slot, pose) => {
-        this.saveCamera(slot, pose);
+    const height = figureHeight(width, this.display.maxHeight(), aspectOf(meta.spec));
+    if (!this.session) stage.setHeight(height);
+    this.opening.start(
+      { key, model, view, height },
+      {
+        meta: { ...meta, view },
+        allowDegrade: !this.session,
+        onView: (slot, pose) => {
+          this.saveCamera(slot, pose);
+        },
+        host: stage.host,
+        layer: stage.layer,
+        text: textFor(meta.localization),
+        reducedMotion: this.o.reducedMotion,
+        assets: assetsOf(meta, (uri) => this.o.port.readResource(uri)),
+        phase: model.phase,
+        width,
+        height,
+        onHeight: (height) => {
+          const nextHeight = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
+          if (nextHeight === this.height) return;
+          this.height = nextHeight;
+          stage.setHeight(this.height);
+          this.session?.resize(stage.width(), this.height);
+        },
+        onChange: () => {
+          this.afterParams();
+        },
+        onParamInput: (param, value) => {
+          this.setParams({ [param]: value });
+        },
+        onParamSettle: (param, value) => {
+          this.settleParam(param, value);
+        },
+        onSelect: (id) => {
+          this.selection.select(id, id);
+        },
+        onDegrade: (reason) => {
+          this.degrade(reason);
+        },
       },
-      host: stage.host,
-      layer: stage.layer,
-      text: this.text,
-      reducedMotion: this.o.reducedMotion,
-      assets: assetsOf(meta, (uri) => this.o.port.readResource(uri)),
-      phase: this.model.phase,
-      width,
-      height: this.height,
-      onHeight: (height) => {
-        const nextHeight = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
-        if (nextHeight === this.height) return;
-        this.height = nextHeight;
-        stage.setHeight(this.height);
-        this.session?.resize(stage.width(), this.height);
-      },
-      onChange: () => {
-        this.afterParams();
-      },
-      onParamInput: (param, value) => {
-        this.setParams({ [param]: value });
-      },
-      onParamSettle: (param, value) => {
-        this.settleParam(param, value);
-      },
-      onSelect: (id) => {
-        this.selection.select(id, id);
-      },
-      onDegrade: (reason) => {
-        this.degrade(reason);
-      },
-    })
-      .catch(() => undefined)
-      .then((s) => {
-        this.mounted(s, seq, key);
-      });
+    );
   }
 
-  private mounted(s: FigureSession | undefined, seq: number, key: string): void {
-    if (seq !== this.opening) {
-      s?.dispose();
-      return;
-    }
-    if (!s) {
-      this.fail("the drawing could not be painted");
-      return;
-    }
-    this.diag("render-ok", key);
+  private mounted(prepared: PreparedSession, next: PendingSession): void {
+    const model = next.model;
+    const s = prepared.session;
+    if (model.meta)
+      prepareLatest(s, {
+        meta: { ...model.meta, view: next.view },
+        phase: model.phase,
+        width: this.layout.stage.width(),
+        height: next.height,
+      });
+    prepared.commit(this.layout.stage.host, this.layout.stage.layer);
+    this.disposeSession();
+    this.model = model;
+    this.retext(model.meta?.localization);
+    this.sessionKey = next.key;
+    this.viewKey = next.key;
+    this.viewState = next.view;
+    this.height = next.height;
+    this.diag("render-ok", next.key);
     this.session = s;
-    this.applied = NOTHING_APPLIED;
+    this.layout.stage.setHeight(this.height);
+    s.resize(this.layout.stage.width(), this.height);
+    this.shown.reset();
     s.reveal(this.model.phase);
     const { stage } = this.layout;
     stage.setLoading(false);
@@ -329,56 +338,35 @@ export class FigureShell {
     stage.describe(s.scene.instance.a11yText);
     this.interact.mount(s, this.model.meta?.spec);
     this.applyShown(s);
+    prepared.activate?.();
     this.render();
     this.speak();
   }
-
-  /**
-   * Draws the state the server asked for: the prediction param, the agent's set, then its focus. Only what changed since
-   * the last time is applied, so the person's own values stay unless the agent sets them.
-   */
-  private applyShown(s: FigureSession): void {
-    const meta = this.model.meta;
-    if (!meta) return;
-    const params = changedParams(meta, s.scene.instance.params, this.applied);
-    if (Object.keys(params).length > 0) s.setParams(params);
-    this.controls?.sync(s.scene.instance.params);
-    const now = appliedOf(meta);
-    const focus = shownFocus(meta);
-    if (
-      now.focus !== this.applied.focus &&
-      (focus.length > 0 || this.applied !== NOTHING_APPLIED)
-    ) {
-      s.focus(focus);
-      this.layout.stage.markSelected(focus);
-    }
-    if (now.presentation !== this.applied.presentation)
-      s.present?.(meta.presentation, this.shouldAnimate());
-    if (this.applied === NOTHING_APPLIED) restoreView(s, this.viewState, this.selection);
-    this.applied = now;
-    this.afterParams();
+  private openFailed(reason: string): void {
+    this.live.suspend();
+    if (this.session) {
+      this.renderFailure = reason;
+      this.diag("update-failed", reason);
+      this.sync.context();
+    } else this.fail("the drawing could not be painted");
+    this.render();
   }
 
-  private shouldAnimate(): boolean {
-    return this.model.meta?.transition === "animate" && this.applied !== NOTHING_APPLIED;
+  /** Apply only changed authored values so reader changes survive other updates. */
+  private applyShown(s: FigureSession): void {
+    this.shown.apply(s);
   }
 
   private mountControls(s: FigureSession): void {
-    if (s.controls.length === 0) return;
-    const view = controlsView(s.controls, {
-      text: this.text,
-      reducedMotion: this.o.reducedMotion,
-      onInput: (param, value) => {
+    this.controls = sessionControls(s, this.hostView(), {
+      input: (param, value) => {
         this.setParams({ [param]: value });
       },
-      onSettle: (control, value) => {
-        this.settleParam(control.param, value);
+      settle: (param, value) => {
+        this.settleParam(param, value);
         this.interact.refresh();
       },
     });
-    view.sync(s.scene.instance.params);
-    this.controls = view;
-    mount(this.layout.controlsSlot, view.el);
   }
 
   private render(): void {
@@ -391,8 +379,9 @@ export class FigureShell {
     );
     l.root.dataset["phase"] = m.phase;
     l.caption.render(m);
-    l.notices.render(m, this.nativeReason());
+    l.notices.render(m, this.nativeReason(), this.renderFailure !== undefined);
     l.error.hidden = m.phase !== "error";
+    l.error.textContent = this.text.t("widget.error");
     l.stage.el.hidden = m.phase === "error";
     this.controls?.setAvailable(interactive);
     l.stage.setTappable(this.session && interactive ? [] : undefined);
@@ -470,7 +459,7 @@ export class FigureShell {
   }
 
   private disposeSession(): void {
-    this.opening += 1;
+    this.opening.cancel();
     this.session?.dispose();
     this.session = undefined;
     this.sessionKey = "";
@@ -481,7 +470,6 @@ export class FigureShell {
     this.selection.clear();
   }
 
-  /** What the model is told: the figure, what the person did, and what they see. Empty before the figure paints. */
   private contextOf(): string {
     return figureContext({
       model: this.model,
@@ -489,6 +477,7 @@ export class FigureShell {
       rows: this.rows,
       shown: shownText(this.model.meta),
       selected: this.selection.current?.label,
+      renderFailure: this.renderFailure,
     });
   }
 }

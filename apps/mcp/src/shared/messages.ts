@@ -8,6 +8,7 @@
 export const MESSAGES = {
   "widget.figure": "Fig. {n}",
   "widget.error": "The figure could not be shown.",
+  "widget.updateFailed": "The update could not be shown. The previous figure is still available.",
   "widget.expand": "Expand",
   "widget.inline": "Back to chat",
   "widget.newer": "There is a newer version (v{n}).",

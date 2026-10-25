@@ -1,0 +1,49 @@
+import { appliedOf, changedParams, NOTHING_APPLIED, shownFocus } from "./shown.js";
+import type { Applied } from "./shown.js";
+import type { ShellHost } from "./shell-host.js";
+import type { FigureSession } from "./session.js";
+import type { FigureViewState } from "../../src/shared/types.js";
+import type { ControlsView } from "./view/controls.js";
+import type { SelectionFlow } from "./selection.js";
+import { restoreView } from "./view-state.js";
+interface ShownPort {
+  readonly controls: () => ControlsView | undefined;
+  readonly view: () => FigureViewState;
+  readonly selection: SelectionFlow;
+  readonly changed: () => void;
+}
+/** Apply authored changes independently of reader gestures and retained view state. */
+export class ShownFlow {
+  private applied: Applied = NOTHING_APPLIED;
+  constructor(
+    private readonly host: ShellHost,
+    private readonly port: ShownPort,
+  ) {}
+  reset(): void {
+    this.applied = NOTHING_APPLIED;
+  }
+  apply(session: FigureSession): void {
+    const meta = this.host.model().meta;
+    if (!meta) return;
+    const params = changedParams(meta, session.scene.instance.params, this.applied);
+    if (Object.keys(params).length) session.setParams(params);
+    this.port.controls()?.sync(session.scene.instance.params);
+    const next = appliedOf(meta);
+    this.focus(session, shownFocus(meta), next);
+    if (next.presentation !== this.applied.presentation)
+      session.present?.(
+        meta.presentation,
+        meta.transition === "animate" && this.applied !== NOTHING_APPLIED,
+      );
+    if (this.applied === NOTHING_APPLIED)
+      restoreView(session, this.port.view(), this.port.selection);
+    this.applied = next;
+    this.port.changed();
+  }
+  private focus(session: FigureSession, focus: readonly string[], next: Applied): void {
+    if (next.focus === this.applied.focus || (!focus.length && this.applied === NOTHING_APPLIED))
+      return;
+    session.focus(focus);
+    this.host.layout().stage.markSelected(focus);
+  }
+}
