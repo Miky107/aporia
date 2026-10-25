@@ -9,14 +9,14 @@ import { createWorld } from "./world.js";
 export function resolveStage(stage: CompiledStage, given: StageContext): ResolvedNode[] {
   const props = resolvePoses(stage, given),
     context = clockContext(stage, given, props);
-  const paths = new Map(
-    stage.order.map((n) => [n.id, cachedPaths(stage, n, props.get(n.id) ?? {}, context)]),
-  );
-  const count = [...paths.values()].reduce(
-    (sum, ps) => sum + ps.reduce((n, p) => n + p.points.length, 0),
-    0,
-  );
-  if (count > STAGE_LIMITS.points) throw new Error("stage geometry exceeds point budget");
+  const paths = new Map<string, ReturnType<typeof cachedPaths>>();
+  let count = 0;
+  for (const node of stage.order) {
+    const geometry = cachedPaths(stage, node, props.get(node.id) ?? {}, context);
+    count += geometry.reduce((sum, path) => sum + path.points.length, 0);
+    if (count > STAGE_LIMITS.points) throw new Error("stage geometry exceeds point budget");
+    paths.set(node.id, geometry);
+  }
   const own = new Map(
     stage.order.map((n) => [
       n.id,

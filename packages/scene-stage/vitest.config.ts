@@ -3,6 +3,8 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",
+    // Math typography and DOM workers share the host with the other workspace suites.
+    maxWorkers: 2,
     coverage: {
       provider: "v8",
       reportsDirectory: "node_modules/.coverage",

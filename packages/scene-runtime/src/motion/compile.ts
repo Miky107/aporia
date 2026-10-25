@@ -6,6 +6,7 @@ import {
   type CompiledMotion,
   type Lane,
 } from "./plan.js";
+import { MotionValueBudget, chargeFrame } from "./budget.js";
 import { finiteValue, motionBlend } from "./value.js";
 import { immutable } from "./immutable.js";
 
@@ -91,9 +92,13 @@ function resolveTracks(tracks: readonly Track[], initial: Track["from"]): Track[
 }
 /** O(K log K), resolving each property's absolute endpoints before playback. */
 export function compileMotion(plan: MotionPlan, baseline: MotionFrame = {}): CompiledMotion {
-  for (const properties of Object.values(baseline)) {
-    if (!Object.values(properties).every((v) => finiteValue(v)))
-      throw new Error("invalid motion baseline");
+  const budget = new MotionValueBudget();
+  try {
+    chargeFrame(budget, baseline);
+  } catch (error) {
+    throw new Error(
+      `invalid motion baseline: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
   const builder: Builder = {
     tracks: [],
@@ -101,6 +106,13 @@ export function compileMotion(plan: MotionPlan, baseline: MotionFrame = {}): Com
     count: 0,
   };
   const duration = append(plan, 0, builder, 0);
+  for (const track of builder.tracks) {
+    budget.identity(track.target);
+    budget.identity(track.property);
+    if (track.from !== undefined) charge(budget, track.from, "endpoints");
+    charge(budget, track.to, "endpoints");
+  }
+  for (const name of Object.keys(builder.markers)) budget.identity(name);
   const snapshot = structuredClone(baseline);
   return immutable({
     duration,
@@ -108,4 +120,14 @@ export function compileMotion(plan: MotionPlan, baseline: MotionFrame = {}): Com
     lanes: lanesOf(structuredClone(builder.tracks), snapshot),
     markers: builder.markers,
   });
+}
+
+function charge(budget: MotionValueBudget, value: unknown, context: string): void {
+  try {
+    budget.consume(value);
+  } catch (error) {
+    throw new Error(
+      `invalid motion ${context}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
 }

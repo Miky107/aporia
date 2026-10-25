@@ -1,3 +1,4 @@
+import { STAGE_LIMITS } from "../schema.js";
 import type { CompiledStage, StageContext, Point } from "../types.js";
 import type { StageNode } from "../schema.js";
 import type { Subpath } from "./paths.js";
@@ -10,11 +11,15 @@ export function deform(
   context: StageContext,
 ): Subpath[] {
   const map = node.deformation;
+  if (paths.length > STAGE_LIMITS.points) throw new Error("deformation exceeds subpath budget");
   if (!map) return [...paths];
+  let count = 0;
   return paths.map((path) => {
     const points: Point[] = [];
-    const edges = path.closed ? path.points.length : path.points.length - 1;
+    const edges = Math.max(0, path.points.length - Number(!path.closed));
     const steps = Math.max(1, Math.min(64, Math.ceil(node.resolution / Math.max(1, edges))));
+    count += edges * steps + Number(!path.closed && path.points.length > 0);
+    if (count > STAGE_LIMITS.points) throw new Error("deformation exceeds point budget");
     for (let i = 0; i < edges; i++) {
       const a = path.points[i] as Point,
         b = path.points[(i + 1) % path.points.length] as Point;

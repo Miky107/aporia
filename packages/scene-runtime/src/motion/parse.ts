@@ -1,3 +1,4 @@
+import { MotionValueBudget } from "./budget.js";
 import type { MotionPlan, MotionValue, Easing } from "./plan.js";
 import { MOTION_LIMITS } from "./plan.js";
 const EASES: readonly Easing[] = [
@@ -31,24 +32,26 @@ function text(value: unknown): string {
     throw new Error("invalid motion identity");
   return value;
 }
-function visual(value: unknown, depth = 0): MotionValue {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.length <= 2000) return value;
-  if (Array.isArray(value) && depth < 4 && value.length <= 50000)
-    return value.map((v) => visual(v, depth + 1));
-  throw new Error("invalid motion value");
+function visual(value: unknown, budget: MotionValueBudget): MotionValue {
+  budget.consume(value, 0, 4);
+  return structuredClone(value) as MotionValue;
 }
 /** Parse untrusted wire plans before compilation, with the same bounded clock budget. */
 export function parseMotionPlan(input: unknown): MotionPlan {
   let count = 0;
+  const budget = new MotionValueBudget();
   const parse = (input: unknown, depth: number): MotionPlan => {
     if (++count > MOTION_LIMITS.clips || depth > MOTION_LIMITS.depth)
       throw new Error("motion plan exceeds compilation budget");
     const p = record(input),
       kind = p["kind"];
     if (kind === "pause") return { kind, duration: time(p["duration"]) };
-    if (kind === "marker") return { kind, name: text(p["name"]) };
-    if (kind === "tween") return parseTween(p);
+    if (kind === "marker") {
+      const name = text(p["name"]);
+      budget.identity(name);
+      return { kind, name };
+    }
+    if (kind === "tween") return parseTween(p, budget);
     assertComposition(kind);
     if (!Array.isArray(p["clips"])) throw new Error("motion composition needs clips");
     return {
@@ -59,7 +62,7 @@ export function parseMotionPlan(input: unknown): MotionPlan {
   };
   return parse(input, 0);
 }
-function parseTween(p: Record<string, unknown>): MotionPlan {
+function parseTween(p: Record<string, unknown>, budget: MotionValueBudget): MotionPlan {
   const easing = p["easing"],
     interpolation = p["interpolation"];
   if (easing !== undefined && !EASES.includes(easing as Easing))
@@ -69,13 +72,15 @@ function parseTween(p: Record<string, unknown>): MotionPlan {
     !["value", "quaternion", "positive"].includes(interpolation as string)
   )
     throw new Error("unknown motion interpolation");
+  budget.identity(text(p["target"]));
+  budget.identity(text(p["property"]));
   return {
     kind: "tween",
     target: text(p["target"]),
     property: text(p["property"]),
-    to: visual(p["to"]),
+    to: visual(p["to"], budget),
     duration: time(p["duration"]),
-    ...(p["from"] === undefined ? {} : { from: visual(p["from"]) }),
+    ...(p["from"] === undefined ? {} : { from: visual(p["from"], budget) }),
     ...(easing === undefined ? {} : { easing: easing as Easing }),
     ...(interpolation === undefined
       ? {}

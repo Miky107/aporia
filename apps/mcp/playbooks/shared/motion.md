@@ -133,3 +133,21 @@ frame. Resize drawing buffers only when dimensions or pixel ratio change. Stop
 custom loops offscreen and release resources on disposal. Do not rebuild a matrix,
 parse code or rerun a simulation just to change its opacity. The motion owner
 retains active timelines only; completed handles can be replayed until disposal.
+
+## Aggregate preparation budgets
+
+A motion plan is limited to 1,024 clips, 60 seconds and twelve composition levels.
+Before copying endpoints or baselines, compilation also checks their combined
+payload: at most 512,000 value items and 4 MiB of numeric/text data. UTF-8 text
+counts by bytes. Baselines also allow at most 4,096 targets and 64 properties
+per target; identities have at most 200 characters and count toward the payload.
+Nested arrays do not get independent copies of this allowance.
+Keep densely sampled geometry in the scene model and animate compact trackers
+when possible. Every property writer still needs a coherent correspondence.
+
+Path parsing stops at 50,000 sampled points across all subpaths; correspondence
+sampling shares that ceiling across both endpoints. Scene resolution stops as
+soon as its cumulative point budget is exhausted. Immutable path strings and
+lengths are reused during opacity and camera changes. Mutable programmatic path
+data remains live; freezing only its outer array does not make it immutable.
+These caches live in memory and do not create new persistent user data.

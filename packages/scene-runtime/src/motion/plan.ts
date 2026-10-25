@@ -51,4 +51,13 @@ export interface CompiledMotion {
   readonly lanes: readonly Lane[];
   readonly markers: Readonly<Record<string, number>>;
 }
-export const MOTION_LIMITS = { clips: 1024, depth: 12, duration: 60_000 } as const;
+export const MOTION_LIMITS = {
+  clips: 1024,
+  depth: 12,
+  duration: 60_000,
+  valueItems: 512_000,
+  targets: 4096,
+  properties: 64,
+  identityLength: 200,
+  valueBytes: 4 * 1024 * 1024,
+} as const;
