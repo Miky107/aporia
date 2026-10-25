@@ -4,6 +4,7 @@ import { LEARNING_HANDOFF } from "../guide/continuity.js";
 import { runtimeIdentity, guidanceCompatibility } from "../guide/runtime.js";
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
+import { nextLive } from "../domain/figures.js";
 import { isLocaleTag, localize, type LocalizationChange } from "../domain/localization.js";
 import { inferenceText, inferMode } from "../domain/mode-signals.js";
 import { switchMode } from "../domain/modes.js";
@@ -183,7 +184,11 @@ function applyChanges(
     { mode, reason: "the agent reopened it in this mode", provisional: true },
     now,
   );
-  return { ...switched, localization, updatedAt: now };
+  const figures =
+    localization === project.localization
+      ? switched.figures
+      : switched.figures.map((figure) => ({ ...figure, live: nextLive(figure.live, {}) }));
+  return { ...switched, figures, localization, updatedAt: now };
 }
 
 async function start(

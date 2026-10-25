@@ -9,20 +9,30 @@ import { loadLibrary } from "../scenes/library.js";
 import { localize } from "../domain/localization.js";
 import { invoke, localizationOf, type ToolDeps } from "./context.js";
 import { beginTool } from "./begin.js";
+import { showTool } from "./show.js";
+import { figureStateTool } from "./figure-state.js";
 let home: string | undefined;
 afterEach(async () => {
   if (home) await rm(home, { recursive: true, force: true });
 });
-it("persists UI translations, merges on reopen and clears them when the language changes", async () => {
+async function setup(): Promise<ToolDeps> {
   home = await mkdtemp(join(tmpdir(), "aporia-localization-"));
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const deps: ToolDeps = {
+  return {
     home,
     store: createFsStore(home),
     clock: { now: () => new Date("2026-10-24T00:00:00Z") },
     playbooks: createPlaybooks(root),
     library: loadLibrary(root),
   };
+}
+async function firstFigure(deps: ToolDeps, slug: string) {
+  const entry = (await deps.store.load(slug))?.figures[0];
+  if (!entry) throw new Error("missing test figure");
+  return entry;
+}
+it("persists UI translations, merges on reopen and clears them when the language changes", async () => {
+  const deps = await setup();
   const begun = await invoke(beginTool(deps), {
     goal: "Understand geometry",
     locale: "es-CO",
@@ -53,4 +63,36 @@ it("persists UI translations, merges on reopen and clears them when the language
       { messages: { extra: "text" } },
     ),
   ).toThrow("200 entries");
+});
+
+it("refreshes open figures for changed messages without inventing figure versions", async () => {
+  const deps = await setup();
+  const begun = await invoke(beginTool(deps), {
+    goal: "Understand geometry",
+    locale: "es",
+    messages: { "widget.controls": "Controles" },
+  });
+  const project = String(begun.structuredContent?.project);
+  const shown = await invoke(showTool(deps), { project, scene: "riemann-left" });
+  const before = await firstFigure(deps, project),
+    known = { rev: Number(shown._meta?.rev), state: "question", locale: "es" };
+  const request = { project, figure: 1, version: 1, follow: true, known };
+  expect((await invoke(figureStateTool(deps), request)).structuredContent?.unchanged).toBe(true);
+  await invoke(beginTool(deps), {
+    project,
+    messages: { "widget.controls": "Controles de la figura" },
+  });
+  const updated = await invoke(figureStateTool(deps), request),
+    after = await firstFigure(deps, project);
+  expect(updated.structuredContent?.unchanged).toBeUndefined();
+  expect(updated.structuredContent?.localization).toMatchObject({
+    messages: { "widget.controls": "Controles de la figura" },
+  });
+  expect(after.latest).toBe(before.latest);
+  expect(after.live).toMatchObject({ rev: known.rev + 1 });
+  await invoke(beginTool(deps), {
+    project,
+    messages: { "widget.controls": "Controles de la figura" },
+  });
+  expect((await firstFigure(deps, project)).live).toEqual(after.live);
 });

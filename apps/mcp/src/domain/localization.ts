@@ -15,7 +15,17 @@ export function localize(
   const messages = { ...(locale === current.locale ? current.messages : {}), ...change.messages };
   if (Object.keys(messages).length > 200)
     throw new LocalizationError("UI message catalog exceeds 200 entries");
+  if (locale === current.locale && sameMessages(current.messages ?? {}, messages)) return current;
   return { locale, ...(Object.keys(messages).length ? { messages } : {}) };
+}
+function sameMessages(
+  a: Readonly<Record<string, string>>,
+  b: Readonly<Record<string, string>>,
+): boolean {
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([key, value]) => b[key] === value)
+  );
 }
 
 /** True for a well-formed BCP-47 tag (Intl refuses anything else). */

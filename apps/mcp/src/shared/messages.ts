@@ -1,7 +1,7 @@
 // The English catalog of every string the figure view writes itself: the caption, the Expand icon's name, control names,
 // two notices and accessibility sentences (decision 002: the view only draws). Keys are stable wire names; values are
-// English templates with `{name}` placeholders. The server ships a static catalog for some languages (src/scenes/catalogs.ts)
-// in `Localization.messages` (types.ts), and the view looks a key up there first and falls back to the English template.
+// English templates with `{name}` placeholders. Model-authored translations arrive as project data in
+// `Localization.messages` (types.ts); missing entries fall back to the English template.
 // Keys carry the `widget.` namespace so the same `messages` map can also hold the scene-runtime and scene-3d catalogs
 // without collisions.
 
