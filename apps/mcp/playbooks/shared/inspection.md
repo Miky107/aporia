@@ -48,7 +48,12 @@ it is the relation being taught. A static diagram of the starting objects does
 not show what happened to them. Update the same figure or use linked states as
 needed; a complete roadmap does not need a figure for every future topic.
 Compare against the inspected source and the actual numerical model. Separate
-illustration, measured data, simulation and real execution.
+illustration, measured data, simulation and real execution. Before asking about
+a figure, verify the exact referent: quantity, input values, independent variable,
+units, interval and current state. A plot of a value does not show its rate just
+because both appear in the explanation. If an answer fits the displayed marks
+but not the intended question, repair the mismatch before recording a learner
+misconception. Recheck this alignment after a follow-up changes the example.
 
 For abstract figures, also review the visual language: flat semantic marks,
 precise geometry, restrained emphasis and a clear symbol/label hierarchy. Check

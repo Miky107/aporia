@@ -2,6 +2,10 @@
 
 Use when assembling or editing a scene. Choose what must become visible with figures; use design and inspection for visual quality. This is the assembly route, not a catalog to read before every answer.
 
+Keep primitive identifiers short machine keys: lowercase ASCII with digits, `_` or
+`-`, starting with a letter and at most 31 characters. Put localized prose in
+labels and captions. Fix the exact schema path reported by a tool before retrying.
+
 ## Choose the API by the relation
 
 If the representation is unclear, read aporia_guide scenes once for the overview. Otherwise go directly to the representation already chosen:

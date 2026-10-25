@@ -24,7 +24,7 @@ Provenance values:
 - computed: calculated by a figure or a tool.
 - aporia: your own explanation or teaching.
 
-Every prediction is made in chat and recorded with provenance person, its figure number and quote with the person's literal words; aporia_record refuses one without figure or quote, and the reveal waits for it. Record assistant proposals as aporia, not as the person's decisions. Adoption requires their actual response. Gestures are interaction events, not literal chat quotes or proof of understanding.
+Every prediction is made in chat and recorded with provenance person, its figure number and quote with the person's literal words; aporia_record refuses one without figure or quote, and the reveal waits for it. Record assistant proposals as aporia, not as the person's decisions. Adoption requires their actual response. Gestures are interaction events, not literal chat quotes or proof of understanding. If a short answer fits more than one referent, preserve that ambiguity in limitations; do not turn a suspected reading into a certain misconception. An explanation or display mismatch is a defect in the support, not learner evidence.
 
 ## Entry fields
 
@@ -32,8 +32,8 @@ Every prediction is made in chat and recorded with provenance person, its figure
 - text: required. The statement, in the person's language.
 - provenance: required. One of the values above.
 - quote: the person's literal words. Required for a prediction.
-- concept: the concept's name. Creates the concept if it is new. Required for bridge.
-- status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. For coverage, the mark: introduced, practiced, demonstrated or reviewed.
+- concept: the concept's name. Creates the concept if it is new. Required for bridge and misconception.
+- status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. Required for coverage: introduced, practiced, demonstrated or reviewed.
 - evidenceType: interpret, solve, justify or transfer. Used with kind evidence.
 - assistance: independent, guided, worked or unknown. Describe the support actually used; do not infer independence from a fluent answer. Unknown or guided evidence does not lengthen the review ladder.
 - limitations: what this observation does not establish, such as retention or transfer.

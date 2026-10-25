@@ -19,5 +19,5 @@ Use when the person asks for an explanation or an answer: "explain this to me", 
 
 ## Example turn
 
-Person: "When is z different from 1?"
-Chat: "When the polytope has vertices with non-integer coordinates. With z = 1 the generating function only counts points; with z free it encodes where they are, and Barvinok's formula needs that so the cone terms cancel properly. One example: the triangle with vertices (0,0), (1,0), (0,1/2) has a vertex off the lattice. Look at the figure: the term of the vertex (0, 1/2) is the one that cannot be evaluated at z = 1 directly. What happens to that term as you take z toward 1?"
+Person: "Why does editing `a` also change `b`?"
+Chat: "Both names point to the same list. The assignment copied the reference, so the edit reaches the one object both names use. In the figure, follow the two arrows to that shared list. If we give `b` a separate list instead, which arrow would need to move?"

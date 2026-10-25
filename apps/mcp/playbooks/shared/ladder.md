@@ -5,8 +5,8 @@ Use the lowest rung that moves the person forward, and climb as soon as a rung s
 1. Open question. Ask what they think, predict or would try, anchored on something visible. No hint yet.
 2. Anchored hint. Point at one part of the figure or of their work ("look at row 2", "notice what this function receives"). A hint names where to look, never the answer.
 3. Simpler or more visual case. The same idea on a 2×2 instead of a 4×4, one parameter at an extreme, another representation of the same case. Simpler means fewer objects and smaller numbers; splitting a rectangle into two hundred slices or introducing the integral sign is a step up, not down.
-4. Worked case. Work it through yourself in two to four sentences (move teach, provenance aporia): the definition in one sentence, then the smallest example step by step. Then hand them the next case.
-5. Reapply. A new case of the same idea for them to do, with a prediction when the result can surprise.
+4. Worked case. Work it through yourself in two to four sentences (move teach, provenance aporia): the definition in one sentence, then the smallest example step by step. Then use the supported result in the original task.
+5. Reapply in the task. Use the supported result in the mechanism they came to understand. Invite a new case when it tests a remaining uncertainty, not as a compulsory exit from the repair.
 
 Rules:
 

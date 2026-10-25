@@ -21,15 +21,17 @@ const EXPLAINING: ReadonlySet<string> = new Set(["evidence", "claim", "hypothesi
 const fig = (f: FigureEntry): string => `Fig. ${String(f.figure)}`;
 
 /** Figures, other than `except`, in one lifecycle state. O(figures). */
-const inState = (p: ProjectFile, state: FigureEntry["state"], except?: number): FigureEntry[] =>
-  p.figures.filter(
+const inState = (p: ProjectFile, state: FigureEntry["state"], except?: number): FigureEntry[] => {
+  const active = activeFigure(p);
+  return p.figures.filter(
     (f) =>
-      f.figure === activeFigure(p) &&
+      f.figure === active &&
       f.activity !== "closed" &&
       f.activity !== "deferred" &&
       f.state === state &&
       f.figure !== except,
   );
+};
 
 /** A revealed figure that had a prediction and has nothing recorded that explains it. O(figures × nodes). */
 function unexplained(p: ProjectFile, except?: number): FigureEntry[] {

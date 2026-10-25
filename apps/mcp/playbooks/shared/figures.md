@@ -23,7 +23,9 @@ make the quantities and changed ordering visible, with computed values tied to
 the same alternatives. Explain the change in chat rather than packing prose into boxes.
 
 Choose the figure act while choosing the next learning move, before writing the
-next question. Identify the object or relation the person must inspect and check
+next question. Match the exact quantity and independent variable the person will
+inspect, not merely the topic. If the example changes, update its values and
+labels together before asking about it. Identify the object or relation the person must inspect and check
 whether it is actually visible in the current figure. If it is already visible
 in an inspected state, point to it without an unnecessary tool call. If the
 relation or example has changed, use aporia_update (presentation, set, focus or

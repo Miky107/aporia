@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { linkConcepts, namesOf } from "./figure-concepts.js";
 import { indexFigure } from "./figures.js";
 import { nextLine, nudgesOf, withNext } from "./nudges.js";
@@ -101,4 +101,22 @@ describe("concept and figure links", () => {
     expect(linked.concepts.map((c) => c.figure)).toEqual([3, 5]);
     expect(linkConcepts(linked, 6, ["tiling"])).toBe(linked);
   });
+});
+
+it("resolves the active legacy workspace once per rule rather than once per figure", () => {
+  const project: ProjectFile = {
+    ...base(),
+    figures: Array.from({ length: 1000 }, (_, index) => ({
+      figure: index + 1,
+      latest: 1,
+      title: `F${String(index + 1)}`,
+      state: "question" as const,
+    })),
+  };
+  const active = vi.fn(() => undefined);
+  Object.defineProperty(project, "activeFigure", { get: active });
+  expect(nudgesOf(project, { now: NOW })).toEqual([
+    "Fig. 1000 still waits for a prediction; ask its question in chat when it fits, then record it",
+  ]);
+  expect(active.mock.calls.length).toBeLessThanOrEqual(6);
 });
