@@ -40,3 +40,21 @@ it("does not admit an out-of-range stop through a fixed fraction-of-step toleran
   ).toThrow("no legal grid stop");
   expect(snapParameter(0.3, { min: 0, max: 0.3, step: 0.1 })).toBe(0.3);
 });
+
+it("keeps rounded grid endpoints inside strict numeric bounds", () => {
+  const domain = { min: 2.5e-323, max: 999999.9999999999, step: 0.001 };
+  const value = snapParameter(6.1035285827575e88, domain);
+  expect(value).toBeCloseTo(999999.999, 8);
+  expect(value).toBeLessThanOrEqual(domain.max);
+  expect(snapParameter(0.3, { min: 0, max: 0.3, step: 0.1 })).toBe(0.3);
+});
+
+it("rejects grids whose adjacent indices collapse to an out-of-range float", () => {
+  expect(() =>
+    snapParameter(1.3715928929197708e167, {
+      min: 5.3278401108692686e166,
+      max: 1.1429940774331423e167,
+      step: 8.203356475569308e150,
+    }),
+  ).toThrow("numeric precision");
+});

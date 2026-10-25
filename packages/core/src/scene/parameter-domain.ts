@@ -39,12 +39,25 @@ function gridOf(
   if (![min, max, step, origin].every(Number.isFinite) || min > max || step < 0)
     throw new Error("empty parameter range or invalid numeric bounds");
   if (step === 0) return undefined;
-  const first = integerBound((min - origin) / step, Math.ceil),
-    last = integerBound((max - origin) / step, Math.floor);
+  const nearFirst = integerBound((min - origin) / step, Math.ceil),
+    nearLast = integerBound((max - origin) / step, Math.floor);
+  assertGridPrecision(nearFirst, nearLast);
+  const first = nearFirst + (gridValue(nearFirst, domain) < min ? 1 : 0),
+    last = nearLast - (gridValue(nearLast, domain) > max ? 1 : 0);
+  assertGridPrecision(first, last);
   if (first > last) throw new Error("empty parameter range: no legal grid stop");
+  assertGridBounds(domain, first, last);
+  return { origin, first, last };
+}
+function assertGridBounds(domain: ParameterDomain, first: number, last: number): void {
+  const lo = gridValue(first, domain),
+    hi = gridValue(last, domain);
+  if (![lo, hi].every(Number.isFinite) || lo < domain.min || hi > domain.max)
+    throw new Error("parameter grid exceeds numeric precision");
+}
+function assertGridPrecision(first: number, last: number): void {
   if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last))
     throw new Error("parameter grid exceeds numeric precision");
-  return { origin, first, last };
 }
 function gridValue(index: number, domain: ParameterDomain): number {
   const origin = domain.origin ?? domain.min,
