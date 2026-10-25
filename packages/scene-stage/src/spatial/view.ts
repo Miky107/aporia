@@ -23,7 +23,7 @@ import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import type { Bounds, Point, StageContext, Matrix2, ProjectionAnchor } from "../types.js";
 import { stageViewports } from "../geometry/viewports.js";
 import { setSpatialCamera, cameraPose, fitSpatialCamera } from "./camera.js";
-import { applySpatialPose } from "./pose.js";
+import { applySpatialPose, spatialOpacity } from "./pose.js";
 import type { SpatialCallbacks } from "./types.js";
 import { buildSpatialParts, type SpatialInput } from "./parts.js";
 export class SpatialView {
@@ -113,6 +113,17 @@ export class SpatialView {
         : { distance: this.parts.initial.distance }),
     };
     return result;
+  }
+  hasSpatial(): boolean {
+    return (
+      !this.disposed &&
+      this.shown &&
+      this.parts.interactive &&
+      this.parts.graph.entries.some(
+        (entry) =>
+          entry.node.shape !== "group" && entry.wrapper.visible && spatialOpacity(entry) > 0,
+      )
+    );
   }
   restoreCamera(): void {
     this.userCamera = true;

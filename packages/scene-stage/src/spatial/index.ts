@@ -25,6 +25,7 @@ export const mountStageSpatial: SpatialFactory = (host, stage, context, callback
     throw error;
   }
   return {
+    hasSpatial: () => [...views.values()].some((view) => view.hasSpatial()),
     baseline: () =>
       Object.fromEntries([...views.values()].flatMap((v) => Object.entries(v.baseline()))),
     restoreCamera: (id) => {

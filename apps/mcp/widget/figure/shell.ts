@@ -268,6 +268,9 @@ export class FigureShell {
       {
         meta: { ...meta, view },
         allowDegrade: !this.session,
+        onViewAvailability: () => {
+          this.render();
+        },
         onView: (slot, pose) => {
           this.saveCamera(slot, pose);
         },

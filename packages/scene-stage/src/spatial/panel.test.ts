@@ -37,3 +37,10 @@ it("refuses singular panels or unresolved host dimensions", () => {
     new SpatialPanel(panel.box).ndc({ x: 0, y: 0 }, { left: 0, top: 0, width: 0, height: 0 }),
   ).toBeUndefined();
 });
+it("hides wholly clipped panels even when rotated bounding boxes overlap", () => {
+  const box = { x: 0, y: 0, width: 100, height: 100 };
+  expect(new SpatialPanel(box, [1, 0, 0, 1, 1000, 0]).drawable()).toBe(false);
+  expect(new SpatialPanel(box, [1, 1, -1, 1, 170, 70]).drawable()).toBe(false);
+  expect(new SpatialPanel(box, [0, 1, -1, 0, 100, 0]).drawable()).toBe(true);
+  expect(new SpatialPanel(box, [1, 0, 0, 1, 99, 0]).drawable()).toBe(true);
+});

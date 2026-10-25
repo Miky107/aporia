@@ -54,6 +54,9 @@ function preparingOptions(
   return {
     ...options,
     ...slots,
+    onViewAvailability: () => {
+      if (state.active) options.onViewAvailability?.();
+    },
     onChange: () => {
       if (state.active) options.onChange();
     },

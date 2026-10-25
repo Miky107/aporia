@@ -8,7 +8,12 @@ export class SpatialPanel {
     readonly matrix: Matrix2 = [1, 0, 0, 1, 0, 0],
   ) {}
   drawable(): boolean {
-    return inverse(this.matrix) !== undefined && this.box.width > 0 && this.box.height > 0;
+    return (
+      inverse(this.matrix) !== undefined &&
+      this.box.width > 0 &&
+      this.box.height > 0 &&
+      intersectsClip(this.box, this.matrix)
+    );
   }
   project(point: Point): Point {
     const p = transform(this.matrix, { x: point.x - this.box.x, y: point.y - this.box.y });
@@ -37,4 +42,24 @@ export class SpatialPanel {
     });
     return new Vector2((2 * local.x) / this.box.width - 1, 1 - (2 * local.y) / this.box.height);
   }
+}
+/** Separating axes distinguish a real intersection from overlapping rotated bounding boxes. */
+function intersectsClip(box: Bounds, matrix: Matrix2): boolean {
+  const local = corners({ ...box, x: 0, y: 0 }),
+    panel = local.map((p) => transform(matrix, p)),
+    axes = [
+      [1, 0],
+      [0, 1],
+      [-matrix[1], matrix[0]],
+      [-matrix[3], matrix[2]],
+    ];
+  return axes.every(([x = 0, y = 0]) => {
+    const length = Math.hypot(x, y),
+      project = (p: Point) => p.x * (x / length) + p.y * (y / length),
+      a = panel.map(project),
+      b = local.map(project);
+    return (
+      Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b)) > 1e-9
+    );
+  });
 }

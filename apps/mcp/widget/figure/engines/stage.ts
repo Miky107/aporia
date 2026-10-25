@@ -11,6 +11,9 @@ import type { ExternalsOptions } from "./externals.js";
 import type { Mounted } from "./external-types.js";
 /** Native stage and sandbox authoring share the same prepared kernel, never generated lesson code. */
 export class StageSlot implements Mounted {
+  get hasSpatial(): boolean {
+    return this.handle?.hasSpatial?.() ?? false;
+  }
   readonly prepared: Promise<void>;
   private handle: StageHandle | undefined;
   private disposed = false;
@@ -70,6 +73,9 @@ export class StageSlot implements Mounted {
       },
       ...(presentation ? { presentation } : {}),
       reducedMotion: this.options.reducedMotion,
+      onSpatial: () => {
+        if (!this.disposed) this.options.onViewAvailability?.();
+      },
       ...(this.options.onHeight ? { onHeight: this.options.onHeight } : {}),
       onSelect: (id) => {
         this.selection = [id];

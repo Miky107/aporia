@@ -1,6 +1,7 @@
 import type { Bounds, CompiledStage, Point, StageContext, ProjectionAnchor } from "../types.js";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 export interface StageSpatial {
+  hasSpatial?(): boolean;
   baseline(): MotionFrame;
   restoreCamera?(id: string): void;
   update(context: StageContext): void;

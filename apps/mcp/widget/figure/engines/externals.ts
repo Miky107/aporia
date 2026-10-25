@@ -20,6 +20,7 @@ export interface SandboxReadoutDecl {
 }
 
 export interface ExternalsOptions {
+  readonly onViewAvailability?: () => void;
   readonly project?: string;
   /** Absolutely positioned layer over the SVG, the same size as the figure. */
   readonly layer: HTMLElement;
@@ -46,6 +47,7 @@ export interface ExternalsOptions {
 
 /** The mounted slots of one figure. */
 export interface Externals {
+  readonly hasSpatial?: boolean;
   prepareHandoff?(prior: Externals): { commit(): void; activate(): void };
   readonly ready?: Promise<void>;
   present(
@@ -141,6 +143,9 @@ function externalHandle(
   };
   const preparePresentation = presentationCoordinator(entries, initial);
   const handle: Externals = {
+    get hasSpatial() {
+      return entries.some((e) => e.mounted.hasSpatial === true);
+    },
     ready: preparedEntries(entries),
     prepareHandoff: (prior) => handoffEntries(entries, mountedEntries.get(prior) ?? []),
     preparePresentation,

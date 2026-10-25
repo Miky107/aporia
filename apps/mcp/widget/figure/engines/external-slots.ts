@@ -26,6 +26,9 @@ function dragOptions(o: ExternalsOptions, id: string) {
   };
 }
 class Spatial implements Mounted {
+  get hasSpatial(): boolean {
+    return !this.disposed && this.mounted?.rung === "webgl";
+  }
   readonly prepared: Promise<void>;
   private mounted: Space3dSlot | undefined;
   private engine: Space3dEngine | undefined;
@@ -64,6 +67,7 @@ class Spatial implements Mounted {
     this.mounted.select?.(this.selected);
     this.restoreCamera();
     this.mounted.setVisible?.(this.visible);
+    this.o.onViewAvailability?.();
     if (this.mounted.reason) this.o.onDegrade(this.mounted.reason);
   }
   private restoreCamera(): void {

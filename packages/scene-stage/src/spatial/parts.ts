@@ -10,6 +10,7 @@ import {
 import type { CompiledStage, StageContext } from "../types.js";
 import type { StageNode, StageViewport } from "../schema.js";
 import { nodeViewport } from "../geometry/viewports.js";
+import { stageRegions } from "../geometry/regions.js";
 import { createSpatialCamera, fitSpatialCamera, type SpatialPose } from "./camera.js";
 export interface SpatialInput {
   host: HTMLElement;
@@ -46,7 +47,8 @@ export function buildSpatialParts(input: SpatialInput): SpatialParts {
   const theme = { dark: context.theme.mode === "dark", ...context.theme };
   const graph = createGraph(props, { ...context.params, stageTime: context.time ?? 0 }, theme);
   try {
-    const camera = createSpatialCamera(view, context.width / context.height),
+    const region = stageRegions(stage, context).find((region) => region.id === id)?.box ?? context,
+      camera = createSpatialCamera(view, region.width / region.height),
       scene = createScene(props, graph.root, theme);
     const initial: SpatialPose = view.camera ??
       fitSpatialCamera(worldBounds([graph.root]), camera) ?? {

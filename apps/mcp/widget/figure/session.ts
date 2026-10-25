@@ -21,6 +21,7 @@ import { sceneReadouts, type ReadoutRow } from "./view/readouts.js";
 type Numbers = Readonly<Record<string, number>>;
 
 export interface SessionOptions {
+  readonly onViewAvailability?: () => void;
   readonly allowDegrade?: boolean;
   readonly signal?: AbortSignal;
   readonly meta: ShowMeta;
@@ -180,6 +181,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   let stages = stagesOf(o.phase);
   const externals: Externals = mountExternals(scene.instance.externals, o.width, o.height, {
     ...externalState(o),
+    ...(o.onViewAvailability ? { onViewAvailability: o.onViewAvailability } : {}),
     layer: o.layer,
     project: o.meta.project,
     spec: o.meta.spec,
@@ -200,7 +202,9 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   });
   const session: FigureSession = {
     ready: externals.ready ?? Promise.resolve(),
-    hasSpatial: scene.instance.externals.some(spatialSlot),
+    get hasSpatial() {
+      return externals.hasSpatial === true;
+    },
     resetView: externals.reset,
     ...viewCommands(externals, o),
     scene,
@@ -220,12 +224,6 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     resize: (width, height) => {
       scene.resize(width, height);
       externals.layout(scene.instance.externals, width, height);
-    },
-    retheme: () => {
-      externals.retheme();
-    },
-    focus: (ids) => {
-      externals.focus(ids);
     },
     dispose: () => {
       externals.dispose();
@@ -266,9 +264,21 @@ function viewCommands(
   o: SessionOptions,
 ): Pick<
   FigureSession,
-  "present" | "preparePresentation" | "restoreView" | "highlight" | "prepareHandoff"
+  | "present"
+  | "preparePresentation"
+  | "restoreView"
+  | "highlight"
+  | "prepareHandoff"
+  | "retheme"
+  | "focus"
 > {
   return {
+    retheme: () => {
+      externals.retheme();
+    },
+    focus: (ids) => {
+      externals.focus(ids);
+    },
     prepareHandoff: (prior) => {
       const old = sessionExternals.get(prior);
       return old ? externals.prepareHandoff?.(old) : undefined;
@@ -292,15 +302,4 @@ function viewCommands(
       externals.highlight(ids);
     },
   };
-}
-
-function hasStageSpace(composition: unknown): boolean {
-  const nodes = (composition as { nodes?: { kind?: string }[] } | undefined)?.nodes;
-  return nodes?.some((n) => n.kind === "space3d") ?? false;
-}
-
-function spatialSlot(slot: { type: string; props: Readonly<Record<string, unknown>> }): boolean {
-  return (
-    slot.type === "space3d" || (slot.type === "stage" && hasStageSpace(slot.props["composition"]))
-  );
 }

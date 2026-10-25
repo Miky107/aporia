@@ -14,6 +14,7 @@ import { baseStageFrame } from "../frame.js";
 import type { CompiledStage, StageContext, Point, ProjectionAnchor } from "../types.js";
 import { bindGestures } from "./gestures.js";
 export interface StageMountOptions {
+  readonly onSpatial?: (available: boolean) => void;
   readonly context: StageContext;
   readonly spatial?: SpatialFactory;
   readonly onCamera?: (id: string, pose: MotionFrame[string]) => void;
@@ -25,6 +26,7 @@ export interface StageMountOptions {
   readonly onParam?: (name: string, value: number, settled: boolean) => void;
 }
 export interface StageHandle {
+  hasSpatial?(): boolean;
   appearance?(): StageAppearance;
   prepareHandoff?(prior: StageAppearance): { commit(): void; activate(): void } | undefined;
   update(context: Partial<StageContext>): void;
@@ -82,6 +84,7 @@ class StageMount implements StageHandle {
   private disposed = false;
   private readonly textMetrics: BrowserTextMetrics | undefined;
   private visible = true;
+  private spatialAvailable = false;
   private reportedHeight = NaN;
   private allocatedHeight = NaN;
   private reportingHeight = false;
@@ -195,7 +198,15 @@ class StageMount implements StageHandle {
       this.host.append(this.root);
     }
     this.tree = next;
+    const available = this.hasSpatial();
+    if (available !== this.spatialAvailable) {
+      this.spatialAvailable = available;
+      this.options.onSpatial?.(available);
+    }
     this.reportHeight(Number(next.attrs["height"]));
+  }
+  hasSpatial(): boolean {
+    return !this.disposed && (this.spatial?.hasSpatial?.() ?? Boolean(this.spatial));
   }
   private reportHeight(height: number): void {
     const allocated = this.context.height,

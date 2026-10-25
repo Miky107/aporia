@@ -20,6 +20,13 @@ export function resetAction(): {
     el,
     set: (action, label) => {
       current = action;
+      if (!action && el.ownerDocument.activeElement === el) {
+        const figure = el.closest("figure");
+        if (figure) {
+          figure.tabIndex = -1;
+          figure.focus({ preventScroll: true });
+        }
+      }
       el.hidden = !action;
       el.setAttribute("aria-label", label);
       el.title = label;
