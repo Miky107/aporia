@@ -1,5 +1,7 @@
 import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
-import { readerContinuity } from "./reader-continuity.js";
+import { preserveFigureFocus } from "./view/focus-continuity.js";
+import { publicationState } from "./publication-state.js";
+import { readerContinuity, readerContinuityAllowed } from "./reader-continuity.js";
 import { withCamera, versionKey, restoreView } from "./view-state.js";
 export { versionKey } from "./view-state.js";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
@@ -15,7 +17,7 @@ import { MAX_CONTENT_HEIGHT } from "./engines/sandbox/protocol.js";
 import { buildLayout, type Layout } from "./layout.js";
 import { SelectionFlow } from "./selection.js";
 import { assetsOf, type FigureSession } from "./session.js";
-import { prepareLatest, type PreparedSession } from "./prepare-session.js";
+import { type PreparedSession } from "./prepare-session.js";
 import { SessionOpening, type PendingSession } from "./session-opening.js";
 import { sessionControls } from "./session-controls.js";
 import type { ShellHost, ShellOptions } from "./shell-host.js";
@@ -85,6 +87,7 @@ export class FigureShell {
     this.opening = new SessionOpening({
       ready: this.mounted.bind(this),
       failed: this.openFailed.bind(this),
+      timers: this.timers,
     });
     this.shown = new ShownFlow(host, {
       controls: () => this.controls,
@@ -97,9 +100,7 @@ export class FigureShell {
     });
     this.interact = new InteractFlow(host, {
       allowed: () => flagsOf(this.model).interactive,
-      input: (partial) => {
-        this.setParams(partial);
-      },
+      input: this.setParams.bind(this),
       settle: (param, value) => {
         this.settleParam(param, value);
       },
@@ -243,7 +244,7 @@ export class FigureShell {
     const s = this.session;
     if (!s) return;
     s.reveal(this.model.phase);
-    this.applyShown(s);
+    this.shown.apply(s);
     this.persistSoon();
   }
 
@@ -312,6 +313,10 @@ export class FigureShell {
   }
 
   private mounted(prepared: PreparedSession, next: PendingSession): void {
+    const restoreFocus = preserveFigureFocus(
+      this.layout.root,
+      readerContinuityAllowed(this.model, next.model),
+    );
     const retained = readerContinuity(
       {
         model: this.model,
@@ -320,17 +325,13 @@ export class FigureShell {
       },
       next.model,
     );
-    const model = retained.model;
+    const { model, view, height } = publicationState(prepared.session, {
+      retained,
+      initialView: this.session ? undefined : next.view,
+      width: this.layout.stage.width(),
+      maxHeight: this.display.maxHeight(),
+    });
     const s = prepared.session;
-    const view = this.session ? retained.view : next.view;
-    if (model.meta)
-      prepareLatest(s, {
-        meta: { ...model.meta, view },
-        readerParams: retained.params,
-        phase: model.phase,
-        width: this.layout.stage.width(),
-        height: next.height,
-      });
     prepared.commit(this.layout.stage.host, this.layout.stage.layer);
     this.disposeSession();
     this.model = model;
@@ -338,7 +339,7 @@ export class FigureShell {
     this.sessionKey = next.key;
     this.viewKey = next.key;
     this.viewState = view;
-    this.height = next.height;
+    this.height = height;
     this.diag("render-ok", next.key);
     this.session = s;
     this.layout.stage.setHeight(this.height);
@@ -352,9 +353,10 @@ export class FigureShell {
     stage.describe(s.scene.instance.a11yText);
     this.interact.mount(s, this.model.meta?.spec);
     restoreView(s, view, this.selection);
-    this.applyShown(s);
-    prepared.activate?.();
+    this.shown.apply(s);
     this.render();
+    restoreFocus();
+    prepared.activate?.();
     this.speak();
     this.persistSoon();
   }
@@ -366,11 +368,6 @@ export class FigureShell {
       this.sync.context();
     } else this.fail("the drawing could not be painted");
     this.render();
-  }
-
-  /** Apply only changed authored values so reader changes survive other updates. */
-  private applyShown(s: FigureSession): void {
-    this.shown.apply(s);
   }
 
   private mountControls(s: FigureSession): void {

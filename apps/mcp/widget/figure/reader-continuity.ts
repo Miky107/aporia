@@ -24,7 +24,7 @@ export function readerContinuity(
 } {
   const before = previous.model.meta,
     after = next.meta;
-  if (!before || !after || !eligible(previous.model, next))
+  if (!before || !after || !readerContinuityAllowed(previous.model, next))
     return { model: next, params: {}, view: after?.view ?? {} };
   const params = Object.fromEntries(
     Object.entries(previous.params).filter(
@@ -48,7 +48,7 @@ export function readerContinuity(
   const unique = new Map(trail.map((t) => [JSON.stringify([t.control, t.at, t.value]), t]));
   return { model: { ...next, trail: [...unique.values()].slice(-TRAIL_LIMIT) }, params, view };
 }
-function eligible(a: FigureModel, b: FigureModel): boolean {
+export function readerContinuityAllowed(a: FigureModel, b: FigureModel): boolean {
   const previous = a.ref,
     next = b.ref;
   if (!previous || !next) return false;

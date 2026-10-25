@@ -151,3 +151,11 @@ soon as its cumulative point budget is exhausted. Immutable path strings and
 lengths are reused during opacity and camera changes. Mutable programmatic path
 data remains live; freezing only its outer array does not make it immutable.
 These caches live in memory and do not create new persistent user data.
+
+Open-figure replacements prepare in an inert offscreen container. The previous
+figure remains usable until the candidate is drawable. The widget preserves
+compatible reader quantities, selection, camera and keyboard focus at publication,
+using the current dimensions. Preparation is cancelled when superseded or after
+30 seconds; a late resource cannot replace the latest figure. This bounds resource
+loading, not the conversation or a teaching turn. If an update fails, inspect its
+reported cause, repair the definition or resource and request the update again.

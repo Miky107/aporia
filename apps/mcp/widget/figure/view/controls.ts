@@ -57,6 +57,7 @@ function slider(c: SceneControl, o: ControlsOptions): Built {
   const out = el("output", { class: "ctl-value" });
   const input = el("input", {
     attrs: {
+      "data-control-focus": `${c.id}:value`,
       type: o.precisionOnly === true ? "number" : "range",
       min: c.min,
       max: c.max,
@@ -120,14 +121,26 @@ function stepper(c: SceneControl, o: ControlsOptions): Built {
     () => {
       move(-1);
     },
-    { class: "seg-btn", attrs: { "aria-label": `${o.text.t("widget.decrease")} ${nameOf(c)}` } },
+    {
+      class: "seg-btn",
+      attrs: {
+        "aria-label": `${o.text.t("widget.decrease")} ${nameOf(c)}`,
+        "data-control-focus": `${c.id}:decrease`,
+      },
+    },
   );
   const plus = button(
     "›",
     () => {
       move(1);
     },
-    { class: "seg-btn", attrs: { "aria-label": `${o.text.t("widget.increase")} ${nameOf(c)}` } },
+    {
+      class: "seg-btn",
+      attrs: {
+        "aria-label": `${o.text.t("widget.increase")} ${nameOf(c)}`,
+        "data-control-focus": `${c.id}:increase`,
+      },
+    },
   );
   show(c.init);
   return {
@@ -149,7 +162,10 @@ function toggle(c: SceneControl, o: ControlsOptions): Built {
       o.onInput(c.param, v);
       o.onSettle(c, v);
     },
-    { class: "ctl ctl-toggle", attrs: { role: "switch" } },
+    {
+      class: "ctl ctl-toggle",
+      attrs: { role: "switch", "data-control-focus": `${c.id}:value` },
+    },
   );
   const sync = (v: number): void => {
     sw.setAttribute("aria-checked", String(v === 1));
@@ -161,7 +177,7 @@ function toggle(c: SceneControl, o: ControlsOptions): Built {
 function select(c: SceneControl, o: ControlsOptions): Built {
   const input = el(
     "select",
-    { attrs: { "aria-label": nameOf(c) } },
+    { attrs: { "aria-label": nameOf(c), "data-control-focus": `${c.id}:value` } },
     c.values.map((v, index) =>
       el("option", {
         attrs: { value: String(v) },
@@ -207,7 +223,7 @@ function player(
         o.onSettle(c, last);
       }
     },
-    { class: "icon-btn ctl-play" },
+    { class: "icon-btn ctl-play", attrs: { "data-control-focus": `${c.id}:play` } },
   );
   /** The icon and name of the button: play while stopped, pause while running. */
   const face = (running: boolean): void => {
@@ -263,7 +279,11 @@ function processControl(
       },
       {
         class: "stage-dot",
-        attrs: { "aria-label": `${nameOf(p.c)} ${o.text.num(value)}`, "data-value": value },
+        attrs: {
+          "aria-label": `${nameOf(p.c)} ${o.text.num(value)}`,
+          "data-value": value,
+          "data-control-focus": `${p.c.id}:stop:${String(value)}`,
+        },
       },
     ),
   );

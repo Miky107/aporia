@@ -115,6 +115,7 @@ it("publishes and saves a quantity changed while the next version is preparing",
     gate.blocked = true;
     shell.result({ structuredContent: state(2) });
     change(3);
+    document.querySelector<HTMLInputElement>('input[type="range"]')?.focus();
     gate.release();
     await vi.waitFor(
       () => {
@@ -123,6 +124,7 @@ it("publishes and saves a quantity changed while the next version is preparing",
       { timeout: 8000 },
     );
     expect(document.querySelector<HTMLInputElement>('input[type="range"]')?.value).toBe("3");
+    expect(document.activeElement?.getAttribute("data-control-focus")).toBe("position:value");
     clock.flush(600);
     const writes = callTool.mock.calls.filter(
       ([, args]) => args["version"] === 2 && args["readoutState"] !== undefined,

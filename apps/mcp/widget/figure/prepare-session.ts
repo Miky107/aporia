@@ -16,6 +16,7 @@ export async function prepareSession(
   options: SessionOptions,
   open = openSession,
 ): Promise<PreparedSession> {
+  options.signal?.throwIfAborted();
   const wrapper = options.host.ownerDocument.createElement("div"),
     host = wrapper.ownerDocument.createElement("div"),
     layer = wrapper.ownerDocument.createElement("div"),
@@ -27,17 +28,22 @@ export async function prepareSession(
   layer.className = "externals";
   wrapper.append(host, layer);
   options.host.ownerDocument.body.append(wrapper);
+  const abort = (): void => {
+    wrapper.remove();
+  };
+  options.signal?.addEventListener("abort", abort, { once: true });
   let session: FigureSession | undefined;
   try {
     session = await open(preparingOptions(options, { host, layer }, state));
-    if (session.scene.instance.degradation.rung !== "none")
-      state.reason ??= session.scene.instance.degradation.reasons.join("; ");
-    if (state.reason && !options.allowDegrade) throw new Error(state.reason);
+    options.signal?.throwIfAborted();
+    assertPrepared(session, state, options.allowDegrade === true);
     return preparedSession({ session, wrapper, layer, state, options });
   } catch (error) {
     session?.dispose();
     wrapper.remove();
     throw error;
+  } finally {
+    options.signal?.removeEventListener("abort", abort);
   }
 }
 function preparingOptions(
@@ -136,4 +142,10 @@ export function prepareLatest(
   session.focus(shownFocus(options.meta));
   if (options.meta.view) session.restoreView?.(options.meta.view);
   session.resize(options.width, options.height);
+}
+
+function assertPrepared(session: FigureSession, state: Preparation, allowDegrade: boolean): void {
+  const degradation = session.scene.instance.degradation;
+  if (degradation.rung !== "none") state.reason ??= degradation.reasons.join("; ");
+  if (state.reason && !allowDegrade) throw new Error(state.reason);
 }

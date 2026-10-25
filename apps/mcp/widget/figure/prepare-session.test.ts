@@ -134,3 +134,24 @@ it("refuses a candidate that degrades after applying the latest reader values", 
   expect(input.host.textContent).toBe("Previous figure");
   prepared.dispose();
 });
+
+it("removes an aborted offscreen container immediately and disposes a late candidate", async () => {
+  const input = options(),
+    controller = new AbortController();
+  let resolve: (value: Awaited<ReturnType<typeof openSession>>) => void = () => {};
+  const session = await openSession(input),
+    dispose = vi.spyOn(session, "dispose");
+  const pending = prepareSession(
+    { ...input, signal: controller.signal },
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  expect(document.body.children).toHaveLength(3);
+  controller.abort();
+  expect(document.body.children).toHaveLength(2);
+  resolve(session);
+  await expect(pending).rejects.toThrow();
+  expect(dispose).toHaveBeenCalledOnce();
+});

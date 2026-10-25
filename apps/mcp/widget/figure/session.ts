@@ -1,3 +1,4 @@
+import { waitForResource } from "../shared/abort.js";
 import type { CameraPose } from "../../src/shared/types.js";
 import { shownParams } from "./shown.js";
 // One painted figure version: the 2D scene, the external engines in its slots, its controls and readouts. The shell
@@ -18,6 +19,7 @@ type Numbers = Readonly<Record<string, number>>;
 
 export interface SessionOptions {
   readonly allowDegrade?: boolean;
+  readonly signal?: AbortSignal;
   readonly meta: ShowMeta;
   readonly host: HTMLElement;
   readonly layer: HTMLElement;
@@ -83,7 +85,8 @@ export function paramsFromTrail(
 
 /** Loads the renderers the spec needs, paints it and mounts its externals. Rejects when the spec cannot be painted. */
 export async function openSession(o: SessionOptions): Promise<FigureSession> {
-  await loadScene2d(o.meta.spec);
+  await waitForResource(loadScene2d(o.meta.spec), o.signal);
+  o.signal?.throwIfAborted();
   const localization = o.meta.localization;
   const first = paintScene2d(o.host, o.meta.spec, {
     localization,
@@ -96,12 +99,23 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
   if (Object.keys(restored).length > 0) first.setParams(restored);
   first.setParams(shownParams(o.meta, first.instance.params));
   const session = sessionOf(first, o);
+  let released = false;
+  const release = (): void => {
+    if (released) return;
+    released = true;
+    session.dispose();
+  };
+  const abort = release;
+  o.signal?.addEventListener("abort", abort, { once: true });
   try {
-    await session.ready;
+    await waitForResource(session.ready ?? Promise.resolve(), o.signal);
+    o.signal?.throwIfAborted();
     return session;
   } catch (error) {
-    session.dispose();
+    release();
     throw error;
+  } finally {
+    o.signal?.removeEventListener("abort", abort);
   }
 }
 
