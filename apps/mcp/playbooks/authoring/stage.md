@@ -134,7 +134,9 @@ motion placed it outside that range. The facade propagates this distinction and 
 ranges automatically. `ctx.onParams` optionally receives `source: "reader"` as
 its second argument and explicitly edited parameter names as its third. A
 same-value exact commit still takes control; untouched parameters keep their
-tracks. Continuous gestures use `step: 0`; keyboard increments
+tracks. Reader input also releases expression-backed visual properties and trackers
+from competing presentation tracks. Unrelated objects continue animating.
+Continuous gestures use `step: 0`; keyboard increments
 still follow the model domain. Reader-started playback stops when the figure
 leaves the viewport or the document becomes hidden, without recording a settle.
 

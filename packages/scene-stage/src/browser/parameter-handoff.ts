@@ -1,3 +1,4 @@
+import { parameterProperties } from "./parameter-properties.js";
 import { spatialBaseline } from "../spatial/baseline.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import type { StageNode } from "../schema.js";
@@ -24,8 +25,8 @@ export function parameterHandoffs(
   let baseline: ReturnType<typeof spatialBaseline> | undefined;
   const getBaseline = () => (baseline ??= spatialBaseline(stage, context));
   for (const node of stage.order) {
-    const axes = (["x", "y"] as const).filter((axis) => changed.has(node.drag?.[axis] ?? ""));
-    if (axes.length) result.push({ id: node.id, properties: axes });
+    const properties = parameterProperties(node, changed);
+    if (properties.length) result.push({ id: node.id, properties });
     result.push(...pieceHandoffs(node, changed, context, getBaseline));
   }
   return result;

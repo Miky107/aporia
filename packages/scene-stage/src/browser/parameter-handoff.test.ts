@@ -140,3 +140,44 @@ it("yields every linked actor before a direct gesture's parameter echo", () => {
   expect(positions[1]).toBe(positions[0]);
   handle.dispose();
 });
+it("lets external quantities reclaim expression-backed tracker and vector properties", () => {
+  const host = document.createElement("div");
+  const handle = mountStage(
+    host,
+    {
+      nodes: [
+        { id: "time", kind: "tracker", value: "$p" },
+        { id: "vector", kind: "tracker", value: ["2*$p", 1] },
+        { id: "point", kind: "circle", x: "2*$p", y: 12 },
+        { id: "other", kind: "circle", x: 8 },
+      ],
+    },
+    {
+      context,
+      clock: { now: () => 0, request: () => 1, cancel: () => {} },
+      presentation: {
+        initial: "a",
+        states: {
+          a: {},
+          b: {
+            time: { value: 100 },
+            vector: { value: [200, 1] },
+            point: { x: 200 },
+            other: { x: 100 },
+          },
+        },
+      },
+    },
+  );
+  handle.present("b", true);
+  handle.seek(0.5);
+  handle.input?.({ p: 30 });
+  handle.seek(1);
+  expect(host.querySelector('[data-stage-node="point"]')?.getAttribute("transform")).toBe(
+    "matrix(1 0 0 1 60 12)",
+  );
+  expect(handle.snapshot()["time"]?.["value"]).toBeUndefined();
+  expect(handle.snapshot()["vector"]?.["value"]).toBeUndefined();
+  expect(handle.snapshot()["other"]?.["x"]).toBe(100);
+  handle.dispose();
+});
