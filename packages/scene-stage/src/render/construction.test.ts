@@ -84,7 +84,9 @@ it("draws standalone arrows and keeps undrawn interactive groups out of focus an
   expect(
     visible.some((n) => n.tag === "path" && String(n.attrs["marker-end"]).startsWith("url(#")),
   ).toBe(false);
-  expect(visible.some((n) => n.tag === "path" && n.attrs["stroke-dashoffset"] === 50)).toBe(true);
+  const shaft = visible.find((n) => n.tag === "path" && n.attrs["d"] === "M0,0 L50,0");
+  expect(shaft?.attrs["stroke-dasharray"]).toBeUndefined();
+  expect(shaft?.attrs["vector-effect"]).toBe("non-scaling-stroke");
 });
 it("leaves clip definitions intact and refuses contour effects on non-geometric source content", () => {
   const graphic = importSvg(
@@ -136,7 +138,7 @@ it("reveals arrow heads only when the drawn or trimmed shaft reaches its endpoin
   const stage = compileStage({ nodes: [{ id: "a", kind: "arrow", width: 100, height: 0 }] });
   const head = (pose: StageContext["pose"]) =>
     nodes(renderStage(stage, { ...context, ...(pose ? { pose } : {}) })).find(
-      (n) => n.tag === "path" && n.attrs["stroke-dasharray"] !== undefined,
+      (n) => n.tag === "path" && n.attrs["data-stage-contour"] === "true",
     )?.attrs["marker-end"];
   expect(head({ a: { draw: 0.1 } })).toBeUndefined();
   expect(head({ a: { trimEnd: 0.5 } })).toBeUndefined();

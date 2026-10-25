@@ -1,10 +1,9 @@
 import { svgMark } from "./svg.js";
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext } from "../types.js";
-import { pathLength, pathString } from "../geometry/paths.js";
+import { contours } from "./contours.js";
 import { axes } from "./axes.js";
 import { mathParts } from "./math-parts.js";
-import { resourceId } from "./ids.js";
 import { roleInk } from "./ink.js";
 type Painter = (node: ResolvedNode, context: StageContext) => VNode[];
 const EMPTY: Painter = () => [];
@@ -80,26 +79,26 @@ function mathMark(node: ResolvedNode, context: StageContext): VNode[] {
 function shape(node: ResolvedNode, context: StageContext): VNode[] {
   const p = node.props,
     n = node.source;
-  if (node.paths.length)
+  if (node.paths.length) return contours(node, context);
+  if (n.kind === "line" || n.kind === "arrow")
     return [
       h("path", {
-        d: pathString(node.paths),
-        ...pathStyle(node),
-        ...(headVisible(node) ? { "marker-end": `url(#${resourceId(context, "arrow")})` } : {}),
+        d: `M0,0L${String(p["width"])},${String(p["height"])}`,
+        fill: "none",
+        "vector-effect": "non-scaling-stroke",
       }),
     ];
-  if (n.kind === "line" || n.kind === "arrow")
-    return [h("path", { d: `M0,0L${String(p["width"])},${String(p["height"])}`, fill: "none" })];
   return n.kind === "rect"
-    ? [h("rect", { x: 0, y: 0, width: Number(p["width"]), height: Number(p["height"]) })]
+    ? [
+        h("rect", {
+          x: 0,
+          y: 0,
+          width: Number(p["width"]),
+          height: Number(p["height"]),
+          "vector-effect": "non-scaling-stroke",
+        }),
+      ]
     : [];
-}
-function headVisible(node: ResolvedNode): boolean {
-  return (
-    ["arrow", "vectorField"].includes(node.source.kind) &&
-    Number(node.props["draw"]) >= 1 &&
-    Number(node.props["trimEnd"]) >= 1
-  );
 }
 function image(node: ResolvedNode, context: StageContext): VNode[] {
   const source = context.assets?.[node.source.asset ?? ""];
@@ -113,18 +112,4 @@ function image(node: ResolvedNode, context: StageContext): VNode[] {
       preserveAspectRatio: "xMidYMid meet",
     }),
   ];
-}
-function pathStyle(node: ResolvedNode): Record<string, string | number> {
-  const length = Math.max(1e-6, pathLength(node.paths)),
-    draw = Math.max(0, Math.min(1, Number(node.props["draw"])));
-  const start = Math.max(0, Math.min(1, Number(node.props["trimStart"]))),
-    end = Math.max(start, Math.min(1, Number(node.props["trimEnd"])));
-  return {
-    "stroke-dasharray":
-      start > 0 || end < 1
-        ? `${String(length * (end - start))} ${String(length * 2)}`
-        : `${String(length)} ${String(length)}`,
-    "stroke-dashoffset": start > 0 || end < 1 ? -length * start : length * (1 - draw),
-    "fill-opacity": draw < 1 ? 0 : Math.max(0, Math.min(1, Number(node.props["fillProgress"]))),
-  };
 }

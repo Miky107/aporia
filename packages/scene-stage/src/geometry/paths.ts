@@ -165,7 +165,7 @@ function alignWinding(source: Subpath, target: Subpath): Subpath {
   return { ...target, points: [...target.points].reverse() };
 }
 
-function frozenPaths(paths: readonly Subpath[]): boolean {
+export function frozenPaths(paths: readonly Subpath[]): boolean {
   return (
     Object.isFrozen(paths) &&
     paths.every(
