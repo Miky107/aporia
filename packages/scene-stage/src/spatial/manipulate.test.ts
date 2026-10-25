@@ -108,3 +108,27 @@ it("removes hidden pieces from keyboard access and restores them without remount
   expect(button.hidden).toBe(false);
   handle.dispose();
 });
+it("hides projected marks along with a hidden spatial piece", () => {
+  const host = document.createElement("div");
+  const handle = mountStage(
+    host,
+    {
+      ...spec,
+      nodes: [
+        ...spec.nodes,
+        { id: "label", kind: "text", text: "Point", project: { space: "space", object: "part" } },
+      ],
+    },
+    {
+      context,
+      spatial: mountStageSpatial,
+      presentation: { initial: "a", states: { a: {}, b: { "space.part": { visible: 0 } } } },
+    },
+  );
+  const label = () => host.querySelector('[data-stage-node="label"]');
+  expect(label()?.getAttribute("display")).toBe("inline");
+  handle.present("b");
+  expect(label()?.getAttribute("display")).toBe("none");
+  expect(label()?.getAttribute("aria-hidden")).toBe("true");
+  handle.dispose();
+});

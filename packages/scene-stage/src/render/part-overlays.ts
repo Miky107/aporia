@@ -2,7 +2,9 @@ import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext, Bounds } from "../types.js";
 import { nodeParts } from "../part-refs.js";
 import { resolveGraphicBounds } from "../resolve/graphic.js";
+import { nodeOpacity, nodeVisible } from "./node.js";
 export function partOverlays(node: ResolvedNode, context: StageContext): VNode[] {
+  if (!nodeVisible(node)) return [];
   return nodeParts(node.source).flatMap((part) => {
     const id = `${node.source.id}.${part}`,
       opacity = emphasis(id, context);
@@ -12,7 +14,7 @@ export function partOverlays(node: ResolvedNode, context: StageContext): VNode[]
       matrix: node.transform,
     });
     if (!box) return [];
-    return [outline(box, opacity, context.theme.accent)];
+    return [outline(box, opacity * nodeOpacity(node), context.theme.accent)];
   });
 }
 function emphasis(id: string, context: StageContext): number {

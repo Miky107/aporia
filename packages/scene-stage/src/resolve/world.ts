@@ -1,3 +1,4 @@
+import { projectedPoint } from "./projected.js";
 import type { StageNode } from "../schema.js";
 import type { Bounds, CompiledStage, Matrix2, StageContext } from "../types.js";
 import type { Subpath } from "../geometry/paths.js";
@@ -168,11 +169,20 @@ function localMatrix(r: Input, id: string): Matrix2 {
 function projectedMatrix(r: Input, node: StageNode): Matrix2 {
   const project = node.project;
   if (!project) return IDENTITY;
-  const point = project.point?.map((v) =>
-    typeof v === "number" ? v : r.stage.evaluate(v, r.context.params),
-  ) ?? [0, 0, 0];
-  const p = r.context.project?.(project.space, project.object, point);
-  return p ? [1, 0, 0, 1, p.x + project.offset[0], p.y + project.offset[1]] : [0, 0, 0, 0, 0, 0];
+  const p = projectedPoint(r.stage, node, r.context);
+  return p
+    ? multiply(
+        [1, 0, 0, 1, p.x + project.offset[0], p.y + project.offset[1]],
+        multiply(
+          poseMatrix(r.props.get(node.id) ?? {}),
+          growthMatrix(
+            r.layout.intrinsic(node.id),
+            Number(r.props.get(node.id)?.["growth"] ?? 1),
+            node.growthOrigin,
+          ),
+        ),
+      )
+    : [0, 0, 0, 0, 0, 0];
 }
 
 function screenUnits(node: StageNode): boolean {

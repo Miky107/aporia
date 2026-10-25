@@ -108,3 +108,10 @@ make the camera breathe. Declare visibility separately to remove an object from
 the framing. A drag begun during visual displacement keeps the displayed offset
 and untouched components until the next presentation; it applies only the gesture
 delta to the bounded model quantity. Reader controls then update that same axis.
+
+Projected annotations evaluate `project.point` expressions from the current model.
+Their local `x`, `y`, scale, rotation and growth apply after projection, in screen
+units. This permits a measured handoff or a small local offset without guessing
+camera coordinates. Their visibility and accessible presence follow that same
+actual projected point and the object's visible ancestors. A hidden piece must
+not leave an orphan label behind.

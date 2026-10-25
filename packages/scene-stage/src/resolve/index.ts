@@ -1,3 +1,4 @@
+import { projectedPoint } from "./projected.js";
 import type { CompiledStage, ResolvedNode, StageContext } from "../types.js";
 import { STAGE_LIMITS } from "../schema.js";
 import { resolvePoses, clockContext } from "./poses.js";
@@ -32,6 +33,7 @@ export function resolveStage(stage: CompiledStage, given: StageContext): Resolve
   const world = createWorld({ stage, props, paths, own, layout, context });
   return stage.order.map((node) => ({
     source: node,
+    projection: projectedPoint(stage, node, context),
     props: props.get(node.id) ?? {},
     transform: world.matrix(node.id),
     bounds: world.measure(node.id),

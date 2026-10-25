@@ -2,7 +2,7 @@ import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
 import type { NodePose } from "../resolve/properties.js";
-import { Vector3, Quaternion, Euler } from "three";
+import { Vector3, Quaternion, Euler, type Object3D } from "three";
 import {
   updateGraph,
   rethemeGraph,
@@ -178,7 +178,7 @@ export class SpatialView {
     const p = new Vector3(...(point as [number, number, number]));
     if (object) {
       const entry = this.parts.graph.byId.get(object);
-      if (!entry) return undefined;
+      if (!entry || !shownObject(entry.wrapper)) return undefined;
       p.applyMatrix4(entry.wrapper.matrixWorld);
     }
     const screen = projectPoint(p.toArray(), this.parts.camera, this.box);
@@ -258,4 +258,13 @@ export class SpatialView {
       element.removeEventListener("keydown", key);
     };
   }
+}
+
+function shownObject(object: Object3D): boolean {
+  let current: Object3D | null = object;
+  while (current) {
+    if (!current.visible) return false;
+    current = current.parent;
+  }
+  return true;
 }

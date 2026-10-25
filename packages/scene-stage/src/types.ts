@@ -73,6 +73,7 @@ export interface StageContext {
   readonly measureText?: (text: string, size: number) => number;
 }
 export interface ResolvedNode {
+  readonly projection?: Point | undefined;
   readonly source: StageNode;
   readonly props: Readonly<Record<string, MotionValue>>;
   readonly transform: Matrix2;
