@@ -82,3 +82,29 @@ needed. `ctx.stage.mount` uses the same composition kernel. Its handle exposes
 real transformed geometry. Selection, focus and camera movement remain separate.
 For spatial object paths, use `followPath(target, points, duration, "position")`;
 the default helper addresses the scalar `x` and `y` properties of 2D marks.
+
+A 2D viewport may declare `fit: {objects: ["shape", "equation.term"], margin: 24}`.
+It follows current transformed bounds, including reader changes. An explicit
+presentation or restored reader camera takes precedence. Use separate views
+when labels need pixel-sized typography. `handle.frame` also supports 2D view
+ids and explicit part identities; its optional third argument is a pixel margin
+for 2D and a multiplicative padding for 3D. Restore the returned pose with
+`restoreCamera`. Do not frame an entire lesson when only one relationship is
+currently being discussed.
+
+Native `space3d` nodes support `manipulate: [{object, axis: "x" | "y" | "z",
+param, label, min?, max?, step?}]`. The named object's `position[axis]` must
+reference that exact model parameter; use a parent group for model scaling or
+rotation. Enable `scene.pick`. One axis per piece keeps the gesture unambiguous.
+A ray is mapped onto that transformed model axis. An axis viewed end-on cannot
+be dragged reliably; use the precise quantity control or keyboard fallback.
+Tab reaches each localized piece name; arrow keys change its parameter. Piece
+input yields its position track while preserving unrelated appearance. It never
+records learning evidence or advances the explanation.
+
+Framing excludes hidden/transparent descendants of a group. It reserves the full
+known bounds of a contour under construction (`draw`/`trim`), so drawing does not
+make the camera breathe. Declare visibility separately to remove an object from
+the framing. A drag begun during visual displacement keeps the displayed offset
+and untouched components until the next presentation; it applies only the gesture
+delta to the bounded model quantity. Reader controls then update that same axis.

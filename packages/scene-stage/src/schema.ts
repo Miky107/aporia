@@ -132,6 +132,20 @@ export const NodeSchema = z
         step: z.number().positive().default(1),
       })
       .optional(),
+    manipulate: z
+      .array(
+        z.object({
+          object: id,
+          axis: z.enum(["x", "y", "z"]),
+          param: z.string().regex(/^[A-Za-z][\w]*$/),
+          label: z.string().min(1).max(200),
+          min: z.number().default(-1e6),
+          max: z.number().default(1e6),
+          step: z.number().nonnegative().default(0),
+        }),
+      )
+      .max(100)
+      .optional(),
     scene: z.record(z.string(), z.unknown()).optional(),
     primitive: z.record(z.string(), z.unknown()).optional(),
     asset: z.string().max(100).optional(),
@@ -145,6 +159,12 @@ export const ViewportSchema = z.object({
   mode: z.enum(["2d", "3d"]).default("2d"),
   center: z.tuple([z.number(), z.number()]).default([0, 0]),
   scale: z.number().positive().default(1),
+  fit: z
+    .object({
+      objects: z.array(partRef).min(1).max(400),
+      margin: z.number().min(0).max(1000).default(24),
+    })
+    .optional(),
   camera: z
     .object({
       position: z.tuple([z.number(), z.number(), z.number()]),

@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+import { expect, it, vi } from "vitest";
+import type * as Kernel from "@aporia/scene-3d/kernel";
+import { mountStage } from "../browser/mount.js";
+import { mountStageSpatial } from "./index.js";
+import type { StageContext } from "../types.js";
+vi.mock("@aporia/scene-3d/kernel", async (original) => ({
+  ...(await original<typeof Kernel>()),
+  createWebGLRenderer: () => ({ setSize: vi.fn(), draw: vi.fn(), dispose: vi.fn() }),
+}));
+const context: StageContext = {
+  width: 600,
+  height: 360,
+  locale: "en",
+  params: { p: 0 },
+  parameterRanges: { p: { min: -4, max: 4, step: 0.1 } },
+  theme: {
+    ink: "#111111",
+    accent: "#3388aa",
+    muted: "#888888",
+    tension: "#cc7755",
+    background: "#ffffff",
+  },
+};
+const spec = {
+  responsive: false,
+  viewports: [
+    {
+      id: "view",
+      mode: "3d",
+      box: [0, 0, 600, 360],
+      projection: "perspective",
+      camera: { position: [0, 0, 10], target: [0, 0, 0] },
+    },
+  ],
+  nodes: [
+    {
+      id: "space",
+      kind: "space3d",
+      scene: { pick: true, objects: [{ id: "part", shape: "box", position: ["p", 0, 0] }] },
+      manipulate: [
+        { object: "part", axis: "x", param: "p", label: "Position", min: -4, max: 4, step: 0.1 },
+      ],
+    },
+  ],
+};
+function pointer(canvas: HTMLCanvasElement, type: string, x: number, y: number): void {
+  canvas.dispatchEvent(
+    Object.assign(
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }),
+      { pointerId: 1 },
+    ),
+  );
+}
+it("yields an animated piece from its displayed position for pointer and keyboard", () => {
+  const host = document.createElement("div"),
+    onParam = vi.fn(),
+    onSelect = vi.fn();
+  const handle = mountStage(host, spec, {
+    context,
+    spatial: mountStageSpatial,
+    onParam,
+    onSelect,
+    clock: { now: () => 0, request: () => 1, cancel: () => {} },
+    presentation: { initial: "a", states: { a: {}, b: { "space.part": { position: [2, 4, 0] } } } },
+  });
+  handle.present("b", true);
+  handle.seek(0.5);
+  const canvas = host.querySelector("canvas");
+  if (!canvas) throw new Error("missing canvas");
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 600, height: 360 }) as DOMRect;
+  canvas.setPointerCapture = vi.fn();
+  const point = handle.project("space", "part");
+  if (!point) throw new Error("missing projected piece");
+  pointer(canvas, "pointerdown", point.x, point.y);
+  expect(onParam).toHaveBeenLastCalledWith("p", 0, false);
+  pointer(canvas, "pointermove", point.x + 30, point.y);
+  pointer(canvas, "pointerup", point.x + 30, point.y);
+  const value = onParam.mock.calls.at(-1)?.[1] as number;
+  expect(value).toBeGreaterThan(0);
+  expect(onParam).toHaveBeenLastCalledWith("p", value, true);
+  handle.seek(0.9);
+  expect(handle.project("space", "part")?.x).toBeGreaterThan(point.x);
+  expect(handle.project("space", "part")?.y).toBeCloseTo(point.y);
+  const button = host.querySelector<HTMLButtonElement>("[data-stage-piece]");
+  if (!button) throw new Error("missing keyboard piece");
+  button.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+  );
+  expect(onParam).toHaveBeenLastCalledWith("p", expect.closeTo(value + 0.1), true);
+  handle.dispose();
+  expect(host.querySelector("button")).toBeNull();
+});
+it("removes hidden pieces from keyboard access and restores them without remounting", () => {
+  const host = document.createElement("div");
+  const handle = mountStage(host, spec, {
+    context,
+    spatial: mountStageSpatial,
+    presentation: { initial: "a", states: { a: {}, b: { "space.part": { opacity: 0 } } } },
+  });
+  const button = host.querySelector<HTMLButtonElement>("button");
+  if (!button) throw new Error("missing keyboard piece");
+  expect(button.hidden).toBe(false);
+  handle.present("b");
+  expect(button.hidden).toBe(true);
+  expect(button.disabled).toBe(true);
+  handle.present("a");
+  expect(button.hidden).toBe(false);
+  handle.dispose();
+});

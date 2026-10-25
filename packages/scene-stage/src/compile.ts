@@ -1,3 +1,4 @@
+import { validateManipulation } from "./spatial/validate.js";
 import { Space3dPropsSchema } from "@aporia/core/generated";
 import { compile, type CompiledExpression } from "@aporia/core";
 import { StageSchema, STAGE_LIMITS, type StageNode, type StageSpec } from "./schema.js";
@@ -58,6 +59,7 @@ export function compileStage(input: unknown): CompiledStage {
     throw new Error("stage exceeds spatial view budget");
   for (const node of order) {
     validateNode(node, views);
+    validateManipulation(node);
     if (node.kind === "space3d") Space3dPropsSchema.parse(node.scene);
   }
   const cache = new Map<string, CompiledExpression>();
@@ -82,6 +84,7 @@ export function compileStage(input: unknown): CompiledStage {
     if (!byId.has(b.target) || Object.values(b.sources).some((s) => !byId.has(s.node)))
       throw new Error("unknown stage binding target");
   }
+  validateFitting(spec, byId);
   const children = childrenOf(order);
   return { spec, order, byId, children, evaluate, bindings: orderBindings(spec) };
 }
@@ -136,4 +139,11 @@ function validateStructure(node: StageNode): void {
   if (node.parent && node.coordinates) throw new Error("use either parent or coordinates");
   if (node.project && (node.parent || node.coordinates))
     throw new Error("projected marks use screen coordinates");
+}
+
+function validateFitting(spec: StageSpec, byId: ReadonlyMap<string, StageNode>): void {
+  for (const view of spec.viewports ?? []) {
+    if (view.fit && view.mode !== "2d") throw new Error("viewport fit requires a 2D view");
+    for (const ref of view.fit?.objects ?? []) referenceNode(ref, byId);
+  }
 }

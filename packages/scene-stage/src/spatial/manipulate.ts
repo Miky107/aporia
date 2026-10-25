@@ -1,0 +1,114 @@
+import { Vector3 } from "three";
+import { pickAt, toNdc } from "@aporia/scene-3d/kernel";
+import type { SpatialParts, SpatialInput } from "./parts.js";
+import type { SpatialCallbacks } from "./types.js";
+import type { StageContext } from "../types.js";
+import type { StageNode } from "../schema.js";
+import { axisCoordinate, pointerRay, modelAxis, snapParameter } from "./drag-axis.js";
+import { bindPieceKeys } from "./piece-controls.js";
+type Binding = NonNullable<StageNode["manipulate"]>[number];
+interface Port {
+  readonly parts: SpatialParts;
+  readonly input: SpatialInput;
+  readonly callbacks: SpatialCallbacks;
+  context(): StageContext;
+}
+interface Drag {
+  pointer: number;
+  binding: Binding;
+  origin: Vector3;
+  axis: Vector3;
+  start: number;
+  coordinate: number;
+  value: number;
+}
+/** Piece input captures before orbit input; only the explicitly declared axis changes. */
+export function bindSpatialManipulation(port: Port): () => void {
+  let drag: Drag | undefined;
+  const down = (e: PointerEvent): void => {
+    if (e.button !== 0 || drag) return;
+    const binding = pickedBinding(port, e);
+    if (!binding) return;
+    drag = startDrag(port, binding, e);
+    if (!drag) return;
+    const start = drag.start;
+    port.callbacks.relinquish(`${port.input.node.id}.${binding.object}`);
+    begin(port, binding, start, false);
+    port.parts.canvas.setPointerCapture(e.pointerId);
+    consume(e);
+  };
+  const move = (e: PointerEvent): void => {
+    if (!drag || drag.pointer !== e.pointerId) return;
+    consume(e);
+    const t = axisCoordinate(
+      pointerRay(e, port.parts.canvas, port.parts.camera),
+      drag.origin,
+      drag.axis,
+    );
+    if (t === undefined) return;
+    drag.value = bounded(port, drag.binding, drag.start + t - drag.coordinate);
+    port.callbacks.parameter(drag.binding.param, drag.value, false);
+  };
+  const up = (e: PointerEvent): void => {
+    if (!drag || drag.pointer !== e.pointerId) return;
+    consume(e);
+    port.callbacks.parameter(drag.binding.param, drag.value, true);
+    drag = undefined;
+  };
+  const keys = bindPieceKeys(port, (binding, direction) => {
+    const range = port.context().parameterRanges?.[binding.param] ?? binding,
+      step = range.step || (range.max - range.min) / 100,
+      value = bounded(
+        port,
+        binding,
+        (port.context().params[binding.param] ?? 0) + direction * step,
+      );
+    port.callbacks.relinquish(`${port.input.node.id}.${binding.object}`);
+    begin(port, binding, value, true);
+  });
+  const listeners = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+  for (const [type, fn] of Object.entries(listeners))
+    port.parts.canvas.addEventListener(type, fn as EventListener, true);
+  return () => {
+    for (const [type, fn] of Object.entries(listeners))
+      port.parts.canvas.removeEventListener(type, fn as EventListener, true);
+    keys();
+  };
+}
+function pickedBinding(port: Port, e: PointerEvent): Binding | undefined {
+  const { canvas, camera, graph } = port.parts,
+    id = pickAt(toNdc(e.clientX, e.clientY, canvas.getBoundingClientRect()), camera, graph.root);
+  return port.input.node.manipulate?.find((b) => b.object === id);
+}
+function begin(port: Port, b: Binding, value: number, settled: boolean): void {
+  const id = `${port.input.node.id}.${b.object}`,
+    position = port.context().pose?.[id]?.["position"];
+  const current = Array.isArray(position)
+    ? (position as number[])
+    : (port.parts.graph.byId.get(b.object)?.node.transform.position ?? [0, 0, 0]);
+  port.callbacks.parameter(b.param, value, settled, { id, axis: b.axis, position: current });
+}
+function bounded(port: Port, b: Binding, value: number): number {
+  const range = port.context().parameterRanges?.[b.param];
+  const domain = range
+    ? { min: Math.max(b.min, range.min), max: Math.min(b.max, range.max), step: range.step }
+    : b;
+  if (domain.min > domain.max) throw new Error(`empty piece parameter range: ${b.param}`);
+  return snapParameter(value, domain);
+}
+function consume(e: Event): void {
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}
+
+function startDrag(port: Port, binding: Binding, e: PointerEvent): Drag | undefined {
+  const entry = port.parts.graph.byId.get(binding.object);
+  if (!entry) return undefined;
+  entry.wrapper.updateWorldMatrix(true, false);
+  const origin = new Vector3().setFromMatrixPosition(entry.wrapper.matrixWorld),
+    axis = modelAxis(entry.wrapper.matrixWorld, binding.axis),
+    coordinate = axisCoordinate(pointerRay(e, port.parts.canvas, port.parts.camera), origin, axis);
+  if (coordinate === undefined) return undefined;
+  const start = bounded(port, binding, port.context().params[binding.param] ?? 0);
+  return { pointer: e.pointerId, binding, origin, axis, coordinate, start, value: start };
+}

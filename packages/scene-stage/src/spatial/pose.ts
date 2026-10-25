@@ -36,6 +36,9 @@ function applyEntry(entry: Entry, pose: MotionFrame[string]): void {
       ),
     );
   entry.wrapper.matrixWorldNeedsUpdate = true;
-  entry.wrapper.visible = Number(pose["visible"] ?? Number(entry.node.look.visible)) > 0;
+  entry.wrapper.visible =
+    Number(pose["visible"] ?? Number(entry.node.look.visible)) > 0 &&
+    Number(pose["opacity"] ?? 1) > 0 &&
+    entry.node.look.opacity > 0;
   entry.kit.setOpacityFactor(Number(pose["opacity"] ?? 1));
 }

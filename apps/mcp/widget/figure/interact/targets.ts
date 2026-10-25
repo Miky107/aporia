@@ -158,6 +158,7 @@ export function draggablesOf(spec: unknown, controls: readonly SceneControl[]): 
       .flatMap((i) => declared(i, axes)),
     ...implied(spec, axes),
     ...nativeStageDrags(spec, axes),
+    ...nativePieceDrags(spec, axes),
   ];
   return all.filter((d, k) => all.findIndex((o) => o.target === d.target) === k);
 }
@@ -190,5 +191,30 @@ function nativeStageDrags(spec: unknown, axes: Axes): Draggable[] {
             }),
           ];
         }),
+    );
+}
+
+function nativePieceDrags(spec: unknown, axes: Axes): Draggable[] {
+  return primitivesOf(spec)
+    .filter((p) => p["type"] === "stage")
+    .flatMap((p) =>
+      listAt(recordAt(p, "composition"), "nodes")
+        .filter(isRecord)
+        .flatMap((node) =>
+          listAt(node, "manipulate")
+            .filter(isRecord)
+            .flatMap((binding) => {
+              const param = axes.get(str(binding["param"]) ?? "");
+              return param
+                ? [
+                    draggable(
+                      `${String(p["id"])}.${String(node["id"])}.${String(binding["object"])}`,
+                      param,
+                      { label: str(binding["label"]) },
+                    ),
+                  ]
+                : [];
+            }),
+        ),
     );
 }

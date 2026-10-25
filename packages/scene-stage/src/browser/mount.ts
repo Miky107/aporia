@@ -1,6 +1,7 @@
 import { patch, type VNode } from "@aporia/scene-runtime/vdom";
 import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
+import { frame2d } from "../geometry/viewports.js";
 import { compileStage } from "../compile.js";
 import { renderStage } from "../render/index.js";
 import type { SpatialFactory, StageSpatial, SpatialCallbacks } from "../spatial/types.js";
@@ -72,6 +73,10 @@ class StageMount implements StageHandle {
   private reportedHeight = NaN;
   private allocatedHeight = NaN;
   private reportingHeight = false;
+  private pieces = new Map<
+    string,
+    { param: string; axis: number; offset: number; position: readonly number[] }
+  >();
   constructor(
     private readonly host: HTMLElement,
     private stage: CompiledStage,
@@ -110,14 +115,30 @@ class StageMount implements StageHandle {
       repaint: () => {
         if (enabled()) this.paint();
       },
-      relinquish: (id) => {
-        if (enabled()) this.player?.relinquish(id);
+      relinquish: (id, properties) => {
+        if (enabled()) this.player?.relinquish(id, properties);
       },
       select: (id) => {
         if (!enabled()) return;
         this.context = { ...this.context, selection: [id] };
         this.paint();
         this.options.onSelect?.(id);
+      },
+      parameter: (name, value, settled, piece) => {
+        if (!enabled()) return;
+        if (piece && !this.pieces.has(piece.id)) {
+          const axis = { x: 0, y: 1, z: 2 }[piece.axis];
+          this.pieces.set(piece.id, {
+            param: name,
+            axis,
+            offset: Number(piece.position[axis]) - (this.context.params[name] ?? 0),
+            position: piece.position,
+          });
+        }
+        this.context = { ...this.context, params: { ...this.context.params, [name]: value } };
+        this.syncPieces();
+        this.paint();
+        this.options.onParam?.(name, value, settled);
       },
       camera: (id, pose) => {
         if (!enabled()) return;
@@ -133,6 +154,15 @@ class StageMount implements StageHandle {
     this.context = { ...this.context, pose: { ...this.context.pose, [key]: pose } };
     if (this.player) this.player.override(key, pose);
     else this.paint();
+  }
+  private syncPieces(): void {
+    for (const [id, piece] of this.pieces) {
+      const position = [...piece.position];
+      position[piece.axis] = (this.context.params[piece.param] ?? 0) + piece.offset;
+      const pose = { ...this.context.pose?.[id], position };
+      this.context = { ...this.context, pose: { ...this.context.pose, [id]: pose } };
+      this.player?.override(id, pose);
+    }
   }
   private paint(): void {
     if (this.disposed) return;
@@ -189,6 +219,7 @@ class StageMount implements StageHandle {
   update(context: Partial<StageContext>): void {
     if (this.disposed) return;
     this.context = { ...this.context, ...context };
+    this.syncPieces();
     this.paint();
   }
   replace(input: unknown, options: StageMountOptions, animate = false): void {
@@ -211,6 +242,7 @@ class StageMount implements StageHandle {
         this.paint();
       },
     });
+    this.pieces.clear();
     this.stop?.();
     this.player?.dispose();
     this.spatial = next.spatial;
@@ -240,7 +272,9 @@ class StageMount implements StageHandle {
     this.paint();
   }
   present(id: string, animate = false): void {
-    if (!this.disposed) this.player?.go(id, animate);
+    if (this.disposed) return;
+    this.player?.go(id, animate);
+    this.pieces.clear();
   }
   seek(progress: number): void {
     if (!this.disposed) this.player?.seek(progress);
@@ -263,7 +297,19 @@ class StageMount implements StageHandle {
     objects?: readonly string[],
     padding?: number,
   ): MotionFrame[string] | undefined {
-    return this.disposed ? undefined : this.spatial?.frame(view, objects, padding);
+    if (this.disposed) return undefined;
+    return (
+      this.spatial?.frame(view, objects, padding) ??
+      frame2d(this.stage, this.context, {
+        view,
+        objects:
+          objects ??
+          this.stage.order
+            .filter((n) => n.kind !== "group" && !n.definition && !n.project)
+            .map((n) => n.id),
+        ...(padding === undefined ? {} : { margin: padding }),
+      })
+    );
   }
   project(space: string, object?: string, point: readonly number[] = [0, 0, 0]): Point | undefined {
     return this.disposed ? undefined : this.spatial?.project(space, object, point);
@@ -271,6 +317,7 @@ class StageMount implements StageHandle {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.pieces.clear();
     this.stop?.();
     this.player?.dispose();
     this.spatial?.dispose();

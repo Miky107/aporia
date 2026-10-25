@@ -113,3 +113,26 @@ describe("2D drags and drags past the control cap", () => {
     expect(draggablesOf(unknown, [])).toEqual([]);
   });
 });
+it("registers native spatial piece quantities without adding visible controls", () => {
+  const spec = {
+    model: { params: { p: { init: 0, range: [-1, 1], step: 0.1 } } },
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: {
+          nodes: [
+            {
+              id: "world",
+              kind: "space3d",
+              manipulate: [{ object: "part", axis: "x", param: "p", label: "Position" }],
+            },
+          ],
+        },
+      },
+    ],
+  };
+  expect(draggablesOf(spec, [])).toEqual([
+    { target: "s.world.part", param: "p", min: -1, max: 1, step: 0.1, label: "Position" },
+  ]);
+});

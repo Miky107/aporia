@@ -15,9 +15,15 @@ export interface StageSpatial {
 }
 export interface SpatialCallbacks {
   repaint(): void;
-  relinquish(id: string): void;
+  relinquish(id: string, properties?: readonly string[]): void;
   select(id: string): void;
   camera(id: string, pose: MotionFrame[string]): void;
+  parameter(
+    name: string,
+    value: number,
+    settled: boolean,
+    piece?: { id: string; axis: "x" | "y" | "z"; position: readonly number[] },
+  ): void;
 }
 export type SpatialFactory = (
   host: HTMLElement,

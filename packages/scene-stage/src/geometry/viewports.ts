@@ -1,3 +1,4 @@
+import { framingBounds } from "./framing.js";
 import type { StageViewport } from "../schema.js";
 import type { Bounds, CompiledStage, Matrix2, StageContext } from "../types.js";
 
@@ -22,12 +23,18 @@ export function stageViewports(stage: CompiledStage, context: StageContext): Vie
       id: view.id,
       mode: view.mode,
       box,
-      matrix: view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context),
+      matrix:
+        view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context, stage),
     };
   });
 }
-function cameraMatrix(view: StageViewport, box: Bounds, context: StageContext): Matrix2 {
-  const { center, scale } = cameraOf(view, context);
+function cameraMatrix(
+  view: StageViewport,
+  box: Bounds,
+  context: StageContext,
+  stage: CompiledStage,
+): Matrix2 {
+  const { center, scale } = viewportCamera(stage, view, box, context);
   return [
     scale,
     0,
@@ -56,7 +63,8 @@ function mainViewport(stage: CompiledStage, context: StageContext): Viewport {
     id: "main",
     mode: "2d",
     box,
-    matrix: view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context),
+    matrix:
+      view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context, stage),
   };
 }
 export function nodeViewport(stage: CompiledStage, id: string): string {
@@ -83,11 +91,13 @@ export function fit2d(
   return { center: [box.x + box.width / 2, box.y + box.height / 2], scale };
 }
 
-function cameraOf(
+export function viewportCamera(
+  stage: CompiledStage,
   view: StageViewport,
+  box: Bounds,
   context: StageContext,
 ): { center: readonly number[]; scale: number } {
-  const camera = context.cameras?.[view.id] ?? { center: view.center, scale: view.scale };
+  const camera = context.cameras?.[view.id] ?? fittedCamera(stage, view, box, context);
   const pose = context.pose?.[`_camera.${view.id}`];
   const center = Array.isArray(pose?.["value"])
     ? (pose["value"] as readonly number[])
@@ -104,4 +114,27 @@ function assertCamera(center: readonly number[], scale: number): void {
     scale <= 0
   )
     throw new Error("invalid stage camera");
+}
+
+/** A one-shot pose; viewport.fit uses the same measurement continuously. */
+export function frame2d(
+  stage: CompiledStage,
+  context: StageContext,
+  request: { view: string; objects: readonly string[]; margin?: number },
+): { value: readonly number[]; scaleX: number } | undefined {
+  const view = stageViewports(stage, context).find((v) => v.id === request.view && v.mode === "2d");
+  const box = view && framingBounds(stage, context, request.objects);
+  if (!view || !box) return undefined;
+  const camera = fit2d(box, view.box, request.margin);
+  return { value: camera.center, scaleX: camera.scale };
+}
+
+function fittedCamera(
+  stage: CompiledStage,
+  view: StageViewport,
+  box: Bounds,
+  context: StageContext,
+) {
+  const fitted = view.fit && framingBounds(stage, context, view.fit.objects);
+  return fitted ? fit2d(fitted, box, view.fit?.margin) : { center: view.center, scale: view.scale };
 }

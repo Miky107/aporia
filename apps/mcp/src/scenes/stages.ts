@@ -91,8 +91,17 @@ function validateStageStates(
 function readerDrags(spec: unknown, stage: CompiledStage): void {
   const declarations = record(record(record(spec)["model"])["params"]);
   const names = stage.order
-    .flatMap((node) => [node.drag?.x, node.drag?.y])
+    .flatMap((node) => [node.drag?.x, node.drag?.y, ...(node.manipulate ?? []).map((b) => b.param)])
     .filter((name): name is string => name !== undefined);
+  for (const node of stage.order)
+    for (const b of node.manipulate ?? []) {
+      const range = record(declarations[b.param])["range"];
+      if (
+        Array.isArray(range) &&
+        Math.max(b.min, Number(range[0])) > Math.min(b.max, Number(range[1]))
+      )
+        throw new Error(`piece manipulation has an empty parameter range: ${b.param}`);
+    }
   for (const name of names) {
     const declaration = record(declarations[name]),
       range = declaration["range"];

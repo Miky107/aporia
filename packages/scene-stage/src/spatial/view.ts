@@ -1,3 +1,5 @@
+import { updatePieceKeys } from "./piece-controls.js";
+import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
 import type { NodePose } from "../resolve/properties.js";
 import { Vector3, Quaternion, Euler } from "three";
@@ -55,7 +57,17 @@ export class SpatialView {
         if (id) this.callbacks.select(`${input.node.id}.${id}`);
       },
     });
-    this.stop = this.gestures();
+    const stopPieces = bindSpatialManipulation({
+        parts: p,
+        input,
+        callbacks,
+        context: () => this.current,
+      }),
+      stopCamera = this.gestures();
+    this.stop = () => {
+      stopPieces();
+      stopCamera();
+    };
     input.host.append(p.element);
     try {
       this.update(input.context, resolvePoses(input.stage, input.context).get(input.node.id));
@@ -96,6 +108,7 @@ export class SpatialView {
     this.retheme(context);
     updateGraph(this.parts.graph, { ...context.params, stageTime: context.time ?? 0 });
     applySpatialPose(this.parts.graph, this.input.node.id, context.pose ?? {});
+    updatePieceKeys(this.parts);
     this.layout(context);
     this.updateCamera(context);
     this.emphasis(context);
