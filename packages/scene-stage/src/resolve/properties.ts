@@ -3,28 +3,9 @@ import type { StageNode } from "../schema.js";
 import type { MotionValue } from "@aporia/scene-runtime/motion";
 import { numberOf } from "../geometry/generate.js";
 
-export const NUMERIC_PROPERTIES = [
-  "x",
-  "y",
-  "z",
-  "scaleX",
-  "scaleY",
-  "scaleZ",
-  "rotate",
-  "opacity",
-  "visible",
-  "width",
-  "height",
-  "radius",
-  "strokeWidth",
-  "draw",
-  "fillProgress",
-  "fontSize",
-  "growth",
-  "emphasis",
-  "trimStart",
-  "trimEnd",
-] as const;
+import { NUMERIC_PROPERTIES } from "./property-names.js";
+export { NUMERIC_PROPERTIES } from "./property-names.js";
+import { dependencyKey } from "./dependencies.js";
 export type NodePose = Readonly<Record<string, MotionValue>>;
 interface Cached {
   key: string;
@@ -33,18 +14,13 @@ interface Cached {
   result: NodePose;
 }
 const caches = new WeakMap<CompiledStage, Map<string, Cached>>();
-export function properties(
-  stage: CompiledStage,
-  node: StageNode,
-  context: StageContext,
-  paramKey = JSON.stringify(context.params),
-): NodePose {
+export function properties(stage: CompiledStage, node: StageNode, context: StageContext): NodePose {
   let cache = caches.get(stage);
   if (!cache) {
     cache = new Map();
     caches.set(stage, cache);
   }
-  const key = `${paramKey}:${context.locale}:${String(context.width)}:${String(context.height)}`;
+  const key = dependencyKey(node, context, "properties");
   const old = cache.get(node.id),
     base = old?.key === key ? old.base : baseProperties(stage, node, context);
   const pose = context.pose?.[node.id];

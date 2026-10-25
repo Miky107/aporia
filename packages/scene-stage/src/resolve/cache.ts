@@ -1,3 +1,4 @@
+import { dependencyKey } from "./dependencies.js";
 import { immutable } from "@aporia/scene-runtime/motion";
 import type { CompiledStage, StageContext } from "../types.js";
 import type { StageNode } from "../schema.js";
@@ -24,16 +25,9 @@ export function cachedPaths(
     nodes = new Map();
     stages.set(stage, nodes);
   }
-  const params = JSON.stringify(context.params),
+  const params = dependencyKey(node, context, "geometry"),
     old = nodes.get(node.id);
-  const geometry = [
-    p["points"],
-    p["paths"],
-    p["radius"],
-    p["width"],
-    p["height"],
-    node.map || node.deformation || node.kind === "trace" ? context.time : undefined,
-  ];
+  const geometry = [p["points"], p["paths"], p["radius"], p["width"], p["height"]];
   if (old && old.params === params && geometry.every((v, i) => v === old.geometry[i]))
     return old.paths;
   const paths = immutable(deform(stage, node, localPaths(stage, node, p, context), context));

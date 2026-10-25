@@ -1,3 +1,4 @@
+import { bindingValue } from "./binding-cache.js";
 import type { StageSpec } from "../schema.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import type { NodePose } from "./properties.js";
@@ -43,7 +44,7 @@ export function bindProperties(
     );
     props.set(b.target, {
       ...props.get(b.target),
-      [b.property]: stage.evaluate(b.expr, context.params, locals),
+      [b.property]: bindingValue({ stage, binding: b, params: context.params, locals }),
     });
   }
 }

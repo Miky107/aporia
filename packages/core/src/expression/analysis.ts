@@ -86,11 +86,13 @@ function collectBinder(
 
 const sorted = (set: ReadonlySet<string>): string[] => [...set].sort();
 
-/** Names used as variables (excluding bound variables of integral/sum/... and constants). */
-export function freeVariables(ast: Node): string[] {
+/** Free identifiers exclude binder variables; optionally retain shadowable constants for cache keys. */
+export function freeVariables(ast: Node, includeConstants = false): string[] {
   const out = new Set<string>();
   collect(ast, new Set(), out, (n) =>
-    n.kind === "ident" && !Object.hasOwn(CONSTANTS, n.name) ? n.name : undefined,
+    n.kind === "ident" && (includeConstants || !Object.hasOwn(CONSTANTS, n.name))
+      ? n.name
+      : undefined,
   );
   return sorted(out);
 }
