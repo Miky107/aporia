@@ -1,0 +1,44 @@
+import { h, type VNode, type VChild } from "@aporia/scene-runtime/vdom";
+import type { MotionFrame } from "@aporia/scene-runtime/motion";
+import { poseMatrix } from "../geometry/affine.js";
+import { inverse, multiply } from "../geometry/affine.js";
+import type { MathGraphic, Matrix2 } from "../types.js";
+
+/** Structural sharing retains untouched glyph subtrees between samples. */
+export function mathParts(
+  tree: VNode,
+  id: string,
+  pose: MotionFrame = {},
+  geometry?: { graphic: MathGraphic; size: number },
+): VNode {
+  const part = tree.attrs["data-math-part"];
+  const props = typeof part === "string" ? pose[`${id}.${part}`] : undefined;
+  const children = tree.children.map((child): VChild =>
+    typeof child === "object" ? mathParts(child, id, pose, geometry) : child,
+  );
+  if (!props && children.every((child, i) => child === tree.children[i])) return tree;
+  const attrs = props
+    ? {
+        ...tree.attrs,
+        transform: `matrix(${partMatrix(String(part), props, geometry).join(" ")})`,
+        opacity: Math.max(0, Math.min(1, Number(props["opacity"] ?? 1))),
+      }
+    : tree.attrs;
+  return h(tree.tag, attrs, children);
+}
+function partMatrix(
+  part: string,
+  props: Readonly<Record<string, unknown>>,
+  geometry: { graphic: MathGraphic; size: number } | undefined,
+): Matrix2 {
+  if (!geometry) return poseMatrix(props);
+  const box = geometry.graphic.partBounds[part];
+  const x = box ? (box.x + box.width / 2) * geometry.size : 0;
+  const y = box ? (box.y + box.height / 2) * geometry.size : 0;
+  const local = multiply([1, 0, 0, 1, x, y], multiply(poseMatrix(props), [1, 0, 0, 1, -x, -y]));
+  const space = geometry.graphic.partSpaces[part];
+  if (!space) return local;
+  const scaled = multiply([geometry.size, 0, 0, geometry.size, 0, 0], space),
+    inv = inverse(scaled);
+  return inv ? multiply(inv, multiply(local, scaled)) : local;
+}

@@ -1,0 +1,81 @@
+import type { MotionFrame, MotionValue, MotionPlan } from "@aporia/scene-runtime/motion";
+import type { StageNode, StageSpec } from "./schema.js";
+import type { Subpath } from "./geometry/paths.js";
+import type { VNode } from "@aporia/scene-runtime";
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+  readonly z?: number;
+}
+export interface Bounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+export type Matrix2 = readonly [number, number, number, number, number, number];
+export interface StageTheme {
+  readonly ink: string;
+  readonly muted: string;
+  readonly accent: string;
+  readonly tension: string;
+  readonly background: string;
+  readonly roles?: Readonly<Record<string, string>>;
+}
+export interface MathGraphic {
+  readonly svg: string;
+  readonly tree: VNode;
+  readonly width: number;
+  readonly height: number;
+  readonly parts: readonly string[];
+  readonly partBounds: Readonly<Record<string, Bounds>>;
+  readonly partSpaces: Readonly<Record<string, Matrix2>>;
+}
+export interface StagePrepared {
+  readonly math: Readonly<Record<string, MathGraphic>>;
+  readonly primitives: Readonly<Record<string, VNode>>;
+}
+export interface StageContext {
+  readonly namespace?: string;
+  readonly width: number;
+  readonly height: number;
+  readonly locale: string;
+  readonly theme: StageTheme;
+  readonly params: Readonly<Record<string, number>>;
+  readonly pose?: MotionFrame;
+  readonly time?: number;
+  readonly prepared?: StagePrepared;
+  readonly assets?: Readonly<Record<string, string>>;
+  readonly selection?: readonly string[];
+  readonly cameras?: Readonly<
+    Record<string, { readonly center: readonly [number, number]; readonly scale: number }>
+  >;
+  readonly measureText?: (text: string, size: number) => number;
+}
+export interface ResolvedNode {
+  readonly source: StageNode;
+  readonly props: Readonly<Record<string, MotionValue>>;
+  readonly transform: Matrix2;
+  readonly bounds: Bounds;
+  readonly points: readonly Point[];
+  readonly paths: readonly Subpath[];
+  readonly children: readonly ResolvedNode[];
+}
+export interface CompiledStage {
+  readonly spec: StageSpec;
+  readonly order: readonly StageNode[];
+  readonly byId: ReadonlyMap<string, StageNode>;
+  readonly children: ReadonlyMap<string, readonly StageNode[]>;
+  readonly bindings: StageSpec["bindings"];
+  readonly evaluate: (
+    source: string,
+    params: Readonly<Record<string, number>>,
+    locals?: Readonly<Record<string, number>>,
+  ) => number;
+}
+export interface StageTransition {
+  readonly from: string;
+  readonly to: string;
+  readonly clips: MotionPlan;
+}

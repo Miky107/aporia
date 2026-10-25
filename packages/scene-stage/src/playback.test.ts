@@ -1,0 +1,219 @@
+import { expect, it } from "vitest";
+import { StagePlayer, mergeFrames } from "./playback.js";
+import {
+  sequence,
+  tween,
+  wait,
+  type MotionFrame,
+  type MotionClock,
+} from "@aporia/scene-runtime/motion";
+function clock() {
+  let now = 0,
+    id = 0;
+  const pending = new Map<number, () => void>();
+  const port: MotionClock = {
+    now: () => now,
+    request: (fn) => {
+      pending.set(++id, fn);
+      return id;
+    },
+    cancel: (key) => {
+      pending.delete(key as number);
+    },
+  };
+  return {
+    port,
+    step: (ms: number) => {
+      now += ms;
+      const callbacks = [...pending.values()];
+      pending.clear();
+      callbacks.forEach((fn) => {
+        fn();
+      });
+    },
+    size: () => pending.size,
+  };
+}
+it("reconstructs arbitrary states, cuts, reverses and interrupts from the displayed appearance", () => {
+  const c = clock();
+  let shown: MotionFrame = {};
+  const presentation = {
+      initial: "a",
+      states: { a: { p: { x: 0 } }, b: { p: { x: 100 } }, c: { p: { x: 200 } } },
+    },
+    base = () => ({ p: { x: 0, opacity: 1 } });
+  const player = new StagePlayer(presentation, c.port, {
+    base,
+    apply: (p) => {
+      shown = p;
+    },
+  });
+  player.go("b", true);
+  player.seek(0.5);
+  expect(shown["p"]?.["x"]).toBeCloseTo(50);
+  player.go("c", true);
+  expect(shown["p"]?.["x"]).toBeCloseTo(50);
+  player.seek(0.5);
+  expect(shown["p"]?.["x"]).toBeCloseTo(125);
+  player.seek(1);
+  expect(shown["p"]?.["x"]).toBe(200);
+  player.reverse();
+  c.step(650);
+  expect(shown["p"]?.["x"]).toBe(50);
+  player.go("a");
+  expect(shown).toEqual({ p: { x: 0 } });
+  expect(player.stateId()).toBe("a");
+  expect(() => {
+    player.go("missing");
+  }).toThrow("unknown");
+  player.dispose();
+  expect(c.size()).toBe(0);
+});
+it("does not mutate state definitions or retain stale prior-state properties", () => {
+  const c = clock(),
+    states = { a: { p: { x: 0, opacity: 0 } }, b: { p: { x: 100 } }, c: {} };
+  const p = new StagePlayer({ initial: "a", states }, c.port, {
+    base: () => ({ p: { x: 10, opacity: 1 } }),
+    apply: () => {},
+  });
+  p.go("b");
+  expect(p.snapshot()).toEqual({ p: { x: 100 } });
+  p.go("c");
+  expect(p.snapshot()).toEqual({});
+  expect(states.a.p.opacity).toBe(0);
+  expect(() => {
+    (p.snapshot() as Record<string, unknown>)["q"] = {};
+  }).toThrow();
+  p.dispose();
+  expect(mergeFrames({ p: { x: 1 } }, { p: { y: 2 } })).toEqual({ p: { x: 1, y: 2 } });
+});
+it("freezes elapsed time offscreen and yields only manipulated targets", () => {
+  const c = clock();
+  const p = new StagePlayer(
+    {
+      initial: "a",
+      states: { a: { p: { x: 0 }, q: { x: 0 } }, b: { p: { x: 100 }, q: { x: 100 } } },
+    },
+    c.port,
+    { base: () => ({ p: { x: 0 }, q: { x: 0 } }), apply: () => {} },
+  );
+  p.go("b", true);
+  c.step(200);
+  p.pause();
+  expect(c.size()).toBe(0);
+  const before = p.snapshot();
+  c.step(1000);
+  expect(p.snapshot()).toBe(before);
+  p.resume();
+  const grabbed = p.snapshot()["p"];
+  p.relinquish("p");
+  c.step(700);
+  expect(p.snapshot()["p"]).toEqual(grabbed);
+  expect(p.snapshot()["q"]?.["x"]).toBe(100);
+  p.dispose();
+});
+it("uses final state with reduced motion and restores saved state without autoplay", () => {
+  const c = clock(),
+    states = { a: { p: { x: 0 } }, b: { p: { x: 100 } } };
+  const p = new StagePlayer({ initial: "b", states }, c.port, {
+    base: () => ({ p: { x: 0 } }),
+    apply: () => {},
+    reducedMotion: true,
+  });
+  expect(p.snapshot()).toEqual(states.b);
+  expect(c.size()).toBe(0);
+  p.go("a", true);
+  expect(p.snapshot()["p"]?.["x"]).toBe(0);
+  expect(c.size()).toBe(0);
+  p.dispose();
+});
+it("reconstructs a scheduled choreography and rejects competing writers before scheduling", () => {
+  const c = clock(),
+    states = { a: { p: { x: 0 } }, b: { p: { x: 100 } }, c: { p: { x: 200 } } };
+  const clips = sequence(
+    tween({ target: "p", property: "x", from: 0, to: 40, duration: 100 }),
+    wait(20),
+    tween({ target: "p", property: "x", from: 40, to: 100, duration: 100 }),
+  );
+  const p = new StagePlayer(
+    {
+      initial: "a",
+      states,
+      transitions: [
+        { from: "a", to: "b", clips },
+        {
+          from: "b",
+          to: "c",
+          clips: sequence(tween({ target: "p", property: "x", to: 200, duration: 100 })),
+        },
+      ],
+    },
+    c.port,
+    { base: () => ({ p: { x: 0 } }), apply: () => {} },
+  );
+  p.go("b", true);
+  p.seek(0.5);
+  expect(p.snapshot()["p"]?.["x"]).toBe(40);
+  p.go("c", true);
+  expect(p.snapshot()["p"]?.["x"]).toBe(40);
+  p.seek(0.5);
+  expect(p.snapshot()["p"]?.["x"]).toBe(120);
+  p.dispose();
+});
+it("rebases the earliest scheduled lane rather than the first declared clip", () => {
+  const c = clock();
+  const plan = {
+    kind: "parallel" as const,
+    clips: [
+      sequence(wait(100), tween({ target: "p", property: "x", from: 5, to: 10, duration: 100 })),
+      tween({ target: "p", property: "x", from: 0, to: 5, duration: 100 }),
+    ],
+  };
+  const p = new StagePlayer(
+    {
+      initial: "a",
+      states: { a: { p: { x: 2 } }, b: { p: { x: 10 } } },
+      transitions: [{ from: "a", to: "b", clips: plan }],
+    },
+    c.port,
+    { base: () => ({ p: { x: 0 } }), apply: () => {} },
+  );
+  p.go("b", true);
+  expect(p.snapshot()["p"]?.["x"]).toBe(2);
+  p.seek(0.5);
+  expect(p.snapshot()["p"]?.["x"]).toBe(5);
+  p.seek(1);
+  expect(p.snapshot()["p"]?.["x"]).toBe(10);
+  p.dispose();
+});
+it("ends on the same canonical state as a direct cut, including transient tracks", () => {
+  const c = clock();
+  const states = { a: {}, b: { p: { x: 10 } } };
+  const p = new StagePlayer(
+    {
+      initial: "a",
+      states,
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: {
+            kind: "parallel",
+            clips: [
+              tween({ target: "p", property: "x", to: 10, duration: 100 }),
+              tween({ target: "p", property: "opacity", to: 0, duration: 100 }),
+            ],
+          },
+        },
+      ],
+    },
+    c.port,
+    { base: () => ({ p: { x: 0, opacity: 1 } }), apply: () => {} },
+  );
+  p.go("b", true);
+  p.seek(1);
+  const final = p.snapshot();
+  p.go("b");
+  expect(p.snapshot()).toEqual(final);
+  p.dispose();
+});

@@ -1,0 +1,162 @@
+import { z } from "zod";
+
+export const STAGE_LIMITS = { nodes: 400, points: 50_000, depth: 12, samples: 4096 } as const;
+const id = z.string().regex(/^[A-Za-z][\w-]{0,60}$/);
+const num = z.union([z.number(), z.string().min(1).max(400)]);
+const point = z.array(num).min(2).max(3);
+const anchor = z.object({
+  target: id,
+  at: z.enum(["center", "top", "bottom", "left", "right"]).default("center"),
+});
+export const NodeSchema = z
+  .object({
+    id,
+    kind: z.enum([
+      "group",
+      "tracker",
+      "number",
+      "rect",
+      "circle",
+      "ellipse",
+      "line",
+      "arrow",
+      "polygon",
+      "path",
+      "text",
+      "math",
+      "matrix",
+      "axes",
+      "plot",
+      "area",
+      "vectorField",
+      "trace",
+      "space3d",
+      "image",
+      "primitive",
+      "outline",
+      "underline",
+      "brace",
+    ]),
+    parent: id.optional(),
+    coordinates: id.optional(),
+    copyOf: id.optional(),
+    viewport: id.optional(),
+    label: z.string().max(200).optional(),
+    selectable: z.boolean().default(false),
+    definition: z.boolean().default(false),
+    x: num.default(0),
+    y: num.default(0),
+    z: num.default(0),
+    scaleX: num.default(1),
+    scaleY: num.default(1),
+    scaleZ: num.default(1),
+    rotate: num.default(0),
+    opacity: num.default(1),
+    visible: num.default(1),
+    width: num.default(40),
+    height: num.default(40),
+    radius: num.default(10),
+    role: z.string().max(60).default("ink"),
+    fill: z.boolean().default(false),
+    strokeWidth: num.default(1.5),
+    draw: num.default(1),
+    fillProgress: num.default(1),
+    growth: num.default(1),
+    growthOrigin: z.enum(["center", "top", "bottom", "left", "right"]).default("center"),
+    trimStart: num.default(0),
+    trimEnd: num.default(1),
+    window: z.number().positive().max(60).default(5),
+    emphasis: num.default(0),
+    value: z.union([num, z.array(num).min(2).max(16)]).default(0),
+    deformation: z.array(z.string().max(400)).min(2).max(3).optional(),
+    affine: z.tuple([num, num, num, num, num, num]).optional(),
+    text: z.string().max(2000).optional(),
+    fontSize: num.default(18),
+    tex: z.string().max(12000).optional(),
+    parts: z.record(id, z.string().max(4000)).optional(),
+    values: z
+      .array(z.array(z.union([z.number(), z.string().max(300)])).max(40))
+      .max(40)
+      .optional(),
+    points: z.array(point).max(STAGE_LIMITS.points).optional(),
+    d: z.string().max(60000).optional(),
+    expr: z.string().max(400).optional(),
+    map: z.array(z.string().max(400)).min(2).max(3).optional(),
+    domain: z.tuple([z.number(), z.number()]).default([-2, 2]),
+    range: z.tuple([z.number(), z.number()]).default([-2, 2]),
+    resolution: z.number().int().min(2).max(4096).default(100),
+    rows: z.number().int().min(1).max(40).default(4),
+    columns: z.number().int().min(1).max(40).default(4),
+    from: anchor.optional(),
+    to: anchor.optional(),
+    clip: id.optional(),
+    mask: id.optional(),
+    layout: z
+      .object({
+        mode: z.enum(["row", "column", "grid", "overlay"]),
+        gap: z.number().default(12),
+        columns: z.number().int().min(1).default(2),
+      })
+      .optional(),
+    place: z
+      .object({
+        target: id,
+        side: z.enum(["top", "bottom", "left", "right"]),
+        gap: z.number().default(12),
+      })
+      .optional(),
+    drag: z
+      .object({
+        x: z.string().optional(),
+        y: z.string().optional(),
+        min: z.number().default(-1e6),
+        max: z.number().default(1e6),
+        step: z.number().positive().default(1),
+      })
+      .optional(),
+    scene: z.record(z.string(), z.unknown()).optional(),
+    primitive: z.record(z.string(), z.unknown()).optional(),
+    asset: z.string().max(100).optional(),
+    source: id.optional(),
+  })
+  .strict();
+export const ViewportSchema = z.object({
+  id,
+  box: z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
+  mode: z.enum(["2d", "3d"]).default("2d"),
+  center: z.tuple([z.number(), z.number()]).default([0, 0]),
+  scale: z.number().positive().default(1),
+  projection: z.enum(["orthographic", "perspective"]).default("orthographic"),
+});
+export const StageSchema = z.object({
+  viewBox: z
+    .tuple([z.number().positive().max(4000), z.number().positive().max(4000)])
+    .default([640, 400]),
+  responsive: z.boolean().default(true),
+  nodes: z.array(NodeSchema).min(1).max(STAGE_LIMITS.nodes),
+  viewports: z.array(ViewportSchema).max(12).optional(),
+  caption: z.string().max(200).optional(),
+  fallback: z.string().max(500).optional(),
+  bindings: z
+    .array(
+      z.object({
+        target: id,
+        property: z.string().max(60),
+        expr: z.string().max(400),
+        sources: z.record(
+          z.string().regex(/^[A-Za-z][\w]*$/),
+          z.object({
+            node: id,
+            property: z.string().max(60),
+            index: z.number().int().min(0).max(15).optional(),
+          }),
+        ),
+      }),
+    )
+    .max(1024)
+    .default([]),
+});
+export type StageSpec = z.infer<typeof StageSchema>;
+export type StageNode = z.infer<typeof NodeSchema>;
+export type StageViewport = z.infer<typeof ViewportSchema>;
+export type Num = z.infer<typeof num>;

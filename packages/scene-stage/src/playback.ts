@@ -1,0 +1,182 @@
+import {
+  compileMotion,
+  sampleMotion,
+  createMotion,
+  immutable,
+  parallel,
+  tween,
+  type MotionClock,
+  type MotionFrame,
+  type MotionPlan,
+  type ComposedTimeline,
+} from "@aporia/scene-runtime/motion";
+
+export interface StagePresentation {
+  readonly initial: string;
+  readonly states: Readonly<Record<string, MotionFrame>>;
+  readonly transitions?: readonly { from: string; to: string; clips: MotionPlan }[];
+}
+export function mergeFrames(base: MotionFrame, overrides: MotionFrame): MotionFrame {
+  const result = { ...base };
+  for (const [id, props] of Object.entries(overrides)) result[id] = { ...base[id], ...props };
+  return immutable(result);
+}
+/** Presentation has no reader controls and never emits learning or interaction evidence. */
+export class StagePlayer {
+  private readonly owner;
+  private timeline: ComposedTimeline | undefined;
+  private state: string;
+  private current: MotionFrame = {};
+  private muted = new Map<string, MotionFrame[string]>();
+  constructor(
+    private readonly presentation: StagePresentation,
+    clock: MotionClock,
+    private readonly options: {
+      base: () => MotionFrame;
+      apply: (pose: MotionFrame) => void;
+      reducedMotion?: boolean;
+    },
+  ) {
+    this.presentation = immutable(structuredClone(presentation));
+    this.owner = createMotion(clock, options.reducedMotion);
+    this.state = presentation.initial;
+    this.go(this.state, false);
+  }
+  snapshot(): MotionFrame {
+    return this.current;
+  }
+  stateId(): string {
+    return this.state;
+  }
+  go(id: string, animate = false): void {
+    const state = Object.hasOwn(this.presentation.states, id)
+      ? this.presentation.states[id]
+      : undefined;
+    if (!state) throw new Error(`unknown stage presentation: ${id}`);
+    const prior = this.state;
+    const base = this.options.base(),
+      final = mergeFrames(base, state),
+      current = mergeFrames(base, this.current);
+    if (!animate) {
+      this.timeline?.dispose();
+      this.timeline = undefined;
+      this.muted.clear();
+      this.state = id;
+      this.apply(state);
+      return;
+    }
+    const authored = this.presentation.transitions?.find(
+      (t) => t.from === prior && t.to === id,
+    )?.clips;
+    const plan = authored ?? defaultTransition(current, final);
+    const adapted = fromAppearance(plan, current);
+    const compiled = compileMotion(adapted, current);
+    assertDestination(sampleMotion(compiled, compiled.duration), state);
+    const lanes = compiled.lanes;
+    this.timeline?.dispose();
+    this.muted.clear();
+    this.state = id;
+    this.timeline = this.owner.compose(adapted, {
+      baseline: current,
+      apply: (frame) => {
+        if (this.timeline?.progress() === 1) {
+          this.apply(state);
+          return;
+        }
+        const pose: Record<string, Record<string, (typeof frame)[string][string]>> = {};
+        for (const lane of lanes)
+          if (!this.muted.has(lane.target)) {
+            const p = pose[lane.target] ?? {};
+            p[lane.property] = frame[lane.target]?.[lane.property] ?? 0;
+            pose[lane.target] = p;
+          }
+        this.apply(mergeFrames(state, pose));
+      },
+    });
+    this.timeline.play();
+  }
+  /** Yield the whole object's visual tracks to a gesture until the next requested state. */
+  relinquish(id: string, properties: readonly string[] = []): void {
+    const frozen = Object.fromEntries(
+      Object.entries(this.current[id] ?? {}).filter(([key]) => !properties.includes(key)),
+    );
+    this.muted.set(id, immutable(frozen));
+    this.apply(this.current);
+  }
+  seek(progress: number): void {
+    this.timeline?.seek(progress);
+  }
+  reverse(): void {
+    this.timeline?.reverse();
+  }
+  pause(): void {
+    this.owner.pause();
+  }
+  resume(): void {
+    this.owner.resume();
+  }
+  dispose(): void {
+    this.timeline?.dispose();
+    this.owner.dispose();
+  }
+  private apply(pose: MotionFrame): void {
+    const filtered: Record<string, MotionFrame[string]> = { ...pose };
+    for (const [id, frozen] of this.muted) filtered[id] = frozen;
+    this.current = immutable(filtered);
+    this.options.apply(this.current);
+  }
+}
+function assertDestination(frame: MotionFrame, state: MotionFrame): void {
+  for (const [id, properties] of Object.entries(state))
+    for (const [property, value] of Object.entries(properties)) {
+      const actual = frame[id]?.[property];
+      if (actual !== undefined && JSON.stringify(actual) !== JSON.stringify(value))
+        throw new Error(`choreography does not reach its absolute state: ${id}.${property}`);
+    }
+}
+function defaultTransition(from: MotionFrame, to: MotionFrame): MotionPlan {
+  return parallel(
+    ...Object.entries(to).flatMap(([target, props]) =>
+      Object.entries(props)
+        .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(from[target]?.[key]))
+        .map(([property, value]) => tween({ target, property, to: value, duration: 650 })),
+    ),
+  );
+}
+/** Rebase the earliest scheduled writer, independent of declaration order. */
+function fromAppearance(plan: MotionPlan, current: MotionFrame): MotionPlan {
+  const first = new Map<string, { start: number; plan: MotionPlan }>();
+  scheduled(plan, 0, first);
+  const replace = (clip: MotionPlan): MotionPlan => {
+    if (clip.kind === "tween") {
+      const origin = current[clip.target]?.[clip.property];
+      const entry = first.get(`${clip.target}.${clip.property}`);
+      return entry?.plan === clip && origin !== undefined ? { ...clip, from: origin } : clip;
+    }
+    return "clips" in clip ? { ...clip, clips: clip.clips.map(replace) } : clip;
+  };
+  return replace(plan);
+}
+function scheduled(
+  plan: MotionPlan,
+  start: number,
+  first: Map<string, { start: number; plan: MotionPlan }>,
+): number {
+  if (plan.kind === "marker") return 0;
+  if (plan.kind === "pause") return plan.duration;
+  if (plan.kind === "tween") {
+    const key = `${plan.target}.${plan.property}`,
+      old = first.get(key);
+    if (!old || start < old.start) first.set(key, { start, plan });
+    return plan.duration;
+  }
+  let cursor = 0,
+    end = 0;
+  for (const child of plan.clips) {
+    const offset = plan.kind === "parallel" ? 0 : cursor;
+    const duration = scheduled(child, start + offset, first);
+    end = Math.max(end, offset + duration);
+    cursor += plan.kind === "stagger" ? (plan.delay ?? 0) : duration;
+  }
+  return end;
+}

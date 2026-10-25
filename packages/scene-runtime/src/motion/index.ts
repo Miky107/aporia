@@ -5,6 +5,7 @@ export * from "./clips.js";
 export { compileMotion } from "./compile.js";
 export { sampleMotion } from "./sample.js";
 export { motionCursor } from "./cursor.js";
+export { immutable } from "./immutable.js";
 export { mix, quaternionMix } from "./value.js";
 export { easingAt } from "./easing.js";
 export type * from "./plan.js";
