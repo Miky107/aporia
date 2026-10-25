@@ -5,6 +5,7 @@ import { pathLength, pathString } from "../geometry/paths.js";
 import { axes } from "./axes.js";
 import { mathParts } from "./math-parts.js";
 import { resourceId } from "./ids.js";
+import { roleInk } from "./ink.js";
 type Painter = (node: ResolvedNode, context: StageContext) => VNode[];
 const EMPTY: Painter = () => [];
 const PAINTERS: Partial<Record<ResolvedNode["source"]["kind"], Painter>> = {
@@ -61,7 +62,12 @@ function mathMark(node: ResolvedNode, context: StageContext): VNode[] {
   const size = Number(node.props["fontSize"]);
   return [
     {
-      ...mathParts(math.tree, node.source.id, context.pose, { graphic: math, size }),
+      ...mathParts(math.tree, node.source.id, context.pose, {
+        graphic: math,
+        size,
+        drawing: node.props,
+        ink: (role) => roleInk(role, context.theme),
+      }),
       attrs: {
         ...math.tree.attrs,
         width: math.width * size,
@@ -79,9 +85,7 @@ function shape(node: ResolvedNode, context: StageContext): VNode[] {
       h("path", {
         d: pathString(node.paths),
         ...pathStyle(node),
-        ...(n.kind === "arrow" || n.kind === "vectorField"
-          ? { "marker-end": `url(#${resourceId(context, "arrow")})` }
-          : {}),
+        ...(headVisible(node) ? { "marker-end": `url(#${resourceId(context, "arrow")})` } : {}),
       }),
     ];
   if (n.kind === "line" || n.kind === "arrow")
@@ -89,6 +93,13 @@ function shape(node: ResolvedNode, context: StageContext): VNode[] {
   return n.kind === "rect"
     ? [h("rect", { x: 0, y: 0, width: Number(p["width"]), height: Number(p["height"]) })]
     : [];
+}
+function headVisible(node: ResolvedNode): boolean {
+  return (
+    ["arrow", "vectorField"].includes(node.source.kind) &&
+    Number(node.props["draw"]) >= 1 &&
+    Number(node.props["trimEnd"]) >= 1
+  );
 }
 function image(node: ResolvedNode, context: StageContext): VNode[] {
   const source = context.assets?.[node.source.asset ?? ""];

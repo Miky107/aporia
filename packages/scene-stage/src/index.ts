@@ -20,3 +20,5 @@ export { validatePose } from "./resolve/properties.js";
 export { baseStageFrame } from "./frame.js";
 
 export { importSvg } from "./assets/svg.js";
+
+export * from "./playback-sample.js";

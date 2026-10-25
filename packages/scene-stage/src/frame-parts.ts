@@ -19,7 +19,7 @@ export function partBaselines(stage: CompiledStage): MotionFrame {
   const result: Record<string, MotionFrame[string]> = {};
   for (const node of stage.order) {
     const parts = nodeParts(node);
-    for (const part of parts) result[`${node.id}.${part}`] = REST;
+    for (const part of parts) result[`${node.id}.${part}`] = { ...REST, role: node.role };
   }
   return result;
 }

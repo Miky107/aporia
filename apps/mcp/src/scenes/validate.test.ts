@@ -76,3 +76,26 @@ describe("problemsText", () => {
     );
   });
 });
+it("reports primary schema errors before stage expressions that lack a parsed native scope", () => {
+  const spec = {
+    model: {
+      kind: "custom",
+      params: { p: { init: 2, range: [1, 3] } },
+      checks: [{ invariant: "1 == 1" }],
+    },
+    primitives: [
+      { id: "s", type: "stage", composition: { nodes: [{ id: "mark", kind: "circle", x: "$p" }] } },
+    ],
+    interaction: [{ id: "InvalidId", kind: "slider", sets: "p", label: "Position" }],
+  };
+  const invalid = checkedSpec(spec).problems;
+  expect(invalid.some((p) => p.path?.startsWith("interaction"))).toBe(true);
+  expect(invalid.some((p) => p.code === "invalid_stage")).toBe(false);
+  expect(
+    checkedSpec({ ...spec, interaction: [{ ...spec.interaction[0], id: "valid_id" }] }).problems,
+  ).toEqual([]);
+});
+it("bounds UTF-8 input bytes rather than counting string code units", () => {
+  const spec = { ...SLIDER_SUM, note: "é".repeat(MAX_SPEC_BYTES / 2) };
+  expect(validateSpec(spec)[0]?.code).toBe("too_large");
+});

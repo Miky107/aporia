@@ -2,7 +2,7 @@ import {
   compileStage,
   renderStage,
   baseStageFrame,
-  StagePlayer,
+  samplePresentation,
   type StageContext,
 } from "@aporia/scene-stage";
 import type { RenderResult, VNode } from "@aporia/scene-runtime";
@@ -49,21 +49,7 @@ export async function stagePreview(
     );
     let pose: StageContext["pose"] = {};
     if (presentation) {
-      const player = new StagePlayer(
-        presentation,
-        { now: () => 0, request: () => 0, cancel: () => {} },
-        {
-          base: () => baseStageFrame(stage, context),
-          apply: (frame) => {
-            pose = frame;
-          },
-        },
-      );
-      if (options.transition) {
-        player.go(options.transition.to, true);
-        player.seek(options.transition.progress);
-      }
-      player.dispose();
+      pose = samplePresentation(presentation, baseStageFrame(stage, context), options.transition);
     } else if (options.presentation || options.transition)
       throw new Error("the draft has no presentation states");
     replacements.set(slot.id, renderStage(stage, { ...context, pose }));

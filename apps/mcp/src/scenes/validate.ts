@@ -82,7 +82,7 @@ export function validateSpec(spec: unknown): SpecProblem[] {
     return [
       { code: "invalid_spec", message: "the spec must be an object (a SceneSpec)", path: "$" },
     ];
-  const size = JSON.stringify(spec).length;
+  const size = new TextEncoder().encode(JSON.stringify(spec)).byteLength;
   if (size > MAX_SPEC_BYTES)
     return [
       {
@@ -92,7 +92,8 @@ export function validateSpec(spec: unknown): SpecProblem[] {
       },
     ];
   const first = gateProblems(spec);
-  return [...first, ...hiddenProblems(spec, first), ...stageProblems(spec)];
+  // Stage expressions need a valid native scope; a schema fallback has no model parameters.
+  return [...first, ...hiddenProblems(spec, first), ...(first.length ? [] : stageProblems(spec))];
 }
 
 /** The spec aporia_show stores and its problems: the boilerplate filled first (normalize.ts), then the display gate. */

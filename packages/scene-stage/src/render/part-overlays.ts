@@ -24,8 +24,17 @@ function partVisible(node: ResolvedNode, part: string, context: StageContext): b
     context.prepared?.math[node.source.id] ?? context.prepared?.graphics?.[node.source.id];
   return [...(graphic?.partAncestors?.[part] ?? []), part].every((name) => {
     const pose = context.pose?.[`${node.source.id}.${name}`];
-    return Number(pose?.["visible"] ?? 1) > 0 && Number(pose?.["opacity"] ?? 1) > 0;
+    return visiblePart(pose);
   });
+}
+function visiblePart(pose: Readonly<Record<string, unknown>> = {}): boolean {
+  const { visible = 1, opacity = 1, draw = 1, trimStart = 0, trimEnd = 1 } = pose;
+  return (
+    Number(visible) > 0 &&
+    Number(opacity) > 0 &&
+    Number(draw) > 0 &&
+    Number(trimEnd) > Number(trimStart)
+  );
 }
 function outline(b: Bounds, opacity: number, color: string): VNode {
   return h("rect", {

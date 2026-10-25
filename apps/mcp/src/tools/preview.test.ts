@@ -272,3 +272,38 @@ it("expands the actual preview canvas for tall native compositions", async () =>
   expect(result.isError).not.toBe(true);
   expect(rasterize.mock.calls[0]?.[0]).toMatch(/height="(?:5[3-9]\d|[6-9]\d\d)"/);
 });
+it("samples transitions at the destination parameters used by the live figure", async () => {
+  const rasterize = vi.spyOn(pngPreview, "previewPng").mockResolvedValue(new Uint8Array([1, 2]));
+  const result = await invoke(previewTool(deps), {
+    revealed: true,
+    transition: { from: "a", to: "b", progress: 0.5 },
+    spec: {
+      model: {
+        kind: "custom",
+        params: { p: { init: 1, range: [1, 3] } },
+        checks: [{ invariant: "1 == 1" }],
+      },
+      primitives: [
+        {
+          id: "s",
+          type: "stage",
+          composition: {
+            nodes: [
+              { id: "value", kind: "number", value: "$p" },
+              { id: "box", kind: "rect", width: "$p * 30", height: 40, y: 60 },
+            ],
+          },
+        },
+      ],
+      presentation: {
+        initial: "a",
+        states: { a: { params: { p: 1 } }, b: { params: { p: 2 } } },
+        transitions: [{ from: "a", to: "b", clips: { kind: "pause", duration: 1000 } }],
+      },
+    },
+  });
+  expect(result.isError).not.toBe(true);
+  const svg = rasterize.mock.calls[0]?.[0];
+  expect(svg).toContain(">2</text>");
+  expect(svg).not.toContain(">1</text>");
+});

@@ -58,3 +58,8 @@ padding. Imported text has no font-independent geometric bounds: use a stage tex
 node or mathematical typography when the explanation needs measured text anchors.
 An unmeasurable part is refused instead of inventing a location. Inspect clipping
 and overlapping marks at intermediate poses as well as the endpoints.
+
+Paint opacity uses numeric values, percentages or inheritance keywords. Runtime
+CSS calculations in opacity attributes are unsupported; resolve them to explicit
+values before registering the artwork. This keeps construction and final paint
+consistent across the browser and preview renderer.

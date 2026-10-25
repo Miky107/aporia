@@ -165,3 +165,7 @@ it("normalizes SVG subpaths and refuses morphs that erase holes", () => {
   expect(parsePath("M0 0A10 10 0 0 1 20 0")[0]?.points.length).toBeGreaterThan(2);
   expect(() => parsePath("bad")).toThrow();
 });
+it("refuses an unbounded content canvas before allocating browser resources", () => {
+  const stage = compileStage({ nodes: [{ id: "point", kind: "circle", y: 5000 }] });
+  expect(() => renderStage(stage, context)).toThrow("content height budget");
+});

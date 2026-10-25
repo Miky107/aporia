@@ -1,9 +1,10 @@
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext } from "../types.js";
 import { partOverlays } from "./part-overlays.js";
+import { isVisible } from "./node.js";
 
 export function overlay(node: ResolvedNode, context: StageContext): VNode[] {
-  if (Number(node.props["visible"]) <= 0 || Number(node.props["opacity"]) <= 0) return [];
+  if (!isVisible(node.props)) return [];
   const selected = context.selection?.includes(node.source.id) ?? false;
   const emphasis = emphasisOf(node, context);
   const parts = partOverlays(node, context);

@@ -14,6 +14,10 @@ export function resolvePoses(stage: CompiledStage, context: StageContext): Map<s
         ...p,
         opacity: Number(p["opacity"]) * Number(parent["opacity"]),
         visible: Number(p["visible"]) * Number(parent["visible"]),
+        draw: Number(p["draw"]) * Number(parent["draw"]),
+        fillProgress: Number(p["fillProgress"]) * Number(parent["fillProgress"]),
+        trimStart: Math.max(Number(p["trimStart"]), Number(parent["trimStart"])),
+        trimEnd: Math.min(Number(p["trimEnd"]), Number(parent["trimEnd"])),
       });
   }
   return props;

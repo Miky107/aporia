@@ -1,23 +1,16 @@
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext } from "../types.js";
+import { roleInk } from "./ink.js";
 import { marks } from "./marks.js";
 
 export function nodeInk(node: ResolvedNode, context: StageContext): string {
-  const role = String(node.props["role"] ?? "ink");
-  const known: Readonly<Record<string, string>> = {
-    ink: context.theme.ink,
-    muted: context.theme.muted,
-    accent: context.theme.accent,
-    tension: context.theme.tension,
-    background: context.theme.background,
-    ...context.theme.roles,
-  };
-  return /^#[a-f\d]{6}([a-f\d]{2})?$/i.test(role) ? role : (known[role] ?? context.theme.ink);
+  return roleInk(String(node.props["role"] ?? "ink"), context.theme);
 }
+
 export function paintNode(node: ResolvedNode, context: StageContext): VNode {
   const n = node.source,
     p = node.props,
-    visible = Number(p["visible"]) > 0 && Number(p["opacity"]) > 0 && projected(node, context);
+    visible = isVisible(p) && projected(node, context);
   const color = nodeInk(node, context);
   const selected = context.selection?.includes(n.id) ?? false;
   const opacity = Math.max(0, Math.min(1, Number(p["opacity"]))) * projectedOpacity(node, context);
@@ -39,6 +32,14 @@ export function paintNode(node: ResolvedNode, context: StageContext): VNode {
       ...(selected ? { "data-selected": "true" } : {}),
     },
     marks(node, context),
+  );
+}
+export function isVisible(p: ResolvedNode["props"]): boolean {
+  return (
+    Number(p["visible"]) > 0 &&
+    Number(p["opacity"]) > 0 &&
+    Number(p["draw"]) > 0 &&
+    Number(p["trimEnd"]) > Number(p["trimStart"])
   );
 }
 function semantics(

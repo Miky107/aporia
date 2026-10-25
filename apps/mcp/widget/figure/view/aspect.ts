@@ -29,7 +29,7 @@ const positive = (v: unknown): number | undefined => {
 
 /** O(1) The aspect of one area-taking primitive; undefined for a type whose shape follows the canvas. */
 function drawingAspect(p: Rec): Aspect | undefined {
-  if (p["type"] === "sandbox")
+  if (p["type"] === "sandbox" || p["type"] === "stage")
     return { ratio: positive(p["aspect"]) ?? SANDBOX_ASPECT, padX: 0, padY: 0 };
   if (p["type"] !== "illustration" || !Array.isArray(p["viewBox"])) return undefined;
   const [w, h] = (p["viewBox"] as unknown[]).map(positive);

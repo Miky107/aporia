@@ -2,6 +2,7 @@ import type { VNode } from "@aporia/scene-runtime/vdom";
 import type { MathGraphic, ResolvedNode, StageContext } from "../types.js";
 import { resourceId, resourceComponent } from "./ids.js";
 import { mathParts } from "./math-parts.js";
+import { roleInk } from "./ink.js";
 const cache = new WeakMap<MathGraphic, Map<string, VNode>>();
 /** Every mounted copy gets private fragment ids; authored part identities remain stable. */
 export function svgMark(node: ResolvedNode, context: StageContext): VNode[] {
@@ -21,7 +22,12 @@ export function svgMark(node: ResolvedNode, context: StageContext): VNode[] {
   const width = Number(node.props["width"]),
     height = Number(node.props["height"]),
     scale = Math.min(width / graphic.width, height / graphic.height);
-  const posed = mathParts(tree, node.source.id, context.pose, { graphic, size: scale });
+  const posed = mathParts(tree, node.source.id, context.pose, {
+    graphic,
+    size: scale,
+    drawing: node.props,
+    ink: (role) => roleInk(role, context.theme),
+  });
   return [
     {
       ...posed,

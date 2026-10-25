@@ -1,3 +1,4 @@
+import { validatePreparedTransitions } from "./stage-transition-resources.js";
 import {
   compileStage,
   resolveStage,
@@ -154,5 +155,6 @@ export async function prepareStageResources(
       renderStage(stage.composition, state);
       await validateStageSpatial(stage.composition, state);
     }
+    await validatePreparedTransitions(spec, stage, context);
   }
 }

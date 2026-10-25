@@ -43,3 +43,10 @@ describe("figure aspect", () => {
     expect(figureHeight(390, 240, aspect)).toBe(240);
   });
 });
+it("reserves the declared aspect of a native stage through host re-layout", () => {
+  expect(aspectOf({ primitives: [{ id: "s", type: "stage", aspect: 0.9 }] })).toEqual({
+    ratio: 0.9,
+    padX: 0,
+    padY: 0,
+  });
+});

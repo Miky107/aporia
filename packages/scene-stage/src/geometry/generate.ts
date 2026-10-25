@@ -25,6 +25,13 @@ export function geometry(
     return parsePath(node.d, Math.max(4, Math.min(128, node.resolution)));
   if (node.kind === "circle" || node.kind === "ellipse")
     return [ellipse(props, node.kind === "circle")];
+  if (["line", "arrow"].includes(node.kind))
+    return [
+      {
+        closed: false,
+        points: [point(0, 0), point(Number(props["width"]), Number(props["height"]))],
+      },
+    ];
   if (node.kind === "rect") {
     const w = Number(props["width"]),
       h = Number(props["height"]);

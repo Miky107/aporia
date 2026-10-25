@@ -76,3 +76,71 @@ it("checks actual two-dimensional geometry at each state's parameters", async ()
   };
   await expect(prepareStageResources(scene)).rejects.toThrow();
 });
+it("rejects unsupported contour content inside an otherwise valid transition before publication", async () => {
+  const source = '<svg viewBox="0 0 100 100"><text>Label</text></svg>';
+  const scene = {
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: { nodes: [{ id: "art", kind: "svg", asset: "art" }] },
+      },
+    ],
+    presentation: {
+      initial: "a",
+      states: { a: {}, b: {} },
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: {
+            kind: "tween",
+            target: "s.art",
+            property: "draw",
+            from: 1,
+            to: 0,
+            easing: "thereAndBack",
+            duration: 500,
+          },
+        },
+      ],
+    },
+  };
+  await expect(
+    prepareStageResources(scene, { art: `data:image/svg+xml;base64,${btoa(source)}` }),
+  ).rejects.toThrow("explicit geometric paths");
+});
+it("prepares contour-and-fill mathematical choreography with the live sampling kernel", async () => {
+  const scene = {
+    primitives: [
+      {
+        id: "s",
+        type: "stage",
+        composition: {
+          nodes: [{ id: "f", kind: "math", tex: "{{term}}", parts: { term: "x^2" } }],
+        },
+      },
+    ],
+    presentation: {
+      initial: "a",
+      states: {
+        a: { objects: { "s.f.term": { draw: 0, fillProgress: 0 } } },
+        b: { objects: { "s.f.term": { draw: 1, fillProgress: 1 } } },
+      },
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: {
+            kind: "parallel",
+            clips: [
+              { kind: "tween", target: "s.f.term", property: "draw", to: 1, duration: 500 },
+              { kind: "tween", target: "s.f.term", property: "fillProgress", to: 1, duration: 800 },
+            ],
+          },
+        },
+      ],
+    },
+  };
+  await expect(prepareStageResources(scene)).resolves.toBeUndefined();
+});

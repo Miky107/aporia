@@ -282,3 +282,48 @@ it("reports height only when it changes, including a reentrant host resize", () 
   expect(onHeight).toHaveBeenCalledTimes(1);
   mounted.dispose();
 });
+it("reasserts the same required height when the host reallocates too little room", () => {
+  const host = document.createElement("div"),
+    holder: { mounted?: ReturnType<typeof mountStage> } = {},
+    reports: number[] = [];
+  const onHeight = (height: number) => {
+    reports.push(height);
+    holder.mounted?.update({ height });
+  };
+  const handle = mountStage(
+    host,
+    { nodes: [{ id: "point", kind: "circle", y: 450, radius: 20 }] },
+    { context, onHeight },
+  );
+  holder.mounted = handle;
+  const required = reports[0];
+  if (required === undefined) throw new Error("Missing content height");
+  handle.update({ height: required });
+  handle.update({ height: 300 });
+  expect(reports).toEqual([required, required]);
+  expect(host.querySelector("svg")?.getAttribute("height")).toBe(String(required));
+  handle.update({ theme: { ...context.theme, background: "#222222" } });
+  expect(reports).toHaveLength(2);
+  handle.dispose();
+});
+it("does not recursively notify or spam when a host constrains the requested height", () => {
+  const host = document.createElement("div"),
+    holder: { mounted?: ReturnType<typeof mountStage> } = {};
+  const onHeight = vi.fn(() => {
+    holder.mounted?.update({ height: 300 });
+  });
+  const handle = mountStage(
+    host,
+    { nodes: [{ id: "point", kind: "circle", y: 450, radius: 20 }] },
+    { context, onHeight },
+  );
+  holder.mounted = handle;
+  handle.update({ height: 500 });
+  expect(() => {
+    handle.update({ height: 300 });
+  }).not.toThrow();
+  const before = onHeight.mock.calls.length;
+  handle.update({ params: { p: 11 } });
+  expect(onHeight).toHaveBeenCalledTimes(before);
+  handle.dispose();
+});

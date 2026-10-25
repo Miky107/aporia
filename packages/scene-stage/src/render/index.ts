@@ -7,6 +7,7 @@ import { definitions, inside } from "./definitions.js";
 import { overlay } from "./overlays.js";
 import { nodeViewport, stageViewports, type Viewport } from "../geometry/viewports.js";
 import type { ResolvedNode } from "../types.js";
+import { STAGE_LIMITS } from "../schema.js";
 
 export function renderStage(stage: CompiledStage, given: StageContext): VNode {
   const context = styledContext(stage, given);
@@ -21,6 +22,7 @@ export function renderStage(stage: CompiledStage, given: StageContext): VNode {
       ? visible.map((n) => n.bounds.y + n.bounds.height + 16)
       : []),
   );
+  if (height > STAGE_LIMITS.height) throw new Error("stage exceeds content height budget");
   if (!stage.spec.viewports?.length)
     views = views.map((v) => ({ ...v, box: { ...v.box, height } }));
   return h(

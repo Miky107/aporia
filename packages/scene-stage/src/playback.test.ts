@@ -244,3 +244,42 @@ it("uses shortest-arc camera orientation for equivalent antipodal endpoints", ()
   expect(pose["_camera.space"]?.["quaternion"]).toEqual([0, 0, -1, 0]);
   player.dispose();
 });
+it("rejects invalid intermediate appearance before changing or scheduling the current presentation", () => {
+  const c = clock();
+  const player = new StagePlayer(
+    {
+      initial: "a",
+      states: { a: { p: { draw: 1 } }, b: { p: { draw: 1 } } },
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: {
+            kind: "tween",
+            target: "p",
+            property: "draw",
+            from: 1,
+            to: 0,
+            easing: "thereAndBack",
+            duration: 1000,
+          },
+        },
+      ],
+    },
+    c.port,
+    {
+      base: () => ({ p: { draw: 1 } }),
+      apply: () => {},
+      check: (pose) => {
+        if (Number(pose["p"]?.["draw"]) < 0.1) throw new Error("Unsupported contour");
+      },
+    },
+  );
+  expect(() => {
+    player.go("b", true);
+  }).toThrow("Unsupported contour");
+  expect(player.stateId()).toBe("a");
+  expect(player.snapshot()).toEqual({ p: { draw: 1 } });
+  expect(c.size()).toBe(0);
+  player.dispose();
+});

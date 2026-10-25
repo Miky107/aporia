@@ -6,6 +6,7 @@ export const STAGE_LIMITS = {
   depth: 12,
   samples: 4096,
   spatialViews: 4,
+  height: 4000,
 } as const;
 const id = z.string().regex(/^[A-Za-z][\w-]{0,60}$/);
 const partRef = z.string().regex(/^[A-Za-z][\w-]{0,60}(?:\.[A-Za-z][\w-]{0,60})?$/);

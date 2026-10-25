@@ -35,6 +35,7 @@ export class StagePlayer {
     private readonly options: {
       base: () => MotionFrame;
       apply: (pose: MotionFrame) => void;
+      check?: (pose: MotionFrame) => void;
       reducedMotion?: boolean;
     },
   ) {
@@ -59,11 +60,7 @@ export class StagePlayer {
       final = mergeFrames(base, state),
       current = mergeFrames(base, this.current);
     if (!animate) {
-      this.timeline?.dispose();
-      this.timeline = undefined;
-      this.muted.clear();
-      this.state = id;
-      this.apply(state);
+      this.cut(id, state);
       return;
     }
     const authored = this.presentation.transitions?.find(
@@ -73,6 +70,7 @@ export class StagePlayer {
     const adapted = fromAppearance(plan, current);
     const compiled = compileMotion(adapted, current);
     assertDestination(sampleMotion(compiled, compiled.duration), state);
+    checkSamples(compiled, state, this.options.check);
     const lanes = compiled.lanes;
     this.timeline?.dispose();
     this.muted.clear();
@@ -134,6 +132,23 @@ export class StagePlayer {
     this.current = immutable(filtered);
     this.options.apply(this.current);
   }
+  private cut(id: string, state: MotionFrame): void {
+    this.options.check?.(state);
+    this.timeline?.dispose();
+    this.timeline = undefined;
+    this.muted.clear();
+    this.state = id;
+    this.apply(state);
+  }
+}
+function checkSamples(
+  compiled: ReturnType<typeof compileMotion>,
+  state: MotionFrame,
+  check: ((pose: MotionFrame) => void) | undefined,
+): void {
+  if (!check) return;
+  for (const progress of [0, 0.5, 1])
+    check(mergeFrames(state, sampleMotion(compiled, compiled.duration * progress)));
 }
 function assertDestination(frame: MotionFrame, state: MotionFrame): void {
   for (const [id, properties] of Object.entries(state))

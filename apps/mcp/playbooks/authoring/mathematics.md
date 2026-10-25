@@ -63,3 +63,24 @@ glyphs, unreadable indices, changing roles, duplicated or lost terms and mislead
 simultaneous states. Review both themes and the actual narrow viewport. Test
 arbitrary seeks and a direct reconstruction of the final state. Typography is
 cached in memory with a 16 MiB LRU; no persistent browser font cache is added.
+
+## Construct and emphasize selected notation
+
+`ctx.stage.draw(target, duration)` traces geometric contours before filling them;
+`erase` clears them. A target may be a whole formula or an identified term. Use
+`writeParts` or explicit staggered clips when a particular term order reveals the
+relationship. `draw`, `fillProgress`, `trimStart` and `trimEnd` reconstruct directly
+from their current values; they do not depend on an earlier frame. Named parts
+also accept opacity, visibility, growth, affine transforms, semantic `role` and
+emphasis. A hidden or completely undrawn object has no keyboard hit target.
+
+Contour construction supports native paths and prepared mathematical glyphs.
+For imported SVGs, it requires explicit geometric paths: use opacity for source
+text or reused `use` instances, or author the needed geometry as stage objects.
+Clip definitions keep their geometry while the visible artwork is constructed.
+Review the outline, fill and final appearance separately. Do not add tracing or
+pulses when a direct cut makes the relation clearer.
+
+Semantic role names select theme-aware colors. For a continuous color track,
+use explicit hex endpoints with a matching base role; arbitrary role names are
+categorical state choices. Inspect the chosen colors against both backgrounds.

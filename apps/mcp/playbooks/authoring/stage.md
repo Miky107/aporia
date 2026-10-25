@@ -128,3 +128,16 @@ Read `assets` for sourced `image` and `svg` nodes, project resource references a
 part identities. Read `cameras` for `space3d`, projected annotations and linked
 2D/3D views. Load the references needed for the relationship being explained;
 additional rendering capabilities do not justify a larger or busier figure.
+
+Presentation parameters take effect when the next state is requested. For motion
+of a physical quantity or a computed relation, animate a tracker and bind the
+geometry to it; do not expect `states.params` to interpolate. Transition previews
+use the destination's parameters, matching the open figure. The server checks
+prepared start, midpoint and final transition geometry before saving. These
+checks catch unsupported operations and invalid geometry, not explanatory quality;
+inspect the rendered sequence and its calculations before showing it.
+
+Keep the rendered composition within 4000 CSS pixels of height. Use a framed
+viewport for a large coordinate space rather than extending the document to its
+full world bounds. The widget respects a native stage's declared aspect and
+negotiates extra content height again after a host re-layout.

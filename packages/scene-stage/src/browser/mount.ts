@@ -70,6 +70,8 @@ class StageMount implements StageHandle {
   private disposed = false;
   private visible = true;
   private reportedHeight = NaN;
+  private allocatedHeight = NaN;
+  private reportingHeight = false;
   constructor(
     private readonly host: HTMLElement,
     private stage: CompiledStage,
@@ -88,6 +90,9 @@ class StageMount implements StageHandle {
             this.paint();
           },
           reducedMotion: this.options.reducedMotion ?? false,
+          check: (pose) => {
+            renderStage(this.stage, { ...this.context, pose });
+          },
         })
       : undefined;
     this.paint();
@@ -143,10 +148,23 @@ class StageMount implements StageHandle {
       this.host.append(this.root);
     }
     this.tree = next;
-    const height = Number(next.attrs["height"]);
-    if (height !== this.reportedHeight) {
-      this.reportedHeight = height;
+    this.reportHeight(Number(next.attrs["height"]));
+  }
+  private reportHeight(height: number): void {
+    const allocated = this.context.height,
+      changed = allocated !== this.allocatedHeight;
+    this.allocatedHeight = allocated;
+    if (
+      this.reportingHeight ||
+      (height === this.reportedHeight && (!changed || height <= allocated + 0.5))
+    )
+      return;
+    this.reportedHeight = height;
+    this.reportingHeight = true;
+    try {
       this.options.onHeight?.(height);
+    } finally {
+      this.reportingHeight = false;
     }
   }
   private bind(): void {

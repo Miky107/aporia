@@ -161,9 +161,7 @@ async function renderPreview(spec: unknown, input: Input, home: string): Promise
 }
 
 function previewState(spec: unknown, input: Input): unknown {
-  const id =
-      input.presentation ??
-      (input.transition?.progress === 1 ? input.transition.to : input.transition?.from),
+  const id = input.presentation ?? input.transition?.to,
     presentation = presentationOf(spec);
   return id && presentation
     ? { ...(spec as Record<string, unknown>), presentation: { ...presentation, initial: id } }

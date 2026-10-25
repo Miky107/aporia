@@ -5,6 +5,7 @@ import { toSvgString } from "@aporia/scene-runtime";
 import type { MathGraphic } from "../types.js";
 import { mathGeometry } from "../math/geometry.js";
 import { svgLength } from "../math/svg-shapes.js";
+import { normalizeSvgOpacity } from "./svg-opacity.js";
 const TAGS = new Set(
   "svg g defs path rect circle ellipse line polyline polygon text tspan title desc clipPath mask linearGradient radialGradient stop symbol use".split(
     " ",
@@ -85,6 +86,7 @@ function normalizedRoot(root: MutableNode): {
   root.attrs["fill"] ??= "currentColor";
   // An imported asset preserves its intrinsic aspect; nested authored viewports keep their own policy.
   root.attrs["preserveAspectRatio"] = "xMidYMid meet";
+  normalizeSvgOpacity(root);
   // The root identity belongs to the artwork inside its viewport, like any other movable part.
   const rootId = root.attrs["id"];
   if (rootId) {
@@ -109,9 +111,21 @@ function attributes(raw: Record<string, string>, ids: Set<string>): Record<strin
       ids.add(value);
     }
     validateLink(name, value);
+    validateOpacity(name, value);
     attrs[name] = value;
   }
   return attrs;
+}
+function validateOpacity(name: string, value: string): void {
+  if (!name.endsWith("opacity")) return;
+  const raw = value.trim();
+  if (/^(?:inherit|initial|unset)$/i.test(raw)) return;
+  if (
+    /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?%?$/i.test(raw) &&
+    Number.isFinite(Number(raw.replace(/%$/, "")))
+  )
+    return;
+  throw new Error("SVG paint opacity requires a number, percentage or inheritance keyword");
 }
 function asVNode(node: MutableNode, parts = true): VNode {
   return h(

@@ -64,6 +64,9 @@ function preparePlayer(input: ReplacementInput, next: PreparedReplacement): void
         next.spatial?.baseline() ?? {},
       ),
     reducedMotion: options.reducedMotion ?? false,
+    check: (pose) => {
+      renderStage(stage, { ...(next.active ? input.current() : next.context), pose });
+    },
     apply: (pose) => {
       next.context = { ...(next.active ? input.current() : next.context), pose };
       if (next.active) input.paint(next.context);
