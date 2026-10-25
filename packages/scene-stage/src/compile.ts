@@ -5,6 +5,7 @@ import type { CompiledStage } from "./types.js";
 import { immutable } from "@aporia/scene-runtime/motion";
 import { orderBindings } from "./resolve/bindings.js";
 import { expandCopies } from "./copies.js";
+import { referenceNode } from "./part-refs.js";
 
 function references(node: StageNode): string[] {
   return [
@@ -24,25 +25,28 @@ function references(node: StageNode): string[] {
 function orderNodes(nodes: readonly StageNode[]): StageNode[] {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   if (byId.size !== nodes.length) throw new Error("duplicate stage node id");
-  const done = new Set<string>(),
+  const depths = new Map<string, number>(),
     visiting = new Set<string>(),
     result: StageNode[] = [];
-  const visit = (node: StageNode, depth: number): void => {
-    if (done.has(node.id)) return;
-    if (depth > STAGE_LIMITS.depth || visiting.has(node.id))
+  const visit = (node: StageNode): number => {
+    const known = depths.get(node.id);
+    if (known !== undefined) return known;
+    if (visiting.has(node.id) || visiting.size > STAGE_LIMITS.depth)
       throw new Error("cyclic or excessively deep stage dependencies");
     visiting.add(node.id);
-    for (const ref of references(node)) {
-      const target = byId.get(ref);
-      if (!target) throw new Error(`unknown stage reference: ${node.id} -> ${ref}`);
-      visit(target, depth + 1);
-    }
+    const depth = Math.max(
+      0,
+      ...references(node).map((ref) => 1 + visit(referenceNode(ref, byId))),
+    );
+    if (depth > STAGE_LIMITS.depth)
+      throw new Error("cyclic or excessively deep stage dependencies");
     visiting.delete(node.id);
-    done.add(node.id);
+    depths.set(node.id, depth);
     result.push(node);
+    return depth;
   };
   nodes.forEach((n) => {
-    visit(n, 0);
+    visit(n);
   });
   return result;
 }

@@ -46,6 +46,13 @@ positions a node relative to measured bounds. A connected line uses
 `clip` and `mask` name geometry definitions; mark a reusable definition
 `definition: true`. Group clipping also affects descendants.
 
+Anchor, placement and related-annotation targets may name a declared formula term,
+matrix cell or imported geometric part: `formula.term`, `matrix.cell_0_1` or
+`drawing.part`. These are local stage identities; presentation updates qualify
+them as `<primitive>.<node>.<part>`. Their bounds follow part motion, group
+transforms and SVG letterboxing. Use these references instead of guessing where
+a changing term will appear. Unknown parts and cyclic dependencies are refused.
+
 Roles use the host's ink/muted/accent/tension/background colors or an explicit
 hex color. `palette` declares up to 16 named roles, each a hex color or
 `{light, dark}` pair. Keep one role consistent across representations; reserve

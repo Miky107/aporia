@@ -1,5 +1,6 @@
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import type { CompiledStage } from "./types.js";
+import { nodeParts } from "./part-refs.js";
 const REST = {
   x: 0,
   y: 0,
@@ -17,12 +18,7 @@ const REST = {
 export function partBaselines(stage: CompiledStage): MotionFrame {
   const result: Record<string, MotionFrame[string]> = {};
   for (const node of stage.order) {
-    const parts =
-      node.kind === "matrix"
-        ? (node.values ?? []).flatMap((row, i) =>
-            row.map((_, j) => `cell_${String(i)}_${String(j)}`),
-          )
-        : [...Object.keys(node.parts ?? {}), ...(node.assetParts ?? [])];
+    const parts = nodeParts(node);
     for (const part of parts) result[`${node.id}.${part}`] = REST;
   }
   return result;

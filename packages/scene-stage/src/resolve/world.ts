@@ -15,6 +15,7 @@ import {
 } from "../geometry/affine.js";
 import { anchor } from "./local.js";
 import { relation } from "./relations.js";
+import { resolveGraphicBounds } from "./graphic.js";
 
 interface Input {
   stage: CompiledStage;
@@ -70,22 +71,41 @@ export function createWorld(r: Input): World {
     if (old) return old;
     if (visiting.has(id)) throw new Error("cyclic stage bounds dependency");
     visiting.add(id);
-    const node = r.stage.byId.get(id),
-      m = matrix(id),
-      geometry = paths(id);
-    const pts =
-      node?.kind === "group"
-        ? (r.stage.children.get(id) ?? []).flatMap((n) => corners(measure(n.id)))
-        : (geometry.length
-            ? geometry.flatMap((p) => p.points)
-            : corners(r.own.get(id) as Bounds)
-          ).map((p) => transform(m, p));
-    const b = bounds(pts);
+    const b = measuredBounds(r, { matrix, measure, paths }, id);
     boxes.set(id, b);
     visiting.delete(id);
     return b;
   };
   return { matrix, measure, paths };
+}
+function measuredBounds(r: Input, world: World, id: string): Bounds {
+  if (id.includes(".")) return measuredPart(r, world, id);
+  const node = r.stage.byId.get(id),
+    m = world.matrix(id),
+    geometry = world.paths(id);
+  const graphic =
+    node && resolveGraphicBounds(node, r.props.get(id) ?? {}, r.context, { matrix: m });
+  if (graphic) return graphic;
+  const pts =
+    node?.kind === "group"
+      ? (r.stage.children.get(id) ?? []).flatMap((n) => corners(world.measure(n.id)))
+      : (geometry.length
+          ? geometry.flatMap((p) => p.points)
+          : corners(r.own.get(id) as Bounds)
+        ).map((p) => transform(m, p));
+  return bounds(pts);
+}
+function measuredPart(r: Input, world: World, id: string): Bounds {
+  const [root = "", part = ""] = id.split("."),
+    node = r.stage.byId.get(root),
+    local =
+      node &&
+      resolveGraphicBounds(node, r.props.get(root) ?? {}, r.context, {
+        part,
+        matrix: world.matrix(root),
+      });
+  if (!local) throw new Error(`unprepared stage part: ${id}`);
+  return local;
 }
 function connectedPaths(
   r: Input,

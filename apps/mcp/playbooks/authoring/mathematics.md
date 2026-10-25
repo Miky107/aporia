@@ -23,6 +23,14 @@ have `cell_row_column` identities. `ctx.stage.matrixCell`, `matrixRow`,
 `matrixColumn` and `cellBounds` address those parts. Numeric values should agree
 with the same model used by linked vectors, geometry or calculations.
 
+Connect or annotate a term through its measured identity. For example, an arrow's
+`from: {target: "formula.numerator", at: "bottom"}` remains attached when that
+term moves; an `outline` or `brace` may use `source: "matrix.cell_0_1"`. Part
+translation is in scene pixels and rotation or growth uses the part's geometric
+center. Group transformations compose around it. A direct final pose and an
+intermediate sample use the same bounds; do not maintain a separate annotation
+position for each presentation state.
+
 ## Explicit transformations
 
 `ctx.stage.matchParts(source, target, {map?, byText?})` prefers stable ids. Textual

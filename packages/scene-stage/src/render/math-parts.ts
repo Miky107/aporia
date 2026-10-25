@@ -4,6 +4,7 @@ import { poseMatrix } from "../geometry/affine.js";
 import { inverse, multiply } from "../geometry/affine.js";
 import { svgMatrix } from "../geometry/svg-matrix.js";
 import type { MathGraphic, Matrix2 } from "../types.js";
+import { partTransform } from "../math/part-transform.js";
 
 /** Structural sharing retains untouched glyph subtrees between samples. */
 export function mathParts(
@@ -25,9 +26,15 @@ export function mathParts(
         opacity:
           Number(tree.attrs["opacity"] ?? 1) *
           Math.max(0, Math.min(1, Number(props["opacity"] ?? 1))),
+        ...visibility(props),
       }
     : tree.attrs;
   return h(tree.tag, attrs, children);
+}
+function visibility(props: Readonly<Record<string, unknown>>): Record<string, string> {
+  return Number(props["visible"] ?? 1) <= 0 || Number(props["opacity"] ?? 1) <= 0
+    ? { display: "none", "aria-hidden": "true" }
+    : {};
 }
 function partMatrix(
   part: string,
@@ -35,10 +42,7 @@ function partMatrix(
   geometry: { graphic: MathGraphic; size: number } | undefined,
 ): Matrix2 {
   if (!geometry) return poseMatrix(props);
-  const box = geometry.graphic.partBounds[part];
-  const x = box ? (box.x + box.width / 2) * geometry.size : 0;
-  const y = box ? (box.y + box.height / 2) * geometry.size : 0;
-  const local = multiply([1, 0, 0, 1, x, y], multiply(poseMatrix(props), [1, 0, 0, 1, -x, -y]));
+  const local = partTransform(part, props, geometry.graphic, geometry.size);
   const space = geometry.graphic.partSpaces[part];
   if (!space) return local;
   const scaled = multiply([geometry.size, 0, 0, geometry.size, 0, 0], space),

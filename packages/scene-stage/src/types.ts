@@ -33,6 +33,8 @@ export interface MathGraphic {
   readonly parts: readonly string[];
   readonly partBounds: Readonly<Record<string, Bounds>>;
   readonly partSpaces: Readonly<Record<string, Matrix2>>;
+  readonly partAncestors?: Readonly<Record<string, readonly string[]>>;
+  readonly ink?: readonly { readonly bounds: Bounds; readonly parts: readonly string[] }[];
 }
 export interface StagePrepared {
   readonly drawings?: Readonly<Record<string, StageDrawing>>;

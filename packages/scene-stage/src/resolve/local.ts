@@ -5,6 +5,7 @@ import { geometry, vectorField } from "../geometry/generate.js";
 import type { Subpath } from "../geometry/paths.js";
 import type { NodePose } from "./properties.js";
 import { parsePath } from "../geometry/paths.js";
+import { resolveGraphicBounds } from "./graphic.js";
 
 const topology = new WeakMap<StageNode, readonly boolean[]>();
 function closed(node: StageNode, index: number): boolean {
@@ -66,6 +67,8 @@ export function localBounds(
   if (node.kind === "tracker") return { x: 0, y: 0, width: 0, height: 0 };
   if (paths.length) return bounds(paths.flatMap((p) => p.points));
   const size = Number(props["fontSize"]);
+  const graphic = resolveGraphicBounds(node, props, context);
+  if (graphic) return graphic;
   if (node.kind === "text" || node.kind === "number") {
     const text =
       node.kind === "number"
@@ -78,8 +81,6 @@ export function localBounds(
   }
   if (node.kind === "svg")
     return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };
-  const math = context.prepared?.math[node.id];
-  if (math) return { x: 0, y: 0, width: math.width * size, height: math.height * size };
   return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };
 }
 function textWidth(text: string, size: number, context: StageContext): number {

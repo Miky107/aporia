@@ -4,6 +4,7 @@ import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import { toSvgString } from "@aporia/scene-runtime";
 import type { MathGraphic } from "../types.js";
 import { mathGeometry } from "../math/geometry.js";
+import { svgLength } from "../math/svg-shapes.js";
 const TAGS = new Set(
   "svg g defs path rect circle ellipse line polyline polygon text tspan title desc clipPath mask linearGradient radialGradient stop symbol use".split(
     " ",
@@ -61,12 +62,10 @@ export function importSvg(source: string): MathGraphic {
   });
   parser.write(source).close();
   if (!root || root.tag !== "svg") throw new Error("asset must have an SVG root");
-  root.attrs["fill"] ??= "currentColor";
-  const tree = asVNode(root),
-    view = dimensions(tree),
-    geometry = mathGeometry(tree, 1);
+  const { tree, view } = normalizedRoot(root);
   validateReferences(tree, ids);
   expandedSvgBudget(tree);
+  const geometry = mathGeometry(tree, 1);
   const serialized = toSvgString(asVNode(root, false));
   if (new TextEncoder().encode(serialized).length > 1024 * 1024)
     throw new Error("normalized SVG exceeds 1 MiB budget");
@@ -78,6 +77,24 @@ export function importSvg(source: string): MathGraphic {
     parts: [...ids],
     ...geometry,
   };
+}
+function normalizedRoot(root: MutableNode): {
+  tree: VNode;
+  view: [number, number, number, number];
+} {
+  root.attrs["fill"] ??= "currentColor";
+  // An imported asset preserves its intrinsic aspect; nested authored viewports keep their own policy.
+  root.attrs["preserveAspectRatio"] = "xMidYMid meet";
+  // The root identity belongs to the artwork inside its viewport, like any other movable part.
+  const rootId = root.attrs["id"];
+  if (rootId) {
+    delete root.attrs["id"];
+    root.children = [{ tag: "g", attrs: { id: rootId }, children: root.children }];
+  }
+  const view = dimensions(root);
+  root.attrs["viewBox"] ??= view.join(" ");
+  const tree = asVNode(root);
+  return { tree, view };
 }
 function attributes(raw: Record<string, string>, ids: Set<string>): Record<string, string> {
   const attrs: Record<string, string> = {};
@@ -103,10 +120,10 @@ function asVNode(node: MutableNode, parts = true): VNode {
     node.children.map((child) => (typeof child === "string" ? child : asVNode(child, parts))),
   );
 }
-function dimensions(tree: VNode): [number, number, number, number] {
+function dimensions(tree: Pick<VNode, "attrs">): [number, number, number, number] {
   const raw = String(
     tree.attrs["viewBox"] ??
-      `0 0 ${String(tree.attrs["width"] ?? 0)} ${String(tree.attrs["height"] ?? 0)}`,
+      `0 0 ${String(svgLength(tree.attrs["width"], 0))} ${String(svgLength(tree.attrs["height"], 0))}`,
   )
     .trim()
     .split(/[ ,]+/)

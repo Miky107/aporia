@@ -35,32 +35,33 @@ export function pathBounds(source: string, matrix: Matrix2 = IDENTITY): Bounds {
   let current = point(),
     start = point();
   const points: Point[] = [];
-  svgpath(source)
-    .abs()
-    .unshort()
-    .unarc()
-    .iterate((segment) => {
-      const [rawName, ...args] = segment;
-      const name = rawName.toUpperCase();
-      if (name === "M") {
-        current = point(args[0], args[1]);
-        start = current;
-        points.push(transform(matrix, current));
-        return;
-      }
-      if (name === "Z") {
-        current = start;
-        points.push(transform(matrix, start));
-        return;
-      }
-      const controls = [
-        current,
-        ...Array.from({ length: args.length / 2 }, (_, i) => point(args[2 * i], args[2 * i + 1])),
-      ];
-      if (name === "H") controls.splice(1, controls.length - 1, point(args[0], current.y));
-      if (name === "V") controls.splice(1, controls.length - 1, point(current.x, args[0]));
-      points.push(...extrema(controls.map((p) => transform(matrix, p))));
-      current = controls.at(-1) ?? current;
-    });
+  const path = svgpath(source).abs().unshort().unarc();
+  const error: unknown = Reflect.get(path, "err");
+  if (typeof error === "string" && error) throw new Error(`invalid SVG path: ${error}`);
+  path.iterate((segment) => {
+    const [rawName, ...args] = segment;
+    const name = rawName.toUpperCase();
+    if (name === "M") {
+      current = point(args[0], args[1]);
+      start = current;
+      points.push(transform(matrix, current));
+      return;
+    }
+    if (name === "Z") {
+      current = start;
+      points.push(transform(matrix, start));
+      return;
+    }
+    const controls = [
+      current,
+      ...Array.from({ length: args.length / 2 }, (_, i) => point(args[2 * i], args[2 * i + 1])),
+    ];
+    if (name === "H") controls.splice(1, controls.length - 1, point(args[0], current.y));
+    if (name === "V") controls.splice(1, controls.length - 1, point(current.x, args[0]));
+    points.push(...extrema(controls.map((p) => transform(matrix, p))));
+    current = controls.at(-1) ?? current;
+  });
+  if (points.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)))
+    throw new Error("nonfinite SVG path geometry");
   return bounds(points);
 }

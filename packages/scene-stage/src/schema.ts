@@ -8,10 +8,11 @@ export const STAGE_LIMITS = {
   spatialViews: 4,
 } as const;
 const id = z.string().regex(/^[A-Za-z][\w-]{0,60}$/);
+const partRef = z.string().regex(/^[A-Za-z][\w-]{0,60}(?:\.[A-Za-z][\w-]{0,60})?$/);
 const num = z.union([z.number(), z.string().min(1).max(400)]);
 const point = z.array(num).min(2).max(3);
 const anchor = z.object({
-  target: id,
+  target: partRef,
   at: z.enum(["center", "top", "bottom", "left", "right"]).default("center"),
 });
 export const NodeSchema = z
@@ -116,7 +117,7 @@ export const NodeSchema = z
       .optional(),
     place: z
       .object({
-        target: id,
+        target: partRef,
         side: z.enum(["top", "bottom", "left", "right"]),
         gap: z.number().default(12),
       })
@@ -134,7 +135,7 @@ export const NodeSchema = z
     primitive: z.record(z.string(), z.unknown()).optional(),
     asset: z.string().max(100).optional(),
     assetParts: z.array(id).max(400).optional(),
-    source: id.optional(),
+    source: partRef.optional(),
   })
   .strict();
 export const ViewportSchema = z.object({

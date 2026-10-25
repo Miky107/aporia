@@ -40,3 +40,21 @@ Preview with the owning `project` so the same saved resources are loaded. Inspec
 crop, aspect ratio, image detail, contrast and attached marks at desktop and
 390 px, light and dark. Check live updates and reuse in a saved version. A source
 thumbnail, a successful import or an asset hash is not a visual review.
+
+## Geometric part anchors
+
+Declare visible geometric identities in `assetParts` before referring to them.
+Anchors measure paths, rectangles, circles, ellipses, lines, polygons, groups and
+visible `use` instances, including their transforms and viewBox mapping.
+The outer imported asset preserves its intrinsic aspect with `xMidYMid meet`;
+nested SVG viewports retain their authored policy. Use the stage node's affine
+transform or independent scales when intentional stretching is the relationship
+being explained. A root id identifies its inner artwork so it can move like
+other parts. Numeric pixel dimensions gain an equivalent explicit viewBox.
+Definitions do not occupy the drawing until instantiated. Name each visible
+instance when a shared definition is reused; its definition id is not a unique
+screen location. Bounds describe geometric ink, excluding stroke and filter
+padding. Imported text has no font-independent geometric bounds: use a stage text
+node or mathematical typography when the explanation needs measured text anchors.
+An unmeasurable part is refused instead of inventing a location. Inspect clipping
+and overlapping marks at intermediate poses as well as the endpoints.

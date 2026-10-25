@@ -60,13 +60,28 @@ function stageContext(spec: unknown, id: string): StageContext {
     },
   };
 }
-function validateStageStates(spec: unknown, s: { id: string; composition: CompiledStage }): void {
+function validateStageStates(
+  spec: unknown,
+  s: { id: string; composition: CompiledStage },
+  preparedContext?: StageContext,
+): void {
   const presentation = stagePresentation(spec, s.id),
-    context = stageContext(spec, s.id);
+    context = preparedContext ?? stageContext(spec, s.id);
   readerDrags(spec, s.composition);
+  Object.values(presentation?.states ?? {}).forEach((pose) => {
+    Object.values(pose).forEach(validatePose);
+  });
+  if (
+    !context.prepared &&
+    s.composition.order.some((node) =>
+      [node.from?.target, node.to?.target, node.place?.target, node.source].some((ref) =>
+        ref?.includes("."),
+      ),
+    )
+  )
+    return;
   const base = baseStageFrame(s.composition, context);
   for (const pose of Object.values(presentation?.states ?? {})) {
-    Object.values(pose).forEach(validatePose);
     resolveStage(s.composition, { ...context, pose });
     stageViewports(s.composition, { ...context, pose });
   }
@@ -126,14 +141,18 @@ export async function prepareStageResources(
   for (const stage of stages) {
     const prepared = await prepareStage(stage.composition, assets);
     const context = { ...stageContext(spec, stage.id), prepared, assets };
+    validateStageStates(spec, stage, context);
     renderStage(stage.composition, context);
     await validateStageSpatial(stage.composition, context);
     const states = stagePresentation(spec, stage.id)?.states ?? {};
-    for (const [id, pose] of Object.entries(states))
-      await validateStageSpatial(stage.composition, {
+    for (const [id, pose] of Object.entries(states)) {
+      const state = {
         ...context,
         pose,
         params: { ...context.params, ...presentationOf(spec)?.states[id]?.params },
-      });
+      };
+      renderStage(stage.composition, state);
+      await validateStageSpatial(stage.composition, state);
+    }
   }
 }
