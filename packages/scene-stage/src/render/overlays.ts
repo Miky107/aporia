@@ -4,7 +4,7 @@ import type { ResolvedNode, StageContext } from "../types.js";
 export function overlay(node: ResolvedNode, context: StageContext): VNode[] {
   if (Number(node.props["visible"]) <= 0 || Number(node.props["opacity"]) <= 0) return [];
   const selected = context.selection?.includes(node.source.id) ?? false;
-  const emphasis = Number(node.props["emphasis"] ?? 0);
+  const emphasis = emphasisOf(node, context);
   if (!selected && emphasis <= 0) return [];
   const b = node.bounds,
     padding = 4;
@@ -23,4 +23,8 @@ export function overlay(node: ResolvedNode, context: StageContext): VNode[] {
       "aria-hidden": "true",
     }),
   ];
+}
+
+function emphasisOf(node: ResolvedNode, context: StageContext): number {
+  return context.highlight?.includes(node.source.id) ? 0.8 : Number(node.props["emphasis"] ?? 0);
 }

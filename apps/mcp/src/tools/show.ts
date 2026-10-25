@@ -1,6 +1,7 @@
 // aporia_show: shows a new figure (a spec or a library scene), a saved figure, a patch of it as a new version, or reveals it
 // once the person's prediction is recorded. `set` and `focus` show it in a state the agent narrates (a tour step); the view
 // only draws. The model reads the short text; the widget reads _meta.
+import { requireStageResources } from "./stage-resources.js";
 import { reviewedVersion, reviewInput } from "./figure-review.js";
 import { z } from "zod";
 import { compatibleLive } from "../scenes/continuity.js";
@@ -215,6 +216,7 @@ async function showNew(
     input.review,
     now,
   );
+  await requireStageResources(version.spec);
   const shown = { ...liveShown(project, version), ...shownOf(input, version) };
   const saved = await saveFigure(tx, project, version, now);
   const live = Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
@@ -249,6 +251,7 @@ async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
       input.review,
       now,
     );
+    await requireStageResources(version.spec);
     const asked = shownOf(input, version);
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried = retained ? withLive(project, input.figure, retained) : project;

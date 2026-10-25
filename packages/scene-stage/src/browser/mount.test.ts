@@ -194,3 +194,34 @@ it("hands an animated position to the gesture without exposing its original para
   expect(mark.getAttribute("transform")).toContain("60");
   h.dispose();
 });
+it("uses the parameter grid origin and authoritative model precision", () => {
+  const host = document.createElement("div"),
+    onParam = vi.fn();
+  const h = mountStage(
+    host,
+    {
+      nodes: [
+        {
+          id: "p",
+          kind: "circle",
+          x: "p",
+          label: "Position",
+          drag: { x: "p", min: 1, max: 11, step: 2 },
+        },
+      ],
+    },
+    {
+      context: {
+        ...context,
+        params: { p: 3 },
+        parameterRanges: { p: { min: 1, max: 11, step: 0.25 } },
+      },
+      onParam,
+    },
+  );
+  const mark = host.querySelector("[data-stage-node]");
+  if (!mark) throw new Error("missing point");
+  mark.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }));
+  expect(onParam).toHaveBeenLastCalledWith("p", 3.25, true);
+  h.dispose();
+});

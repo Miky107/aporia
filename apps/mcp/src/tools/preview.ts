@@ -1,3 +1,6 @@
+import { stagePreview } from "../preview/stage.js";
+import { requireStageResources } from "./stage-resources.js";
+import { presentationOf } from "@aporia/scene-runtime";
 import { draftHash } from "./figure-review.js";
 import { compositionNotice } from "./preview-review.js";
 import { z } from "zod";
@@ -16,6 +19,10 @@ import {
 } from "./context.js";
 
 const shape = {
+  presentation: z.string().min(1).optional(),
+  transition: z
+    .object({ from: z.string().min(1), to: z.string().min(1), progress: z.number().min(0).max(1) })
+    .optional(),
   render: z
     .boolean()
     .default(true)
@@ -76,21 +83,9 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       if (!input.render) return identityResult(checked.spec, input.locale);
       const spec =
         !input.revealed && questionOf(checked.spec) ? withheldSpec(checked.spec) : checked.spec;
-      const rendered = renderScene(spec, {
-        width: input.width,
-        height: input.height,
-        locale: input.locale,
-        params: input.set ?? {},
-        revealed: input.revealed ? ["prediction", "answer"] : [],
-        reducedMotion: true,
-      });
-      if (rendered.externals.length > 0)
-        throw new ToolFailure(
-          "external 3D/sandbox engines require actual browser inspection; consult aporia_guide inspection",
-        );
-      if (rendered.degradation.rung !== "none")
-        throw new ToolFailure("preview degraded; repair the draft before showing it");
-      const png = await previewPng(toSvgString(rendered.tree), input.theme);
+      await requireStageResources(spec);
+      checkPresentation(spec, input);
+      const png = await renderPreview(spec, input);
       return {
         structuredContent: {
           draftHash: draftHash(checked.spec, input.locale),
@@ -101,6 +96,8 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
             theme: input.theme,
             revealed: input.revealed,
             set: input.set ?? {},
+            ...(input.presentation ? { presentation: input.presentation } : {}),
+            ...(input.transition ? { transition: input.transition } : {}),
           },
         },
         content: [
@@ -118,3 +115,51 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       };
     },
   });
+
+function checkPresentation(spec: unknown, input: Input): void {
+  if (input.presentation && input.transition)
+    throw new ToolFailure("choose a state or a transition sample");
+  const presentation = presentationOf(spec);
+  const ids = [input.presentation, input.transition?.from, input.transition?.to].filter(
+    (id): id is string => id !== undefined,
+  );
+  if (ids.some((id) => !Object.hasOwn(presentation?.states ?? {}, id)))
+    throw new ToolFailure("unknown preview presentation state");
+}
+
+async function renderPreview(spec: unknown, input: Input): Promise<Uint8Array> {
+  const rendered = renderScene(previewState(spec, input), {
+    width: input.width,
+    height: input.height,
+    locale: input.locale,
+    params: input.set ?? {},
+    revealed: input.revealed ? ["prediction", "answer"] : [],
+    reducedMotion: true,
+  });
+  let tree = rendered.tree;
+  if (rendered.externals.length) {
+    try {
+      tree = await stagePreview(rendered, spec, {
+        locale: input.locale,
+        theme: input.theme,
+        ...(input.presentation ? { presentation: input.presentation } : {}),
+        ...(input.transition ? { transition: input.transition } : {}),
+      });
+    } catch (error) {
+      throw new ToolFailure(error instanceof Error ? error.message : String(error));
+    }
+  }
+  if (rendered.degradation.rung !== "none")
+    throw new ToolFailure("preview degraded; repair the draft before showing it");
+  return previewPng(toSvgString(tree), input.theme);
+}
+
+function previewState(spec: unknown, input: Input): unknown {
+  const id =
+      input.presentation ??
+      (input.transition?.progress === 1 ? input.transition.to : input.transition?.from),
+    presentation = presentationOf(spec);
+  return id && presentation
+    ? { ...(spec as Record<string, unknown>), presentation: { ...presentation, initial: id } }
+    : spec;
+}

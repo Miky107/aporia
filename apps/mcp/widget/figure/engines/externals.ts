@@ -22,6 +22,7 @@ export interface SandboxReadoutDecl {
 export interface ExternalsOptions {
   /** Absolutely positioned layer over the SVG, the same size as the figure. */
   readonly layer: HTMLElement;
+  readonly spec?: unknown;
   readonly presentation?: string;
   readonly cameras?: Readonly<Record<string, CameraCue>>;
   readonly view?: FigureViewState;
@@ -44,6 +45,7 @@ export interface ExternalsOptions {
 
 /** The mounted slots of one figure. */
 export interface Externals {
+  readonly ready?: Promise<void>;
   present(
     id: string | undefined,
     cameras: Readonly<Record<string, CameraCue>>,
@@ -62,6 +64,7 @@ export interface Externals {
   dispose(): void;
 }
 
+import { StageSlot } from "./stage.js";
 import { mountSpatial, mountProgram, sandboxReadouts } from "./external-slots.js";
 import type { Mounted } from "./external-types.js";
 export { sandboxReadouts };
@@ -105,7 +108,10 @@ export function mountExternals(
     return {
       slot,
       el,
-      mounted: (slot.type === "space3d" ? mountSpatial : mountProgram)(el, slot, o),
+      mounted:
+        slot.type === "stage"
+          ? new StageSlot(el, slot, o)
+          : (slot.type === "space3d" ? mountSpatial : mountProgram)(el, slot, o),
     };
   });
   const stopVisibility = watchVisibility(entries, doc);
@@ -124,11 +130,10 @@ function externalHandle(
 ): Externals {
   let current = initial;
   const each = (fn: (m: Mounted) => void): void => {
-    entries.forEach((e) => {
-      fn(e.mounted);
-    });
+    eachMounted(entries, fn);
   };
   return {
+    ready: preparedEntries(entries),
     present: (id, cameras, animate) => {
       if (id === current) return;
       current = id;
@@ -228,4 +233,15 @@ function watchVisibility(entries: Entry[], doc: Document): () => void {
     observer?.disconnect();
     doc.removeEventListener("visibilitychange", apply);
   };
+}
+
+function eachMounted(entries: readonly Entry[], fn: (m: Mounted) => void): void {
+  entries.forEach((e) => {
+    fn(e.mounted);
+  });
+}
+function preparedEntries(entries: readonly Entry[]): Promise<void> {
+  return Promise.all(entries.flatMap((e) => (e.mounted.prepared ? [e.mounted.prepared] : []))).then(
+    () => {},
+  );
 }

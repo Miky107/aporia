@@ -36,6 +36,7 @@ export const PRIMITIVE_RENDERERS: Readonly<Record<string, RendererLoader>> = {
   "sketch-layer": () => import("./primitives/sketch-layer/index.js").then((m) => m.sketchLayer),
   code: () => import("./primitives/code/index.js").then((m) => m.code),
   space3d: () => import("./primitives/space3d/index.js").then((m) => m.space3d),
+  stage: () => import("./primitives/stage/index.js").then((m) => m.stage),
   sandbox: () => import("./primitives/sandbox/index.js").then((m) => m.sandbox),
   illustration: () => import("./primitives/illustration/index.js").then((m) => m.illustration),
   callouts: () => import("./primitives/callouts/index.js").then((m) => m.callouts),

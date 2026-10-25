@@ -44,6 +44,7 @@ const FALLBACK_PROPS: Readonly<Record<string, PropsMap>> = {
   "state-machine>graph-nodes": stateMachineToGraph,
   "code>text-frame": codeText,
   "sandbox>text-frame": sandboxText,
+  "stage>text-frame": sandboxText,
   "space3d>table": space3dTable,
   "illustration>table": illustrationTable,
   "prediction-overlay>highlight": predictionHighlight,

@@ -16,6 +16,7 @@ export interface Bounds {
 }
 export type Matrix2 = readonly [number, number, number, number, number, number];
 export interface StageTheme {
+  readonly mode?: "light" | "dark";
   readonly ink: string;
   readonly muted: string;
   readonly accent: string;
@@ -43,11 +44,15 @@ export interface StageContext {
   readonly locale: string;
   readonly theme: StageTheme;
   readonly params: Readonly<Record<string, number>>;
+  readonly parameterRanges?: Readonly<
+    Record<string, { readonly min: number; readonly max: number; readonly step: number }>
+  >;
   readonly pose?: MotionFrame;
   readonly time?: number;
   readonly prepared?: StagePrepared;
   readonly assets?: Readonly<Record<string, string>>;
   readonly selection?: readonly string[];
+  readonly highlight?: readonly string[];
   readonly cameras?: Readonly<
     Record<string, { readonly center: readonly [number, number]; readonly scale: number }>
   >;

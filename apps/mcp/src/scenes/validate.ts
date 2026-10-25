@@ -1,5 +1,6 @@
 // The display gate the server applies before saving or showing a figure. Generic: it delegates to
 // scene-runtime's displayProblems, which covers every primitive the runtime knows, and adds JSON paths for repair.
+import { stageProblems } from "./stages.js";
 import { displayProblems } from "@aporia/scene-runtime";
 import { pathOf, withoutLeadingPath } from "./json-path.js";
 import { neutralModel, normalizeSpec } from "./normalize.js";
@@ -91,7 +92,7 @@ export function validateSpec(spec: unknown): SpecProblem[] {
       },
     ];
   const first = gateProblems(spec);
-  return [...first, ...hiddenProblems(spec, first)];
+  return [...first, ...hiddenProblems(spec, first), ...stageProblems(spec)];
 }
 
 /** The spec aporia_show stores and its problems: the boilerplate filled first (normalize.ts), then the display gate. */

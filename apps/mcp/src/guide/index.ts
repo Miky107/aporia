@@ -6,7 +6,7 @@ import type { LibraryScene } from "../scenes/library.js";
 import { cheatSheet } from "./cheat-sheet.js";
 import { examplesOf } from "./examples.js";
 import { scenesOverview } from "./overview.js";
-import { FLOWS, SHARED, type Playbooks } from "./playbooks.js";
+import { FLOWS, SHARED, AUTHORING, type Playbooks } from "./playbooks.js";
 import { REPRESENTATIONS, representationOf, type Representation } from "./representations.js";
 
 /** Alternative names for a topic. The device and 3D representations are also called by their layer names. */
@@ -22,6 +22,7 @@ export const GUIDE_TOPICS: readonly string[] = [
   "scenes",
   ...MODE_NAMES.map((mode) => `mode.${mode}`),
   ...SHARED,
+  ...AUTHORING,
   ...REPRESENTATIONS.map((rep) => `scenes.${rep.id}`),
   ...allPrimitives().map((entry) => `primitive.${entry.type}`),
   ...FLOWS,
@@ -79,7 +80,7 @@ function methodGuide(name: string, deps: GuideDeps): string | undefined {
     );
   const mode = MODE_NAMES.find((mode) => name === `mode.${mode}`);
   if (mode !== undefined) return deps.playbooks.mode(mode);
-  const shared = SHARED.find((section) => section === name);
+  const shared = [...SHARED, ...AUTHORING].find((section) => section === name);
   if (shared !== undefined) return deps.playbooks.shared(shared);
   return undefined;
 }

@@ -1,0 +1,41 @@
+type: stage
+version: 1
+status: experimental
+family: structure
+description: "A reusable visual composition with stable objects, groups, measured layout, whole-expression mathematics, linked viewports and explicit choreography. Uses the same browser/SVG kernel as ctx.stage. Read the composition guide before authoring. Presentation states are chosen by the conversation, without automatic navigation controls. External WebGL views require actual host-browser inspection."
+renderer: external
+frame: self
+tags: [spatial, continuous, discrete, temporal, textual, relational, tabular]
+factual: []
+props:
+  composition:
+    type: object
+    additionalProperties: true
+    required: [nodes]
+    properties:
+      nodes:
+        type: array
+        minItems: 1
+        maxItems: 400
+        items:
+          type: object
+          additionalProperties: true
+          required: [id]
+          properties:
+            id: { type: string, pattern: "^[A-Za-z][\\w-]{0,60}$" }
+    description: "Stage definition validated by @aporia/scene-stage before publication and rendering. See composition guide for objects, layouts, mathematics, coordinates, bindings and viewports."
+  aspect: { type: number, minimum: 0.4, maximum: 3, default: 1.5 }
+  caption: { type: string, maxLength: 140 }
+  fallback: { type: string, maxLength: 500 }
+bindable: []
+derived: {}
+a11y:
+  describe: "{caption}"
+  verifiedWith: []
+degradesTo: text-frame
+examples:
+  - type: stage
+    id: composition
+    composition:
+      nodes:
+        - { id: mark, kind: circle, x: 120, y: 100, radius: 24, role: accent }

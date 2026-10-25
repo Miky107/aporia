@@ -1,6 +1,7 @@
 // aporia_update: changes the figure already on screen, in place (decision 003). It reveals it once the prediction is
 // recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
 // swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
+import { requireStageResources } from "./stage-resources.js";
 import { reviewedVersion, reviewInput } from "./figure-review.js";
 import { presentationOf, presentationState } from "@aporia/scene-runtime";
 import { compatibleLive } from "../scenes/continuity.js";
@@ -165,6 +166,7 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
       input.review,
       now,
     );
+    await requireStageResources(version.spec);
     const asked = askedOf(input, version);
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried =

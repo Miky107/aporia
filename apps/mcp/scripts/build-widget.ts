@@ -29,8 +29,9 @@ const OUT = join(ROOT, "dist", "widget");
 const ASSETS = join(OUT, "assets");
 /** Gzipped bytes figure.html must stay under. */
 const BUDGET = 300 * 1024;
+const RESOURCE_PART = 512 * 1024;
 
-type AssetName = "three" | "d3" | "space3d";
+type AssetName = "three" | "d3" | "space3d" | "stage" | "math";
 
 interface Chunk {
   readonly name: AssetName;
@@ -109,6 +110,8 @@ const reexport = (pkg: string, globalName: string): BuildOptions => ({
 });
 
 const CHUNKS: readonly Chunk[] = [
+  { name: "stage", options: reexport("@aporia/scene-stage", "__aporiaStage") },
+  { name: "math", options: reexport("@aporia/scene-stage/math", "__aporiaMath") },
   { name: "three", options: reexport("three", "THREE") },
   { name: "d3", options: reexport("d3", "d3") },
   {
@@ -204,6 +207,7 @@ async function main(): Promise<void> {
   const manifest = Object.fromEntries(
     chunks.map(([name, o]) => [name, o.label.slice("assets/".length)]),
   );
+  const parts = await resourceParts(chunks);
   const runtime = await bundle({
     entryPoints: [join(ROOT, "widget/figure/engines/sandbox/runtime.ts")],
     format: "iife",
@@ -212,6 +216,7 @@ async function main(): Promise<void> {
   const views = await buildViews({
     __APORIA_VERSION__: JSON.stringify(pkg.version),
     __APORIA_ASSETS__: JSON.stringify(manifest),
+    __APORIA_ASSET_PARTS__: JSON.stringify(parts),
     __APORIA_SANDBOX_RUNTIME__: JSON.stringify(runtime),
   });
   const outputs = [
@@ -234,3 +239,23 @@ main().catch((error: unknown) => {
   console.error(`build-widget failed: ${message(error)}`);
   process.exitCode = 1;
 });
+
+/** Bound each MCP response; SDK stdio readers enforce a 10 MiB message ceiling. */
+async function resourceParts(
+  chunks: readonly (readonly [AssetName, Output])[],
+): Promise<Record<string, string[]>> {
+  const result: Record<string, string[]> = {};
+  for (const [, o] of chunks) {
+    if (Buffer.byteLength(o.text) < RESOURCE_PART * 2) continue;
+    const file = o.label.slice("assets/".length),
+      parts: string[] = [];
+    // Split by code units and join before execution; even surrogate pairs reconstruct exactly.
+    for (let i = 0; i < o.text.length; i += RESOURCE_PART / 2) {
+      const name = file.replace(/\.js$/, `-part-${String(parts.length)}.js`);
+      await writeFile(join(ASSETS, name), o.text.slice(i, i + RESOURCE_PART / 2));
+      parts.push(name);
+    }
+    result[file] = parts;
+  }
+  return result;
+}

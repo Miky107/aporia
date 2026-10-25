@@ -1,3 +1,5 @@
+import { sandboxStage, type StageFacade, type StageLibrary } from "./stage.js";
+import type { Typesetter } from "@aporia/scene-stage";
 import type { CameraPose } from "../../../../src/shared/types.js";
 import { createMotion, interpolate, samplePath, type Motion } from "@aporia/scene-runtime/motion";
 import {
@@ -39,18 +41,20 @@ const motionHelpers = {
   easingAt,
 };
 export interface SandboxCtx {
+  stage?: StageFacade;
   readonly motion: Motion & typeof motionHelpers;
+  visible: boolean;
   presentation: string | undefined;
   readonly locale: string;
   camera: CameraPose | undefined;
   selection: readonly string[];
-  onSelection(cb: Listener<readonly string[]>): void;
-  onFocus(cb: Listener<readonly string[]>): void;
-  onCamera(cb: Listener<CameraPose>): void;
+  onSelection(cb: Listener<readonly string[]>): () => void;
+  onFocus(cb: Listener<readonly string[]>): () => void;
+  onCamera(cb: Listener<CameraPose>): () => void;
   setCamera(pose: CameraPose): void;
-  onPresentation(cb: Listener<PresentationChange>): void;
-  onDispose(cb: () => void): void;
-  onVisibility(cb: Listener<boolean>): void;
+  onPresentation(cb: Listener<PresentationChange>): () => void;
+  onDispose(cb: () => void): () => void;
+  onVisibility(cb: Listener<boolean>): () => void;
   readonly root: HTMLElement;
   size: SandboxInit["size"];
   params: Readonly<Record<string, number>>;
@@ -58,10 +62,10 @@ export interface SandboxCtx {
   readonly reducedMotion: boolean;
   theme: SandboxInit["theme"];
   readonly lib: Readonly<Record<string, unknown>>;
-  onParams(cb: Listener<Readonly<Record<string, number>>>): void;
-  onReveal(cb: Listener<void>): void;
-  onTheme(cb: Listener<SandboxInit["theme"]>): void;
-  onResize(cb: Listener<SandboxInit["size"]>): void;
+  onParams(cb: Listener<Readonly<Record<string, number>>>): () => void;
+  onReveal(cb: Listener<void>): () => void;
+  onTheme(cb: Listener<SandboxInit["theme"]>): () => void;
+  onResize(cb: Listener<SandboxInit["size"]>): () => void;
   setReadout(key: string, value: string | number | boolean): void;
   setParam(key: string, value: number, settled?: boolean): void;
   select(id: string): void;
@@ -74,19 +78,24 @@ interface Globals {
   readonly __aporiaLoadError?: string;
   readonly THREE?: unknown;
   readonly d3?: unknown;
+  readonly __aporiaStage?: StageLibrary;
+  readonly __aporiaMath?: { typesetMath: Typesetter };
 }
 
 const globals = globalThis as unknown as Globals;
 
-function listeners<T>(): { add: (cb: Listener<T>) => void; emit: (v: T) => void } {
-  const set: Listener<T>[] = [];
+function listeners<T>(): { add: (cb: Listener<T>) => () => void; emit: (v: T) => void } {
+  const set = new Set<Listener<T>>();
   return {
-    add: (cb) => set.push(cb),
+    add: (cb) => {
+      set.add(cb);
+      return () => {
+        set.delete(cb);
+      };
+    },
     emit: (v) => {
       preserveFocus(document, () => {
-        set.forEach((cb) => {
-          cb(v);
-        });
+        for (const cb of [...set]) cb(v);
       });
     },
   };
@@ -115,6 +124,7 @@ type Send = (m: FromSandbox) => void;
 function context(init: SandboxInit, events: Signals, motion: Motion, send: Send): SandboxCtx {
   const ctx: SandboxCtx = {
     motion: Object.assign(motion, motionHelpers),
+    visible: init.visible ?? true,
     presentation: init.presentation,
     locale: init.locale ?? "en",
     camera: init.camera,
@@ -129,7 +139,7 @@ function context(init: SandboxInit, events: Signals, motion: Motion, send: Send)
     onPresentation: events.presentation.add,
     onVisibility: events.visibility.add,
     onDispose: (cb) => {
-      events.dispose.add(cb);
+      return events.dispose.add(cb);
     },
     root: document.getElementById("root") ?? document.body,
     size: init.size,
@@ -152,6 +162,15 @@ function context(init: SandboxInit, events: Signals, motion: Motion, send: Send)
       send({ type: "select", id });
     },
   };
+  if (globals.__aporiaStage)
+    ctx.stage = sandboxStage(
+      ctx,
+      globals.__aporiaStage,
+      globals.__aporiaMath?.typesetMath,
+      (value) => {
+        send({ type: "height", value });
+      },
+    );
   return ctx;
 }
 function makeCtx(
@@ -268,6 +287,7 @@ function handlersFor(port: MessagePort, ctx: SandboxCtx, events: Signals): Handl
       events.presentation.emit(m.change);
     },
     visibility: (m) => {
+      ctx.visible = m.visible;
       if (m.visible) ctx.motion.resume();
       else ctx.motion.pause();
       events.visibility.emit(m.visible);

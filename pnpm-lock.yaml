@@ -49,6 +49,9 @@ importers:
       "@aporia/scene-runtime":
         specifier: workspace:*
         version: link:../../packages/scene-runtime
+      "@aporia/scene-stage":
+        specifier: workspace:*
+        version: link:../../packages/scene-stage
       "@modelcontextprotocol/client":
         specifier: ^2.3.1
         version: 2.3.1

@@ -10,20 +10,7 @@ export interface Viewport {
 /** Each viewport has its own camera; narrow compositions stack without scaling text. */
 export function stageViewports(stage: CompiledStage, context: StageContext): Viewport[] {
   const views = stage.spec.viewports;
-  if (!views?.length)
-    return [
-      {
-        id: "main",
-        mode: "2d",
-        box: {
-          x: 0,
-          y: 0,
-          width: stage.spec.responsive ? context.width : stage.spec.viewBox[0],
-          height: context.height,
-        },
-        matrix: [1, 0, 0, 1, 0, 0],
-      },
-    ];
+  if (!views?.length) return [mainViewport(stage, context)];
   let top = 0;
   return views.map((view) => {
     const narrow = stage.spec.responsive && context.width < 480;
@@ -35,17 +22,32 @@ export function stageViewports(stage: CompiledStage, context: StageContext): Vie
   });
 }
 function cameraMatrix(view: StageViewport, box: Bounds, context: StageContext): Matrix2 {
-  const camera = context.cameras?.[view.id],
-    center = camera?.center ?? view.center;
-  const scale = camera?.scale ?? view.scale;
+  const { center, scale } = cameraOf(view, context);
   return [
     scale,
     0,
     0,
     scale,
-    box.x + box.width / 2 - center[0] * scale,
-    box.y + box.height / 2 - center[1] * scale,
+    box.x + box.width / 2 - (center[0] ?? 0) * scale,
+    box.y + box.height / 2 - (center[1] ?? 0) * scale,
   ];
+}
+function mainViewport(stage: CompiledStage, context: StageContext): Viewport {
+  const box = {
+    x: 0,
+    y: 0,
+    width: stage.spec.responsive ? context.width : stage.spec.viewBox[0],
+    height: context.height,
+  };
+  const view: StageViewport = {
+    id: "main",
+    mode: "2d",
+    box: [0, 0, box.width, box.height],
+    center: [box.width / 2, box.height / 2],
+    scale: 1,
+    projection: "orthographic",
+  };
+  return { id: "main", mode: "2d", box, matrix: cameraMatrix(view, box, context) };
 }
 export function nodeViewport(stage: CompiledStage, id: string): string {
   let node = stage.byId.get(id);
@@ -69,4 +71,27 @@ export function fit2d(
     Math.max(1, viewport.height - margin * 2) / Math.max(1e-6, box.height),
   );
   return { center: [box.x + box.width / 2, box.y + box.height / 2], scale };
+}
+
+function cameraOf(
+  view: StageViewport,
+  context: StageContext,
+): { center: readonly number[]; scale: number } {
+  const camera = context.cameras?.[view.id] ?? { center: view.center, scale: view.scale };
+  const pose = context.pose?.[`_camera.${view.id}`];
+  const center = Array.isArray(pose?.["value"])
+    ? (pose["value"] as readonly number[])
+    : camera.center;
+  const scale = Number(pose?.["scaleX"] ?? camera.scale);
+  assertCamera(center, scale);
+  return { center, scale };
+}
+function assertCamera(center: readonly number[], scale: number): void {
+  if (
+    center.length !== 2 ||
+    center.some((v) => !Number.isFinite(v)) ||
+    !Number.isFinite(scale) ||
+    scale <= 0
+  )
+    throw new Error("invalid stage camera");
 }

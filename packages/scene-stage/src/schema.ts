@@ -133,6 +133,19 @@ export const StageSchema = z.object({
     .tuple([z.number().positive().max(4000), z.number().positive().max(4000)])
     .default([640, 400]),
   responsive: z.boolean().default(true),
+  palette: z
+    .record(
+      z.string().regex(/^[A-Za-z][\w-]{0,40}$/),
+      z.union([
+        z.string().regex(/^#[a-f\d]{6}$/i),
+        z.object({
+          light: z.string().regex(/^#[a-f\d]{6}$/i),
+          dark: z.string().regex(/^#[a-f\d]{6}$/i),
+        }),
+      ]),
+    )
+    .refine((p) => Object.keys(p).length <= 16)
+    .optional(),
   nodes: z.array(NodeSchema).min(1).max(STAGE_LIMITS.nodes),
   viewports: z.array(ViewportSchema).max(12).optional(),
   caption: z.string().max(200).optional(),

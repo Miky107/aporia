@@ -1,0 +1,151 @@
+import type { ExternalSlot } from "@aporia/scene-runtime";
+import { renderScene, loadAllRenderers } from "@aporia/scene-runtime";
+import type { StageContext, StageHandle } from "@aporia/scene-stage";
+import { stageParameterRanges } from "../../../src/shared/stage-drags.js";
+import { stagePresentation } from "../../../src/shared/stage-presentation.js";
+import { loadStage } from "./chunks.js";
+import type { ExternalsOptions } from "./externals.js";
+import type { Mounted } from "./external-types.js";
+/** Native stage and sandbox authoring share the same prepared kernel, never generated lesson code. */
+export class StageSlot implements Mounted {
+  readonly prepared: Promise<void>;
+  private handle: StageHandle | undefined;
+  private disposed = false;
+  private scope;
+  private presentation;
+  private visible = true;
+  private selection: readonly string[] = [];
+  private highlighted: readonly string[] = [];
+  private size;
+  constructor(
+    private readonly el: HTMLElement,
+    private readonly slot: ExternalSlot,
+    private readonly options: ExternalsOptions,
+  ) {
+    this.scope = slot.scope;
+    this.presentation = options.presentation;
+    this.size = {
+      width: el.clientWidth || slot.box.width,
+      height: el.clientHeight || slot.box.height,
+    };
+    el.setAttribute("aria-busy", "true");
+    this.prepared = this.mount()
+      .catch(() => {
+        if (this.disposed) return;
+        const fallback = slot.props["fallback"],
+          caption = slot.props["caption"];
+        el.textContent =
+          typeof fallback === "string"
+            ? fallback
+            : typeof caption === "string"
+              ? caption
+              : options.t("widget.error");
+        options.onDegrade(el.textContent);
+      })
+      .finally(() => {
+        el.removeAttribute("aria-busy");
+      });
+  }
+  private async mount(): Promise<void> {
+    const composition = this.slot.props["composition"] as { nodes?: { kind?: string }[] };
+    const libs = await loadStage(
+      this.options.assets,
+      composition.nodes?.some((n) => n.kind === "math" || n.kind === "matrix") ?? false,
+      this.el.ownerDocument,
+    );
+    const stage = libs.stage.compileStage(composition);
+    const prepared = await libs.stage.prepareWith(
+      stage,
+      libs.math?.typesetMath,
+      async (primitive, width, height) => {
+        await loadAllRenderers();
+        return renderScene(
+          {
+            version: "2",
+            model: { kind: "custom", checks: [{ invariant: "1 == 1" }] },
+            primitives: [primitive],
+          },
+          { width, height },
+        ).tree;
+      },
+    );
+    if (this.disposed) return;
+    const presentation = stagePresentation(this.options.spec, this.slot.id, this.presentation);
+    this.handle = libs.stage.mountStage(this.el, composition, {
+      context: { ...this.context(), prepared },
+      ...(presentation ? { presentation } : {}),
+      reducedMotion: this.options.reducedMotion,
+      ...(this.options.onHeight ? { onHeight: this.options.onHeight } : {}),
+      onSelect: (id) => {
+        this.selection = [id];
+        this.options.onSelect(`${this.slot.id}.${id}`);
+      },
+      onParam: (name, value, settled) => {
+        this.options.onParamInput?.(name, value);
+        if (settled) this.options.onParamSettle?.(name, value);
+      },
+    });
+    this.handle.visibility(this.visible);
+  }
+  private context(): StageContext {
+    const tokens = this.options.theme().tokens;
+    return {
+      ...this.size,
+      namespace: this.slot.id,
+      locale: this.options.localization.locale,
+      params: this.scope,
+      parameterRanges: stageParameterRanges(this.options.spec),
+      selection: this.selection,
+      highlight: this.highlighted,
+      theme: {
+        mode: this.options.theme().mode,
+        ink: tokens["--scene-ink"] ?? "#141a21",
+        muted: tokens["--scene-muted"] ?? "#9aa5b1",
+        accent: tokens["--scene-accent"] ?? "#0f8b7a",
+        tension: tokens["--scene-tension"] ?? "#d85a3a",
+        background: tokens["--scene-surface"] ?? "#ffffff",
+      },
+    };
+  }
+  present(id: string | undefined, animate: boolean): void {
+    this.presentation = id;
+    if (id) this.handle?.present(id, animate);
+  }
+  update(scope: Readonly<Record<string, number>>): void {
+    this.scope = scope;
+    this.handle?.update({ params: scope });
+  }
+  select(ids: readonly string[]): void {
+    this.selection = ids
+      .filter((id) => id.startsWith(this.slot.id + "."))
+      .map((id) => id.slice(this.slot.id.length + 1));
+    this.handle?.update({ selection: this.selection });
+  }
+  focus(ids: readonly string[]): void {
+    this.highlighted = ids
+      .filter((id) => id.startsWith(this.slot.id + "."))
+      .map((id) => id.slice(this.slot.id.length + 1));
+    this.handle?.update({ highlight: this.highlighted });
+  }
+  highlight(ids: readonly string[]): void {
+    this.focus(ids);
+  }
+  reveal(): void {
+    /* The scene runtime withholds unrevealed stage regions. */
+  }
+  retheme(): void {
+    this.handle?.update(this.context());
+  }
+  resize(width: number, height: number): void {
+    this.size = { width, height };
+    this.handle?.update(this.size);
+  }
+  visibility(visible: boolean): void {
+    this.visible = visible;
+    this.handle?.visibility(visible);
+  }
+  dispose(): void {
+    this.disposed = true;
+    this.handle?.dispose();
+  }
+}

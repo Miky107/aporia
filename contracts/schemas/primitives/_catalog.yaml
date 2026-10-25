@@ -18,6 +18,7 @@ families:
       code,
       space3d,
       sandbox,
+      stage,
     ]
   annotation: [label-readout, highlight, prediction-overlay, sketch-layer, callouts]
 # Capability tags: compose.scene receives only the primitives whose tags intersect the tags of the chosen interaction kind.

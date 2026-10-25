@@ -1,0 +1,121 @@
+import {
+  compileStage,
+  resolveStage,
+  baseStageFrame,
+  stageViewports,
+  StagePlayer,
+  validatePose,
+  mergeFrames,
+  type CompiledStage,
+  type StageContext,
+  type StagePresentation,
+} from "@aporia/scene-stage";
+import { targetExists, renderScene } from "@aporia/scene-runtime";
+import { compileMotion } from "@aporia/scene-runtime/motion";
+import { stagePresentation } from "../shared/stage-presentation.js";
+import type { SpecProblem } from "./validate.js";
+const record = (v: unknown): Record<string, unknown> =>
+  v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+export function stagesOfSpec(spec: unknown): { id: string; composition: CompiledStage }[] {
+  const primitives = record(spec)["primitives"];
+  return Array.isArray(primitives)
+    ? primitives
+        .filter((p: unknown) => record(p)["type"] === "stage")
+        .map((p: unknown) => ({
+          id: String(record(p)["id"]),
+          composition: compileStage(record(p)["composition"]),
+        }))
+    : [];
+}
+export function stageProblems(spec: unknown): SpecProblem[] {
+  try {
+    for (const s of stagesOfSpec(spec)) validateStageStates(spec, s);
+    return [];
+  } catch (error) {
+    return [
+      {
+        code: "invalid_stage",
+        path: "primitives",
+        message: error instanceof Error ? error.message : String(error),
+      },
+    ];
+  }
+}
+function stageContext(spec: unknown, id: string): StageContext {
+  const params = renderScene(spec).externals.find((slot) => slot.id === id)?.scope ?? {};
+  return {
+    width: 640,
+    height: 400,
+    locale: "en",
+    params,
+    theme: {
+      ink: "#111111",
+      muted: "#888888",
+      accent: "#3388bb",
+      tension: "#cc7755",
+      background: "#ffffff",
+    },
+  };
+}
+function validateStageStates(spec: unknown, s: { id: string; composition: CompiledStage }): void {
+  const presentation = stagePresentation(spec, s.id),
+    context = stageContext(spec, s.id);
+  readerDrags(spec, s.composition);
+  const base = baseStageFrame(s.composition, context);
+  for (const pose of Object.values(presentation?.states ?? {})) {
+    Object.values(pose).forEach(validatePose);
+    resolveStage(s.composition, { ...context, pose });
+    stageViewports(s.composition, { ...context, pose });
+  }
+  if (presentation) validateTransitions({ spec, id: s.id, presentation, base });
+}
+function readerDrags(spec: unknown, stage: CompiledStage): void {
+  const declarations = record(record(record(spec)["model"])["params"]);
+  const names = stage.order
+    .flatMap((node) => [node.drag?.x, node.drag?.y])
+    .filter((name): name is string => name !== undefined);
+  for (const name of names) {
+    const declaration = record(declarations[name]),
+      range = declaration["range"];
+    if (
+      !Object.hasOwn(declarations, name) ||
+      declaration["owner"] === "agent" ||
+      !Array.isArray(range)
+    )
+      throw new Error(`stage drag requires a reader-owned ranged parameter: ${name}`);
+  }
+}
+function validateTransitions(input: {
+  spec: unknown;
+  id: string;
+  presentation: StagePresentation;
+  base: ReturnType<typeof mergeFrames>;
+}): void {
+  for (const t of input.presentation.transitions ?? []) {
+    const player = new StagePlayer(
+      { ...input.presentation, initial: t.from },
+      { now: () => 0, request: () => 0, cancel: () => {} },
+      { base: () => input.base, apply: () => {} },
+    );
+    try {
+      player.go(t.to, true);
+    } finally {
+      player.dispose();
+    }
+    const compiled = compileMotion(
+      t.clips,
+      mergeFrames(input.base, input.presentation.states[t.from] ?? {}),
+    );
+    for (const lane of compiled.lanes) {
+      if (!targetExists(input.spec, `${input.id}.${lane.target}`))
+        throw new Error(`unknown choreography target: ${input.id}.${lane.target}`);
+      validatePose({ [lane.property]: lane.tracks.at(-1)?.to ?? 0 });
+    }
+  }
+}
+export async function prepareStageResources(spec: unknown): Promise<void> {
+  const stages = stagesOfSpec(spec);
+  if (!stages.length) return;
+  const { prepareStage } = await import("@aporia/scene-stage/prepare");
+  for (const stage of stages) await prepareStage(stage.composition);
+}

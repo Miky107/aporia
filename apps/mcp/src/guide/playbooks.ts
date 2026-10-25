@@ -28,9 +28,14 @@ export const SHARED = [
   "inspection",
 ] as const;
 
+export const AUTHORING = ["stage", "mathematics", "cameras"] as const;
+export type Procedure = (typeof SHARED)[number] | (typeof AUTHORING)[number];
+const procedurePath = (name: Procedure): string =>
+  `${(AUTHORING as readonly string[]).includes(name) ? "authoring" : "shared"}/${name}.md`;
+
 export interface Playbooks {
   mode(mode: Mode): string;
-  shared(section?: (typeof SHARED)[number]): string;
+  shared(section?: Procedure): string;
   /** The flow playbook for this name, or undefined when there is no flow by that name. */
   flow(name: string): string | undefined;
 }
@@ -47,7 +52,7 @@ export function packageRoot(start: string): string {
 export function createPlaybooks(root: string): Playbooks {
   const paths = [
     ...MODE_NAMES.map((mode) => `modes/${mode}.md`),
-    ...SHARED.map((name) => `shared/${name}.md`),
+    ...[...SHARED, ...AUTHORING].map(procedurePath),
     ...FLOWS.map((name) => `flows/${name}.md`),
   ];
   const snapshot = new Map(
@@ -62,7 +67,7 @@ export function createPlaybooks(root: string): Playbooks {
     mode: (mode) => load(`modes/${mode}.md`),
     shared: (section) =>
       (section === undefined ? SHARED : [section])
-        .map((name) => load(`shared/${name}.md`))
+        .map((name) => load(procedurePath(name)))
         .join("\n\n"),
     flow: (name) => (isFlow(name) ? load(`flows/${name}.md`) : undefined),
   };

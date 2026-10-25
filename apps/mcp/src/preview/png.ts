@@ -5,6 +5,8 @@ import { resolveColorMixes } from "./colors.js";
 import { FALLBACK } from "../../widget/shared/theme.js";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 
+export { FALLBACK as previewPalette };
+
 const require = createRequire(import.meta.url);
 const wasm = readFileSync(require.resolve("@resvg/resvg-wasm/index_bg.wasm"));
 let ready: Promise<void> | undefined;

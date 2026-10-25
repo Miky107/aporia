@@ -157,6 +157,7 @@ export function draggablesOf(spec: unknown, controls: readonly SceneControl[]): 
       .filter(isRecord)
       .flatMap((i) => declared(i, axes)),
     ...implied(spec, axes),
+    ...nativeStageDrags(spec, axes),
   ];
   return all.filter((d, k) => all.findIndex((o) => o.target === d.target) === k);
 }
@@ -167,4 +168,27 @@ export function snapped(d: Pick<Draggable, "min" | "max" | "step">, v: number): 
   if (!(d.step > 0)) return clamped;
   const k = Math.round((clamped - d.min) / d.step);
   return Math.min(d.max, Number((d.min + k * d.step).toFixed(6)));
+}
+
+/** Native stage handles perform the gesture; this registers their authoritative ranges for the host. */
+function nativeStageDrags(spec: unknown, axes: Axes): Draggable[] {
+  return primitivesOf(spec)
+    .filter((p) => p["type"] === "stage")
+    .flatMap((p) =>
+      listAt(recordAt(p, "composition"), "nodes")
+        .filter(isRecord)
+        .flatMap((node) => {
+          const drag = recordAt(node, "drag"),
+            x = axes.get(str(drag["x"]) ?? ""),
+            y = axes.get(str(drag["y"]) ?? "");
+          const primary = x ?? y;
+          if (!primary) return [];
+          return [
+            draggable(`${String(p["id"])}.${String(node["id"])}`, primary, {
+              label: str(node["label"]),
+              ...(x && y ? { y } : {}),
+            }),
+          ];
+        }),
+    );
 }

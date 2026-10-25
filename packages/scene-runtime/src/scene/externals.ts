@@ -1,7 +1,7 @@
 import type { Box } from "../layout/types.js";
 
 /** Primitive types the SVG runtime does not draw: the host mounts their engines over the reserved box. */
-export const EXTERNAL_TYPES = ["space3d", "sandbox"] as const;
+export const EXTERNAL_TYPES = ["space3d", "sandbox", "stage"] as const;
 export type ExternalType = (typeof EXTERNAL_TYPES)[number];
 
 /**

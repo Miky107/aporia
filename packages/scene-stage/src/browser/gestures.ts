@@ -14,10 +14,19 @@ function nodeAt(port: Port, event: Event): StageNode | undefined {
   const element = (event.target as Element | null)?.closest("[data-stage-node]");
   return port.stage.byId.get(element?.getAttribute("data-stage-node") ?? "");
 }
-function clamp(node: StageNode, value: number): number {
-  const d = node.drag;
-  return d ? Math.min(d.max, Math.max(d.min, Math.round(value / d.step) * d.step)) : value;
+function clamp(
+  node: StageNode,
+  value: number,
+  domain?: { min: number; max: number; step: number },
+): number {
+  const d = domain ?? node.drag;
+  if (!d) return value;
+  const min = Math.max(d.min, node.drag?.min ?? d.min),
+    max = Math.min(d.max, node.drag?.max ?? d.max);
+  const snapped = d.step > 0 ? min + Math.round((value - min) / d.step) * d.step : value;
+  return Math.min(max, Math.max(min, snapped));
 }
+
 interface Drag {
   node: StageNode;
   x: number;
@@ -61,7 +70,15 @@ class Gestures {
     for (const axis of ["x", "y"] as const) {
       const name = drag.node.drag?.[axis];
       if (name)
-        this.port.parameter(name, clamp(drag.node, (drag.params[name] ?? 0) + delta[axis]), false);
+        this.port.parameter(
+          name,
+          clamp(
+            drag.node,
+            (drag.params[name] ?? 0) + delta[axis],
+            this.port.context().parameterRanges?.[name],
+          ),
+          false,
+        );
     }
     this.port.relinquish(drag.node.id, axes(drag.node));
   }
@@ -144,7 +161,15 @@ function keyParameter(port: Port, node: StageNode, event: KeyboardEvent): void {
   const name = node.drag[change[0]];
   if (!name) return;
   const params = gestureParams(port, node);
-  port.parameter(name, clamp(node, (params[name] ?? 0) + change[1] * node.drag.step), true);
+  port.parameter(
+    name,
+    clamp(
+      node,
+      (params[name] ?? 0) + change[1] * keyStep(port, name, node.drag.step),
+      port.context().parameterRanges?.[name],
+    ),
+    true,
+  );
   port.relinquish(node.id, axes(node));
   event.preventDefault();
 }
@@ -161,4 +186,9 @@ function gestureParams(port: Port, node: StageNode): Readonly<Record<string, num
     if (name && Number.isFinite(value)) params[name] = value;
   }
   return params;
+}
+
+function keyStep(port: Port, name: string, fallback: number): number {
+  const domain = port.context().parameterRanges?.[name];
+  return domain ? domain.step || Math.max(1e-9, (domain.max - domain.min) / 100) : fallback;
 }

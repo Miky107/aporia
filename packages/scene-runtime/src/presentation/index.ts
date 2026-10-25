@@ -1,3 +1,5 @@
+import { stageReference, stageViewportExists } from "./stage-references.js";
+import { parseMotionPlan } from "../motion/index.js";
 import { PresentationSchema, type Presentation } from "@aporia/core/generated";
 export type { Presentation };
 export type PresentationState = Presentation["states"][string];
@@ -21,13 +23,17 @@ function containsId(v: unknown, id: string): boolean {
   );
 }
 export function targetExists(spec: unknown, ref: string): boolean {
-  const [root, part] = ref.split(".");
+  const [root, ...parts] = ref.split(".");
   const primitive = list(record(spec)["primitives"]).find((p) => record(p)["id"] === root);
+  if (primitive === undefined) return false;
+  if (parts.length === 0) return true;
+  if (record(primitive)["type"] === "stage") return stageReference(primitive, parts);
   return (
-    primitive !== undefined &&
-    (part === undefined || opaquePart(primitive, part) || containsId(primitive, part))
+    parts.length === 1 &&
+    (opaquePart(primitive, parts[0] ?? "") || containsId(primitive, parts[0] ?? ""))
   );
 }
+
 function paramProblems(
   state: PresentationState,
   params: Record<string, unknown>,
@@ -73,16 +79,48 @@ export function presentationProblems(spec: unknown): string[] {
   if (!Object.hasOwn(p.states, p.initial)) problems.push("presentation.initial: unknown state");
   for (const [id, state] of Object.entries(p.states)) {
     const path = `presentation.states.${id}`;
-    problems.push(...paramProblems(state, params, path), ...cameraProblems(spec, state, path));
+    problems.push(
+      ...paramProblems(state, params, path),
+      ...cameraProblems(spec, state, path),
+      ...objectProblems(spec, state, path),
+    );
     problems.push(
       ...(state.focus ?? [])
         .filter((ref) => !targetExists(spec, ref))
         .map((ref) => `${path}.focus: unknown target ${ref}`),
     );
   }
+  problems.push(...transitionProblems(p));
   return problems;
 }
 
 function opaquePart(primitive: unknown, part: string): boolean {
   return record(primitive)["type"] === "sandbox" && /^[A-Za-z][\w-]{0,100}$/.test(part);
+}
+
+function objectProblems(spec: unknown, state: PresentationState, path: string): string[] {
+  return [
+    ...Object.keys(state.objects ?? {})
+      .filter((ref) => !targetExists(spec, ref))
+      .map((ref) => `${path}.objects: unknown target ${ref}`),
+    ...Object.keys(state.stageCameras ?? {})
+      .filter((ref) => !stageViewportExists(spec, ref))
+      .map((ref) => `${path}.stageCameras: unknown viewport ${ref}`),
+  ];
+}
+
+function transitionProblems(p: Presentation): string[] {
+  const problems: string[] = [];
+  for (const transition of p.transitions ?? []) {
+    try {
+      if (!Object.hasOwn(p.states, transition.from) || !Object.hasOwn(p.states, transition.to))
+        throw new Error("unknown transition state");
+      parseMotionPlan(transition.clips);
+    } catch (error) {
+      problems.push(
+        `presentation.transitions: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  return problems;
 }

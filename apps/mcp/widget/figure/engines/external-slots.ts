@@ -166,6 +166,7 @@ class Program implements Mounted {
   }
   private init() {
     return {
+      visible: this.visible,
       selection: this.localIds(this.o.view?.selection ?? []),
       params: this.scope,
       revealed: this.revealed,

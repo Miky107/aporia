@@ -117,9 +117,9 @@ export function snapshotWidget(options: WidgetResourceOptions = {}): WidgetSnaps
     ...VIEWS.map(
       (view) => [view.file, readText(`${dir}${view.file}`, NOT_BUILT(view.file))] as const,
     ),
-    ...assetFiles(dir).map(
-      (file) => [`assets/${file}`, readText(`${dir}assets/${file}`, "")] as const,
-    ),
+    ...assetFiles(dir)
+      .filter((file) => !existsSync(`${dir}assets/${file.replace(/\.js$/, "-part-0.js")}`))
+      .map((file) => [`assets/${file}`, readText(`${dir}assets/${file}`, "")] as const),
   ]);
 }
 
@@ -130,6 +130,7 @@ function registerAssets(
   onRead?: (uri: string) => void,
 ): void {
   for (const [path, text] of snapshot) {
+    if (snapshot.has(path.replace(/\.js$/, "-part-0.js"))) continue;
     if (!path.startsWith("assets/")) continue;
     const file = path.slice("assets/".length);
     const uri = `${ASSET_URI_PREFIX}${file}`;

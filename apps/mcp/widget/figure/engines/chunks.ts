@@ -5,6 +5,8 @@
 // origin serves files, the chunk is read as an MCP resource (`ui://aporia/assets/<file>`) and injected as an inline
 // script, which the host's default `script-src 'unsafe-inline'` allows. When neither works the figure degrades (3D to
 // its table, sandboxes to their fallback text).
+import type * as StageAPI from "@aporia/scene-stage";
+import type * as MathAPI from "@aporia/scene-stage/math";
 import type { Space3dEngine } from "@aporia/scene-3d";
 
 import { ASSET_URI_PREFIX } from "../../../src/shared/types.js";
@@ -12,12 +14,13 @@ import type { SandboxScripts } from "./sandbox/host.js";
 import type { ScriptSource } from "./sandbox/srcdoc.js";
 import { isSpace3dEngine } from "./space3d.js";
 
-export type AssetName = "three" | "d3" | "space3d";
+export type AssetName = "three" | "d3" | "space3d" | "stage" | "math";
 export type SandboxLib = Exclude<AssetName, "space3d">;
 
 /** File names under `dist/widget/assets/` by chunk, injected by scripts/build-widget.ts. */
 declare const __APORIA_ASSETS__: Readonly<Partial<Record<AssetName, string>>> | undefined;
 /** Source of the in-sandbox runtime (engines/sandbox/runtime.ts as an IIFE), injected by the build. */
+declare const __APORIA_ASSET_PARTS__: Readonly<Record<string, readonly string[]>> | undefined;
 declare const __APORIA_SANDBOX_RUNTIME__: string | undefined;
 
 /** Global the space3d chunk (engines/space3d-chunk.ts) assigns the engine to. */
@@ -54,7 +57,11 @@ export async function scriptSource(
   if (!file) return undefined;
   if (source.base)
     return { src: new URL(file, source.base.endsWith("/") ? source.base : `${source.base}/`).href };
-  const text = await source.read?.(`${ASSET_URI_PREFIX}${file}`).catch(() => undefined);
+  const parts =
+    typeof __APORIA_ASSET_PARTS__ === "undefined"
+      ? [file]
+      : (__APORIA_ASSET_PARTS__[file] ?? [file]);
+  const text = await readParts(parts, source);
   return text ? { text } : undefined;
 }
 
@@ -115,7 +122,7 @@ export async function loadSpace3d(
   return isSpace3dEngine(engine) ? engine : undefined;
 }
 
-const SANDBOX_LIBS: readonly SandboxLib[] = ["three", "d3"];
+const SANDBOX_LIBS: readonly SandboxLib[] = ["three", "d3", "stage", "math"];
 export const isSandboxLib = (v: unknown): v is SandboxLib => SANDBOX_LIBS.includes(v as SandboxLib);
 
 /** Scripts for a sandboxed program: the bundled runtime and the libraries it asked for. Undefined without a runtime. */
@@ -136,4 +143,41 @@ export async function sandboxScripts(
     libs: Object.fromEntries(loaded),
     ...(origin === undefined ? {} : { scriptOrigin: origin }),
   };
+}
+
+export interface StageLibraries {
+  readonly stage: typeof StageAPI;
+  readonly math?: typeof MathAPI;
+}
+export async function loadStage(
+  source: AssetSource,
+  math: boolean,
+  doc: Document = document,
+): Promise<StageLibraries> {
+  if (!(await loadChunk("stage", source, doc))) throw new Error("stage library could not load");
+  const loaded = globalThis as unknown as {
+    __aporiaStage: StageLibraries["stage"];
+    __aporiaMath?: StageLibraries["math"];
+  };
+  if (typeof loaded.__aporiaStage.mountStage !== "function")
+    throw new Error("invalid stage library");
+  if (math && !(await loadChunk("math", source, doc)))
+    throw new Error("mathematics library could not load");
+  return {
+    stage: loaded.__aporiaStage,
+    ...(loaded.__aporiaMath ? { math: loaded.__aporiaMath } : {}),
+  };
+}
+
+async function readParts(
+  parts: readonly string[],
+  source: AssetSource,
+): Promise<string | undefined> {
+  const loaded: string[] = [];
+  for (const part of parts) {
+    const text = await source.read?.(`${ASSET_URI_PREFIX}${part}`).catch(() => undefined);
+    if (text === undefined) return undefined;
+    loaded.push(text);
+  }
+  return loaded.join("");
 }

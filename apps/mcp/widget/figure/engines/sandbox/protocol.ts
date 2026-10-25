@@ -15,6 +15,7 @@ export interface SandboxInit {
   readonly presentation?: string;
   readonly locale?: string;
   readonly type: "init";
+  readonly visible?: boolean;
   readonly params: Readonly<Record<string, number>>;
   readonly revealed: boolean;
   readonly reducedMotion: boolean;

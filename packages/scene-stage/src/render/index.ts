@@ -8,7 +8,8 @@ import { overlay } from "./overlays.js";
 import { nodeViewport, stageViewports, type Viewport } from "../geometry/viewports.js";
 import type { ResolvedNode } from "../types.js";
 
-export function renderStage(stage: CompiledStage, context: StageContext): VNode {
+export function renderStage(stage: CompiledStage, given: StageContext): VNode {
+  const context = styledContext(stage, given);
   const nodes = resolveStage(stage, context),
     defined = stage.order.filter((n) => n.definition);
   const visible = nodes.filter((n) => !defined.some((d) => inside(stage, n.source.id, d.id)));
@@ -76,4 +77,15 @@ function clipAncestors(stage: CompiledStage, node: ResolvedNode, context: StageC
     ancestor = stage.byId.get(a.parent ?? "");
   }
   return { ...body, attrs: { ...body.attrs, "data-key": node.source.id } };
+}
+
+function styledContext(stage: CompiledStage, context: StageContext): StageContext {
+  if (!stage.spec.palette) return context;
+  const roles = Object.fromEntries(
+    Object.entries(stage.spec.palette).map(([role, value]) => [
+      role,
+      typeof value === "string" ? value : value[context.theme.mode ?? "light"],
+    ]),
+  );
+  return { ...context, theme: { ...context.theme, roles: { ...roles, ...context.theme.roles } } };
 }

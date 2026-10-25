@@ -3,7 +3,7 @@ import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
 import { compileStage } from "../compile.js";
 import { renderStage } from "../render/index.js";
-import { resolveStage } from "../resolve/index.js";
+import { baseStageFrame } from "../frame.js";
 import { StagePlayer, type StagePresentation } from "../playback.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import { bindGestures } from "./gestures.js";
@@ -63,10 +63,7 @@ function mountCompiled(
   };
   const player = options.presentation
     ? new StagePlayer(options.presentation, options.clock ?? browserClock(), {
-        base: () =>
-          Object.fromEntries(
-            resolveStage(stage, { ...context, pose: {} }).map((n) => [n.source.id, n.props]),
-          ),
+        base: () => baseStageFrame(stage, context),
         apply: (pose) => {
           context = { ...context, pose };
           paint();

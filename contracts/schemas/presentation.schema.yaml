@@ -15,6 +15,38 @@ properties:
       additionalProperties: false
       properties:
         params: { type: object, maxProperties: 12, additionalProperties: { type: number } }
+        objects:
+          type: object
+          maxProperties: 400
+          additionalProperties:
+            type: object
+            maxProperties: 24
+            additionalProperties:
+              oneOf:
+                - { type: number }
+                - { type: string, maxLength: 2000 }
+                - type: array
+                  maxItems: 50000
+                  items:
+                    oneOf:
+                      - { type: number }
+                      - type: array
+                        maxItems: 50000
+                        items:
+                          oneOf:
+                            - { type: number }
+                            - { type: array, maxItems: 3, items: { type: number } }
+        stageCameras:
+          type: object
+          maxProperties: 12
+          additionalProperties:
+            type: object
+            additionalProperties: false
+            required: [center, scale]
+            properties:
+              center: { type: array, minItems: 2, maxItems: 2, items: { type: number } }
+              scale: { type: number, exclusiveMinimum: 0 }
+
         focus: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
         cameras:
           type: object
@@ -28,6 +60,23 @@ properties:
               target: *vec
               padding: { type: number, minimum: 1, maximum: 4 }
               duration: { type: number, minimum: 0, maximum: 5000 }
+  transitions:
+    type: array
+    maxItems: 48
+    items:
+      type: object
+      additionalProperties: false
+      required: [from, to, clips]
+      properties:
+        from: { type: string, minLength: 1, maxLength: 60 }
+        to: { type: string, minLength: 1, maxLength: 60 }
+        clips:
+          {
+            type: object,
+            additionalProperties: true,
+            description: "A bounded declarative motion plan, validated before playback.",
+          }
+
 examples:
   - initial: overview
     states:

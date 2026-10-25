@@ -307,3 +307,124 @@ test("presentation updates cut by default and animate only when the author reque
   });
   expect(invalid.isError).toBe(true);
 });
+test("persists native object presentation and refuses invalid choreography before publishing", async () => {
+  const scene = nativeStageDraft();
+  expect((await invoke(showTool(deps), { project, spec: scene })).isError).not.toBe(true);
+  expect(
+    (
+      await invoke(updateTool(deps), {
+        project,
+        figure: 1,
+        presentation: "b",
+        transition: "animate",
+      })
+    ).isError,
+  ).not.toBe(true);
+  expect((await state()).structuredContent).toMatchObject({
+    presentation: "b",
+    transition: "animate",
+  });
+  const reopened = await invoke(projectTool({ ...deps, store: createFsStore(home) }), {
+    project,
+    figure: 1,
+  });
+  expect(reopened.structuredContent?.live).toMatchObject({ presentation: "b" });
+  const bad = await invoke(updateTool(deps), {
+    project,
+    figure: 1,
+    patch: {
+      presentation: {
+        transitions: [
+          {
+            from: "a",
+            to: "b",
+            clips: {
+              kind: "tween",
+              target: "scene.missing",
+              property: "x",
+              from: 0,
+              to: 1,
+              duration: 100,
+            },
+          },
+        ],
+      },
+    },
+  });
+  expect(bad.isError).toBe(true);
+  expect((await state()).structuredContent?.version).toBe(1);
+});
+test("rejects a broken packaged formula with repair text before saving a figure", async () => {
+  const result = await invoke(showTool(deps), {
+    project,
+    spec: {
+      primitives: [
+        {
+          type: "stage",
+          id: "scene",
+          composition: { nodes: [{ id: "formula", kind: "math", tex: "\\frac{" }] },
+        },
+      ],
+    },
+  });
+  expect(result.isError).toBe(true);
+  const first = result.content[0];
+  if (first?.type !== "text") throw new Error("missing refusal");
+  expect(first.text).toContain("stage preparation failed");
+  expect((await deps.store.load(project))?.figures).toHaveLength(0);
+});
+
+function nativeStageDraft() {
+  return {
+    primitives: [
+      {
+        type: "stage",
+        id: "scene",
+        composition: { nodes: [{ id: "point", kind: "circle", x: 0, y: 50 }] },
+      },
+    ],
+    presentation: {
+      initial: "a",
+      states: {
+        a: { objects: { "scene.point": { x: 0 } } },
+        b: { objects: { "scene.point": { x: 100 } } },
+      },
+      transitions: [
+        {
+          from: "a",
+          to: "b",
+          clips: { kind: "tween", target: "scene.point", property: "x", to: 100, duration: 500 },
+        },
+      ],
+    },
+  };
+}
+
+test("rejects transitions that do not reach their declared destination", async () => {
+  const scene = nativeStageDraft();
+  const transition = scene.presentation.transitions[0];
+  if (!transition) throw new Error("missing transition fixture");
+  transition.clips.to = 50;
+  const result = await invoke(showTool(deps), { project, spec: scene });
+  expect(result.isError).toBe(true);
+  expect(JSON.stringify(result.content)).toContain("does not reach");
+  expect((await deps.store.load(project))?.figures).toHaveLength(0);
+});
+test("keeps mathematical part references on copied objects", async () => {
+  const scene = {
+    primitives: [
+      {
+        type: "stage",
+        id: "s",
+        composition: {
+          nodes: [
+            { id: "a", kind: "math", tex: "{{term}}", parts: { term: "x" } },
+            { id: "b", copyOf: "a", x: 100 },
+          ],
+        },
+      },
+    ],
+    presentation: { initial: "a", states: { a: { objects: { "s.b.term": { x: 10 } } } } },
+  };
+  expect((await invoke(showTool(deps), { project, spec: scene })).isError).not.toBe(true);
+});

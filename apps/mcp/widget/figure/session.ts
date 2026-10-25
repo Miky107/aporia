@@ -45,6 +45,7 @@ export function assetsOf(
 }
 
 export interface FigureSession {
+  readonly ready?: Promise<void>;
   readonly hasSpatial: boolean;
   resetView(): void;
   present?(id: string | undefined, animate: boolean): void;
@@ -93,7 +94,9 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
   const restored = paramsFromTrail(o.meta.trail, first.instance.params);
   if (Object.keys(restored).length > 0) first.setParams(restored);
   first.setParams(shownParams(o.meta, first.instance.params));
-  return sessionOf(first, o);
+  const session = sessionOf(first, o);
+  await session.ready;
+  return session;
 }
 
 function dragCallbacks(o: SessionOptions, allowed: () => boolean) {
@@ -136,7 +139,7 @@ function combinedReadouts(
 
 function contentSizing(scene: Scene2d, o: SessionOptions): Pick<ExternalsOptions, "onHeight"> {
   return scene.instance.externals.length === 1 &&
-    scene.instance.externals[0]?.type === "sandbox" &&
+    ["sandbox", "stage"].includes(scene.instance.externals[0]?.type ?? "") &&
     o.onHeight
     ? { onHeight: o.onHeight }
     : {};
@@ -148,6 +151,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   const externals: Externals = mountExternals(scene.instance.externals, o.width, o.height, {
     ...externalState(o),
     layer: o.layer,
+    spec: o.meta.spec,
     assets: o.assets,
     localization: o.meta.localization,
     t: o.text.t,
@@ -164,6 +168,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
     onDegrade: o.onDegrade,
   });
   return {
+    ready: externals.ready ?? Promise.resolve(),
     hasSpatial: scene.instance.externals.some((slot) => slot.type === "space3d"),
     resetView: externals.reset,
     ...viewCommands(externals, o),

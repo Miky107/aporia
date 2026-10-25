@@ -9,6 +9,7 @@ import { MODE_NAMES } from "../src/domain/types.js";
 import {
   FLOWS,
   SHARED,
+  AUTHORING,
   createPlaybooks,
   packageRoot,
   type Playbooks,
@@ -44,6 +45,10 @@ const skillBody = (): string[] => [
     (name) =>
       `- [${name}](references/shared/${name}.md): shared procedure; also available through aporia_guide topic "${name}".`,
   ),
+  ...AUTHORING.map(
+    (name) =>
+      `- [${name}](references/authoring/${name}.md): read when authoring this capability; aporia_guide topic "${name}".`,
+  ),
   "- `references/shared.md` combines those sections for hosts that need one file; prefer the relevant individual section.",
   "- `references/flows/<flow>.md`: course, stuck, explanation, review, defense and urgency.",
   "- `references/primitives/<type>.md`: complete catalog metadata, including nested fields and expression scopes; also available as aporia_guide primitive.<type>.",
@@ -60,6 +65,8 @@ async function writeModes(playbooks: Playbooks, references: string): Promise<voi
   await write(join(references, "shared.md"), playbooks.shared());
   for (const section of SHARED)
     await write(join(references, "shared", `${section}.md`), playbooks.shared(section));
+  for (const section of AUTHORING)
+    await write(join(references, "authoring", `${section}.md`), playbooks.shared(section));
   for (const flow of FLOWS) {
     const text = playbooks.flow(flow);
     if (text === undefined) throw new Error(`the playbooks have no flow "${flow}"`);

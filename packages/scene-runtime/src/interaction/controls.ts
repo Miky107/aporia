@@ -209,9 +209,26 @@ export function controlsOfSpec(spec: SceneSpec, ext: SpecExtensions): SceneContr
     ),
   );
   const live = declared.filter((c) => read.has(c.param));
-  const taken = new Set([...declared.map((c) => c.param), ...draggedParams(all)]);
+  const taken = new Set([
+    ...declared.map((c) => c.param),
+    ...draggedParams(all),
+    ...nativeDraggedParams(spec),
+  ]);
   const extra = implied(src, read, taken, labels).flatMap((i, k) =>
     controlOf(src, i, live.length + k),
   );
   return [...live, ...extra].slice(0, CATALOG_RULES.rules.maxControls);
+}
+
+function nativeDraggedParams(spec: SceneSpec): string[] {
+  return spec.primitives
+    .filter((p) => p.type === "stage")
+    .flatMap((p) => {
+      const composition = (
+        p as unknown as { composition?: { nodes?: { drag?: { x?: string; y?: string } }[] } }
+      ).composition;
+      return (composition?.nodes ?? [])
+        .flatMap((n) => [n.drag?.x, n.drag?.y])
+        .filter((name): name is string => name !== undefined);
+    });
 }

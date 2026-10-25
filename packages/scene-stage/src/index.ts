@@ -15,3 +15,6 @@ export * from "./geometry/calculus.js";
 export * from "./browser/mount.js";
 export * from "./playback.js";
 export * from "./math/matrix.js";
+export * from "./preparation.js";
+export { validatePose } from "./resolve/properties.js";
+export { baseStageFrame } from "./frame.js";

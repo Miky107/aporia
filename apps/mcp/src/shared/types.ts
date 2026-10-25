@@ -185,7 +185,7 @@ export const TOOL = {
 
 export const RESOURCE = {
   // A widget resource URI is a cache key in MCP Apps hosts. Bump the version whenever the document changes.
-  figure: "ui://aporia/figure/v2.html",
+  figure: "ui://aporia/figure/v3.html",
 } as const;
 
 /** Prefix of the engine chunk resources (`ui://aporia/assets/<file>`): the server registers them, the widget reads them. */

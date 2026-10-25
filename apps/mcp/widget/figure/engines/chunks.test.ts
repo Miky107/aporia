@@ -51,3 +51,16 @@ describe("engine chunks", () => {
     expect(originOf("not a url")).toBeUndefined();
   });
 });
+
+it("assembles bounded MCP resource parts before executing a library", async () => {
+  vi.stubGlobal("__APORIA_ASSETS__", { math: "math.js" });
+  vi.stubGlobal("__APORIA_ASSET_PARTS__", { "math.js": ["math-part-0.js", "math-part-1.js"] });
+  const read = vi.fn((uri: string) => Promise.resolve(uri.endsWith("0.js") ? "var math=" : "{};"));
+  expect(await scriptSource("math", { read })).toEqual({ text: "var math={};" });
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(await scriptSource("math", { base: "https://assets.test" })).toEqual({
+    src: "https://assets.test/math.js",
+  });
+  read.mockResolvedValueOnce(undefined as unknown as string);
+  expect(await scriptSource("math", { read })).toBeUndefined();
+});
