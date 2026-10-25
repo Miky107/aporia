@@ -11,7 +11,9 @@ export type BindingTargets = ReadonlyMap<string, Readonly<Record<string, number>
 
 /** A prop is driven by the control only if it holds a plain number or a `$param`; derived refs and expressions already follow the params. */
 const isOverridable = (current: unknown): boolean =>
-  current === undefined || typeof current === "number" || (typeof current === "string" && current.startsWith("$"));
+  current === undefined ||
+  typeof current === "number" ||
+  (typeof current === "string" && current.startsWith("$"));
 
 /** O(bindings x targets): the values every binding writes under these params. */
 export function bindingTargets(bindings: readonly Binding[], params: Params): BindingTargets {
@@ -29,8 +31,16 @@ export function bindingTargets(bindings: readonly Binding[], params: Params): Bi
 
 /** O(size of the primitive's props): one primitive with bindings applied, then `$param` substituted. Pure. */
 export function bindOne(primitive: Primitive, targets: BindingTargets, params: Params): Props {
-  const bound = Object.entries(targets.get(primitive.id) ?? {}).filter(([prop]) => isOverridable((primitive as Props)[prop]));
-  return substituteParams({ ...primitive, ...Object.fromEntries(bound) }, params) as Props;
+  const bound = Object.entries(targets.get(primitive.id) ?? {}).filter(([prop]) =>
+    isOverridable((primitive as Props)[prop]),
+  );
+  const props = { ...primitive, ...Object.fromEntries(bound) } as Props;
+  // Stage owns expression evaluation and needs the original gesture bindings.
+  if (primitive.type === "stage") {
+    const { composition, ...outer } = props;
+    return { ...(substituteParams(outer, params) as Props), composition };
+  }
+  return substituteParams(props, params) as Props;
 }
 
 /** Primitive props with bindings applied, then `$param` substituted. Pure: the spec is never mutated. */

@@ -91,6 +91,31 @@ describe("external slots", () => {
   });
 });
 
+it("preserves stage gesture and formula identities while refreshing its scope", () => {
+  const composition = {
+    nodes: [
+      { id: "dot", kind: "circle", x: "$force", drag: { x: "force" } },
+      { id: "formula", kind: "math", tex: "{{term}}+1", parts: { term: "$force" } },
+      {
+        id: "world",
+        kind: "space3d",
+        scene: { objects: [{ id: "piece", shape: "sphere", position: ["$force", 0, 0] }] },
+      },
+    ],
+  };
+  const spec = {
+    ...scene(),
+    layout: undefined,
+    primitives: [{ type: "stage", id: "stage", composition }],
+  };
+  const instance = createSceneInstance(spec, { width: 390, height: 260 });
+  expect(instance.externals[0]?.props["composition"]).toEqual(composition);
+  instance.setParams({ force: 7 });
+  expect(instance.externals[0]?.props["composition"]).toEqual(composition);
+  expect(instance.externals[0]?.scope).toEqual({ force: 7, double: 14 });
+  expect(composition.nodes[0]?.x).toBe("$force");
+});
+
 describe("external fallbacks", () => {
   const ctx = contextFor([], 640, 320);
   const space = (scene()["primitives"] as Record<string, unknown>[])[0] ?? {};

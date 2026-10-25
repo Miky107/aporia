@@ -5,10 +5,11 @@ import { translator } from "../../shared/i18n.js";
 import { StageSlot } from "./stage.js";
 import { loadStage } from "./chunks.js";
 import type { ExternalsOptions } from "./externals.js";
-import type { ExternalSlot } from "@aporia/scene-runtime";
+import { createSceneInstance, preloadRenderers } from "@aporia/scene-runtime";
 vi.mock("./chunks.js", () => ({ loadStage: vi.fn() }));
 const spec = {
-  model: { params: { p: { init: 10, range: [0, 100], step: 0.5 } } },
+  version: "2",
+  model: { kind: "custom", params: { p: { init: 10, range: [0, 100], step: 0.5 } }, checks: [] },
   primitives: [
     {
       type: "stage",
@@ -53,13 +54,10 @@ function options(): ExternalsOptions {
     onParamSettle: vi.fn(),
   };
 }
-const slot: ExternalSlot = {
-  id: "scene",
-  type: "stage",
-  box: { x: 0, y: 0, width: 390, height: 260 },
-  props: spec.primitives[0]?.composition ? { composition: spec.primitives[0].composition } : {},
-  scope: { p: 10 },
-};
+await preloadRenderers(["stage"]);
+const runtime = createSceneInstance(spec, { width: 390, height: 260 });
+const slot = runtime.externals[0];
+if (!slot) throw new Error(JSON.stringify(runtime.degradation));
 it("mounts the native kernel, updates it in place and keeps selection across themes", async () => {
   vi.mocked(loadStage).mockResolvedValue({ stage });
   const el = document.createElement("div"),

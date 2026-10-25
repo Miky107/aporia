@@ -28,7 +28,7 @@ const isRecord = (v: unknown): v is Readonly<Record<string, unknown>> =>
 /** Same depth core checks (items, cells, nodes). */
 const WALK_DEPTH = 4;
 /** Prose and code shown as written: their braces are content. */
-const LITERAL_PROPS: ReadonlySet<string> = new Set(["code", "source", "lines"]);
+const LITERAL_PROPS: ReadonlySet<string> = new Set(["code", "source", "lines", "composition"]);
 
 /** The rule when `value` is a readable `toneWhen`. */
 export function toneWhenOf(value: unknown): ToneWhen | undefined {
