@@ -2,7 +2,7 @@ import type { FigureViewState, CameraPose } from "../../src/shared/types.js";
 import { preserveFigureFocus } from "./view/focus-continuity.js";
 import { publicationState } from "./publication-state.js";
 import { readerContinuity, readerContinuityAllowed } from "./reader-continuity.js";
-import { withCamera, versionKey, restoreView } from "./view-state.js";
+import { withCamera, versionKey, restoreView, inputView } from "./view-state.js";
 export { versionKey } from "./view-state.js";
 import type { FigureStateResult, Localization, ShowMeta } from "../../src/shared/types.js";
 import { REAL_TIMERS, type Timers } from "../shared/debounce.js";
@@ -408,7 +408,7 @@ export class FigureShell {
   private setParams(partial: Readonly<Record<string, number>>): void {
     const s = this.session;
     if (!s) return;
-    s.setParams(partial, "reader");
+    this.viewState = inputView(s, this.viewState, partial);
     this.controls?.sync(s.scene.instance.params);
     this.afterParams();
   }

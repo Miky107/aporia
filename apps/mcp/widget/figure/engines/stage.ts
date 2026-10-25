@@ -126,10 +126,13 @@ export class StageSlot implements Mounted {
     };
   }
   restore(view: FigureViewState): void {
+    const handle = this.handle;
+    if (!handle) return;
+    if (view.parameters?.length) handle.input?.(this.scope, view.parameters);
     const prefix = `${this.slot.id}._camera.`;
     for (const [ref, pose] of Object.entries(view.cameras ?? {}))
       if (ref.startsWith(prefix))
-        this.handle?.restoreCamera(ref.slice(prefix.length), {
+        handle.restoreCamera(ref.slice(prefix.length), {
           position: pose.position,
           target: pose.target,
           ...(pose.quaternion ? { quaternion: pose.quaternion } : {}),

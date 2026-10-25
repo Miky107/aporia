@@ -32,6 +32,7 @@ import {
 
 /** The display state one call asks the view for (aporia_show set and focus); never saved with the version. */
 export interface Shown {
+  readonly presentationRevision?: number;
   readonly transition?: "cut" | "animate";
   readonly presentation?: string;
   readonly view?: FigureViewState;
@@ -274,8 +275,13 @@ export function figureResult(
   });
 }
 
-function presentationMeta(shown: Shown): Pick<ShowMeta, "presentation" | "view" | "transition"> {
+function presentationMeta(
+  shown: Shown,
+): Pick<ShowMeta, "presentation" | "view" | "transition" | "presentationRevision"> {
   return {
+    ...(shown.presentationRevision === undefined
+      ? {}
+      : { presentationRevision: shown.presentationRevision }),
     ...(shown.presentation === undefined ? {} : { presentation: shown.presentation }),
     ...(shown.transition === undefined ? {} : { transition: shown.transition }),
     ...(shown.view === undefined ? {} : { view: shown.view }),

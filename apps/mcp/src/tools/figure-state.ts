@@ -18,7 +18,7 @@ import {
   requireProject,
   textResult,
 } from "./context.js";
-import { figureView } from "./figure-view.js";
+import { figureView, type Shown } from "./figure-view.js";
 import { settledParams } from "./settled-params.js";
 import { recordLive, liveShown } from "./figure-live.js";
 import { saveFigure } from "./figure-version.js";
@@ -39,6 +39,7 @@ const shape = {
         .record(z.string().min(1).max(100), z.number())
         .refine((v) => Object.keys(v).length <= 12),
       presentation: z.string().min(1).max(60).optional(),
+      presentationRevision: z.number().int().min(0).optional(),
     })
     .optional(),
   project: z.string().min(1).optional(),
@@ -169,6 +170,7 @@ async function persistWidgetState(
   const { input, now } = change;
   if (figureEntry(found, base.figure)?.latest !== base.version)
     return { project: found, version: base };
+  if (staleReaderState(input, liveShown(found, base))) return { project: found, version: base };
   const version = withWidgetState(base, input);
   const params = widgetParams(base, input);
   const view = widgetView(input, found, version);
@@ -184,6 +186,17 @@ async function persistWidgetState(
   const snapshot = withLiveSnapshot(project, version);
   return { project: await saveFigure(tx, project, snapshot, now), version: snapshot };
 }
+function staleReaderState(input: Input, shown: Shown): boolean {
+  const observed = input.readoutState,
+    required = input.view?.parameters !== undefined;
+  if (!observed) return required;
+  const sameRevision = observed.presentationRevision === (shown.presentationRevision ?? 0),
+    sameState = observed.presentation === shown.presentation;
+  return required
+    ? !sameRevision || !sameState
+    : (observed.presentationRevision !== undefined && !sameRevision) ||
+        (observed.presentation !== undefined && !sameState);
+}
 
 export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
   defineTool({
@@ -198,20 +211,23 @@ export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     handler: (input) => state(deps, input),
   });
 
-function shouldSaveView(input: Input, project: ProjectFile, version: FigureVersion): boolean {
-  if (input.view === undefined || input.version !== version.version) return false;
-  const prior = figureEntry(project, version.figure)?.live?.view;
-  return JSON.stringify(prior) !== JSON.stringify(cleanView(input.view, version.spec));
-}
-
 function widgetParams(base: FigureVersion, input: Input): Record<string, number> {
   return input.version === base.version ? settledParams(base, input.trail) : {};
 }
 
 function widgetView(input: Input, project: ProjectFile, version: FigureVersion) {
-  return shouldSaveView(input, project, version) && input.view
-    ? cleanView(input.view, version.spec)
-    : undefined;
+  if (!input.view || input.version !== version.version) return undefined;
+  const prior = figureEntry(project, version.figure)?.live?.view;
+  const view = cleanView(
+    {
+      ...input.view,
+      ...(input.view.parameters === undefined && prior?.parameters !== undefined
+        ? { parameters: prior.parameters }
+        : {}),
+    },
+    version.spec,
+  );
+  return JSON.stringify(prior) === JSON.stringify(view) ? undefined : view;
 }
 
 function withLiveSnapshot(project: ProjectFile, version: FigureVersion): FigureVersion {

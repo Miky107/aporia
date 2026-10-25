@@ -124,7 +124,7 @@ export function mountExternals(
     };
   });
   const stopVisibility = watchVisibility(entries, doc);
-  return externalHandle(entries, o.presentation, stopVisibility);
+  return externalHandle(entries, stopVisibility);
 }
 
 interface Entry {
@@ -133,15 +133,11 @@ interface Entry {
   mounted: Mounted;
 }
 const mountedEntries = new WeakMap<Externals, readonly Entry[]>();
-function externalHandle(
-  entries: Entry[],
-  initial: string | undefined,
-  stopVisibility: () => void,
-): Externals {
+function externalHandle(entries: Entry[], stopVisibility: () => void): Externals {
   const each = (fn: (m: Mounted) => void): void => {
     eachMounted(entries, fn);
   };
-  const preparePresentation = presentationCoordinator(entries, initial);
+  const preparePresentation = presentationCoordinator(entries);
   const handle: Externals = {
     get hasSpatial() {
       return entries.some((e) => e.mounted.hasSpatial === true);
@@ -301,20 +297,17 @@ function prepareEntry(
   };
 }
 
-function presentationCoordinator(entries: Entry[], initial: string | undefined) {
-  let current = initial;
+function presentationCoordinator(entries: Entry[]) {
   return (
     id: string | undefined,
     cameras: Readonly<Record<string, CameraCue>>,
     animate: boolean,
   ): (() => void) => {
-    if (id === current) return () => {};
     const commits = entries.map((e) => prepareEntry(e, id, cameras[e.slot.id], animate));
     return () => {
       commits.forEach((commit) => {
         commit();
       });
-      current = id;
     };
   };
 }

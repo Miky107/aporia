@@ -98,6 +98,35 @@ it("does not mount a disposed slot after its resources finish preparing", async 
   await mounted.prepared;
   expect(el.children).toHaveLength(0);
 });
+it("restores edited bound quantities over an absolute saved pose without replay or new input evidence", async () => {
+  vi.mocked(loadStage).mockResolvedValue({ stage });
+  const el = document.createElement("div"),
+    o = {
+      ...options(),
+      presentation: "b",
+      view: { parameters: ["p"] },
+      spec: {
+        ...spec,
+        presentation: {
+          ...spec.presentation,
+          states: {
+            ...spec.presentation.states,
+            b: { objects: { "scene.p": { x: 90, y: 100 } } },
+          },
+        },
+      },
+    };
+  const mounted = new StageSlot(el, slot, o);
+  await mounted.prepared;
+  const mark = el.querySelector('[data-stage-node="p"]');
+  expect(mark?.getAttribute("transform")).toContain("10 100");
+  expect(o.onParamInput).not.toHaveBeenCalled();
+  expect(o.onParamSettle).not.toHaveBeenCalled();
+  mounted.present("a", false);
+  mounted.present("b", false);
+  expect(mark?.getAttribute("transform")).toContain("90 100");
+  mounted.dispose();
+});
 it("reports a resource failure in the reader's authored language", async () => {
   vi.mocked(loadStage).mockRejectedValue(new Error("load failed"));
   const el = document.createElement("div"),

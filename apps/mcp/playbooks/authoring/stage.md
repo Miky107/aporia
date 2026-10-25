@@ -138,6 +138,17 @@ tracks. Continuous gestures use `step: 0`; keyboard increments
 still follow the model domain. Reader-started playback stops when the figure
 leaves the viewport or the document becomes hidden, without recording a settle.
 
+The widget saves edited parameter names with the existing quantity values, not
+transient actor poses. Reopening restores their bound coordinates directly;
+unmapped properties reconstruct the saved presentation's absolute final state.
+A new presentation releases those holds. Queued saves from an older presentation
+cannot override it, even after returning to the same state identifier. Native
+stages and `ctx.stage` handle this recovery automatically; custom programs can
+read `ctx.readerParameters` when reconstructing their own motion ownership.
+Keep final model quantities consistent with the geometry: animate a parent or
+an explicit tracker when changing representation, rather than hiding a different
+quantity in a bound object's final coordinate override.
+
 ## Inspect before showing
 
 `aporia_preview` can select `presentation: "state"` or sample

@@ -74,6 +74,23 @@ it("uses authoritative parameter grids in programmatic stages, including continu
   expect(setParam).toHaveBeenLastCalledWith("p", 10.25, true);
   handle.dispose();
 });
+it("restores saved reader ownership when a programmatic stage mounts asynchronously", async () => {
+  const { ctx, setParam } = fixture();
+  const handle = await sandboxStage(
+    { ...ctx, readerParameters: ["p"] },
+    engine,
+    undefined,
+    vi.fn(),
+  ).mount(
+    { nodes: [{ id: "p", kind: "circle", x: "p", label: "Position", drag: { x: "p" } }] },
+    { presentation: { initial: "b", states: { b: { p: { x: 90 } } } } },
+  );
+  expect(ctx.root.querySelector('[data-stage-node="p"]')?.getAttribute("transform")).toBe(
+    "matrix(1 0 0 1 10 0)",
+  );
+  expect(setParam).not.toHaveBeenCalled();
+  handle.dispose();
+});
 it("yields only explicitly edited quantities even when a same-value reader input carries the full scope", async () => {
   const { ctx, params } = fixture();
   ctx.params = { p: 10, q: 20 };

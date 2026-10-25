@@ -197,6 +197,7 @@ class Program implements Mounted {
       selection: this.localIds(this.o.view?.selection ?? []),
       params: this.scope,
       parameterRanges: stageParameterRanges(this.o.spec),
+      readerParameters: this.o.view?.parameters,
       revealed: this.revealed,
       reducedMotion: this.o.reducedMotion,
       theme: this.o.theme(),
@@ -275,6 +276,9 @@ class Program implements Mounted {
   input(scope: Readonly<Record<string, number>>, names?: readonly string[]): void {
     this.scope = scope;
     this.handle?.setParams(scope, "reader", names);
+  }
+  restore(view: NonNullable<ExternalsOptions["view"]>): void {
+    if (view.parameters?.length) this.handle?.setParams(this.scope, "reader", view.parameters);
   }
   reveal(): void {
     this.revealed = true;

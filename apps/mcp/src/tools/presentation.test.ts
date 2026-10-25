@@ -73,6 +73,7 @@ test("starts a presentation, changes it and restores it through the real saved f
   expect(refused.isError).toBe(true);
   expect((await state()).structuredContent?.presentation).toBe("detail");
 });
+
 test("carries compatible values and view state through patches, then clears them for a new question", async () => {
   await invoke(showTool(deps), { project, spec });
   await invoke(updateTool(deps), { project, figure: 1, presentation: "detail", set: { size: 4 } });

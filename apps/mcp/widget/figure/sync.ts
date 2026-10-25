@@ -31,7 +31,13 @@ export function persistInput(
       ? {
           readouts: contractReadouts(rows),
           ...(params
-            ? { readoutState: { params: { ...params }, presentation: model.meta?.presentation } }
+            ? {
+                readoutState: {
+                  params: { ...params },
+                  presentation: model.meta?.presentation,
+                  presentationRevision: model.meta?.presentationRevision ?? 0,
+                },
+              }
             : {}),
         }
       : {}),

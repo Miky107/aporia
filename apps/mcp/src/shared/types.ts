@@ -71,11 +71,14 @@ export interface CameraPose {
   readonly target: readonly [number, number, number];
 }
 export interface FigureViewState {
+  /** Reader-edited quantities whose bound visual tracks yield until the next presentation. */
+  readonly parameters?: readonly string[] | undefined;
   readonly selection?: readonly string[] | undefined;
   readonly cameras?: Readonly<Record<string, CameraPose>> | undefined;
 }
 
 export interface LiveState {
+  readonly presentationRevision?: number;
   readonly transition?: "cut" | "animate";
   readonly rev: number;
   readonly presentation?: string;
@@ -88,6 +91,7 @@ export interface LiveState {
 
 /** `aporia_show` → _meta (widget only, never shown to the model). `spec` is a SceneSpec (scene-runtime). */
 export interface ShowMeta extends FigureRef {
+  presentationRevision?: number;
   spec: unknown;
   state: FigureState;
   prediction?: Prediction;
@@ -115,6 +119,7 @@ export interface ShowMeta extends FigureRef {
  * `latest` (with no figure) reads the figure this server last showed or updated, in `project` when given.
  */
 export interface ReadoutState {
+  readonly presentationRevision?: number | undefined;
   readonly params: Readonly<Record<string, number>>;
   readonly presentation?: string | undefined;
 }

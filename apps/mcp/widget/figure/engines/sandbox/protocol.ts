@@ -12,6 +12,7 @@ export interface PresentationChange {
   readonly animate: boolean;
 }
 export interface SandboxInit {
+  readonly readerParameters?: readonly string[] | undefined;
   readonly parameterRanges?: StageContext["parameterRanges"];
   readonly assets?: Readonly<Record<string, string>>;
   readonly messages?: Readonly<Record<string, string>>;

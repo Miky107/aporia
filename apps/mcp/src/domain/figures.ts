@@ -60,7 +60,21 @@ export function nextLive(prior: LiveState | undefined, change: LiveChange): Live
     ...kept,
     ...patch,
     rev: (prior?.rev ?? 0) + 1,
+    ...presentationRevision(prior, change),
     ...(set === undefined ? {} : { set: { ...set } }),
+  };
+}
+function presentationRevision(
+  prior: LiveState | undefined,
+  change: LiveChange,
+): Pick<LiveState, "presentationRevision"> {
+  if (change.presentation === undefined && prior?.presentationRevision === undefined) return {};
+  const revision = prior?.presentationRevision ?? 0;
+  return {
+    presentationRevision:
+      change.presentation !== undefined && change.presentation !== prior?.presentation
+        ? revision + 1
+        : revision,
   };
 }
 

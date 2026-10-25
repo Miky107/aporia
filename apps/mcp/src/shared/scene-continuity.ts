@@ -26,6 +26,13 @@ export function compatibleView(
 ): FigureViewState {
   if (!sameQuestion(base, spec)) return {};
   return {
+    ...(view.parameters
+      ? {
+          parameters: view.parameters.filter(
+            (name) => compatibleParam(base, spec, name) && readerOwned(spec, name),
+          ),
+        }
+      : {}),
     ...(view.selection
       ? { selection: view.selection.filter((ref) => compatibleReference(base, spec, ref)) }
       : {}),

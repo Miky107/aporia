@@ -2,6 +2,7 @@
 // recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
 // swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
 import { requireStageResources } from "./stage-resources.js";
+import { parameterView } from "../shared/presentation-view.js";
 import { reviewedVersion, reviewInput } from "./figure-review.js";
 import { presentationOf, presentationState } from "@aporia/scene-runtime";
 import { compatibleLive } from "../scenes/continuity.js";
@@ -175,7 +176,10 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
     const fresh = version.version !== base.version;
     const live = await linkFigureAct(
       tx,
-      await saveLive(tx, saved, version, { ...asked, fresh: fresh && !retained }),
+      await saveLive(tx, saved, version, {
+        ...presentationViewOf(saved, version, asked),
+        fresh: fresh && !retained,
+      }),
       version,
       asked.focus,
     );
@@ -193,6 +197,16 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
     });
     return withNextLine(result, live, { now: deps.clock.now(), except: version.figure });
   });
+}
+function presentationViewOf(project: ProjectFile, version: FigureVersion, asked: Shown): Shown {
+  const prior = liveShown(project, version);
+  if (!prior.view) return asked;
+  const view = parameterView(
+    prior.view,
+    prior.presentation,
+    asked.presentation ?? prior.presentation,
+  );
+  return view === prior.view ? asked : { ...asked, view };
 }
 
 export const updateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>

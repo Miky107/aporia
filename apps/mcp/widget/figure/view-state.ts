@@ -5,6 +5,18 @@ import type { CameraPose, FigureViewState, ShowMeta } from "../../src/shared/typ
 /** Identity of a painted figure version. */
 export const versionKey = (meta: ShowMeta): string =>
   `${meta.project}:${String(meta.figure)}:${String(meta.version)}`;
+/** Save intent names, never transient animation frames or a fabricated reader attempt. */
+export function inputView(
+  session: FigureSession,
+  state: FigureViewState,
+  partial: Readonly<Record<string, number>>,
+): FigureViewState {
+  session.setParams(partial, "reader");
+  return {
+    ...state,
+    parameters: [...new Set([...(state.parameters ?? []), ...Object.keys(partial)])],
+  };
+}
 
 /** Keeps an unchanged camera referentially stable to avoid persistence loops. */
 export function withCamera(

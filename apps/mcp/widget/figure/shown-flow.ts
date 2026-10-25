@@ -75,7 +75,11 @@ export class ShownFlow {
     meta: ShowMeta,
     next: Applied,
   ): (() => void) | undefined {
-    if (next.presentation === this.applied.presentation) return;
+    if (
+      next.presentation === this.applied.presentation &&
+      next.presentationRevision === this.applied.presentationRevision
+    )
+      return;
     const animate = meta.transition === "animate" && this.applied !== NOTHING_APPLIED;
     return (
       session.preparePresentation?.(meta.presentation, animate) ??

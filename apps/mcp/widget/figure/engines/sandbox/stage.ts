@@ -124,6 +124,7 @@ function bindStage(ctx: SandboxCtx, mounted: StageHandle): (() => void)[] {
     }),
   );
   if (ctx.presentation) mounted.present(ctx.presentation);
+  if (ctx.readerParameters?.length) mounted.input?.(ctx.params, ctx.readerParameters);
   return stops;
 }
 

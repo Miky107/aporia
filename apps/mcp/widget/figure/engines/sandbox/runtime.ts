@@ -42,6 +42,7 @@ const motionHelpers = {
   easingAt,
 };
 export interface SandboxCtx {
+  readerParameters?: SandboxInit["readerParameters"];
   readonly parameterRanges?: SandboxInit["parameterRanges"];
   readonly assets: Readonly<Record<string, string>>;
   readonly messages?: Readonly<Record<string, string>>;
@@ -131,6 +132,7 @@ type Signals = ReturnType<typeof signals>;
 type Send = (m: FromSandbox) => void;
 function context(init: SandboxInit, events: Signals, motion: Motion, send: Send): SandboxCtx {
   const ctx: SandboxCtx = {
+    readerParameters: init.readerParameters,
     parameterRanges: init.parameterRanges,
     assets: init.assets ?? {},
     ...(init.messages ? { messages: init.messages } : {}),
@@ -297,6 +299,7 @@ function handlersFor(port: MessagePort, ctx: SandboxCtx, events: Signals): Handl
     },
     presentation: (m) => {
       ctx.motion.cancel();
+      ctx.readerParameters = [];
       ctx.presentation = m.change.id;
       events.presentation.emit(m.change);
     },
@@ -317,6 +320,10 @@ function handlersFor(port: MessagePort, ctx: SandboxCtx, events: Signals): Handl
     },
     params: (m) => {
       ctx.params = m.params;
+      if (m.source === "reader")
+        ctx.readerParameters = [
+          ...new Set([...(ctx.readerParameters ?? []), ...(m.names ?? Object.keys(m.params))]),
+        ];
       events.params.emit(m.params, m.source, m.names);
     },
     reveal: () => {

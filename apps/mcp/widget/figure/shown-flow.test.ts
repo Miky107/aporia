@@ -77,3 +77,40 @@ it("retains model, quantities and view after preparation rejects, then accepts a
 function modelOf(value: ShowMeta): FigureModel {
   return reduce(INITIAL, showOf({ ...value, title: "Figure" }));
 }
+it("applies a returned presentation when polling skipped its intermediate state", () => {
+  const initial = meta("a", { presentationRevision: 1 }),
+    commit = vi.fn();
+  let model = modelOf(initial),
+    view: FigureViewState = { parameters: ["p"] };
+  const session = {
+    scene: { instance: { params: { p: 1 } } },
+    setParams: vi.fn(),
+    preparePresentation: vi.fn(() => commit),
+    reveal: vi.fn(),
+    focus: vi.fn(),
+    restoreView: vi.fn(),
+  } as unknown as FigureSession;
+  const host = {
+    model: () => model,
+    session: () => session,
+    layout: () => ({ stage: { markSelected: vi.fn() } }),
+  } as unknown as ShellHost;
+  const flow = new ShownFlow(host, {
+    controls: () => undefined,
+    view: () => view,
+    setView: (next) => {
+      view = next;
+    },
+    selection: {} as SelectionFlow,
+    changed: vi.fn(),
+  });
+  flow.reset(initial);
+  const next = modelOf(meta("a", { presentationRevision: 3 }));
+  expect(
+    flow.refresh(next, (value) => {
+      model = value;
+    }),
+  ).toBeUndefined();
+  expect(commit).toHaveBeenCalledOnce();
+  expect(view.parameters).toEqual([]);
+});

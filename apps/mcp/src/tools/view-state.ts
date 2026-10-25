@@ -2,6 +2,7 @@ import { normalizeQuaternion } from "@aporia/core/quaternion";
 import { z } from "zod";
 import { targetExists } from "@aporia/scene-runtime";
 import type { FigureViewState } from "../shared/types.js";
+import { compatibleParam, readerOwned } from "../shared/scene-continuity.js";
 const vector = z.tuple([z.number(), z.number(), z.number()]);
 const camera = z
   .object({
@@ -19,6 +20,15 @@ const camera = z
     "camera position must differ from target",
   );
 export const ViewStateSchema = z.object({
+  parameters: z
+    .array(
+      z
+        .string()
+        .regex(/^[A-Za-z_]\w*$/)
+        .max(100),
+    )
+    .max(100)
+    .optional(),
   selection: z.array(z.string().min(1).max(200)).max(20).optional(),
   cameras: z
     .record(z.string().min(1).max(200), camera)
@@ -27,6 +37,13 @@ export const ViewStateSchema = z.object({
 });
 export function cleanView(view: FigureViewState, spec: unknown): FigureViewState {
   return {
+    ...(view.parameters === undefined
+      ? {}
+      : {
+          parameters: [...new Set(view.parameters)].filter(
+            (name) => compatibleParam(spec, spec, name) && readerOwned(spec, name),
+          ),
+        }),
     ...(view.selection === undefined
       ? {}
       : { selection: view.selection.filter((ref) => targetExists(spec, ref)) }),
