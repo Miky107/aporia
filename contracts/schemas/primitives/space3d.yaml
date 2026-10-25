@@ -32,6 +32,11 @@ props:
       required: [id, shape]
       properties:
         id: { type: string, pattern: "^[A-Za-z][A-Za-z0-9_-]{0,40}$" }
+        pick:
+          {
+            type: boolean,
+            description: "false excludes this object and its descendants from selection; frame pick must still be enabled",
+          }
         shape:
           {
             type: string,
@@ -130,8 +135,22 @@ props:
         height: { type: [number, string] }
         tube: { type: [number, string], description: "torus tube radius" }
         segments: { type: integer, minimum: 3, maximum: 128 }
-        from: { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 }
-        to: { type: array, items: { type: [number, string] }, minItems: 3, maxItems: 3 }
+        from:
+          {
+            type: array,
+            items: { type: [number, string] },
+            minItems: 3,
+            maxItems: 3,
+            description: "arrow origin; line and points shapes use path",
+          }
+        to:
+          {
+            type: array,
+            items: { type: [number, string] },
+            minItems: 3,
+            maxItems: 3,
+            description: "arrow endpoint; line and points shapes use path",
+          }
         path:
           {
             type: array,

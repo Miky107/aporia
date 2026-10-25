@@ -58,10 +58,14 @@ function validatePickLabels(node: StageNode): void {
     labels = new Map((node.manipulate ?? []).map((b) => [b.object, b.label]));
   while (pending.length) {
     const object = objectSchema.parse(pending.pop());
+    if (object.pick === false) continue;
     if (object.shape === "group") pending.push(...(object.children ?? []));
-    else if (!(labels.get(object.id) ?? object.label)?.trim())
+    else if (!hasLabel(labels.get(object.id) ?? object.label))
       throw new Error(`pickable native object requires a localized label: ${node.id}.${object.id}`);
   }
+}
+function hasLabel(value: string | undefined): boolean {
+  return Boolean(value?.trim());
 }
 function collect(raw: unknown, space: string, ids: Set<string>, depth = 0): void {
   if (!Array.isArray(raw)) return;

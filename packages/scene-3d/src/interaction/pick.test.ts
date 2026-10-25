@@ -16,6 +16,9 @@ test("idOf finds the nearest tagged pickable ancestor, and nothing for untagged 
   expect(idOf(child)).toBe("femur");
   expect(idOf(null)).toBeUndefined();
   expect(idOf(tagged("ghost", false))).toBeUndefined();
+  const excluded = tagged("helper", false);
+  holder.add(excluded);
+  expect(idOf(excluded)).toBeUndefined();
 });
 
 test("isShown is false when the object or any ancestor is hidden", () => {

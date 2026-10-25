@@ -158,6 +158,39 @@ it("removes hidden pieces from keyboard access and restores them without remount
   expect(button.hidden).toBe(false);
   handle.dispose();
 });
+it("keeps decorative objects and excluded group descendants out of the keyboard selection order", () => {
+  const host = document.createElement("div");
+  const handle = mountStage(
+    host,
+    {
+      viewports: spec.viewports,
+      nodes: [
+        {
+          id: "world",
+          kind: "space3d",
+          scene: {
+            pick: true,
+            objects: [
+              { id: "helper", shape: "box", pick: false },
+              {
+                id: "guide",
+                shape: "group",
+                pick: false,
+                children: [{ id: "tick", shape: "box", pick: true }],
+              },
+              { id: "part", shape: "box", label: "Part" },
+            ],
+          },
+        },
+      ],
+    },
+    { context, spatial: mountStageSpatial },
+  );
+  expect(
+    [...host.querySelectorAll("[data-stage-piece]")].map((button) => button.textContent),
+  ).toEqual(["Part"]);
+  handle.dispose();
+});
 it("hides projected marks along with a hidden spatial piece", () => {
   const host = document.createElement("div");
   const handle = mountStage(

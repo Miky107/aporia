@@ -63,6 +63,25 @@ test("an absent material stays undefined for the material default to apply", () 
   const [node] = resolveSpec({ objects: [{ id: "x", shape: "box" }] }, {});
   expect(node?.look.material).toBeUndefined();
 });
+test("object selection exclusions inherit through groups and cannot enable a disabled frame", () => {
+  const objects = [
+    { id: "helper", shape: "box" as const, pick: false },
+    { id: "part", shape: "sphere" as const },
+    {
+      id: "group",
+      shape: "group" as const,
+      pick: false,
+      children: [{ id: "child", shape: "box", pick: true }],
+    },
+  ];
+  expect(flatten(resolveSpec({ pick: true, objects }, {})).map((n) => [n.id, n.pick])).toEqual([
+    ["helper", false],
+    ["part", true],
+    ["group", false],
+    ["child", false],
+  ]);
+  expect(flatten(resolveSpec({ pick: false, objects }, {})).every((n) => !n.pick)).toBe(true);
+});
 
 test("an empty spec resolves to nothing", () => {
   expect(resolveSpec({}, {})).toEqual([]);

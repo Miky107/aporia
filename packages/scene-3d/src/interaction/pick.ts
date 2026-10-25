@@ -4,7 +4,7 @@ import { Raycaster, Vector2, type Camera, type Object3D } from "three";
 export function idOf(object: Object3D | null): string | undefined {
   for (let node = object; node; node = node.parent) {
     const id: unknown = node.userData["space3dId"];
-    if (typeof id === "string" && node.userData["space3dPick"] === true) return id;
+    if (typeof id === "string") return node.userData["space3dPick"] === true ? id : undefined;
   }
   return undefined;
 }

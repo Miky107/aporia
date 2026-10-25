@@ -48,7 +48,7 @@ export function resolveOwn(
     path,
     shape: o.shape,
     label: o.label,
-    pick: pickable,
+    pick: pickable && o.pick !== false,
     transform: resolveTransform(o, ctx, path),
     look: resolveLook(o, ctx, path),
     geometry: resolveGeometry(o, ctx, path),
@@ -78,7 +78,7 @@ function resolveTree(input: {
   const own = resolveOwn(input.o, input.ctx, input.path, input.pickable);
   input.visit?.(own);
   const children = childrenOf(input.o).map((o, i) =>
-    resolveTree({ ...input, o, path: childPath(input.path, i) }),
+    resolveTree({ ...input, o, pickable: own.pick, path: childPath(input.path, i) }),
   );
   return { ...own, children };
 }

@@ -70,7 +70,9 @@ A native state may set `stageCameras["<stage>.<view>"]` to absolute
 Use `position: [x, y, z]` for a spatial piece; 2D `x`/`y` tracks do not
 translate that piece and are refused. Object ids must remain unique across
 the spatial hierarchy. Group children use the same strict object contract;
-lines and point clouds use `path`, not an invented `points` field.
+lines and point clouds use `path`, not an invented `points` field. `from` and
+`to` are arrow endpoints; they do not construct a line. Check the documented
+geometry fields for the chosen shape and inspect the actual rendered geometry.
 Native canvases clip to their rectangular viewport. SVG `clip` and `mask`
 on that panel or its ancestors are refused; use a framed spatial view or
 an explicit SVG representation when the explanation needs a shaped mask.
@@ -194,3 +196,9 @@ distance when reopened or carried into a compatible figure update. A legacy
 position/target-only view remains valid and keeps its look-at orientation.
 A program using `ctx.setCamera` may save the same complete pose; restore it
 through the native stage handle when quaternion orientation matters.
+
+Enable `scene.pick` only when selection helps the explanation. Within that frame,
+`object.pick: false` excludes an object and its descendants from pointer selection
+and keyboard selection controls. Decorative axes and guides need no interactive
+names. A child cannot re-enable selection below an excluded group or disabled
+frame. Manipulated pieces must remain selectable and have localized names.

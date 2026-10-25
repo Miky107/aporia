@@ -47,6 +47,31 @@ it("requires direct model binding and pickable pieces", () => {
     }),
   ).toThrow("directly bind");
 });
+it("refuses manipulation of pieces excluded directly or through a parent group", () => {
+  for (const objects of [
+    [{ id: "part", shape: "box", position: ["p", 0, 0], pick: false }],
+    [
+      {
+        id: "parent",
+        shape: "group",
+        pick: false,
+        children: [{ id: "part", shape: "box", position: ["p", 0, 0], pick: true }],
+      },
+    ],
+  ])
+    expect(() =>
+      compileStage({
+        nodes: [
+          {
+            id: "world",
+            kind: "space3d",
+            scene: { pick: true, objects },
+            manipulate: [{ object: "part", axis: "x", param: "p", label: "Position" }],
+          },
+        ],
+      }),
+    ).toThrow("must be pickable");
+});
 
 it("rejects a zero initial camera quaternion before mounting a renderer", () => {
   expect(() =>

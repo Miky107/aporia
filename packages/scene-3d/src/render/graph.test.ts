@@ -14,6 +14,29 @@ test("every object gets a tagged wrapper, and children nest under their parent",
   expect(child).toBe(graph.byId.get("child"));
   expect(child?.wrapper.parent).toBe(graph.byId.get("group")?.wrapper);
 });
+test("retains inherited selection exclusions when parameter-driven descendants update", () => {
+  const graph = createGraph(
+    {
+      pick: true,
+      objects: [
+        {
+          id: "guide",
+          shape: "group",
+          pick: false,
+          children: [{ id: "child", shape: "box", pick: true, position: ["p", 0, 0] }],
+        },
+      ],
+    },
+    { p: 0 },
+    LIGHT_THEME,
+  );
+  updateGraph(graph, { p: 2 });
+  const child = graph.byId.get("child");
+  expect(child?.node.pick).toBe(false);
+  expect(child?.wrapper.userData["space3dPick"]).toBe(false);
+  expect(child?.wrapper.matrix.elements[12]).toBe(2);
+  disposeGraph(graph);
+});
 
 test("a duplicate id does not shadow the first object with that id", () => {
   const graph = createGraph(

@@ -143,3 +143,28 @@ it("requires authored accessible names for pickable native pieces", () => {
     }),
   ).toThrow("requires a localized label");
 });
+it("does not require selection labels on deliberately excluded decorative objects", () => {
+  expect(() =>
+    compileStage({
+      nodes: [
+        {
+          id: "world",
+          kind: "space3d",
+          scene: {
+            pick: true,
+            objects: [
+              { id: "helper", shape: "box", pick: false },
+              {
+                id: "group",
+                shape: "group",
+                pick: false,
+                children: [{ id: "child", shape: "sphere", pick: true }],
+              },
+              { id: "part", shape: "box", label: "Part" },
+            ],
+          },
+        },
+      ],
+    }),
+  ).not.toThrow();
+});

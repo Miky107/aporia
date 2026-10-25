@@ -1,22 +1,30 @@
 import { Space3dPropsSchema } from "@aporia/core/generated";
-import type { StageNode } from "../schema.js";
+import { STAGE_LIMITS, type StageNode } from "../schema.js";
 
 /** A model gesture must be a direct parameter binding, never an inferred spatial meaning. */
 export function validateManipulation(node: StageNode): void {
   if (!node.manipulate?.length) return;
   if (node.kind !== "space3d") throw new Error("piece manipulation requires space3d");
   const props = Space3dPropsSchema.parse(node.scene);
-  const objects = new Map<string, Record<string, unknown>>();
-  const walk = (list: readonly Record<string, unknown>[]): void => {
+  const objects = new Map<string, { object: Record<string, unknown>; pickable: boolean }>();
+  const walk = (list: readonly Record<string, unknown>[], pickable: boolean, depth = 0): void => {
+    if (depth > STAGE_LIMITS.depth)
+      throw new Error("native spatial hierarchy exceeds depth budget");
     for (const object of list) {
-      objects.set(String(object["id"]), object);
-      if (Array.isArray(object["children"])) walk(object["children"] as Record<string, unknown>[]);
+      if (objects.size >= STAGE_LIMITS.nodes)
+        throw new Error("native spatial scene exceeds object budget");
+      if (objects.has(String(object["id"]))) throw new Error("ambiguous native spatial object");
+      const selected = pickable && object["pick"] !== false;
+      objects.set(String(object["id"]), { object, pickable: selected });
+      if (Array.isArray(object["children"]))
+        walk(object["children"] as Record<string, unknown>[], selected, depth + 1);
     }
   };
-  walk(props.objects ?? []);
+  walk(props.objects ?? [], props.pick === true);
   const seen = new Set<string>();
   for (const b of node.manipulate) {
-    validateBinding(b, objects.get(b.object), props.pick === true);
+    const entry = objects.get(b.object);
+    validateBinding(b, entry?.object, entry?.pickable ?? false);
     if (seen.has(b.object)) throw new Error("one model axis per manipulated piece");
     seen.add(b.object);
   }

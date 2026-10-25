@@ -127,7 +127,7 @@ function prepare(graph: SceneGraph, path: string, ctx: EvalCtx): Prepared | unde
   const object = graph.objects.get(path);
   const entry = graph.byPath.get(path);
   if (object === undefined || entry === undefined) return undefined;
-  const next = resolveOwn(object, ctx, path, graph.pickable);
+  const next = resolveOwn(object, ctx, path, entry.node.pick);
   const plan = planUpdate(entry.node, next);
   return hasWork(plan) ? { entry, next, plan } : undefined;
 }
