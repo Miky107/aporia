@@ -10,6 +10,7 @@ function fixture() {
     themes: (() => void)[] = [];
   const setParam = vi.fn();
   const ctx: SandboxCtx = {
+    assets: {},
     root: document.createElement("div"),
     locale: "es",
     params: { p: 10 },

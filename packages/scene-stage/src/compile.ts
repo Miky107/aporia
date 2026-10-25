@@ -50,6 +50,8 @@ export function compileStage(input: unknown): CompiledStage {
   const spec = immutable(StageSchema.parse(expandCopies(input))),
     order = orderNodes(spec.nodes);
   const views = validateViews(spec);
+  if (order.filter((n) => n.kind === "space3d" && !n.definition).length > STAGE_LIMITS.spatialViews)
+    throw new Error("stage exceeds spatial view budget");
   for (const node of order) {
     validateNode(node, views);
     if (node.kind === "space3d") Space3dPropsSchema.parse(node.scene);

@@ -2,9 +2,42 @@ import { expect, test } from "vitest";
 import { Space3dExprError } from "../expr/evaluate.js";
 import { SCOPE, SPEC } from "../test-fixtures.js";
 import { childPath, flatten, resolveSpec, walkObjects } from "./resolve.js";
+import { surfaceGeometry } from "../geometry/solids.js";
+import type { GeometryMap } from "./types.js";
 
 const flat = flatten(resolveSpec(SPEC, SCOPE));
 const find = (id: string) => flat.find((n) => n.id === id);
+test("samples Cartesian surfaces r(u,v) with reusable scope and finite normals", () => {
+  const [node] = resolveSpec(
+    {
+      objects: [
+        {
+          id: "surface",
+          shape: "surface",
+          resolution: 8,
+          r: ["$radius * cos(u) * sin(v)", "$radius * sin(u) * sin(v)", "$radius * cos(v)"],
+          uRange: [0, 2 * Math.PI],
+          vRange: [0, Math.PI],
+        },
+      ],
+    },
+    { radius: 2 },
+  );
+  if (!node) throw new Error("missing surface");
+  const fields = node.geometry as GeometryMap["surface"];
+  expect(fields.points).toHaveLength(81);
+  expect(fields.points?.[0]).toEqual([0, 0, 2]);
+  const geometry = surfaceGeometry(fields);
+  expect(geometry.getAttribute("position").count).toBe(81);
+  expect(Array.from(geometry.getAttribute("normal").array).every(Number.isFinite)).toBe(true);
+  geometry.dispose();
+  expect(() =>
+    resolveSpec(
+      { objects: [{ id: "ambiguous", shape: "surface", r: ["u", "v", "0"], z: "0" }] },
+      {},
+    ),
+  ).toThrow("either");
+});
 
 test("top-level objects and their children flatten in tree order", () => {
   expect(resolveSpec(SPEC, SCOPE)).toHaveLength(18);

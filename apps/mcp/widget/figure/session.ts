@@ -95,8 +95,13 @@ export async function openSession(o: SessionOptions): Promise<FigureSession> {
   if (Object.keys(restored).length > 0) first.setParams(restored);
   first.setParams(shownParams(o.meta, first.instance.params));
   const session = sessionOf(first, o);
-  await session.ready;
-  return session;
+  try {
+    await session.ready;
+    return session;
+  } catch (error) {
+    session.dispose();
+    throw error;
+  }
 }
 
 function dragCallbacks(o: SessionOptions, allowed: () => boolean) {

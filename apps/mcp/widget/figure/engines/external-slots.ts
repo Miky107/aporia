@@ -6,6 +6,7 @@ import type { ExternalsOptions, SandboxReadoutDecl } from "./externals.js";
 import type { Mounted } from "./external-types.js";
 import { mountSpace3dSlot, type Space3dSlot } from "./space3d.js";
 import { mountSandbox, type SandboxHandle } from "./sandbox/host.js";
+import { loadProjectAssets } from "./project-assets.js";
 
 export const sandboxReadouts = (props: unknown): SandboxReadoutDecl[] =>
   listAt(props, "readouts").flatMap((r) => {
@@ -25,6 +26,7 @@ function dragOptions(o: ExternalsOptions, id: string) {
   };
 }
 class Spatial implements Mounted {
+  readonly prepared: Promise<void>;
   private mounted: Space3dSlot | undefined;
   private engine: Space3dEngine | undefined;
   private scope;
@@ -47,7 +49,7 @@ class Spatial implements Mounted {
       width: Math.max(1, el.clientWidth || slot.box.width),
       height: Math.max(1, el.clientHeight || slot.box.height),
     };
-    void loadSpace3d(o.assets, el.ownerDocument).then((engine) => {
+    this.prepared = loadSpace3d(o.assets, el.ownerDocument).then((engine) => {
       this.engine = engine;
       this.mount();
     });
@@ -133,6 +135,9 @@ class Spatial implements Mounted {
   }
 }
 class Program implements Mounted {
+  readonly prepared: Promise<void>;
+  private settle: () => void = () => undefined;
+  private assets: Readonly<Record<string, string>> = {};
   private handle: SandboxHandle | undefined;
   private disposed = false;
   private scope;
@@ -147,25 +152,42 @@ class Program implements Mounted {
     this.scope = slot.scope;
     this.revealed = o.revealed;
     this.presentation = o.presentation;
-    const opts = this.options();
-    void sandboxScripts(opts.libs, o.assets).then((scripts) => {
-      if (this.disposed) return;
-      if (!scripts) {
-        this.fail("runtime");
-        return;
-      }
-      this.handle = mountSandbox(el, {
-        ...opts,
-        scripts,
-        init: this.init(),
-        onReady: () => {
-          this.ready();
-        },
-      });
+    this.prepared = new Promise((resolve) => {
+      this.settle = resolve;
     });
+    const opts = this.options();
+    void Promise.all([
+      sandboxScripts(opts.libs, o.assets),
+      loadProjectAssets(
+        o.assets,
+        { primitives: [{ type: "sandbox", assets: slot.props["assets"] }] },
+        o.project,
+      ),
+    ])
+      .then(([scripts, assets]) => {
+        if (this.disposed) return;
+        this.assets = assets;
+        if (!scripts) {
+          this.fail("runtime");
+          return;
+        }
+        this.handle = mountSandbox(el, {
+          ...opts,
+          scripts,
+          init: this.init(),
+          onReady: () => {
+            this.ready();
+          },
+        });
+      })
+      .catch(() => {
+        if (!this.disposed) this.fail("resources");
+      });
   }
   private init() {
     return {
+      assets: this.assets,
+      ...(this.o.localization.messages ? { messages: this.o.localization.messages } : {}),
       visible: this.visible,
       selection: this.localIds(this.o.view?.selection ?? []),
       params: this.scope,
@@ -209,12 +231,14 @@ class Program implements Mounted {
     };
   }
   private ready(): void {
+    this.settle();
     this.handle?.setParams(this.scope);
     this.retheme();
     this.visibility(this.visible);
     if (this.revealed) this.reveal();
   }
   private fail(reason: string): void {
+    this.settle();
     this.handle?.dispose();
     this.handle = undefined;
     const p = this.el.ownerDocument.createElement("p");
@@ -269,6 +293,7 @@ class Program implements Mounted {
   }
   dispose(): void {
     this.disposed = true;
+    this.settle();
     this.handle?.dispose();
   }
 }

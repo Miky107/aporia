@@ -45,6 +45,7 @@ function surfaceFields(o: Space3dObject, ctx: EvalCtx, path: string): GeometryMa
   const xRange = evalVec2(o.xRange, [-2, 2], ctx, at(path, "xRange"));
   const yRange = evalVec2(o.yRange, [-2, 2], ctx, at(path, "yRange"));
   const segments = evalInt(o.resolution, SAMPLING.surface, ctx, at(path, "resolution"));
+  if (o.r) return surfaceMap(o, ctx, path, segments);
   const side = segments + 1;
   const heights = Array.from({ length: side * side }, (_, k) =>
     evalFn(
@@ -55,6 +56,28 @@ function surfaceFields(o: Space3dObject, ctx: EvalCtx, path: string): GeometryMa
     ),
   );
   return { xRange, yRange, segments, heights };
+}
+/** O(grid vertices) Full Cartesian parameterization, sharing the bounded surface grid. */
+function surfaceMap(
+  o: Space3dObject,
+  ctx: EvalCtx,
+  path: string,
+  segments: number,
+): GeometryMap["surface"] {
+  if (o.z !== undefined) throw new Error(`${path}: surface uses either z(x,y) or r(u,v)`);
+  const uRange = evalVec2(o.uRange, [0, 2 * Math.PI], ctx, at(path, "uRange")),
+    vRange = evalVec2(o.vRange, [0, Math.PI], ctx, at(path, "vRange")),
+    side = segments + 1;
+  const points = Array.from({ length: side * side }, (_, k) => {
+    const locals = {
+      u: lerp(uRange, (k % side) / segments),
+      v: lerp(vRange, Math.floor(k / side) / segments),
+    };
+    return (o.r ?? []).map((expr, i) =>
+      evalFn(expr, ctx, locals, at(path, `r[${String(i)}]`)),
+    ) as unknown as V3;
+  });
+  return { segments, xRange: uRange, yRange: vRange, heights: [], points };
 }
 
 /** O(samples) A parametric curve `r(t)` sampled over `tRange`, with `t` as the local. */

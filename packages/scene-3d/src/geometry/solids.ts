@@ -78,11 +78,13 @@ export function gridIndices(segments: number): number[] {
 /** `z = f(x, y)` drawn with the height on Y and the grid's y along -Z (right-handed). */
 export function surfaceGeometry(g: GeometryMap["surface"]): BufferGeometry {
   const row = g.segments + 1;
-  const coords = g.heights.flatMap((h, k) => {
-    const x = g.xRange[0] + ((g.xRange[1] - g.xRange[0]) * (k % row)) / g.segments;
-    const y = g.yRange[0] + ((g.yRange[1] - g.yRange[0]) * Math.floor(k / row)) / g.segments;
-    return [x, h, -y];
-  });
+  const coords = g.points
+    ? g.points.flatMap((p) => [...p])
+    : g.heights.flatMap((h, k) => {
+        const x = g.xRange[0] + ((g.xRange[1] - g.xRange[0]) * (k % row)) / g.segments;
+        const y = g.yRange[0] + ((g.yRange[1] - g.yRange[0]) * Math.floor(k / row)) / g.segments;
+        return [x, h, -y];
+      });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(coords, 3));
   geometry.setIndex(gridIndices(g.segments));

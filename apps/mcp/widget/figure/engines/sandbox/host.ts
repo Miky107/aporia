@@ -36,6 +36,7 @@ export interface SandboxMountOptions {
   readonly onFail: (reason: string) => void;
   readonly onReady?: () => void;
   readonly startupMs?: number;
+  readonly loadMs?: number;
 }
 
 export interface SandboxHandle {
@@ -77,13 +78,13 @@ function failOnce(onFail: (reason: string) => void): (reason: string) => void {
 /** Routes each message from the sandbox to its host callback, stopping the startup timer when the program answers. */
 function messageHandlers(
   opts: SandboxMountOptions,
-  timer: ReturnType<typeof setTimeout>,
+  stop: () => void,
   fail: (reason: string) => void,
 ) {
   return {
     camera: (m: { pose: CameraPose }) => opts.onCamera?.(m.pose),
     ready: () => {
-      clearTimeout(timer);
+      stop();
       opts.onReady?.();
     },
     height: (m: { value: number }) => {
@@ -99,7 +100,7 @@ function messageHandlers(
       opts.onSelect(m.id);
     },
     error: (m: { message: string }) => {
-      clearTimeout(timer);
+      stop();
       fail(m.message);
     },
   };
@@ -111,18 +112,28 @@ export function mountSandbox(container: HTMLElement, opts: SandboxMountOptions):
   const frame = frameFor(opts, size);
   const channel = new MessageChannel();
   const fail = failOnce(opts.onFail);
-  const timer = setTimeout(() => {
-    fail("startup timeout");
-  }, opts.startupMs ?? STARTUP_MS);
+  let timer = setTimeout(() => {
+    fail("resource load timeout");
+  }, opts.loadMs ?? 30_000);
+  let loaded = false;
+  const stop = (): void => {
+    clearTimeout(timer);
+  };
   const send = (m: ToSandbox): void => {
     channel.port1.postMessage(m);
   };
-  const handlers = messageHandlers(opts, timer, fail);
+  const handlers = messageHandlers(opts, stop, fail);
   channel.port1.onmessage = (e: MessageEvent) => {
     const m = readFromSandbox(e.data);
     if (m) (handlers[m.type] as (x: typeof m) => void)(m);
   };
   frame.addEventListener("load", () => {
+    if (loaded) return;
+    loaded = true;
+    stop();
+    timer = setTimeout(() => {
+      fail("startup timeout");
+    }, opts.startupMs ?? STARTUP_MS);
     frame.contentWindow?.postMessage(CONNECT, "*", [channel.port2]);
     send({ type: "init", size, ...opts.init, params: cleanParams(opts.init.params) });
   });

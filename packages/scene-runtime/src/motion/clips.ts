@@ -22,6 +22,7 @@ export function keyframes(options: {
   values: readonly MotionValue[];
   duration: number;
   easing?: Easing;
+  interpolation?: Tween["interpolation"];
 }): Composition {
   if (options.values.length < 2) throw new Error("keyframes need at least two values");
   const duration = options.duration / (options.values.length - 1);
@@ -34,6 +35,7 @@ export function keyframes(options: {
         to,
         duration,
         ...(options.easing === undefined ? {} : { easing: options.easing }),
+        ...(options.interpolation === undefined ? {} : { interpolation: options.interpolation }),
       }),
     ),
   );

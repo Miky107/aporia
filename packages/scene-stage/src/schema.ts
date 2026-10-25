@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const STAGE_LIMITS = { nodes: 400, points: 50_000, depth: 12, samples: 4096 } as const;
+export const STAGE_LIMITS = {
+  nodes: 400,
+  points: 50_000,
+  depth: 12,
+  samples: 4096,
+  spatialViews: 4,
+} as const;
 const id = z.string().regex(/^[A-Za-z][\w-]{0,60}$/);
 const num = z.union([z.number(), z.string().min(1).max(400)]);
 const point = z.array(num).min(2).max(3);

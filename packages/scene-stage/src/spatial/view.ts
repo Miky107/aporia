@@ -135,7 +135,12 @@ export class SpatialView {
     setSpatialCamera(this.parts.camera, next, this.box.width / this.box.height);
   }
   private emphasis(context: StageContext): void {
-    const key = JSON.stringify([context.selection, context.highlight, context.theme.accent]);
+    const key = JSON.stringify([
+      context.selection,
+      context.highlight,
+      context.theme.accent,
+      this.parts.graph.revision,
+    ]);
     if (key === this.emphasisKey) return;
     this.emphasisKey = key;
     const selected = new Set([...(context.selection ?? []), ...(context.highlight ?? [])]);

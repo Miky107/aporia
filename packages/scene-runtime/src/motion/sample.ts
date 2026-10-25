@@ -1,6 +1,6 @@
 import type { CompiledMotion, Lane, MotionFrame, MotionValue, Track } from "./plan.js";
 import { easingAt } from "./easing.js";
-import { mix, quaternionMix } from "./value.js";
+import { motionBlend } from "./value.js";
 import { immutable } from "./immutable.js";
 
 /** O(log K) Last started track in one property's ordered lane. */
@@ -17,7 +17,7 @@ function started(lane: Lane, time: number): Track | undefined {
 export function trackValue(track: Track, time: number): MotionValue {
   const progress = track.duration ? (time - track.start) / track.duration : 1;
   const t = easingAt(track.easing ?? "smooth", progress);
-  const blend = track.interpolation === "quaternion" ? quaternionMix : mix;
+  const blend = motionBlend(track.interpolation);
   return blend(track.from ?? track.to, track.to, t);
 }
 /** Pure reconstruction: sampling never depends on previous calls or display frequency. */

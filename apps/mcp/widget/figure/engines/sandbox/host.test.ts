@@ -35,6 +35,7 @@ describe("sandbox host", () => {
     );
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
   });
@@ -63,5 +64,22 @@ describe("sandbox host", () => {
     expect(onFail).toHaveBeenCalledWith("code has no default export");
     expect(box.contains(handle.frame)).toBe(false);
     handle.dispose();
+  });
+  it("separates resource loading from the program's startup budget and stops both on disposal", () => {
+    vi.useFakeTimers();
+    const onFail = vi.fn(),
+      handle = mountSandbox(slot(400, 200), options({ onFail, loadMs: 1000, startupMs: 50 }));
+    vi.advanceTimersByTime(200);
+    expect(onFail).not.toHaveBeenCalled();
+    handle.frame.dispatchEvent(new Event("load"));
+    vi.advanceTimersByTime(49);
+    expect(onFail).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2);
+    expect(onFail).toHaveBeenCalledWith("startup timeout");
+    handle.dispose();
+    const next = mountSandbox(slot(400, 200), options({ onFail }));
+    next.dispose();
+    vi.advanceTimersByTime(100000);
+    expect(onFail).toHaveBeenCalledTimes(1);
   });
 });

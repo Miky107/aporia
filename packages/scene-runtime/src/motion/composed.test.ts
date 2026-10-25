@@ -11,6 +11,7 @@ import {
   keyframes,
   mix,
   quaternionMix,
+  positiveMix,
   easingAt,
   createMotion,
   motionCursor,
@@ -20,6 +21,27 @@ import {
 const move = (to: number, duration = 100) =>
   tween({ target: "point", property: "x", to, duration, easing: "linear" });
 const base = { point: { x: 0, opacity: 1 } };
+it("keeps camera distances positive through anticipation and overshoot", () => {
+  for (const easing of ["anticipate", "overshoot", "thereAndBack"] as const) {
+    const plan = compileMotion(
+      tween({
+        target: "camera",
+        property: "distance",
+        from: 100,
+        to: 0.01,
+        duration: 1000,
+        easing,
+        interpolation: "positive",
+      }),
+    );
+    for (let ms = 0; ms <= 1000; ms += 10)
+      expect(Number(sampleMotion(plan, ms)["camera"]?.["distance"])).toBeGreaterThan(0);
+  }
+  expect(positiveMix(2, 8, 0.5)).toBeCloseTo(4);
+  expect(positiveMix(0.01, 100, 0)).toBe(0.01);
+  expect(positiveMix(0.01, 100, 1)).toBe(100);
+  expect(() => positiveMix(0, 2, 0.5)).toThrow("positive");
+});
 it("samples active tracks during playback and reconstructs backward seeks", () => {
   const c = compileMotion(sequence(wait(10), move(10), move(20, 0), wait(10), move(30)), base);
   const cursor = motionCursor(c);

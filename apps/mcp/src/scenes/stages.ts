@@ -14,6 +14,8 @@ import {
 import { targetExists, renderScene } from "@aporia/scene-runtime";
 import { compileMotion } from "@aporia/scene-runtime/motion";
 import { stagePresentation } from "../shared/stage-presentation.js";
+import { presentationOf } from "@aporia/scene-runtime";
+import { validateStageSpatial } from "./stage-spatial.js";
 import type { SpecProblem } from "./validate.js";
 const record = (v: unknown): Record<string, unknown> =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -123,6 +125,15 @@ export async function prepareStageResources(
   const { prepareStage } = await import("@aporia/scene-stage/prepare");
   for (const stage of stages) {
     const prepared = await prepareStage(stage.composition, assets);
-    renderStage(stage.composition, { ...stageContext(spec, stage.id), prepared, assets });
+    const context = { ...stageContext(spec, stage.id), prepared, assets };
+    renderStage(stage.composition, context);
+    await validateStageSpatial(stage.composition, context);
+    const states = stagePresentation(spec, stage.id)?.states ?? {};
+    for (const [id, pose] of Object.entries(states))
+      await validateStageSpatial(stage.composition, {
+        ...context,
+        pose,
+        params: { ...context.params, ...presentationOf(spec)?.states[id]?.params },
+      });
   }
 }

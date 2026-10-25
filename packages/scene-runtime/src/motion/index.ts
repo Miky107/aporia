@@ -7,7 +7,7 @@ export { parseMotionPlan } from "./parse.js";
 export { sampleMotion } from "./sample.js";
 export { motionCursor } from "./cursor.js";
 export { immutable } from "./immutable.js";
-export { mix, quaternionMix } from "./value.js";
+export { mix, quaternionMix, positiveMix } from "./value.js";
 export { easingAt } from "./easing.js";
 export type * from "./plan.js";
 export type { ComposedTimeline, ComposeOptions } from "./compose.js";

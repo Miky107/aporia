@@ -2,7 +2,7 @@ import type { Space3dProps } from "@aporia/core/generated";
 import type { Scope } from "../api.js";
 import { estimateVertices } from "../geometry/tessellation.js";
 import { flatten, resolveSpec, walkObjects } from "./resolve.js";
-import type { OwnNode } from "./types.js";
+import type { OwnNode, ResolvedNode } from "./types.js";
 
 export const SPACE3D_LIMITS = { objects: 400, vertices: 50_000 } as const;
 
@@ -70,9 +70,20 @@ export function assertVertexBudget(
 
 /** Full check for servers and widgets: object count, then the vertex budget under this scope. Returns the vertex total. */
 export function checkSpace3dLimits(props: Space3dProps, scope: Scope): number {
-  checkObjectCount(props);
-  const counts = flatten(resolveSpec(props, scope)).map(vertexCount);
+  const counts = flatten(boundedResolution(props, scope)).map(vertexCount);
   const total = counts.reduce((sum, c) => sum + c.vertices, 0);
   assertVertexBudget(total, () => counts);
   return total;
+}
+/** Stop before sampling later objects once the cumulative geometry exceeds its budget. */
+export function boundedResolution(props: Space3dProps, scope: Scope): ResolvedNode[] {
+  checkObjectCount(props);
+  const counts: VertexCount[] = [];
+  let total = 0;
+  return resolveSpec(props, scope, (node) => {
+    const count = vertexCount(node);
+    counts.push(count);
+    total += count.vertices;
+    assertVertexBudget(total, () => counts);
+  });
 }

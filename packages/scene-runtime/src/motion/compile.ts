@@ -6,7 +6,7 @@ import {
   type CompiledMotion,
   type Lane,
 } from "./plan.js";
-import { finiteValue, mix, quaternionMix } from "./value.js";
+import { finiteValue, motionBlend } from "./value.js";
 import { immutable } from "./immutable.js";
 
 interface Builder {
@@ -81,7 +81,7 @@ function resolveTracks(tracks: readonly Track[], initial: Track["from"]): Track[
       const from = t.from ?? value;
       if (from === undefined || !finiteValue(from) || !finiteValue(t.to))
         throw new Error("invalid motion endpoints");
-      const blend = t.interpolation === "quaternion" ? quaternionMix : mix;
+      const blend = motionBlend(t.interpolation);
       blend(from, t.to, 0);
       lastEnd = t.end;
       // Returning easing clips settle at their initial value rather than at `to`.

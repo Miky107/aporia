@@ -10,6 +10,8 @@ export interface PresentationChange {
   readonly animate: boolean;
 }
 export interface SandboxInit {
+  readonly assets?: Readonly<Record<string, string>>;
+  readonly messages?: Readonly<Record<string, string>>;
   readonly selection?: readonly string[];
   readonly camera?: CameraPose;
   readonly presentation?: string;

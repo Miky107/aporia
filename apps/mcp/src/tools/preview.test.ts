@@ -245,7 +245,13 @@ it("samples a native viewport camera without replaying earlier states", async ()
     revealed: true,
   });
   expect(middle.isError).not.toBe(true);
-  expect(rasterize.mock.calls[1]?.[0]).toContain("matrix(1.5 0 0 1.5 262.5 180)");
+  const matrix = /data-stage-body="true" transform="matrix\(([^)]*)\)"/
+    .exec(String(rasterize.mock.calls[1]?.[0]))?.[1]
+    ?.split(" ")
+    .map(Number);
+  expect(matrix?.[0]).toBeCloseTo(Math.SQRT2);
+  expect(matrix?.[4]).toBeCloseTo(300 - 25 * Math.SQRT2);
+  expect(matrix?.[5]).toBe(180);
 });
 
 it("expands the actual preview canvas for tall native compositions", async () => {

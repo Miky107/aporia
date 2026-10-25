@@ -42,6 +42,8 @@ const motionHelpers = {
   easingAt,
 };
 export interface SandboxCtx {
+  readonly assets: Readonly<Record<string, string>>;
+  readonly messages?: Readonly<Record<string, string>>;
   stage?: StageFacade;
   readonly motion: Motion & typeof motionHelpers;
   visible: boolean;
@@ -125,6 +127,8 @@ type Signals = ReturnType<typeof signals>;
 type Send = (m: FromSandbox) => void;
 function context(init: SandboxInit, events: Signals, motion: Motion, send: Send): SandboxCtx {
   const ctx: SandboxCtx = {
+    assets: init.assets ?? {},
+    ...(init.messages ? { messages: init.messages } : {}),
     motion: Object.assign(motion, motionHelpers),
     visible: init.visible ?? true,
     presentation: init.presentation,

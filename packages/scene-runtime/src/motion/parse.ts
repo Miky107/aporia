@@ -64,7 +64,10 @@ function parseTween(p: Record<string, unknown>): MotionPlan {
     interpolation = p["interpolation"];
   if (easing !== undefined && !EASES.includes(easing as Easing))
     throw new Error("unknown motion easing");
-  if (interpolation !== undefined && interpolation !== "value" && interpolation !== "quaternion")
+  if (
+    interpolation !== undefined &&
+    !["value", "quaternion", "positive"].includes(interpolation as string)
+  )
     throw new Error("unknown motion interpolation");
   return {
     kind: "tween",
@@ -74,7 +77,9 @@ function parseTween(p: Record<string, unknown>): MotionPlan {
     duration: time(p["duration"]),
     ...(p["from"] === undefined ? {} : { from: visual(p["from"]) }),
     ...(easing === undefined ? {} : { easing: easing as Easing }),
-    ...(interpolation === undefined ? {} : { interpolation }),
+    ...(interpolation === undefined
+      ? {}
+      : { interpolation: interpolation as "value" | "quaternion" | "positive" }),
   };
 }
 

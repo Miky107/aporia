@@ -165,6 +165,22 @@ props:
           }
         xRange: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
         yRange: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        uRange:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "Surface r(u,v) first parameter interval",
+          }
+        vRange:
+          {
+            type: array,
+            items: { type: number },
+            minItems: 2,
+            maxItems: 2,
+            description: "Surface r(u,v) second parameter interval",
+          }
         resolution:
           { type: integer, minimum: 2, maximum: 120, description: "surface grid cells per side" }
         r:
@@ -173,7 +189,7 @@ props:
             items: { type: string, maxLength: 200 },
             minItems: 3,
             maxItems: 3,
-            description: "parametric curve [x(t), y(t), z(t)]",
+            description: "Curve [x(t), y(t), z(t)], or surface [x(u,v), y(u,v), z(u,v)]; explicit Cartesian coordinates",
           }
         tRange: { type: array, items: { type: [number, string] }, minItems: 2, maxItems: 2 }
         samples: { type: integer, minimum: 2, maximum: 2000 }

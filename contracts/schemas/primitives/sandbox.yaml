@@ -9,6 +9,11 @@ frame: self
 tags: [spatial, continuous]
 factual: []
 props:
+  assets:
+    type: array
+    maxItems: 16
+    items: { type: string, pattern: "^sha256:[a-f0-9]{64}$" }
+    description: "Project asset references registered through aporia_asset; available as data URLs in ctx.assets"
   aspect:
     {
       type: number,

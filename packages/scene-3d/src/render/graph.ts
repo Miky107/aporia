@@ -11,8 +11,8 @@ import type { EvalCtx } from "../expr/evaluate.js";
 import { buildContent } from "../geometry/build.js";
 import type { Space3dTheme } from "../materials/resolve.js";
 import { hasWork, planUpdate, type UpdatePlan } from "../scene/diff.js";
-import { assertVertexBudget, checkObjectCount, vertexCount } from "../scene/limits.js";
-import { flatten, resolveOwn, resolveSpec, walkObjects } from "../scene/resolve.js";
+import { boundedResolution, assertVertexBudget, vertexCount } from "../scene/limits.js";
+import { resolveOwn, walkObjects } from "../scene/resolve.js";
 import type { Space3dObject } from "../scene/spec.js";
 import { localMatrix } from "../scene/transform.js";
 import type { OwnNode, ResolvedNode } from "../scene/types.js";
@@ -42,6 +42,7 @@ export interface SceneGraph {
   readonly pickable: boolean;
   theme: Space3dTheme;
   scope: Scope;
+  revision: number;
 }
 
 interface Prepared {
@@ -94,13 +95,7 @@ function firstById(entries: readonly Entry[]): ReadonlyMap<string, Entry> {
  * `Space3dLimitError` before anything is built when the frame is over budget.
  */
 export function createGraph(props: Space3dProps, scope: Scope, theme: Space3dTheme): SceneGraph {
-  checkObjectCount(props);
-  const resolved = resolveSpec(props, scope);
-  const counts = flatten(resolved).map(vertexCount);
-  assertVertexBudget(
-    counts.reduce((sum, c) => sum + c.vertices, 0),
-    () => counts,
-  );
+  const resolved = boundedResolution(props, scope);
   const entries: Entry[] = [];
   const root = new Group();
   resolved.forEach((node) => {
@@ -117,6 +112,7 @@ export function createGraph(props: Space3dProps, scope: Scope, theme: Space3dThe
     pickable: props.pick === true,
     theme,
     scope,
+    revision: 0,
   };
 }
 
@@ -152,8 +148,10 @@ function commit(graph: SceneGraph, { entry, next, plan }: Prepared): void {
     entry.wrapper.matrixWorldNeedsUpdate = true;
   }
   entry.wrapper.visible = next.look.visible;
-  if (plan.geometry || restyled) swapContent(entry, next, graph.theme);
-  else if (entry.node.look.opacity !== next.look.opacity)
+  if (plan.geometry || restyled) {
+    swapContent(entry, next, graph.theme);
+    graph.revision += 1;
+  } else if (entry.node.look.opacity !== next.look.opacity)
     entry.kit.restyle(graph.theme, next.look.opacity);
   entry.node = next;
 }
@@ -167,6 +165,14 @@ export function updateGraph(graph: SceneGraph, scope: Scope): void {
   const prepared = affectedPaths(graph.deps, changedNames(graph.scope, scope))
     .map((path) => prepare(graph, path, ctx))
     .filter((p): p is Prepared => p !== undefined);
+  if (prepared.some((p) => p.plan.geometry)) {
+    const changes = new Map(prepared.map((p) => [p.entry.path, p.next]));
+    const counts = graph.entries.map((e) => vertexCount(changes.get(e.path) ?? e.node));
+    assertVertexBudget(
+      counts.reduce((sum, c) => sum + c.vertices, 0),
+      () => counts,
+    );
+  }
   prepared.forEach((p) => {
     commit(graph, p);
   });

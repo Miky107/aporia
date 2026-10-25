@@ -1,4 +1,23 @@
 import type { MotionValue } from "./plan.js";
+/** Log-space motion keeps zoom and distance positive, including anticipatory easings. */
+export function positiveMix(a: MotionValue, b: MotionValue, t: number): number {
+  if (
+    typeof a !== "number" ||
+    typeof b !== "number" ||
+    !(a > 0 && b > 0 && Number.isFinite(a) && Number.isFinite(b)) ||
+    !Number.isFinite(t)
+  )
+    throw new Error("positive interpolation requires positive scalar endpoints");
+  if (t === 0) return a;
+  if (t === 1) return b;
+  const exponent = Math.log(a) * (1 - t) + Math.log(b) * t;
+  return Math.exp(
+    Math.max(Math.log(Number.MIN_VALUE), Math.min(Math.log(Number.MAX_VALUE), exponent)),
+  );
+}
+export function motionBlend(mode: "value" | "quaternion" | "positive" = "value"): typeof mix {
+  return mode === "quaternion" ? quaternionMix : mode === "positive" ? positiveMix : mix;
+}
 
 /** Unclamped interpolation, unlike the compatible public interpolate helper. */
 export function mix(a: MotionValue, b: MotionValue, t: number): MotionValue {

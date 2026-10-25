@@ -46,8 +46,10 @@ export function followPath(
   target: string,
   path: readonly (readonly number[])[],
   duration = 1000,
+  property?: "position" | "value",
 ): MotionPlan {
   const points = samplePath(path, Math.min(256, Math.max(2, path.length * 4)));
+  if (property) return keyframes({ target, property, duration, easing: "linear", values: points });
   const axes = ["x", "y", "z"].slice(0, points[0]?.length ?? 0);
   return parallel(
     ...axes.map((property, i) =>

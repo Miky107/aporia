@@ -1,6 +1,6 @@
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import type { FigureViewState } from "../../../src/shared/types.js";
-import { assetRefs, assetUri } from "../../../src/assets/references.js";
+import { loadProjectAssets } from "./project-assets.js";
 import type { ExternalSlot } from "@aporia/scene-runtime";
 import type { StageContext, StageHandle } from "@aporia/scene-stage";
 import { stageParameterRanges } from "../../../src/shared/stage-drags.js";
@@ -92,15 +92,13 @@ export class StageSlot implements Mounted {
       });
   }
   private async assetData(): Promise<Record<string, string>> {
-    const assets: Record<string, string> = {};
-    for (const ref of assetRefs({
-      primitives: [{ type: "stage", composition: this.slot.props["composition"] }],
-    })) {
-      const data = await this.options.assets.read?.(assetUri(this.options.project ?? "", ref));
-      if (!data) throw new Error("image resource could not load");
-      assets[ref] = data;
-    }
-    return assets;
+    return loadProjectAssets(
+      this.options.assets,
+      {
+        primitives: [{ type: "stage", composition: this.slot.props["composition"] }],
+      },
+      this.options.project,
+    );
   }
   private context(): StageContext {
     const tokens = this.options.theme().tokens;

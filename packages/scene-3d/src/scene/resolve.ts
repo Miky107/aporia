@@ -66,15 +66,32 @@ export function resolveNode(
   path: string,
   pickable: boolean,
 ): ResolvedNode {
-  const children = childrenOf(o).map((c, i) => resolveNode(c, ctx, childPath(path, i), pickable));
-  return { ...resolveOwn(o, ctx, path, pickable), children };
+  return resolveTree({ o, ctx, path, pickable });
+}
+function resolveTree(input: {
+  o: Space3dObject;
+  ctx: EvalCtx;
+  path: string;
+  pickable: boolean;
+  visit?: ((node: OwnNode) => void) | undefined;
+}): ResolvedNode {
+  const own = resolveOwn(input.o, input.ctx, input.path, input.pickable);
+  input.visit?.(own);
+  const children = childrenOf(input.o).map((o, i) =>
+    resolveTree({ ...input, o, path: childPath(input.path, i) }),
+  );
+  return { ...own, children };
 }
 
 /** O(objects + samples) Every top-level object of a frame under one scope. Pure. */
-export function resolveSpec(props: Space3dProps, scope: Scope): ResolvedNode[] {
+export function resolveSpec(
+  props: Space3dProps,
+  scope: Scope,
+  visit?: (node: OwnNode) => void,
+): ResolvedNode[] {
   const ctx: EvalCtx = { scope };
   return objectsOf(props).map((o, i) =>
-    resolveNode(o, ctx, `objects[${String(i)}]`, props.pick === true),
+    resolveTree({ o, ctx, path: `objects[${String(i)}]`, pickable: props.pick === true, visit }),
   );
 }
 

@@ -58,6 +58,15 @@ A native state may set `stageCameras["<stage>.<view>"]` to absolute
 `position`, `scale`, `rotation` (Euler radians), `quaternion`, `opacity` and
 `visible`. Quaternion motion follows the shortest arc; it does not infer a
 pedagogical relationship. Keep camera distance and 2D zoom strictly positive.
+Distance and zoom tracks use positive scalar interpolation, including when an
+easing anticipates or overshoots. For a camera orbit, declare quaternion and
+distance together; a straight position path through its own target is invalid.
+
+Use `scene.objects[].shape: "surface"` with `z` for a height field, or `r:
+["x(u,v)", "y(u,v)", "z(u,v)"]`, `uRange`, `vRange` and `resolution` for a full
+Cartesian parameterization. Do not supply both `z` and `r`. Sampling and cumulative
+geometry are bounded before later objects are allocated. A composition supports
+up to four spatial views within the shared 50,000-vertex budget.
 
 A screen annotation uses `project: {space, object?, point?, offset?}`. Its position
 is computed through the actual camera after camera, object and size changes.
@@ -71,3 +80,5 @@ needed. `ctx.stage.mount` uses the same composition kernel. Its handle exposes
 `project(space, object?, point?)`, `frame(view, objectIds?, padding?)`,
 `restoreCamera(view, pose)` and `resetView()`. Framing returns a pose computed from
 real transformed geometry. Selection, focus and camera movement remain separate.
+For spatial object paths, use `followPath(target, points, duration, "position")`;
+the default helper addresses the scalar `x` and `y` properties of 2D marks.

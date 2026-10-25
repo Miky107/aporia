@@ -41,7 +41,7 @@ export function sandboxStage(
       subscriptions.push(ctx.onDispose(dispose));
       try {
         const compiled = engine.compileStage(definition),
-          prepared = await engine.prepareWith(compiled, typeset);
+          prepared = await engine.prepareWith(compiled, typeset, undefined, ctx.assets);
         if (life.disposed) throw new Error("stage disposed before preparation completed");
         const mounted = engine.mountStage(options.host ?? ctx.root, definition, {
           ...options,
@@ -74,6 +74,8 @@ function context(ctx: SandboxCtx): StageContext {
   return {
     ...ctx.size,
     locale: ctx.locale,
+    assets: ctx.assets,
+    ...(ctx.messages ? { messages: ctx.messages } : {}),
     params: ctx.params,
     selection: ctx.selection,
     theme: {

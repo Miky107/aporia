@@ -3,7 +3,8 @@ import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
 import { compileStage } from "../compile.js";
 import { renderStage } from "../render/index.js";
-import type { SpatialFactory, StageSpatial } from "../spatial/types.js";
+import type { SpatialFactory, StageSpatial, SpatialCallbacks } from "../spatial/types.js";
+import { prepareReplacement } from "./replacement.js";
 import { mergeFrames, StagePlayer, type StagePresentation } from "../playback.js";
 import { baseStageFrame } from "../frame.js";
 import type { CompiledStage, StageContext, Point } from "../types.js";
@@ -67,6 +68,7 @@ class StageMount implements StageHandle {
   private stop: (() => void) | undefined;
   private context: StageContext;
   private disposed = false;
+  private visible = true;
   private reportedHeight = NaN;
   constructor(
     private readonly host: HTMLElement,
@@ -96,21 +98,28 @@ class StageMount implements StageHandle {
     if (!this.options.spatial)
       throw new Error("spatial composition requires the packaged spatial library");
     this.host.style.position = "relative";
-    this.spatial = this.options.spatial(this.host, this.stage, this.context, {
+    this.spatial = this.options.spatial(this.host, this.stage, this.context, this.callbacks());
+  }
+  private callbacks(enabled: () => boolean = () => true): SpatialCallbacks {
+    return {
       repaint: () => {
-        this.paint();
+        if (enabled()) this.paint();
       },
-      relinquish: (id) => this.player?.relinquish(id),
+      relinquish: (id) => {
+        if (enabled()) this.player?.relinquish(id);
+      },
       select: (id) => {
+        if (!enabled()) return;
         this.context = { ...this.context, selection: [id] };
         this.paint();
         this.options.onSelect?.(id);
       },
       camera: (id, pose) => {
+        if (!enabled()) return;
         this.restoreCamera(id, pose);
         this.options.onCamera?.(id, pose);
       },
-    });
+    };
   }
   restoreCamera(id: string, pose: MotionFrame[string]): void {
     if (this.disposed) return;
@@ -170,25 +179,34 @@ class StageMount implements StageHandle {
       appearance = mergeFrames(baseStageFrame(this.stage, this.context), this.snapshot()),
       prior = this.player?.stateId(),
       oldSpatial = this.spatial;
+    const focused = focusedNode(this.host);
+    const next = prepareReplacement({
+      host: this.host,
+      stage,
+      options,
+      clock: browserClock(),
+      callbacks: (enabled) => this.callbacks(enabled),
+      current: () => this.context,
+      ...(animate ? { handoff: { appearance, from: prior } } : {}),
+      paint: (context) => {
+        this.context = context;
+        this.paint();
+      },
+    });
     this.stop?.();
     this.player?.dispose();
-    this.spatial = undefined;
+    this.spatial = next.spatial;
+    this.player = next.player;
     this.stage = stage;
     this.options = options;
-    this.context = options.context;
-    try {
-      this.start();
-    } finally {
-      oldSpatial?.dispose();
-    }
-    if (animate && options.presentation) {
-      const target = options.presentation.initial;
-      const player = this.player;
-      if (player) {
-        player.fromAppearance(appearance, prior);
-        player.go(target, true);
-      }
-    }
+    this.context = next.context;
+    this.host.append(...Array.from(next.host.childNodes));
+    next.active = true;
+    this.paint();
+    this.bind();
+    restoreFocus(this.host, focused);
+    oldSpatial?.dispose();
+    this.visibility(this.visible);
   }
   resetView(): void {
     if (this.disposed) return;
@@ -214,6 +232,7 @@ class StageMount implements StageHandle {
   }
   visibility(visible: boolean): void {
     if (this.disposed) return;
+    this.visible = visible;
     this.spatial?.visibility(visible);
     if (visible) this.player?.resume();
     else this.player?.pause();
@@ -254,4 +273,15 @@ class StageMount implements StageHandle {
     this.stage = compileStage({ nodes: [{ id: "disposed", kind: "group" }] });
     this.options = { context: this.context };
   }
+}
+function focusedNode(host: HTMLElement): string | undefined {
+  const focused = host.ownerDocument.activeElement;
+  return focused && host.contains(focused)
+    ? (focused.closest("[data-stage-node]")?.getAttribute("data-stage-node") ?? undefined)
+    : undefined;
+}
+function restoreFocus(host: HTMLElement, id: string | undefined): void {
+  if (!id) return;
+  const node = host.querySelector<SVGElement>(`[data-stage-node="${id}"][tabindex]`);
+  node?.focus({ preventScroll: true });
 }

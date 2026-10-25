@@ -18,6 +18,10 @@ provenance and the SVG's part identifiers. Reimporting the same content reuses
 its bytes within the project. Saved figure versions retain their resources;
 closing a view releases its runtime allocations without deleting saved sources.
 No new persistent browser image or typography cache is installed.
+In a programmed composition, declare the references in the sandbox primitive's
+`assets` array. `ctx.assets[reference]` contains the loaded data URL and is also
+available to `ctx.stage.mount`. Resource loading completes before readiness;
+it has a separate budget from execution of the program's setup function.
 
 A stage `image` node uses `{asset: reference, width, height}`. A `svg` node uses
 the same reference and may declare `assetParts: [id, ...]` for explicit visual

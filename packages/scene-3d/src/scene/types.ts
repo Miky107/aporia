@@ -34,6 +34,7 @@ export interface GeometryMap {
     readonly yRange: V2;
     readonly segments: number;
     readonly heights: readonly number[];
+    readonly points?: readonly V3[];
   };
   readonly parametric: { readonly points: readonly V3[]; readonly radius: number };
   readonly molecule: {

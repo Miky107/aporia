@@ -26,3 +26,18 @@ test("the vertex budget is checked against the sum over all objects", () => {
   expect(caught).toBeInstanceOf(Space3dLimitError);
   expect(caught instanceof Space3dLimitError && caught.report.kind).toBe("vertices");
 });
+test("stops sampling later objects once an earlier object exhausts the vertex budget", () => {
+  const inputs = walls(4);
+  expect(() =>
+    checkSpace3dLimits(
+      {
+        ...inputs,
+        objects: [
+          ...(inputs.objects ?? []),
+          { id: "never", shape: "surface", z: "unknownParameter", resolution: 120 },
+        ],
+      },
+      {},
+    ),
+  ).toThrow(Space3dLimitError);
+});

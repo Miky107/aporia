@@ -8,6 +8,7 @@ export { worldBounds, frameBounds } from "./camera/framing.js";
 export { pickAt, toNdc } from "./interaction/pick.js";
 export { setEmphasis, emphasisFor } from "./interaction/highlight.js";
 export { resolveSpec, flatten } from "./scene/resolve.js";
+export { checkSpace3dLimits, SPACE3D_LIMITS } from "./scene/limits.js";
 export { localMatrix } from "./scene/transform.js";
 export { createWebGLRenderer } from "./render/webgl.js";
 export type { RenderPort } from "./render/ports.js";

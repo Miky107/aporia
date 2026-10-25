@@ -19,7 +19,7 @@ export interface Tween {
   readonly to: MotionValue;
   readonly duration: number;
   readonly easing?: Easing;
-  readonly interpolation?: "value" | "quaternion";
+  readonly interpolation?: "value" | "quaternion" | "positive";
 }
 export interface Pause {
   readonly kind: "pause";

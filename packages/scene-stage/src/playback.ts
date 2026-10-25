@@ -168,7 +168,7 @@ function fromAppearance(plan: MotionPlan, current: MotionFrame): MotionPlan {
     if (clip.kind === "tween") {
       const origin = current[clip.target]?.[clip.property];
       const entry = first.get(`${clip.target}.${clip.property}`);
-      const interpolation = clip.property === "quaternion" ? "quaternion" : clip.interpolation;
+      const interpolation = cameraInterpolation(clip);
       const adapted =
         entry?.plan === clip && origin !== undefined ? { ...clip, from: origin } : clip;
       return interpolation ? { ...adapted, interpolation } : adapted;
@@ -176,6 +176,12 @@ function fromAppearance(plan: MotionPlan, current: MotionFrame): MotionPlan {
     return "clips" in clip ? { ...clip, clips: clip.clips.map(replace) } : clip;
   };
   return replace(plan);
+}
+function cameraInterpolation(clip: Extract<MotionPlan, { kind: "tween" }>) {
+  if (clip.property === "quaternion") return "quaternion" as const;
+  if (clip.target.startsWith("_camera.") && ["scaleX", "distance"].includes(clip.property))
+    return "positive" as const;
+  return clip.interpolation;
 }
 function scheduled(
   plan: MotionPlan,
