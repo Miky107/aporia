@@ -43,6 +43,9 @@ WebGL needs the host's real browser for review. An isometric SVG or object table
 is a fallback, not evidence that the 3D scene rendered correctly. Inspect the
 actual object from relevant directions, with labels and clipping, on desktop
 and at 390 px. Distinguish a narrow layout test from a real mobile-device test.
+Check coordinate conventions, relative orientations and attachments against
+the claimed relationship. Inspect it from more than one angle; a camera move
+cannot repair geometry that encodes the wrong relationship.
 
 ## Native spatial compositions
 
@@ -51,6 +54,13 @@ Give each spatial region its own viewport with `mode: "3d"`, `projection:
 "perspective" | "orthographic"` and a localized label. Use an explicit `camera:
 {position, target, quaternion?, distance?, fov?}` when the explanation depends on
 a reproducible orientation. Internal object ids are shared with other marks.
+In a native composition, put position, target and field of view on
+`viewports[].camera`. `scene.camera` supports only the `orbit` interaction flag;
+framing fields there are refused rather than silently ignored. Existing
+standalone `space3d` primitives keep their original camera contract.
+Give pickable objects localized labels. They can be selected with keyboard
+buttons as well as the pointer; selection does not move the camera. Setting
+`orbit: false` disables both pointer and keyboard camera gestures.
 
 A native state may set `stageCameras["<stage>.<view>"]` to absolute
 `{position, target, quaternion?, distance?}`. Tracks address

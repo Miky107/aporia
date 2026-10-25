@@ -119,10 +119,11 @@ export class SpatialView {
       !this.disposed &&
       this.shown &&
       this.parts.interactive &&
-      this.parts.graph.entries.some(
-        (entry) =>
-          entry.node.shape !== "group" && entry.wrapper.visible && spatialOpacity(entry) > 0,
-      )
+      (this.parts.backdrop ||
+        this.parts.graph.entries.some(
+          (entry) =>
+            entry.node.shape !== "group" && entry.wrapper.visible && spatialOpacity(entry) > 0,
+        ))
     );
   }
   restoreCamera(): void {
@@ -160,6 +161,7 @@ export class SpatialView {
       this.input.host.focus({ preventScroll: true });
     }
     this.shown = shown;
+    this.parts.element.tabIndex = this.hasSpatial() ? 0 : -1;
     this.alpha = visualAlpha(own);
     this.parts.element.hidden = !shown;
     this.parts.element.inert = !shown;
@@ -302,9 +304,10 @@ export class SpatialView {
     this.callbacks.relinquish(`_camera.${this.parts.view.id}`);
   }
   private gestures(): () => void {
+    if (!this.parts.interactive) return () => {};
     const grab = this.grabCamera.bind(this);
     const key = (e: KeyboardEvent) => {
-      if (e.key.startsWith("Arrow")) {
+      if (e.key.startsWith("Arrow") && e.target === this.parts.element) {
         grab();
         this.orbit.rotate(
           e.key === "ArrowLeft" ? -0.1 : e.key === "ArrowRight" ? 0.1 : 0,

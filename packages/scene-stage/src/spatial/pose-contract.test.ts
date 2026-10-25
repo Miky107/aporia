@@ -111,3 +111,35 @@ it("validates hierarchy before allocating a spatial adapter and refuses projecte
     "role must be a string",
   );
 });
+it.each([{ position: [0, 0, 4] }, { target: [0, 0, 0] }, { fov: 40 }])(
+  "refuses ignored native camera framing: %j",
+  (camera) => {
+    expect(() =>
+      compileStage({
+        nodes: [
+          {
+            id: "world",
+            kind: "space3d",
+            scene: {
+              camera,
+              objects: [{ id: "part", shape: "box" }],
+            },
+          },
+        ],
+      }),
+    ).toThrow("framing belongs to viewports.camera");
+  },
+);
+it("requires authored accessible names for pickable native pieces", () => {
+  expect(() =>
+    compileStage({
+      nodes: [
+        {
+          id: "world",
+          kind: "space3d",
+          scene: { pick: true, objects: [{ id: "internal", shape: "box" }] },
+        },
+      ],
+    }),
+  ).toThrow("requires a localized label");
+});

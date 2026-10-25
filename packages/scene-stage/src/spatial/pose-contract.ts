@@ -42,6 +42,7 @@ function spatialReferences(stage: CompiledStage): Set<string> {
     if (node.kind !== "space3d") continue;
     const local = new Set<string>();
     collect(node.scene?.["objects"], node.id, local);
+    validatePickLabels(node);
     local.forEach((ref) => {
       known.add(ref);
     });
@@ -50,6 +51,18 @@ function spatialReferences(stage: CompiledStage): Set<string> {
   return known;
 }
 const objectSchema = Space3dPropsSchema.shape.objects.unwrap().element;
+function validatePickLabels(node: StageNode): void {
+  const props = Space3dPropsSchema.parse(node.scene);
+  if (!props.pick) return;
+  const pending: unknown[] = [...(props.objects ?? [])],
+    labels = new Map((node.manipulate ?? []).map((b) => [b.object, b.label]));
+  while (pending.length) {
+    const object = objectSchema.parse(pending.pop());
+    if (object.shape === "group") pending.push(...(object.children ?? []));
+    else if (!(labels.get(object.id) ?? object.label)?.trim())
+      throw new Error(`pickable native object requires a localized label: ${node.id}.${object.id}`);
+  }
+}
 function collect(raw: unknown, space: string, ids: Set<string>, depth = 0): void {
   if (!Array.isArray(raw)) return;
   if (depth > STAGE_LIMITS.depth) throw new Error("native spatial hierarchy exceeds depth budget");
@@ -69,6 +82,7 @@ export function validateSpatialPanels(order: readonly StageNode[]): void {
   const byId = new Map(order.map((node) => [node.id, node]));
   for (const node of order) {
     if (node.kind !== "space3d") continue;
+    validatePanelCamera(node);
     let current: StageNode | undefined = node;
     while (current) {
       if (current.project)
@@ -82,4 +96,11 @@ export function validateSpatialPanels(order: readonly StageNode[]): void {
       current = byId.get(current.parent ?? current.coordinates ?? "");
     }
   }
+}
+function validatePanelCamera(node: StageNode): void {
+  const camera = Space3dPropsSchema.parse(node.scene).camera;
+  if (camera && ["position", "target", "fov"].some((key) => Object.hasOwn(camera, key)))
+    throw new Error(
+      "native spatial framing belongs to viewports.camera; scene.camera supports orbit only",
+    );
 }

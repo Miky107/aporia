@@ -31,6 +31,7 @@ export interface SpatialParts {
   readonly renderer: ReturnType<typeof createWebGLRenderer>;
   readonly view: StageViewport;
   readonly interactive: boolean;
+  readonly backdrop: boolean;
 }
 export function buildSpatialParts(input: SpatialInput): SpatialParts {
   const { stage, node, context } = input,
@@ -69,6 +70,7 @@ export function buildSpatialParts(input: SpatialInput): SpatialParts {
       renderer,
       view,
       interactive: props.camera?.orbit !== false,
+      backdrop: [props.axes, props.grid].includes(true),
     };
   } catch (error) {
     disposeGraph(graph);
