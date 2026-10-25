@@ -84,6 +84,8 @@ function normalizedRoot(root: MutableNode): {
   view: [number, number, number, number];
 } {
   root.attrs["fill"] ??= "currentColor";
+  root.attrs["stroke"] ??= "none";
+  root.attrs["stroke-width"] ??= "1";
   // An imported asset preserves its intrinsic aspect; nested authored viewports keep their own policy.
   root.attrs["preserveAspectRatio"] = "xMidYMid meet";
   normalizeSvgOpacity(root);

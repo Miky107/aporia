@@ -69,6 +69,18 @@ it("preserves authored part transforms, opacity, whitespace and distinct fragmen
     resourceId({ namespace: "a" } as never, "b-c"),
   );
 });
+it("isolates default SVG paint from the surrounding actor while preserving explicit source strokes", () => {
+  const plain = importSvg('<svg viewBox="0 0 20 20"><text>A</text><path d="M0 0L10 10"/></svg>');
+  expect(plain.tree.attrs).toMatchObject({
+    fill: "currentColor",
+    stroke: "none",
+    "stroke-width": "1",
+  });
+  const authored = importSvg(
+    '<svg viewBox="0 0 20 20" stroke="#3388aa" stroke-width="4"><path d="M0 0L10 10"/></svg>',
+  );
+  expect(authored.tree.attrs).toMatchObject({ stroke: "#3388aa", "stroke-width": "4" });
+});
 it("rejects malformed XML, network access, cycles, duplicates and oversized markup", () => {
   for (const text of [
     "<svg>",

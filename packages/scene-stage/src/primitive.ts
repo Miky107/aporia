@@ -29,7 +29,10 @@ export async function nativePrimitive(
         throw new Error(
           `stage primitive requires a valid native SVG renderer: ${JSON.stringify(result.degradation)}`,
         );
-      return result.tree;
+      return {
+        ...result.tree,
+        attrs: { fill: "currentColor", stroke: "none", "stroke-width": 1, ...result.tree.attrs },
+      };
     },
   };
 }

@@ -3,6 +3,7 @@ import { compileStage, renderStage } from "./index.js";
 import { prepareStage } from "./prepare.js";
 import { toSvgString } from "@aporia/scene-runtime";
 import type { StageContext } from "./types.js";
+import type { VNode } from "@aporia/scene-runtime/vdom";
 const context: StageContext = {
   width: 640,
   height: 400,
@@ -53,3 +54,28 @@ it("refuses nested external primitives rather than silently freezing them", asyn
   const prepared = await prepareStage(stage);
   expect(() => renderStage(stage, { ...context, prepared })).toThrow("native SVG renderer");
 });
+it("keeps adapted code glyphs and focus washes free of the actor's inherited contour", async () => {
+  const stage = compileStage({
+    nodes: [
+      {
+        id: "program",
+        kind: "primitive",
+        strokeWidth: 8,
+        primitive: { id: "source", type: "code", lang: "python", text: "return 3", focus: [1] },
+      },
+    ],
+  });
+  const prepared = await prepareStage(stage),
+    tree = renderStage(stage, { ...context, prepared });
+  expect(textStrokes(tree)).not.toEqual([]);
+  expect(new Set(textStrokes(tree))).toEqual(new Set(["none"]));
+});
+function textStrokes(tree: VNode, inherited = "none"): string[] {
+  const stroke = String(tree.attrs["stroke"] ?? inherited);
+  return [
+    ...(["text", "tspan"].includes(tree.tag) ? [stroke] : []),
+    ...tree.children.flatMap((child) =>
+      typeof child === "object" ? textStrokes(child, stroke) : [],
+    ),
+  ];
+}
