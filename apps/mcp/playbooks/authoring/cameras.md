@@ -115,3 +115,17 @@ units. This permits a measured handoff or a small local offset without guessing
 camera coordinates. Their visibility and accessible presence follow that same
 actual projected point and the object's visible ancestors. A hidden piece must
 not leave an orphan label behind.
+
+For native stage objects, choose one orientation representation per object in a
+choreography: `rotation` uses XYZ Euler radians; `quaternion` uses shortest-arc
+orientation interpolation. Switching representations between states preserves the
+current appearance. Do not write both simultaneously. Use explicit Euler turns
+when full revolutions matter; equal quaternion endpoints describe equal poses.
+
+Native stage camera `distance`, when given, sets the radius from its target along
+the camera's orientation. It has the same placement semantics with an explicit
+quaternion or an implicit look-at direction. Orthographic framing uses that radius
+as its scale. Otherwise position and target determine the radius. Returning from
+a quaternion state to a look-at state creates an orientation track with the same
+final pose as direct reopening. Reader orbit starts from the displayed pose,
+including its radius and roll, rather than the initial camera coordinates.

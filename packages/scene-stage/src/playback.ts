@@ -1,3 +1,5 @@
+import { orientationOverrides, assertOrientations } from "./orientation.js";
+import { orientationEndpoints } from "./camera-orientation.js";
 import {
   compileMotion,
   sampleMotion,
@@ -19,7 +21,8 @@ export interface StagePresentation {
 }
 export function mergeFrames(base: MotionFrame, overrides: MotionFrame): MotionFrame {
   const result = { ...base };
-  for (const [id, props] of Object.entries(overrides)) result[id] = { ...base[id], ...props };
+  for (const [id, props] of Object.entries(overrides))
+    result[id] = orientationOverrides(base[id], props);
   return immutable(result);
 }
 /** Presentation has no reader controls and never emits learning or interaction evidence. */
@@ -55,14 +58,16 @@ export class StagePlayer {
       ? this.presentation.states[id]
       : undefined;
     if (!state) throw new Error(`unknown stage presentation: ${id}`);
-    const prior = this.state;
-    const base = this.options.base(),
-      final = mergeFrames(base, state),
-      current = mergeFrames(base, this.current);
     if (!animate) {
       this.cut(id, state);
       return;
     }
+    const prior = this.state;
+    const base = this.options.base(),
+      { current, final } = orientationEndpoints(
+        mergeFrames(base, this.current),
+        mergeFrames(base, state),
+      );
     const authored = this.presentation.transitions?.find(
       (t) => t.from === prior && t.to === id,
     )?.clips;
@@ -133,6 +138,7 @@ export class StagePlayer {
     this.options.apply(this.current);
   }
   private cut(id: string, state: MotionFrame): void {
+    assertOrientations(state);
     this.options.check?.(state);
     this.timeline?.dispose();
     this.timeline = undefined;
@@ -161,6 +167,7 @@ function checkSamples(
 }
 function assertDestination(compiled: ReturnType<typeof compileMotion>, final: MotionFrame): void {
   const frame = sampleMotion(compiled, compiled.duration);
+  assertOrientations(frame);
   for (const { target, property } of compiled.lanes) {
     const actual = frame[target]?.[property],
       expected = final[target]?.[property];

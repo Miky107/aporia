@@ -56,6 +56,8 @@ export function properties(
 }
 export function validatePose(pose: NodePose | undefined): void {
   if (!pose) return;
+  if (pose["rotation"] !== undefined && pose["quaternion"] !== undefined)
+    throw new Error("use one orientation representation per object and choreography");
   for (const [key, value] of Object.entries(pose)) {
     validateStructured(key, value);
     if (

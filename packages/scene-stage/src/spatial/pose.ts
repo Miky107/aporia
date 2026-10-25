@@ -1,3 +1,4 @@
+import { validatePose } from "../resolve/properties.js";
 import { visualAlpha } from "../render/alpha.js";
 import { Matrix4, Quaternion, Vector3, Euler } from "three";
 import type { SceneGraph, Entry } from "@aporia/scene-3d/kernel";
@@ -13,6 +14,7 @@ export function applySpatialPose(graph: SceneGraph, space: string, frame: Motion
       alpha = parent * visualAlpha({ visible: Number(entry.node.look.visible), ...pose });
     inherited.set(entry.wrapper, alpha * entry.node.look.opacity);
     if (prior?.node === entry.node && prior.pose === given && prior.alpha === alpha) continue;
+    validatePose(given);
     cache.set(entry, { node: entry.node, pose: given, alpha });
     applyEntry(entry, pose, alpha);
   }

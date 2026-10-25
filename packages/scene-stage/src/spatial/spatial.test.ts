@@ -249,3 +249,134 @@ it("hides authored spatial groups and their projected labels from drawing and fo
   expect(handle.project("world", "part")).toBeDefined();
   handle.dispose();
 });
+
+it("animates back from a rolled camera to an implicit look-at baseline without jumping", () => {
+  const host = document.createElement("div"),
+    input = {
+      ...definition,
+      nodes: definition.nodes.map((n) =>
+        n.id === "world"
+          ? { ...n, scene: { objects: [{ id: "part", shape: "box", position: [1, 0, 0] }] } }
+          : n,
+      ),
+    };
+  const handle = mountStage(host, input, {
+    context,
+    spatial: mountStageSpatial,
+    clock: { now: () => 0, request: () => 1, cancel: () => {} },
+    presentation: {
+      initial: "a",
+      states: { a: { "_camera.space": { quaternion: [0, 0, 1, 0] } }, b: {} },
+    },
+  });
+  const before = handle.project("world", "part");
+  handle.present("b", true);
+  expect(handle.project("world", "part")?.x).toBeCloseTo(Number(before?.x));
+  handle.seek(0.5);
+  const middle = handle.project("world", "part");
+  expect(middle?.x).not.toBeCloseTo(Number(before?.x));
+  handle.seek(0.999999);
+  const justBefore = handle.project("world", "part");
+  handle.seek(1);
+  expect(handle.project("world", "part")?.x).toBeCloseTo(Number(justBefore?.x));
+  handle.present("b");
+  expect(handle.project("world", "part")?.x).toBeCloseTo(Number(justBefore?.x));
+  handle.dispose();
+});
+
+it("reconstructs an implicit camera endpoint after a large seek or a direct cut", () => {
+  const host = document.createElement("div"),
+    states = { base: {}, moved: { "_camera.space": { position: [3, 2, 10], target: [2, 1, 0] } } };
+  const handle = mountStage(host, definition, {
+    context,
+    spatial: mountStageSpatial,
+    clock: { now: () => 0, request: () => 1, cancel: () => {} },
+    presentation: { initial: "base", states },
+  });
+  const expected = handle.project("world", "part");
+  handle.present("moved");
+  expect(handle.project("world", "part")?.x).not.toBeCloseTo(Number(expected?.x));
+  handle.present("base", true);
+  handle.seek(0.1);
+  handle.seek(1);
+  expect(handle.project("world", "part")).toEqual(expected);
+  handle.present("moved");
+  handle.present("base");
+  expect(handle.project("world", "part")).toEqual(expected);
+  handle.dispose();
+});
+
+it.each(["perspective", "orthographic"] as const)(
+  "keeps distance semantics consistent across implicit orientations (%s)",
+  (projection) => {
+    const host = document.createElement("div"),
+      input = {
+        ...definition,
+        viewports: [
+          {
+            ...definition.viewports[0],
+            projection,
+            camera: { position: [0, 0, 10], target: [0, 0, 0], distance: 5 },
+          },
+        ],
+      };
+    const states = {
+      a: { "_camera.space": { quaternion: [0, 0, 1, 0] } },
+      b: { "_camera.space": { position: [4, 2, 8], target: [1, -1, 0] } },
+    };
+    const handle = mountStage(host, input, {
+      context,
+      spatial: mountStageSpatial,
+      clock: { now: () => 0, request: () => 1, cancel: () => {} },
+      presentation: { initial: "a", states },
+    });
+    handle.present("b", true);
+    handle.seek(0.999999);
+    const before = handle.project("world", "part");
+    handle.seek(1);
+    expect(handle.project("world", "part")?.y).toBeCloseTo(Number(before?.y));
+    handle.present("b");
+    expect(handle.project("world", "part")?.y).toBeCloseTo(Number(before?.y));
+    handle.dispose();
+  },
+);
+
+it("starts reader orbit from the displayed camera distance and roll", () => {
+  let tick: FrameRequestCallback | undefined;
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => {
+    tick = fn;
+    return 1;
+  });
+  vi.stubGlobal("cancelAnimationFrame", () => {});
+  const host = document.createElement("div"),
+    input = {
+      ...definition,
+      viewports: [
+        {
+          ...definition.viewports[0],
+          camera: {
+            position: [0, 0, 10],
+            target: [0, 0, 0],
+            distance: 5,
+            quaternion: [0, 0, 1, 0],
+          },
+        },
+      ],
+    };
+  const handle = mountStage(host, input, {
+    context,
+    spatial: mountStageSpatial,
+    presentation: { initial: "a", states: { a: {} } },
+  });
+  const before = handle.project("world", "part");
+  host
+    .querySelector("[data-stage-space]")
+    ?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  tick?.(1);
+  const after = handle.project("world", "part"),
+    saved = handle.snapshot()["_camera.space"];
+  expect(Math.abs(Number(after?.x) - Number(before?.x))).toBeLessThan(15);
+  expect(saved?.["quaternion"]).toBeDefined();
+  expect(Math.hypot(...(saved?.["position"] as number[]))).toBeCloseTo(5);
+  handle.dispose();
+});

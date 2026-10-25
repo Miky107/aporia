@@ -108,13 +108,15 @@ function vector(raw: readonly number[]): Vector3 {
 }
 
 function applyOrientation(camera: SpatialCamera, pose: SpatialPose, target: Vector3): void {
-  if (!pose.quaternion) return;
-  if (pose.quaternion.length !== 4 || !pose.quaternion.every(Number.isFinite))
-    throw new Error("invalid camera quaternion");
-  const q = new Quaternion(...(pose.quaternion as [number, number, number, number]));
-  if (q.length() < 1e-9) throw new Error("zero camera quaternion");
-  q.normalize();
-  camera.quaternion.copy(q);
+  if (pose.quaternion) {
+    if (pose.quaternion.length !== 4 || !pose.quaternion.every(Number.isFinite))
+      throw new Error("invalid camera quaternion");
+    const q = new Quaternion(...(pose.quaternion as [number, number, number, number]));
+    if (q.length() < 1e-9) throw new Error("zero quaternion");
+    camera.quaternion.copy(q.normalize());
+  }
   if (pose.distance !== undefined)
-    camera.position.copy(target).add(new Vector3(0, 0, pose.distance).applyQuaternion(q));
+    camera.position
+      .copy(target)
+      .add(new Vector3(0, 0, pose.distance).applyQuaternion(camera.quaternion));
 }

@@ -1,9 +1,10 @@
+import { orbitOrientation, readerOrbitPose } from "./orbit-pose.js";
 import { visualAlpha } from "../render/alpha.js";
 import { updatePieceKeys } from "./piece-controls.js";
 import { bindSpatialManipulation } from "./manipulate.js";
 import { resolvePoses } from "../resolve/poses.js";
 import type { NodePose } from "../resolve/properties.js";
-import { Vector3, Quaternion, Euler, type Object3D } from "three";
+import { Vector3, type Quaternion, type Object3D } from "three";
 import {
   updateGraph,
   rethemeGraph,
@@ -29,6 +30,7 @@ export class SpatialView {
   private ticket: number | undefined;
   private visible = true;
   private userCamera = false;
+  private gestureOrientation: Quaternion | undefined;
   private applying = false;
   private disposed = false;
   private box: Bounds = { x: 0, y: 0, width: 1, height: 1 };
@@ -83,9 +85,7 @@ export class SpatialView {
       result[`${this.input.node.id}.${e.node.id}`] = {
         position: e.node.transform.position,
         scale: e.node.transform.scale,
-        quaternion: new Quaternion()
-          .setFromEuler(new Euler(...e.node.transform.rotation))
-          .toArray(),
+        rotation: e.node.transform.rotation,
         visible: Number(e.node.look.visible),
         opacity: 1,
       };
@@ -128,11 +128,15 @@ export class SpatialView {
 
   private updateCamera(context: StageContext): void {
     const pose = context.pose?.[`_camera.${this.parts.view.id}`],
-      next = cameraPose(pose, {
-        ...(this.userCamera ? {} : this.parts.initial),
-        position: orbitPosition(this.orbit.state()),
-        target: this.orbit.state().target,
-      });
+      next = cameraPose(
+        pose,
+        this.userCamera
+          ? {
+              position: orbitPosition(this.orbit.state()),
+              target: this.orbit.state().target,
+            }
+          : this.parts.initial,
+      );
     if (pose !== this.pose) {
       this.pose = pose;
       this.applying = true;
@@ -228,17 +232,31 @@ export class SpatialView {
     if (this.disposed || this.applying || !this.visible || this.ticket !== undefined) return;
     this.ticket = requestAnimationFrame(() => {
       this.ticket = undefined;
-      const p = { position: orbitPosition(this.orbit.state()), target: this.orbit.state().target };
+      const p = readerOrbitPose(
+        orbitPosition(this.orbit.state()),
+        this.orbit.state().target,
+        this.gestureOrientation,
+      );
       this.pose = undefined;
       this.callbacks.camera(this.parts.view.id, p);
       this.callbacks.repaint();
     });
   }
+  private grabCamera(): void {
+    const { camera } = this.parts,
+      target = this.orbit.state().target;
+    this.gestureOrientation = orbitOrientation(camera, target);
+    this.applying = true;
+    try {
+      this.orbit.move(camera.position.toArray(), target, 0);
+    } finally {
+      this.applying = false;
+    }
+    this.userCamera = true;
+    this.callbacks.relinquish(`_camera.${this.parts.view.id}`);
+  }
   private gestures(): () => void {
-    const grab = () => {
-      this.userCamera = true;
-      this.callbacks.relinquish(`_camera.${this.parts.view.id}`);
-    };
+    const grab = this.grabCamera.bind(this);
     const key = (e: KeyboardEvent) => {
       if (e.key.startsWith("Arrow")) {
         grab();
