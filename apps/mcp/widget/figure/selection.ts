@@ -46,6 +46,7 @@ export class SelectionFlow {
 
   /** Forgets the selection, as when its session goes away. */
   clear(): void {
+    if (this.picked) this.host.layout().live.announce("");
     this.picked = undefined;
   }
 }
