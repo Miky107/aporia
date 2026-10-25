@@ -1,9 +1,11 @@
+import { validateSpatialFrame } from "../spatial/pose-contract.js";
 import { unitAlpha } from "../render/alpha.js";
 import type { CompiledStage, StageContext } from "../types.js";
 import { properties, type NodePose } from "./properties.js";
 import { bindProperties } from "./bindings.js";
 /** Resolve shared visual inheritance without generating geometry. */
 export function resolvePoses(stage: CompiledStage, context: StageContext): Map<string, NodePose> {
+  validateSpatialFrame(stage, context.pose);
   const props = new Map(stage.order.map((n) => [n.id, properties(stage, n, context)]));
   bindProperties(stage, props, context);
   for (const node of stage.order) {

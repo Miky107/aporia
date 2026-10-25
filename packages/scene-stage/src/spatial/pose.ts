@@ -1,7 +1,7 @@
 import { normalizeQuaternion } from "@aporia/core/quaternion";
 import type { StageTheme } from "../types.js";
 import { roleInk } from "../render/ink.js";
-import { validatePose } from "../resolve/properties.js";
+import { validateSpatialPose } from "./pose-contract.js";
 import { visualAlpha } from "../render/alpha.js";
 import { Matrix4, Quaternion, Vector3, Euler } from "three";
 import type { SceneGraph, Entry } from "@aporia/scene-3d/kernel";
@@ -28,7 +28,7 @@ export function applySpatialPose(
     inherited.set(entry.wrapper, alpha * entry.node.look.opacity);
     const current = { node: entry.node, pose: given, alpha, color, kit: entry.kit };
     if (samePose(prior, current)) continue;
-    validatePose(given);
+    validateSpatialPose(pose);
     cache.set(entry, current);
     changed = entry.kit.setColor(color) || changed;
     applyEntry(entry, pose, alpha);

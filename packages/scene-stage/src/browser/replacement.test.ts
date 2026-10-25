@@ -130,3 +130,23 @@ it("keeps semantic focus when an existing object moves into a different group", 
   handle.dispose();
   host.remove();
 });
+it("rejects an invalid native hierarchy before calling a spatial resource factory", () => {
+  let object: Record<string, unknown> = { id: "last", shape: "box" };
+  for (let i = 0; i < 14; i++)
+    object = { id: `group${String(i)}`, shape: "group", children: [object] };
+  let allocated = 0;
+  expect(() =>
+    mountStage(
+      document.createElement("div"),
+      { nodes: [{ id: "world", kind: "space3d", scene: { objects: [object] } }] },
+      {
+        context,
+        spatial: () => {
+          allocated += 1;
+          throw new Error("unexpected allocation");
+        },
+      },
+    ),
+  ).toThrow("depth budget");
+  expect(allocated).toBe(0);
+});

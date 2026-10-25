@@ -1,4 +1,4 @@
-import type { Space3dProps } from "@aporia/core/generated";
+import { Space3dPropsSchema, type Space3dProps } from "@aporia/core/generated";
 
 // Every spec type is derived from the generated schema (packages/core/generated/primitives.ts). Nothing here mirrors it by hand.
 
@@ -41,12 +41,10 @@ const SHAPE_KEYS: Readonly<Record<ShapeName, true>> = {
 export const isShapeName = (value: unknown): value is ShapeName =>
   typeof value === "string" && Object.hasOwn(SHAPE_KEYS, value);
 
-const isObjectLike = (value: Readonly<Record<string, unknown>>): value is Space3dObject =>
-  typeof value["id"] === "string" && isShapeName(value["shape"]);
-
-/** Child objects of a group. The schema cannot type them (it does not recurse), so records that are not objects are dropped. O(children). */
+const childSchema = Space3dPropsSchema.shape.objects.unwrap().element;
+/** Nested objects use the same strict contract; malformed children cannot silently disappear. */
 export const childrenOf = (object: Space3dObject): Space3dObject[] =>
-  object.shape === "group" ? (object.children ?? []).filter(isObjectLike) : [];
+  object.shape === "group" ? (object.children ?? []).map((child) => childSchema.parse(child)) : [];
 
 /** Top-level objects of a frame. */
 export const objectsOf = (props: Space3dProps): Space3dObject[] => props.objects ?? [];

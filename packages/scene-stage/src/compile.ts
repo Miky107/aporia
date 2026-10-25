@@ -1,3 +1,4 @@
+import { validateSpatialPanels, validateSpatialFrame } from "./spatial/pose-contract.js";
 import { validateManipulation } from "./spatial/validate.js";
 import { Space3dPropsSchema } from "@aporia/core/generated";
 import { compile, type CompiledExpression } from "@aporia/core";
@@ -55,6 +56,7 @@ export function compileStage(input: unknown): CompiledStage {
   const spec = immutable(StageSchema.parse(expandCopies(input))),
     order = orderNodes(spec.nodes);
   const views = validateViews(spec);
+  validateSpatialPanels(order);
   if (order.filter((n) => n.kind === "space3d" && !n.definition).length > STAGE_LIMITS.spatialViews)
     throw new Error("stage exceeds spatial view budget");
   for (const node of order) {
@@ -86,7 +88,9 @@ export function compileStage(input: unknown): CompiledStage {
   }
   validateFitting(spec, byId);
   const children = childrenOf(order);
-  return { spec, order, byId, children, evaluate, bindings: orderBindings(spec) };
+  const stage = { spec, order, byId, children, evaluate, bindings: orderBindings(spec) };
+  validateSpatialFrame(stage);
+  return stage;
 }
 function validateNode(node: StageNode, views: ReadonlySet<string>): void {
   if (node.viewport && !views.has(node.viewport))

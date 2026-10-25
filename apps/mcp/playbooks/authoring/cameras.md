@@ -57,13 +57,20 @@ A native state may set `stageCameras["<stage>.<view>"]` to absolute
 `<stage>._camera.<view>`. Object tracks address `<stage>.<space>.<object>` with
 `position`, `scale`, `rotation` (Euler radians), `quaternion`, `opacity` and
 `visible` and `role`. A role follows the stage palette in both 2D and 3D.
+Use `position: [x, y, z]` for a spatial piece; 2D `x`/`y` tracks do not
+translate that piece and are refused. Object ids must remain unique across
+the spatial hierarchy. Group children use the same strict object contract;
+lines and point clouds use `path`, not an invented `points` field.
+Native canvases clip to their rectangular viewport. SVG `clip` and `mask`
+on that panel or its ancestors are refused; use a framed spatial view or
+an explicit SVG representation when the explanation needs a shaped mask.
 A spatial group passes its role to children unless they declare their own;
 `role: ""` restores inherited or intrinsic material colors. Named roles change
 categorically. Use explicit hex endpoints for a smooth color interpolation.
 Colors and opacity reuse the existing mesh, buffers and materials; selection
 remains a separate emphasis. World-space text sprites preserve their glyph mask
-while changing color, opacity or theme. Fully transparent paint leaves picking
-and keyboard access; linked annotations follow its paint alpha. A group callout
+while changing color, opacity or theme. Fully transparent paint is excluded
+from picking and keyboard access; linked annotations follow its paint alpha. A group callout
 uses the largest visible descendant alpha, so it remains attached when any
 child is still painted. Quaternion motion follows the shortest arc; it does not infer a
 pedagogical relationship. Keep camera distance and 2D zoom strictly positive.
