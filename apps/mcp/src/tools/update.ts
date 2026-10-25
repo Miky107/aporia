@@ -166,7 +166,7 @@ async function update(deps: ToolDeps, input: Input): Promise<ToolResult> {
       input.review,
       now,
     );
-    await requireStageResources(version.spec);
+    await requireStageResources(version.spec, { home: deps.home, project: project.slug });
     const asked = askedOf(input, version);
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried =

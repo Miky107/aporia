@@ -7,7 +7,7 @@ export const MAX_TEXT = 80;
 /** Arguments summarised as their keys only (they can be large or carry the person's words). */
 const KEYS_ONLY: ReadonlySet<string> = new Set(["spec", "patch", "readouts", "trail"]);
 /** Arguments never logged, not even cut. */
-const SECRET: ReadonlySet<string> = new Set(["quote"]);
+const SECRET: ReadonlySet<string> = new Set(["quote", "data", "path"]);
 
 const cut = (text: string, max = MAX_TEXT): string =>
   text.length <= max ? text : `${text.slice(0, max - 1)}…`;

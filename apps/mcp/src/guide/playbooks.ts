@@ -28,7 +28,7 @@ export const SHARED = [
   "inspection",
 ] as const;
 
-export const AUTHORING = ["stage", "mathematics", "cameras"] as const;
+export const AUTHORING = ["stage", "mathematics", "cameras", "assets", "localization"] as const;
 export type Procedure = (typeof SHARED)[number] | (typeof AUTHORING)[number];
 const procedurePath = (name: Procedure): string =>
   `${(AUTHORING as readonly string[]).includes(name) ? "authoring" : "shared"}/${name}.md`;

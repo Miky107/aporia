@@ -6,6 +6,7 @@
 // script, which the host's default `script-src 'unsafe-inline'` allows. When neither works the figure degrades (3D to
 // its table, sandboxes to their fallback text).
 import type * as StageAPI from "@aporia/scene-stage";
+import type * as SpatialAPI from "@aporia/scene-stage/spatial";
 import type * as MathAPI from "@aporia/scene-stage/math";
 import type { Space3dEngine } from "@aporia/scene-3d";
 
@@ -14,7 +15,7 @@ import type { SandboxScripts } from "./sandbox/host.js";
 import type { ScriptSource } from "./sandbox/srcdoc.js";
 import { isSpace3dEngine } from "./space3d.js";
 
-export type AssetName = "three" | "d3" | "space3d" | "stage" | "math";
+export type AssetName = "three" | "d3" | "space3d" | "stage" | "math" | "stage3d";
 export type SandboxLib = Exclude<AssetName, "space3d">;
 
 /** File names under `dist/widget/assets/` by chunk, injected by scripts/build-widget.ts. */
@@ -122,7 +123,7 @@ export async function loadSpace3d(
   return isSpace3dEngine(engine) ? engine : undefined;
 }
 
-const SANDBOX_LIBS: readonly SandboxLib[] = ["three", "d3", "stage", "math"];
+const SANDBOX_LIBS: readonly SandboxLib[] = ["three", "d3", "stage", "math", "stage3d"];
 export const isSandboxLib = (v: unknown): v is SandboxLib => SANDBOX_LIBS.includes(v as SandboxLib);
 
 /** Scripts for a sandboxed program: the bundled runtime and the libraries it asked for. Undefined without a runtime. */
@@ -148,23 +149,27 @@ export async function sandboxScripts(
 export interface StageLibraries {
   readonly stage: typeof StageAPI;
   readonly math?: typeof MathAPI;
+  readonly spatial?: typeof SpatialAPI;
 }
 export async function loadStage(
   source: AssetSource,
   math: boolean,
   doc: Document = document,
+  spatial = false,
 ): Promise<StageLibraries> {
   if (!(await loadChunk("stage", source, doc))) throw new Error("stage library could not load");
   const loaded = globalThis as unknown as {
     __aporiaStage: StageLibraries["stage"];
     __aporiaMath?: StageLibraries["math"];
+    __aporiaStage3d?: StageLibraries["spatial"];
   };
   if (typeof loaded.__aporiaStage.mountStage !== "function")
     throw new Error("invalid stage library");
-  if (math && !(await loadChunk("math", source, doc)))
-    throw new Error("mathematics library could not load");
+  if (math) await requireChunk("math", source, doc);
+  if (spatial) await requireChunk("stage3d", source, doc);
   return {
     stage: loaded.__aporiaStage,
+    ...(loaded.__aporiaStage3d ? { spatial: loaded.__aporiaStage3d } : {}),
     ...(loaded.__aporiaMath ? { math: loaded.__aporiaMath } : {}),
   };
 }
@@ -180,4 +185,8 @@ async function readParts(
     loaded.push(text);
   }
   return loaded.join("");
+}
+
+async function requireChunk(name: AssetName, source: AssetSource, doc: Document): Promise<void> {
+  if (!(await loadChunk(name, source, doc))) throw new Error(`${name} library could not load`);
 }

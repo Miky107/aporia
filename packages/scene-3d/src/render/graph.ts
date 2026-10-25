@@ -40,7 +40,7 @@ export interface SceneGraph {
   readonly objects: ReadonlyMap<string, Space3dObject>;
   readonly deps: DependencyIndex;
   readonly pickable: boolean;
-  readonly theme: Space3dTheme;
+  theme: Space3dTheme;
   scope: Scope;
 }
 
@@ -146,15 +146,15 @@ function swapContent(entry: Entry, node: OwnNode, theme: Space3dTheme): void {
  * or the material or opacity changed, since those are baked into the mesh and its kit.
  */
 function commit(graph: SceneGraph, { entry, next, plan }: Prepared): void {
-  const restyled =
-    entry.node.look.material !== next.look.material ||
-    entry.node.look.opacity !== next.look.opacity;
+  const restyled = entry.node.look.material !== next.look.material;
   if (plan.transform) {
     entry.wrapper.matrix.copy(localMatrix(next.transform));
     entry.wrapper.matrixWorldNeedsUpdate = true;
   }
   entry.wrapper.visible = next.look.visible;
   if (plan.geometry || restyled) swapContent(entry, next, graph.theme);
+  else if (entry.node.look.opacity !== next.look.opacity)
+    entry.kit.restyle(graph.theme, next.look.opacity);
   entry.node = next;
 }
 
@@ -180,4 +180,10 @@ export function disposeGraph(graph: SceneGraph): void {
     entry.kit.dispose();
   });
   graph.root.clear();
+}
+
+/** Theme changes reuse geometry, buffers and material identities. */
+export function rethemeGraph(graph: SceneGraph, theme: Space3dTheme): void {
+  graph.theme = theme;
+  for (const entry of graph.entries) entry.kit.restyle(theme, entry.node.look.opacity);
 }

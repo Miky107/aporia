@@ -8,9 +8,9 @@ export interface MathGeometry {
   readonly partBounds: Readonly<Record<string, Bounds>>;
   readonly partSpaces: Readonly<Record<string, Matrix2>>;
 }
-export function mathGeometry(tree: VNode): MathGeometry {
+export function mathGeometry(tree: VNode, unit = 0.001): MathGeometry {
   const view = String(tree.attrs["viewBox"]).split(/\s+/).map(Number);
-  const root: Matrix2 = [0.001, 0, 0, 0.001, -(view[0] ?? 0) / 1000, -(view[1] ?? 0) / 1000];
+  const root: Matrix2 = [unit, 0, 0, unit, -(view[0] ?? 0) * unit, -(view[1] ?? 0) * unit];
   const partBounds: Record<string, Bounds> = {},
     partSpaces: Record<string, Matrix2> = {};
   const visit = (node: VNode, parent: Matrix2): Bounds | undefined => {

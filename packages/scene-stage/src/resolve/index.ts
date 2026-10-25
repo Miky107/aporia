@@ -1,26 +1,14 @@
 import type { CompiledStage, ResolvedNode, StageContext } from "../types.js";
 import { STAGE_LIMITS } from "../schema.js";
-import { properties } from "./properties.js";
+import { resolvePoses, clockContext } from "./poses.js";
 import { localBounds } from "./local.js";
 import { cachedPaths } from "./cache.js";
 import { createLayout } from "./layout-model.js";
 import { createWorld } from "./world.js";
-import { bindProperties } from "./bindings.js";
 
-export function resolveStage(stage: CompiledStage, context: StageContext): ResolvedNode[] {
-  const paramsKey = JSON.stringify(context.params);
-  const props = new Map(stage.order.map((n) => [n.id, properties(stage, n, context, paramsKey)]));
-  bindProperties(stage, props, context);
-  for (const node of stage.order) {
-    const parent = props.get(node.parent ?? node.coordinates ?? ""),
-      p = props.get(node.id);
-    if (parent && p)
-      props.set(node.id, {
-        ...p,
-        opacity: Number(p["opacity"]) * Number(parent["opacity"]),
-        visible: Number(p["visible"]) * Number(parent["visible"]),
-      });
-  }
+export function resolveStage(stage: CompiledStage, given: StageContext): ResolvedNode[] {
+  const props = resolvePoses(stage, given),
+    context = clockContext(stage, given, props);
   const paths = new Map(
     stage.order.map((n) => [n.id, cachedPaths(stage, n, props.get(n.id) ?? {}, context)]),
   );
@@ -41,7 +29,7 @@ export function resolveStage(stage: CompiledStage, context: StageContext): Resol
     own,
     stage.spec.responsive ? context.width - 32 : Infinity,
   );
-  const world = createWorld({ stage, props, paths, own, layout });
+  const world = createWorld({ stage, props, paths, own, layout, context });
   return stage.order.map((node) => ({
     source: node,
     props: props.get(node.id) ?? {},

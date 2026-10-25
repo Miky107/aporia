@@ -1,3 +1,4 @@
+import { svgMark } from "./svg.js";
 import { h, type VNode } from "@aporia/scene-runtime/vdom";
 import type { ResolvedNode, StageContext } from "../types.js";
 import { pathLength, pathString } from "../geometry/paths.js";
@@ -16,8 +17,15 @@ const PAINTERS: Partial<Record<ResolvedNode["source"]["kind"], Painter>> = {
   math: mathMark,
   matrix: mathMark,
   image,
+  svg: svgMark,
   primitive: (node, context) => {
-    const tree = context.prepared?.primitives[node.source.id];
+    const drawing = context.prepared?.drawings?.[node.source.id];
+    const tree =
+      drawing?.render({
+        ...context,
+        width: Number(node.props["width"]),
+        height: Number(node.props["height"]),
+      }) ?? context.prepared?.primitives[node.source.id];
     return tree ? [tree] : [];
   },
 };

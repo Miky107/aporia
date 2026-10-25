@@ -43,3 +43,31 @@ WebGL needs the host's real browser for review. An isometric SVG or object table
 is a fallback, not evidence that the 3D scene rendered correctly. Inspect the
 actual object from relevant directions, with labels and clipping, on desktop
 and at 390 px. Distinguish a narrow layout test from a real mobile-device test.
+
+## Native spatial compositions
+
+A stage `space3d` node embeds the existing `space3d` scene definition in `scene`.
+Give each spatial region its own viewport with `mode: "3d"`, `projection:
+"perspective" | "orthographic"` and a localized label. Use an explicit `camera:
+{position, target, quaternion?, distance?, fov?}` when the explanation depends on
+a reproducible orientation. Internal object ids are shared with other marks.
+
+A native state may set `stageCameras["<stage>.<view>"]` to absolute
+`{position, target, quaternion?, distance?}`. Tracks address
+`<stage>._camera.<view>`. Object tracks address `<stage>.<space>.<object>` with
+`position`, `scale`, `rotation` (Euler radians), `quaternion`, `opacity` and
+`visible`. Quaternion motion follows the shortest arc; it does not infer a
+pedagogical relationship. Keep camera distance and 2D zoom strictly positive.
+
+A screen annotation uses `project: {space, object?, point?, offset?}`. Its position
+is computed through the actual camera after camera, object and size changes.
+Keep annotation offsets small and inspect occlusion. A hidden spatial parent
+also hides its projected marks. Ordinary 2D text and notation attached to axes
+keep pixel-sized typography; use `units: "world"` explicitly if the glyphs
+must transform with the coordinate geometry.
+
+In a program, include the `stage3d` library alongside `stage` and `math` when
+needed. `ctx.stage.mount` uses the same composition kernel. Its handle exposes
+`project(space, object?, point?)`, `frame(view, objectIds?, padding?)`,
+`restoreCamera(view, pose)` and `resetView()`. Framing returns a pose computed from
+real transformed geometry. Selection, focus and camera movement remain separate.

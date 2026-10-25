@@ -44,7 +44,11 @@ export function hostPortOf(app: App): HostPort {
 export function resourceText(result: unknown): string | undefined {
   const first: unknown =
     isRecord(result) && Array.isArray(result["contents"]) ? result["contents"][0] : undefined;
-  return isRecord(first) && typeof first["text"] === "string" ? first["text"] : undefined;
+  if (!isRecord(first)) return undefined;
+  if (typeof first["text"] === "string") return first["text"];
+  return typeof first["blob"] === "string" && typeof first["mimeType"] === "string"
+    ? `data:${first["mimeType"]};base64,${first["blob"]}`
+    : undefined;
 }
 
 /** True when the host lists `mode` among the display modes this view may request. */

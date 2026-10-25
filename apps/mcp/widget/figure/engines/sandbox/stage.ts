@@ -1,7 +1,8 @@
+import type { SpatialFactory } from "@aporia/scene-stage/spatial";
 import type * as StageAPI from "@aporia/scene-stage";
 import type { StageContext, StageMountOptions, StageHandle, Typesetter } from "@aporia/scene-stage";
 import type { SandboxCtx } from "./runtime.js";
-export type StageLibrary = typeof StageAPI;
+export type StageLibrary = typeof StageAPI & { readonly spatial?: SpatialFactory };
 export interface StageFacade extends StageLibrary {
   mount(
     definition: unknown,
@@ -45,6 +46,7 @@ export function sandboxStage(
         const mounted = engine.mountStage(options.host ?? ctx.root, definition, {
           ...options,
           context: { ...context(ctx), prepared },
+          ...(engine.spatial ? { spatial: engine.spatial } : {}),
           onHeight: height,
           reducedMotion: ctx.reducedMotion,
           onParam: (name, value, settled) => {
@@ -57,9 +59,9 @@ export function sandboxStage(
           },
         });
         life.handle = mounted;
-        subscriptions.push(...bindStage(ctx, mounted, options));
+        subscriptions.push(...bindStage(ctx, mounted));
         mounted.visibility(visible);
-        return { ...mounted, dispose };
+        return lifecycleHandle(mounted, dispose);
       } catch (error) {
         dispose();
         throw error;
@@ -85,11 +87,7 @@ function context(ctx: SandboxCtx): StageContext {
   };
 }
 
-function bindStage(
-  ctx: SandboxCtx,
-  mounted: StageHandle,
-  options: NonNullable<Parameters<StageFacade["mount"]>[1]>,
-): (() => void)[] {
+function bindStage(ctx: SandboxCtx, mounted: StageHandle): (() => void)[] {
   const stops: (() => void)[] = [];
   stops.push(
     ctx.onParams((params) => {
@@ -118,9 +116,42 @@ function bindStage(
   );
   stops.push(
     ctx.onPresentation((change) => {
-      if (change.id && options.presentation) mounted.present(change.id, change.animate);
+      if (change.id) mounted.present(change.id, change.animate);
     }),
   );
-  if (ctx.presentation && options.presentation) mounted.present(ctx.presentation);
+  if (ctx.presentation) mounted.present(ctx.presentation);
   return stops;
+}
+
+function lifecycleHandle(mounted: StageHandle, dispose: () => void): StageHandle {
+  return {
+    update: (c) => {
+      mounted.update(c);
+    },
+    replace: (input, options, animate) => {
+      mounted.replace(input, options, animate);
+    },
+    present: (id, animate) => {
+      mounted.present(id, animate);
+    },
+    seek: (p) => {
+      mounted.seek(p);
+    },
+    reverse: () => {
+      mounted.reverse();
+    },
+    visibility: (v) => {
+      mounted.visibility(v);
+    },
+    snapshot: () => mounted.snapshot(),
+    restoreCamera: (id, pose) => {
+      mounted.restoreCamera(id, pose);
+    },
+    resetView: () => {
+      mounted.resetView();
+    },
+    frame: (view, objects, padding) => mounted.frame(view, objects, padding),
+    project: (space, object, point) => mounted.project(space, object, point),
+    dispose,
+  };
 }

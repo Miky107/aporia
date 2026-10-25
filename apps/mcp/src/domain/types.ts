@@ -151,7 +151,7 @@ export interface Bridge {
 /** The person's language, stored once per project. */
 export interface ProjectLocalization {
   readonly locale: string;
-  /** Translations older versions asked the model for; kept in old files, never read or written now. */
+  /** Model-authored translations keyed by the English catalogs' stable message names. */
   readonly messages?: Readonly<Record<string, string>>;
 }
 
@@ -184,6 +184,7 @@ export interface Continuation {
 }
 
 export interface ProjectFile {
+  readonly assets?: readonly { readonly hash: string; readonly bytes: number }[];
   readonly schemaVersion: 1;
   readonly slug: string;
   readonly title: string;

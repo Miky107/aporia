@@ -20,6 +20,7 @@ export interface SandboxReadoutDecl {
 }
 
 export interface ExternalsOptions {
+  readonly project?: string;
   /** Absolutely positioned layer over the SVG, the same size as the figure. */
   readonly layer: HTMLElement;
   readonly spec?: unknown;
@@ -204,6 +205,7 @@ function resetEntries(entries: Entry[]): void {
 function restoreEntries(entries: Entry[], view: FigureViewState): void {
   entries.forEach((e) => {
     e.mounted.select?.(view.selection ?? []);
+    e.mounted.restore?.(view);
     const cue = view.cameras?.[e.slot.id];
     if (cue) e.mounted.frame?.(cue, false);
   });

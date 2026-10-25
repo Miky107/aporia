@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { RuntimeIdentity } from "../guide/runtime.js";
 import type { Playbooks } from "../guide/playbooks.js";
 import { GraphError } from "../domain/nodes.js";
+import { LocalizationError } from "../domain/localization.js";
 import { RecordError } from "../domain/record.js";
 import type { ProjectFile } from "../domain/types.js";
 import type { Clock } from "../ports/clock.js";
@@ -14,6 +15,7 @@ import type { TextOptions } from "../scenes/truth.js";
 import type { Localization } from "../shared/types.js";
 
 export interface ToolDeps {
+  readonly assetRoots?: (() => Promise<readonly string[]>) | undefined;
   readonly runtime?: RuntimeIdentity;
   readonly store: ProjectStore;
   readonly clock: Clock;
@@ -47,6 +49,7 @@ const REFUSALS: readonly (new (message: string) => Error)[] = [
   ToolFailure,
   RecordError,
   GraphError,
+  LocalizationError,
   StoreError,
 ];
 
@@ -108,9 +111,10 @@ export function requireProject(project: ProjectFile | undefined, slug: string): 
   return project;
 }
 
-/** The language the project is in. The view's own strings stay English; the model authors everything the person reads. */
+/** UI translations and the reader's locale travel as data, never as engine language branches. */
 export const localizationOf = (project: ProjectFile): Localization => ({
   locale: project.localization.locale,
+  ...(project.localization.messages ? { messages: { ...project.localization.messages } } : {}),
 });
 
 /** The options the renderer needs to speak the project's language. */

@@ -19,10 +19,7 @@ export function stagePresentation(
       );
       for (const [ref, camera] of Object.entries(state.stageCameras ?? {}))
         if (ref.startsWith(prefix))
-          objects[`_camera.${ref.slice(prefix.length)}`] = {
-            value: camera.center,
-            scaleX: camera.scale,
-          };
+          objects[`_camera.${ref.slice(prefix.length)}`] = cameraFrame(camera);
       return [id, objects];
     }),
   );
@@ -44,4 +41,19 @@ function localPlan(plan: MotionPlan, prefix: string): MotionPlan {
   return "clips" in plan
     ? { ...plan, clips: plan.clips.map((clip) => localPlan(clip, prefix)) }
     : plan;
+}
+
+function cameraFrame(
+  camera: NonNullable<
+    NonNullable<ReturnType<typeof presentationOf>>["states"][string]["stageCameras"]
+  >[string],
+): MotionFrame[string] {
+  return {
+    ...(camera.center ? { value: camera.center } : {}),
+    ...(camera.scale === undefined ? {} : { scaleX: camera.scale }),
+    ...(camera.position ? { position: camera.position } : {}),
+    ...(camera.target ? { target: camera.target } : {}),
+    ...(camera.quaternion ? { quaternion: camera.quaternion } : {}),
+    ...(camera.distance === undefined ? {} : { distance: camera.distance }),
+  };
 }

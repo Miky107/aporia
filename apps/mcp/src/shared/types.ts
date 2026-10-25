@@ -163,7 +163,7 @@ export type CoverageMark = "introduced" | "practiced" | "demonstrated" | "review
 export interface Localization {
   /** BCP-47 tag of the person's language (`es-MX`, `pt`, `ja`); drives `Intl` formatting. */
   locale: string;
-  /** Overrides of the view's own strings by message key. The server sends none; the view writes English. */
+  /** Model-authored UI translations for the current locale, with English fallback. */
   messages?: Record<string, string>;
 }
 
@@ -172,6 +172,7 @@ export type ProjectView = "map" | "hypotheses" | "claims" | "decisions" | "objec
 /** Tool and resource names, shared so both sides agree. */
 export const TOOL = {
   begin: "aporia_begin",
+  asset: "aporia_asset",
   guide: "aporia_guide",
   show: "aporia_show",
   preview: "aporia_preview",

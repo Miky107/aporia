@@ -12,7 +12,15 @@ const ROOT = packageRoot(fileURLToPath(import.meta.url));
 const MCPB_STAGE = join(ROOT, "dist", "mcpb");
 export const CODEX_STAGE = join(ROOT, "dist", "codex-plugin");
 const OUT = join(ROOT, "dist", "aporia-codex-plugin.zip");
-const SERVER_FILES = ["server", "node_modules", "playbooks", "library", "dist", "package.json"];
+const SERVER_FILES = [
+  "server",
+  "node_modules",
+  "playbooks",
+  "library",
+  "dist",
+  "licenses",
+  "package.json",
+];
 const ICON = "./assets/aporia.svg";
 
 const manifestOf = (version: string): object => ({

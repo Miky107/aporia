@@ -107,3 +107,17 @@ inspection. WebGL and sandbox programs require actual host-browser review.
 Test direct manipulation, keyboard use, interruption and reopening while checking
 that the figure agrees with the explanation and its calculations. Repair the
 shared cause when a layout or interaction fails, then recheck affected states.
+
+## Seekable time and source assets
+
+Use a numeric tracker named by `composition.clock` when geometry depends on time.
+A timeline changes that tracker's `value`; deformation expressions read `t` in
+seconds. A direct state supplies the same absolute tracker value, so reopening,
+seeking and reduced motion produce the same geometry without prior playback.
+Traces reconstruct only their bounded window. Do not accumulate display-frame
+steps or use animation completion as learning evidence.
+
+Read `assets` for sourced `image` and `svg` nodes, project resource references and
+part identities. Read `cameras` for `space3d`, projected annotations and linked
+2D/3D views. Load the references needed for the relationship being explained;
+additional rendering capabilities do not justify a larger or busier figure.

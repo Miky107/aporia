@@ -1,3 +1,4 @@
+import { configuredAssetRoots } from "./assets/config.js";
 // Process entry. Stdio is the default: the client that launches aporia owns stdin and stdout, so nothing else may write there.
 // --http or PORT serves Streamable HTTP instead; the rules for that live in transport/http.ts.
 import { createServer } from "node:http";
@@ -18,9 +19,12 @@ async function main(): Promise<void> {
   const store = createFsStore(home);
   await ensureRenderers();
   if (!process.argv.includes("--http") && env.PORT === undefined) {
-    await createAporiaServer({ store, clock: systemClock, home }).connect(
-      new StdioServerTransport(),
-    );
+    await createAporiaServer({
+      store,
+      clock: systemClock,
+      home,
+      assetRoots: configuredAssetRoots(env.APORIA_ASSET_ROOTS),
+    }).connect(new StdioServerTransport());
     return;
   }
   const settings = httpSettings(env);

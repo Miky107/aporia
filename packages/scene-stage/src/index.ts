@@ -18,3 +18,5 @@ export * from "./math/matrix.js";
 export * from "./preparation.js";
 export { validatePose } from "./resolve/properties.js";
 export { baseStageFrame } from "./frame.js";
+
+export { importSvg } from "./assets/svg.js";

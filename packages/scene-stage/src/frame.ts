@@ -1,3 +1,5 @@
+import { spatialBaseline } from "./spatial/baseline.js";
+import { partBaselines } from "./frame-parts.js";
 import type { CompiledStage, StageContext } from "./types.js";
 import { resolveStage } from "./resolve/index.js";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
@@ -16,5 +18,5 @@ export function baseStageFrame(stage: CompiledStage, context: StageContext): Mot
       scaleX: camera?.scale ?? view.scale,
     };
   }
-  return result;
+  return { ...result, ...partBaselines(stage), ...spatialBaseline(stage, context) };
 }

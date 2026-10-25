@@ -31,7 +31,7 @@ const ASSETS = join(OUT, "assets");
 const BUDGET = 300 * 1024;
 const RESOURCE_PART = 512 * 1024;
 
-type AssetName = "three" | "d3" | "space3d" | "stage" | "math";
+type AssetName = "three" | "d3" | "space3d" | "stage" | "math" | "stage3d";
 
 interface Chunk {
   readonly name: AssetName;
@@ -111,6 +111,12 @@ const reexport = (pkg: string, globalName: string): BuildOptions => ({
 
 const CHUNKS: readonly Chunk[] = [
   { name: "stage", options: reexport("@aporia/scene-stage", "__aporiaStage") },
+  {
+    name: "stage3d",
+    options: {
+      ...reexport("@aporia/scene-stage/spatial", "__aporiaStage3d"),
+    },
+  },
   { name: "math", options: reexport("@aporia/scene-stage/math", "__aporiaMath") },
   { name: "three", options: reexport("three", "THREE") },
   { name: "d3", options: reexport("d3", "d3") },

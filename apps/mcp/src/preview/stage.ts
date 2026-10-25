@@ -17,6 +17,7 @@ export async function stagePreview(
   rendered: RenderResult,
   spec: unknown,
   options: {
+    assets?: Readonly<Record<string, string>>;
     locale: string;
     theme: "light" | "dark";
     presentation?: string;
@@ -37,7 +38,8 @@ export async function stagePreview(
       locale: options.locale,
       params: slot.scope,
       namespace: slot.id,
-      prepared: await prepareStage(stage),
+      prepared: await prepareStage(stage, options.assets),
+      assets: assetContext(options),
       theme: theme(options.theme),
     };
     const presentation = stagePresentation(
@@ -129,4 +131,10 @@ function singleStage(spec: unknown): boolean {
 
 function heightOf(tree: VNode | undefined): number {
   return Number(tree?.attrs["height"] ?? 0);
+}
+
+function assetContext(options: {
+  assets?: Readonly<Record<string, string>>;
+}): Readonly<Record<string, string>> {
+  return options.assets ?? {};
 }

@@ -2,6 +2,7 @@ import { h, type VNode, type VChild } from "@aporia/scene-runtime/vdom";
 import type { MotionFrame } from "@aporia/scene-runtime/motion";
 import { poseMatrix } from "../geometry/affine.js";
 import { inverse, multiply } from "../geometry/affine.js";
+import { svgMatrix } from "../geometry/svg-matrix.js";
 import type { MathGraphic, Matrix2 } from "../types.js";
 
 /** Structural sharing retains untouched glyph subtrees between samples. */
@@ -20,8 +21,10 @@ export function mathParts(
   const attrs = props
     ? {
         ...tree.attrs,
-        transform: `matrix(${partMatrix(String(part), props, geometry).join(" ")})`,
-        opacity: Math.max(0, Math.min(1, Number(props["opacity"] ?? 1))),
+        transform: `matrix(${multiply(svgMatrix(String(tree.attrs["transform"] ?? "")), partMatrix(String(part), props, geometry)).join(" ")})`,
+        opacity:
+          Number(tree.attrs["opacity"] ?? 1) *
+          Math.max(0, Math.min(1, Number(props["opacity"] ?? 1))),
       }
     : tree.attrs;
   return h(tree.tag, attrs, children);

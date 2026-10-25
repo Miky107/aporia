@@ -20,8 +20,8 @@ props:
   libs:
     {
       type: array,
-      maxItems: 4,
-      items: { type: string, enum: [three, d3, stage, math] },
+      maxItems: 5,
+      items: { type: string, enum: [three, d3, stage, math, stage3d] },
       description: "libraries served by the shell and passed as ctx.lib",
     }
   code:

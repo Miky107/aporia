@@ -3,13 +3,15 @@ import { toDom, applyDomPatch } from "@aporia/scene-runtime/dom";
 import type { MotionClock, MotionFrame } from "@aporia/scene-runtime/motion";
 import { compileStage } from "../compile.js";
 import { renderStage } from "../render/index.js";
+import type { SpatialFactory, StageSpatial } from "../spatial/types.js";
+import { mergeFrames, StagePlayer, type StagePresentation } from "../playback.js";
 import { baseStageFrame } from "../frame.js";
-import { StagePlayer, type StagePresentation } from "../playback.js";
-import type { CompiledStage, StageContext } from "../types.js";
+import type { CompiledStage, StageContext, Point } from "../types.js";
 import { bindGestures } from "./gestures.js";
-
 export interface StageMountOptions {
   readonly context: StageContext;
+  readonly spatial?: SpatialFactory;
+  readonly onCamera?: (id: string, pose: MotionFrame[string]) => void;
   readonly presentation?: StagePresentation;
   readonly clock?: MotionClock;
   readonly reducedMotion?: boolean;
@@ -19,11 +21,20 @@ export interface StageMountOptions {
 }
 export interface StageHandle {
   update(context: Partial<StageContext>): void;
+  replace(input: unknown, options: StageMountOptions, animate?: boolean): void;
   present(id: string, animate?: boolean): void;
   seek(progress: number): void;
   reverse(): void;
   visibility(visible: boolean): void;
   snapshot(): MotionFrame;
+  restoreCamera(id: string, pose: MotionFrame[string]): void;
+  resetView(): void;
+  frame(
+    view: string,
+    objects?: readonly string[],
+    padding?: number,
+  ): MotionFrame[string] | undefined;
+  project(space: string, object?: string, point?: readonly number[]): Point | undefined;
   dispose(): void;
 }
 const browserClock = (): MotionClock => ({
@@ -33,137 +44,214 @@ const browserClock = (): MotionClock => ({
     cancelAnimationFrame(id as number);
   },
 });
-/** Prepared geometry is committed in one paint; subsequent paints retain keyed DOM nodes. */
+/** The host prepares resources first; painting uses retained keyed DOM and retained WebGL views. */
 export function mountStage(
   host: HTMLElement,
   input: unknown,
   options: StageMountOptions,
 ): StageHandle {
-  return mountCompiled(host, compileStage(input), options);
+  const mount = new StageMount(host, compileStage(input), options);
+  try {
+    mount.start();
+    return mount;
+  } catch (error) {
+    mount.dispose();
+    throw error;
+  }
 }
-function mountCompiled(
-  host: HTMLElement,
-  stage: CompiledStage,
-  options: StageMountOptions,
-): StageHandle {
-  let context = options.context,
-    tree: VNode | undefined,
-    root: Node | undefined,
-    disposed = false;
-  const paint = (): void => {
-    if (disposed) return;
-    const next = renderStage(stage, context);
-    if (root && tree) root = applyDomPatch(root, patch(tree, next));
+class StageMount implements StageHandle {
+  private tree: VNode | undefined;
+  private root: Element | undefined;
+  private player: StagePlayer | undefined;
+  private spatial: StageSpatial | undefined;
+  private stop: (() => void) | undefined;
+  private context: StageContext;
+  private disposed = false;
+  private reportedHeight = NaN;
+  constructor(
+    private readonly host: HTMLElement,
+    private stage: CompiledStage,
+    private options: StageMountOptions,
+  ) {
+    this.context = options.context;
+  }
+  start(): void {
+    this.mountSpatial();
+    this.player = this.options.presentation
+      ? new StagePlayer(this.options.presentation, this.options.clock ?? browserClock(), {
+          base: () =>
+            mergeFrames(baseStageFrame(this.stage, this.context), this.spatial?.baseline() ?? {}),
+          apply: (pose) => {
+            this.context = { ...this.context, pose };
+            this.paint();
+          },
+          reducedMotion: this.options.reducedMotion ?? false,
+        })
+      : undefined;
+    this.paint();
+    this.bind();
+  }
+  private mountSpatial(): void {
+    if (!this.stage.order.some((n) => n.kind === "space3d")) return;
+    if (!this.options.spatial)
+      throw new Error("spatial composition requires the packaged spatial library");
+    this.host.style.position = "relative";
+    this.spatial = this.options.spatial(this.host, this.stage, this.context, {
+      repaint: () => {
+        this.paint();
+      },
+      relinquish: (id) => this.player?.relinquish(id),
+      select: (id) => {
+        this.context = { ...this.context, selection: [id] };
+        this.paint();
+        this.options.onSelect?.(id);
+      },
+      camera: (id, pose) => {
+        this.restoreCamera(id, pose);
+        this.options.onCamera?.(id, pose);
+      },
+    });
+  }
+  restoreCamera(id: string, pose: MotionFrame[string]): void {
+    if (this.disposed) return;
+    const key = `_camera.${id}`;
+    this.spatial?.restoreCamera?.(id);
+    this.context = { ...this.context, pose: { ...this.context.pose, [key]: pose } };
+    if (this.player) this.player.override(key, pose);
+    else this.paint();
+  }
+  private paint(): void {
+    if (this.disposed) return;
+    this.spatial?.update(this.context);
+    const next = renderStage(this.stage, {
+      ...this.context,
+      project: (space, object, point) => this.spatial?.project(space, object, point),
+    });
+    if (this.root && this.tree)
+      this.root = applyDomPatch(this.root, patch(this.tree, next)) as Element;
     else {
-      root = toDom(next, host.ownerDocument);
-      host.append(root);
+      this.root = toDom(next, this.host.ownerDocument);
+      this.host.append(this.root);
     }
-    tree = next;
-    options.onHeight?.(Number(next.attrs["height"]));
-  };
-  const player = options.presentation
-    ? new StagePlayer(options.presentation, options.clock ?? browserClock(), {
-        base: () => baseStageFrame(stage, context),
-        apply: (pose) => {
-          context = { ...context, pose };
-          paint();
-        },
-        reducedMotion: options.reducedMotion ?? false,
-      })
-    : undefined;
-  paint();
-  const stop = mountGestures({
-    root: root as Element,
-    stage,
-    get: () => context,
-    set: (c) => {
-      context = c;
-    },
-    player,
-    paint,
-    options,
-  });
-  return handle({
-    player,
-    paint,
-    stop,
-    get: () => context,
-    set: (c) => {
-      context = { ...context, ...c };
-    },
-    dispose: () => {
-      disposed = true;
-      root?.parentNode?.removeChild(root);
-    },
-  });
-}
-interface Session {
-  readonly player: StagePlayer | undefined;
-  readonly paint: () => void;
-  readonly stop: () => void;
-  readonly get: () => StageContext;
-  readonly set: (context: Partial<StageContext>) => void;
-  readonly dispose: () => void;
-}
-function handle(s: Session): StageHandle {
-  let disposed = false;
-  return {
-    update: (c) => {
-      if (!disposed) {
-        s.set(c);
-        s.paint();
+    this.tree = next;
+    const height = Number(next.attrs["height"]);
+    if (height !== this.reportedHeight) {
+      this.reportedHeight = height;
+      this.options.onHeight?.(height);
+    }
+  }
+  private bind(): void {
+    if (!this.root) return;
+    this.stop = bindGestures({
+      root: this.root,
+      stage: this.stage,
+      context: () => this.context,
+      relinquish: (id, properties) => this.player?.relinquish(id, properties),
+      select: (id) => {
+        this.context = { ...this.context, selection: [id] };
+        this.paint();
+        this.options.onSelect?.(id);
+      },
+      parameter: (name, value, settled) => {
+        this.context = { ...this.context, params: { ...this.context.params, [name]: value } };
+        this.paint();
+        this.options.onParam?.(name, value, settled);
+      },
+    });
+  }
+  update(context: Partial<StageContext>): void {
+    if (this.disposed) return;
+    this.context = { ...this.context, ...context };
+    this.paint();
+  }
+  replace(input: unknown, options: StageMountOptions, animate = false): void {
+    if (this.disposed) return;
+    const stage = compileStage(input),
+      appearance = mergeFrames(baseStageFrame(this.stage, this.context), this.snapshot()),
+      prior = this.player?.stateId(),
+      oldSpatial = this.spatial;
+    this.stop?.();
+    this.player?.dispose();
+    this.spatial = undefined;
+    this.stage = stage;
+    this.options = options;
+    this.context = options.context;
+    try {
+      this.start();
+    } finally {
+      oldSpatial?.dispose();
+    }
+    if (animate && options.presentation) {
+      const target = options.presentation.initial;
+      const player = this.player;
+      if (player) {
+        player.fromAppearance(appearance, prior);
+        player.go(target, true);
       }
-    },
-    present: (id, animate = false) => {
-      if (!disposed) s.player?.go(id, animate);
-    },
-    seek: (p) => {
-      if (!disposed) s.player?.seek(p);
-    },
-    reverse: () => {
-      if (!disposed) s.player?.reverse();
-    },
-    visibility: (visible) => {
-      if (!disposed) {
-        if (visible) s.player?.resume();
-        else s.player?.pause();
+    }
+  }
+  resetView(): void {
+    if (this.disposed) return;
+    const baseline = mergeFrames(
+      baseStageFrame(this.stage, this.context),
+      this.spatial?.baseline() ?? {},
+    );
+    for (const [id, pose] of Object.entries(baseline))
+      if (id.startsWith("_camera.")) {
+        this.restoreCamera(id.slice(8), pose);
+        this.options.onCamera?.(id.slice(8), pose);
       }
-    },
-    snapshot: () => s.player?.snapshot() ?? s.get().pose ?? {},
-    dispose: () => {
-      if (disposed) return;
-      disposed = true;
-      s.stop();
-      s.player?.dispose();
-      s.dispose();
-    },
-  };
-}
-
-interface GestureSession {
-  root: Element;
-  stage: CompiledStage;
-  get: () => StageContext;
-  set: (c: StageContext) => void;
-  player: StagePlayer | undefined;
-  paint: () => void;
-  options: StageMountOptions;
-}
-function mountGestures(s: GestureSession): () => void {
-  return bindGestures({
-    root: s.root,
-    stage: s.stage,
-    context: s.get,
-    relinquish: (id, properties) => s.player?.relinquish(id, properties),
-    select: (id) => {
-      s.set({ ...s.get(), selection: [id] });
-      s.paint();
-      s.options.onSelect?.(id);
-    },
-    parameter: (name, value, settled) => {
-      s.set({ ...s.get(), params: { ...s.get().params, [name]: value } });
-      s.paint();
-      s.options.onParam?.(name, value, settled);
-    },
-  });
+    this.paint();
+  }
+  present(id: string, animate = false): void {
+    if (!this.disposed) this.player?.go(id, animate);
+  }
+  seek(progress: number): void {
+    if (!this.disposed) this.player?.seek(progress);
+  }
+  reverse(): void {
+    if (!this.disposed) this.player?.reverse();
+  }
+  visibility(visible: boolean): void {
+    if (this.disposed) return;
+    this.spatial?.visibility(visible);
+    if (visible) this.player?.resume();
+    else this.player?.pause();
+  }
+  snapshot(): MotionFrame {
+    return this.disposed ? {} : (this.player?.snapshot() ?? this.context.pose ?? {});
+  }
+  frame(
+    view: string,
+    objects?: readonly string[],
+    padding?: number,
+  ): MotionFrame[string] | undefined {
+    return this.disposed ? undefined : this.spatial?.frame(view, objects, padding);
+  }
+  project(space: string, object?: string, point: readonly number[] = [0, 0, 0]): Point | undefined {
+    return this.disposed ? undefined : this.spatial?.project(space, object, point);
+  }
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stop?.();
+    this.player?.dispose();
+    this.spatial?.dispose();
+    this.root?.remove();
+    this.stop = undefined;
+    this.player = undefined;
+    this.spatial = undefined;
+    this.tree = undefined;
+    this.root = undefined;
+    // Release potentially large prepared geometry even if a caller retains the disposed handle.
+    this.context = {
+      ...this.context,
+      prepared: { math: {}, primitives: {} },
+      params: {},
+      pose: {},
+      assets: {},
+    };
+    this.stage = compileStage({ nodes: [{ id: "disposed", kind: "group" }] });
+    this.options = { context: this.context };
+  }
 }

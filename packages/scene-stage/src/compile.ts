@@ -1,3 +1,4 @@
+import { Space3dPropsSchema } from "@aporia/core/generated";
 import { compile, type CompiledExpression } from "@aporia/core";
 import { StageSchema, STAGE_LIMITS, type StageNode, type StageSpec } from "./schema.js";
 import type { CompiledStage } from "./types.js";
@@ -7,6 +8,7 @@ import { expandCopies } from "./copies.js";
 
 function references(node: StageNode): string[] {
   return [
+    node.project?.space,
     node.parent,
     node.coordinates,
     node.copyOf,
@@ -50,6 +52,7 @@ export function compileStage(input: unknown): CompiledStage {
   const views = validateViews(spec);
   for (const node of order) {
     validateNode(node, views);
+    if (node.kind === "space3d") Space3dPropsSchema.parse(node.scene);
   }
   const cache = new Map<string, CompiledExpression>();
   const evaluate = (
@@ -67,17 +70,13 @@ export function compileStage(input: unknown): CompiledStage {
     return expr.run({ params, vars: { ...params, ...locals } });
   };
   const byId = new Map(order.map((n) => [n.id, n]));
+  if (spec.clock && byId.get(spec.clock)?.kind !== "tracker")
+    throw new Error("stage clock must name a tracker");
   for (const b of spec.bindings) {
     if (!byId.has(b.target) || Object.values(b.sources).some((s) => !byId.has(s.node)))
       throw new Error("unknown stage binding target");
   }
-  const children = new Map<string, StageNode[]>();
-  for (const n of order) {
-    if (!n.parent) continue;
-    const group = children.get(n.parent) ?? [];
-    group.push(n);
-    children.set(n.parent, group);
-  }
+  const children = childrenOf(order);
   return { spec, order, byId, children, evaluate, bindings: orderBindings(spec) };
 }
 function validateNode(node: StageNode, views: ReadonlySet<string>): void {
@@ -85,6 +84,7 @@ function validateNode(node: StageNode, views: ReadonlySet<string>): void {
     throw new Error(`unknown stage viewport: ${node.viewport}`);
   if ((node.drag || node.selectable) && !node.label)
     throw new Error(`interactive stage node needs a localized label: ${node.id}`);
+  validateStructure(node);
   if (node.drag) validateDrag(node);
   if (node.values) validateMatrix(node.values);
   if (node.domain[0] >= node.domain[1] || node.range[0] >= node.range[1])
@@ -112,4 +112,22 @@ function validateDrag(node: StageNode): void {
       );
   }
   if (node.drag && node.drag.min > node.drag.max) throw new Error("invalid drag range");
+}
+
+function childrenOf(order: readonly StageNode[]): Map<string, StageNode[]> {
+  const children = new Map<string, StageNode[]>();
+  for (const n of order) {
+    const parent = n.parent ?? n.coordinates;
+    if (!parent) continue;
+    const group = children.get(parent) ?? [];
+    group.push(n);
+    children.set(parent, group);
+  }
+  return children;
+}
+
+function validateStructure(node: StageNode): void {
+  if (node.parent && node.coordinates) throw new Error("use either parent or coordinates");
+  if (node.project && (node.parent || node.coordinates))
+    throw new Error("projected marks use screen coordinates");
 }

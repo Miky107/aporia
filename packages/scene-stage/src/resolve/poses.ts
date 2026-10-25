@@ -1,0 +1,30 @@
+import type { CompiledStage, StageContext } from "../types.js";
+import { properties, type NodePose } from "./properties.js";
+import { bindProperties } from "./bindings.js";
+/** Resolve shared visual inheritance without generating geometry. */
+export function resolvePoses(stage: CompiledStage, context: StageContext): Map<string, NodePose> {
+  const key = JSON.stringify(context.params),
+    props = new Map(stage.order.map((n) => [n.id, properties(stage, n, context, key)]));
+  bindProperties(stage, props, context);
+  for (const node of stage.order) {
+    const parent = props.get(node.parent ?? node.coordinates ?? ""),
+      p = props.get(node.id);
+    if (parent && p)
+      props.set(node.id, {
+        ...p,
+        opacity: Number(p["opacity"]) * Number(parent["opacity"]),
+        visible: Number(p["visible"]) * Number(parent["visible"]),
+      });
+  }
+  return props;
+}
+export function clockContext(
+  stage: CompiledStage,
+  context: StageContext,
+  poses: ReadonlyMap<string, NodePose>,
+): StageContext {
+  if (!stage.spec.clock) return context;
+  const time = Number(poses.get(stage.spec.clock)?.["value"]);
+  if (!Number.isFinite(time)) throw new Error("stage clock must be a finite numeric tracker");
+  return { ...context, time };
+}

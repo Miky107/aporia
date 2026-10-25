@@ -281,7 +281,9 @@ export class FigureShell {
       width,
       height: this.height,
       onHeight: (height) => {
-        this.height = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
+        const nextHeight = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
+        if (nextHeight === this.height) return;
+        this.height = nextHeight;
         stage.setHeight(this.height);
         this.session?.resize(stage.width(), this.height);
       },

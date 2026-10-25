@@ -30,13 +30,22 @@ export function renderStage(stage: CompiledStage, given: StageContext): VNode {
       width: context.width,
       height,
       viewBox: `0 0 ${String(stage.spec.responsive ? context.width : stage.spec.viewBox[0])} ${String(height)}`,
+      style: "position:relative;z-index:1;pointer-events:none",
       role: "group",
       "aria-label": stage.spec.caption ?? stage.spec.fallback ?? "",
       lang: context.locale,
     },
     [
       definitions(stage, nodes, context),
-      ...views.map((view) => viewport(stage, view, visible, context)),
+      ...views.map((view) =>
+        viewport(
+          stage,
+          view,
+          visible.filter((n) => !n.source.project),
+          context,
+        ),
+      ),
+      ...visible.filter((n) => n.source.project).map((n) => clipAncestors(stage, n, context)),
     ],
   );
 }

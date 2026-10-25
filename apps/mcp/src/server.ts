@@ -1,3 +1,5 @@
+import { assetTool } from "./tools/asset.js";
+import { registerProjectAssets } from "./assets/resources.js";
 // The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
 import { createServerSnapshot, type ServerSnapshot } from "./server-snapshot.js";
@@ -34,6 +36,7 @@ export const INSTRUCTIONS =
   "Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence or inspection.";
 
 export interface AporiaServerOptions {
+  readonly assetRoots?: readonly string[];
   readonly store: ProjectStore;
   readonly clock: Clock;
   readonly home: string;
@@ -124,6 +127,7 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
   const runtime = snapshot.runtime;
   const deps: ToolDeps = {
     runtime,
+    assetRoots: () => Promise.resolve(options.assetRoots ?? []),
     store: options.store,
     clock: options.clock,
     home: options.home,
@@ -144,16 +148,8 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     );
   };
   const logged: Logged = { log, client };
-  register(mcp, beginTool(deps), logged);
-  register(mcp, guideTool(deps), logged);
-  register(mcp, previewTool(deps), logged);
-  register(mcp, showTool(deps), logged);
-  register(mcp, updateTool(deps), logged);
-  register(mcp, recordTool(deps), logged);
-  register(mcp, projectTool(deps), logged);
-  register(mcp, recallTool(deps), logged);
-  register(mcp, figureStateTool(deps), logged);
-  register(mcp, viewLogTool(deps), logged);
+  registerProductTools(mcp, deps, logged);
+  registerProjectAssets(mcp, options.home);
   registerPrompts(mcp);
   registerWidgetResources(
     mcp,
@@ -174,4 +170,18 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     snapshot.widget,
   );
   return mcp;
+}
+
+function registerProductTools(mcp: McpServer, deps: ToolDeps, logged: Logged): void {
+  register(mcp, beginTool(deps), logged);
+  register(mcp, assetTool(deps), logged);
+  register(mcp, guideTool(deps), logged);
+  register(mcp, previewTool(deps), logged);
+  register(mcp, showTool(deps), logged);
+  register(mcp, updateTool(deps), logged);
+  register(mcp, recordTool(deps), logged);
+  register(mcp, projectTool(deps), logged);
+  register(mcp, recallTool(deps), logged);
+  register(mcp, figureStateTool(deps), logged);
+  register(mcp, viewLogTool(deps), logged);
 }

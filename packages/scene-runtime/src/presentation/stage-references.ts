@@ -13,7 +13,11 @@ export function stageReference(primitive: unknown, parts: readonly string[]): bo
   const n = object(node),
     part = parts[1] ?? "";
   if (parts.length !== 2) return false;
+  return subpartExists(n, part);
+}
+function subpartExists(n: Record<string, unknown>, part: string): boolean {
   if (n["kind"] === "math") return Object.hasOwn(object(n["parts"]), part);
+  if (n["kind"] === "svg") return Array.isArray(n["assetParts"]) && n["assetParts"].includes(part);
   if (n["kind"] === "matrix") return cellExists(n["values"], part);
   if (n["kind"] === "space3d") return containsId(object(n["scene"])["objects"], part);
   return false;

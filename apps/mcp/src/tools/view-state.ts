@@ -5,7 +5,7 @@ const vector = z.tuple([z.number(), z.number(), z.number()]);
 export const ViewStateSchema = z.object({
   selection: z.array(z.string().min(1).max(200)).max(20).optional(),
   cameras: z
-    .record(z.string().min(1).max(60), z.object({ position: vector, target: vector }))
+    .record(z.string().min(1).max(200), z.object({ position: vector, target: vector }))
     .refine((v) => Object.keys(v).length <= 12)
     .optional(),
 });

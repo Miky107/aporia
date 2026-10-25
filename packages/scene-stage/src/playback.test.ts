@@ -217,3 +217,30 @@ it("ends on the same canonical state as a direct cut, including transient tracks
   expect(p.snapshot()).toEqual(final);
   p.dispose();
 });
+
+it("uses shortest-arc camera orientation for equivalent antipodal endpoints", () => {
+  const c = clock();
+  let pose: MotionFrame = {};
+  const player = new StagePlayer(
+    {
+      initial: "a",
+      states: {
+        a: { "_camera.space": { quaternion: [0, 0, 1, 0] } },
+        b: { "_camera.space": { quaternion: [0, 0, -1, 0] } },
+      },
+    },
+    c.port,
+    {
+      base: () => ({}),
+      apply: (p) => {
+        pose = p;
+      },
+    },
+  );
+  player.go("b", true);
+  player.seek(0.5);
+  expect(Math.hypot(...(pose["_camera.space"]?.["quaternion"] as number[]))).toBeCloseTo(1);
+  player.seek(1);
+  expect(pose["_camera.space"]?.["quaternion"]).toEqual([0, 0, -1, 0]);
+  player.dispose();
+});

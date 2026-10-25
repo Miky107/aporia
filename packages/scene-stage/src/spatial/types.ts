@@ -1,0 +1,28 @@
+import type { Bounds, CompiledStage, Point, StageContext } from "../types.js";
+import type { MotionFrame } from "@aporia/scene-runtime/motion";
+export interface StageSpatial {
+  baseline(): MotionFrame;
+  restoreCamera?(id: string): void;
+  update(context: StageContext): void;
+  visibility(visible: boolean): void;
+  project(space: string, object: string | undefined, point: readonly number[]): Point | undefined;
+  frame(
+    view: string,
+    objects?: readonly string[],
+    padding?: number,
+  ): MotionFrame[string] | undefined;
+  dispose(): void;
+}
+export interface SpatialCallbacks {
+  repaint(): void;
+  relinquish(id: string): void;
+  select(id: string): void;
+  camera(id: string, pose: MotionFrame[string]): void;
+}
+export type SpatialFactory = (
+  host: HTMLElement,
+  stage: CompiledStage,
+  context: StageContext,
+  callbacks: SpatialCallbacks,
+) => StageSpatial;
+export type SpatialRegion = { id: string; box: Bounds };

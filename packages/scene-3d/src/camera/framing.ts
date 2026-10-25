@@ -1,4 +1,4 @@
-import { Box3, Sphere, Vector3, type Object3D } from "three";
+import { Box3, Sphere, Vector3, InstancedMesh, type Object3D } from "three";
 import type { V3 } from "../expr/evaluate.js";
 import { orbitPosition, type OrbitState } from "./orbit-state.js";
 
@@ -20,6 +20,12 @@ export function worldBounds(roots: readonly Object3D[]): Box3 {
   for (const root of visibleRoots(roots)) {
     root.updateWorldMatrix(true, true);
     root.traverseVisible((object) => {
+      if (object instanceof InstancedMesh) {
+        object.computeBoundingBox();
+        if (object.boundingBox)
+          box.union(object.boundingBox.clone().applyMatrix4(object.matrixWorld));
+        return;
+      }
       const geometry = (
         object as Object3D & { geometry?: { boundingBox: Box3 | null; computeBoundingBox(): void } }
       ).geometry;

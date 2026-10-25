@@ -1,3 +1,4 @@
+import type * as SpatialAPI from "@aporia/scene-stage/spatial";
 import { sandboxStage, type StageFacade, type StageLibrary } from "./stage.js";
 import type { Typesetter } from "@aporia/scene-stage";
 import type { CameraPose } from "../../../../src/shared/types.js";
@@ -79,6 +80,7 @@ interface Globals {
   readonly THREE?: unknown;
   readonly d3?: unknown;
   readonly __aporiaStage?: StageLibrary;
+  readonly __aporiaStage3d?: typeof SpatialAPI;
   readonly __aporiaMath?: { typesetMath: Typesetter };
 }
 
@@ -165,7 +167,10 @@ function context(init: SandboxInit, events: Signals, motion: Motion, send: Send)
   if (globals.__aporiaStage)
     ctx.stage = sandboxStage(
       ctx,
-      globals.__aporiaStage,
+      {
+        ...globals.__aporiaStage,
+        ...(globals.__aporiaStage3d ? { spatial: globals.__aporiaStage3d.mountStageSpatial } : {}),
+      },
       globals.__aporiaMath?.typesetMath,
       (value) => {
         send({ type: "height", value });

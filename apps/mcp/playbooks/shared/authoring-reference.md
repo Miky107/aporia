@@ -158,10 +158,10 @@ notation. Repository code and comments remain English; reader-facing text is
 localized content. Format authored numbers using the selected locale, and use
 appropriate text direction when the language requires it.
 
-The shell's own strings and authored content are separate. The server ships no
-translation: the view's automatic messages stay English in every locale, while
-numbers follow the locale. Do not promise shell translation or fabricate an API
-for supplying one. Keep authored content in the requested language and say so
-when an English shell string will sit beside it.
+The shell's own strings and authored content are separate. Pass model-authored
+UI translations in aporia_begin.messages once per project, using stable catalog
+keys from guide topic localization. Translate the controls actually used and
+preserve placeholders. A locale change clears the previous language's catalog;
+missing keys fall back to English. No language-specific branches belong in code.
 Inspect visible and accessible text in the final host, including after a language
 change; internal tool/playbook prose is not text to paste untranslated.

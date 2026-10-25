@@ -15,6 +15,7 @@ const APP_ONLY = [TOOL.figureState, TOOL.viewLog];
 const REMOVED = ["figure_commit", "project_get"];
 const MODEL_TOOLS = [
   TOOL.begin,
+  TOOL.asset,
   TOOL.guide,
   TOOL.show,
   TOOL.preview,

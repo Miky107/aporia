@@ -8,6 +8,7 @@ import {
   type MotionClock,
   type MotionFrame,
   type MotionPlan,
+  type MotionValue,
   type ComposedTimeline,
 } from "@aporia/scene-runtime/motion";
 
@@ -103,6 +104,14 @@ export class StagePlayer {
     this.muted.set(id, immutable(frozen));
     this.apply(this.current);
   }
+  fromAppearance(frame: MotionFrame, state?: string): void {
+    this.current = immutable(frame);
+    if (state) this.state = state;
+  }
+  override(id: string, properties: MotionFrame[string]): void {
+    this.muted.set(id, immutable(properties));
+    this.apply({ ...this.current, [id]: properties });
+  }
   seek(progress: number): void {
     this.timeline?.seek(progress);
   }
@@ -130,7 +139,7 @@ function assertDestination(frame: MotionFrame, state: MotionFrame): void {
   for (const [id, properties] of Object.entries(state))
     for (const [property, value] of Object.entries(properties)) {
       const actual = frame[id]?.[property];
-      if (actual !== undefined && JSON.stringify(actual) !== JSON.stringify(value))
+      if (actual !== undefined && !sameEndpoint(property, actual, value))
         throw new Error(`choreography does not reach its absolute state: ${id}.${property}`);
     }
 }
@@ -139,7 +148,15 @@ function defaultTransition(from: MotionFrame, to: MotionFrame): MotionPlan {
     ...Object.entries(to).flatMap(([target, props]) =>
       Object.entries(props)
         .filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(from[target]?.[key]))
-        .map(([property, value]) => tween({ target, property, to: value, duration: 650 })),
+        .map(([property, value]) =>
+          tween({
+            target,
+            property,
+            to: value,
+            duration: 650,
+            ...(property === "quaternion" ? { interpolation: "quaternion" } : {}),
+          }),
+        ),
     ),
   );
 }
@@ -151,7 +168,10 @@ function fromAppearance(plan: MotionPlan, current: MotionFrame): MotionPlan {
     if (clip.kind === "tween") {
       const origin = current[clip.target]?.[clip.property];
       const entry = first.get(`${clip.target}.${clip.property}`);
-      return entry?.plan === clip && origin !== undefined ? { ...clip, from: origin } : clip;
+      const interpolation = clip.property === "quaternion" ? "quaternion" : clip.interpolation;
+      const adapted =
+        entry?.plan === clip && origin !== undefined ? { ...clip, from: origin } : clip;
+      return interpolation ? { ...adapted, interpolation } : adapted;
     }
     return "clips" in clip ? { ...clip, clips: clip.clips.map(replace) } : clip;
   };
@@ -179,4 +199,14 @@ function scheduled(
     cursor += plan.kind === "stagger" ? (plan.delay ?? 0) : duration;
   }
   return end;
+}
+
+function sameEndpoint(property: string, a: MotionValue, b: MotionValue): boolean {
+  if (property !== "quaternion" || !Array.isArray(a) || !Array.isArray(b))
+    return JSON.stringify(a) === JSON.stringify(b);
+  const x = a as number[],
+    y = b as number[],
+    dot = x.reduce((sum, v, i) => sum + v * (y[i] ?? 0), 0),
+    length = Math.hypot(...x) * Math.hypot(...y);
+  return length > 1e-12 && Math.abs(Math.abs(dot / length) - 1) < 1e-9;
 }

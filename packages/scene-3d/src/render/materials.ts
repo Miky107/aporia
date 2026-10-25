@@ -57,6 +57,8 @@ export interface MaterialKit {
   line(): LineBasicMaterial;
   points(size: number): PointsMaterial;
   atom(element: string): SurfaceMaterial;
+  restyle(theme: Space3dTheme, opacity: number): void;
+  setOpacityFactor(factor: number): void;
   dispose(): void;
 }
 
@@ -77,14 +79,17 @@ export function createKit(
   theme: Space3dTheme,
   opacity: number,
 ): MaterialKit {
-  const look = resolveMaterial(name, theme, opacity);
+  let look = resolveMaterial(name, theme, opacity);
   const made: Material[] = [];
+  let factor = 1;
   const keep = <M extends Material>(m: M): M => (made.push(m), m);
   let surface: SurfaceMaterial | undefined;
   let line: LineBasicMaterial | undefined;
   const atoms = new Map<string, SurfaceMaterial>();
   return {
-    look,
+    get look() {
+      return look;
+    },
     surface: () => (surface ??= keep(createSurfaceMaterial(look))),
     line: () => (line ??= keep(lineMaterial(look))),
     points: (size) =>
@@ -99,19 +104,18 @@ export function createKit(
     atom: (element) => {
       const hit = atoms.get(element);
       if (hit) return hit;
-      const material = keep(
-        createSurfaceMaterial({
-          ...look,
-          kind: "physical",
-          color: elementLook(element).color,
-          roughness: 0.35,
-          metalness: 0,
-          clearcoat: 0.6,
-          emissive: 0.02,
-        }),
-      );
+      const material = keep(atomMaterial(look, element));
       atoms.set(element, material);
       return material;
+    },
+    setOpacityFactor: (value) => {
+      factor = Math.max(0, Math.min(1, value));
+      materialOpacity(made, look.opacity * factor);
+    },
+    restyle: (nextTheme, nextOpacity) => {
+      look = resolveMaterial(name, nextTheme, nextOpacity);
+      restyleMaterials(made, look);
+      materialOpacity(made, look.opacity * factor);
     },
     dispose: () => {
       made.forEach((m) => {
@@ -119,4 +123,51 @@ export function createKit(
       });
     },
   };
+}
+
+function restyleMaterials(materials: readonly Material[], look: MaterialLook): void {
+  for (const m of materials) {
+    const color = (m as Material & { color?: Color }).color;
+    color?.set(
+      typeof m.userData["fixedColor"] === "string" ? m.userData["fixedColor"] : look.color,
+    );
+    m.opacity = look.opacity;
+    m.transparent = look.transparent;
+    m.depthWrite = !look.transparent;
+    m.needsUpdate = true;
+    if (m instanceof MeshStandardMaterial) {
+      m.roughness = look.roughness;
+      m.metalness = look.metalness;
+      m.userData["baseEmissive"] = { color: look.color, intensity: look.emissive };
+      m.emissive.set(look.color);
+      m.emissiveIntensity = look.emissive;
+    }
+  }
+}
+
+function materialOpacity(materials: readonly Material[], alpha: number): void {
+  for (const m of materials) {
+    m.opacity = alpha;
+    const transparent = alpha < 1;
+    if (m.transparent !== transparent) {
+      m.transparent = transparent;
+      m.depthWrite = !transparent;
+      m.needsUpdate = true;
+    }
+  }
+}
+
+function atomMaterial(look: MaterialLook, element: string): SurfaceMaterial {
+  const color = elementLook(element).color;
+  const material = createSurfaceMaterial({
+    ...look,
+    kind: "physical",
+    color,
+    roughness: 0.35,
+    metalness: 0,
+    clearcoat: 0.6,
+    emissive: 0.02,
+  });
+  material.userData["fixedColor"] = color;
+  return material;
 }

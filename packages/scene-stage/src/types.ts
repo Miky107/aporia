@@ -7,6 +7,7 @@ export interface Point {
   readonly x: number;
   readonly y: number;
   readonly z?: number;
+  readonly opacity?: number;
 }
 export interface Bounds {
   readonly x: number;
@@ -34,14 +35,25 @@ export interface MathGraphic {
   readonly partSpaces: Readonly<Record<string, Matrix2>>;
 }
 export interface StagePrepared {
+  readonly drawings?: Readonly<Record<string, StageDrawing>>;
+  readonly graphics?: Readonly<Record<string, MathGraphic>>;
   readonly math: Readonly<Record<string, MathGraphic>>;
   readonly primitives: Readonly<Record<string, VNode>>;
 }
+export interface StageDrawing {
+  readonly render: (context: StageContext) => VNode;
+}
 export interface StageContext {
+  readonly project?: (
+    space: string,
+    object: string | undefined,
+    point: readonly number[],
+  ) => Point | undefined;
   readonly namespace?: string;
   readonly width: number;
   readonly height: number;
   readonly locale: string;
+  readonly messages?: Readonly<Record<string, string>>;
   readonly theme: StageTheme;
   readonly params: Readonly<Record<string, number>>;
   readonly parameterRanges?: Readonly<

@@ -1,4 +1,5 @@
-import type { Bounds, CompiledStage, Matrix2 } from "../types.js";
+import type { StageNode } from "../schema.js";
+import type { Bounds, CompiledStage, Matrix2, StageContext } from "../types.js";
 import type { Subpath } from "../geometry/paths.js";
 import type { NodePose } from "./properties.js";
 import type { LayoutModel } from "./layout-model.js";
@@ -17,6 +18,7 @@ import { relation } from "./relations.js";
 
 interface Input {
   stage: CompiledStage;
+  context: StageContext;
   props: ReadonlyMap<string, NodePose>;
   paths: ReadonlyMap<string, readonly Subpath[]>;
   own: ReadonlyMap<string, Bounds>;
@@ -40,6 +42,12 @@ export function createWorld(r: Input): World {
       p = r.props.get(id) ?? {};
     if (!node) throw new Error(`unknown stage node: ${id}`);
     const parent = node.parent ?? node.coordinates;
+    if (node.project) {
+      const m = projectedMatrix(r, node);
+      matrices.set(id, m);
+      visiting.delete(`matrix:${id}`);
+      return m;
+    }
     let world = multiply(parent ? matrix(parent) : IDENTITY, localMatrix(r, id));
     world = multiply(
       world,
@@ -129,5 +137,27 @@ function localMatrix(r: Input, id: string): Matrix2 {
   if (!axis || !a) return pose;
   const sx = Number(a["width"]) / (axis.domain[1] - axis.domain[0]);
   const sy = Number(a["height"]) / (axis.range[1] - axis.range[0]);
-  return multiply([sx, 0, 0, -sy, -axis.domain[0] * sx, axis.range[1] * sy], pose);
+  const coordinates: Matrix2 = [sx, 0, 0, -sy, -axis.domain[0] * sx, axis.range[1] * sy];
+  if (node && screenUnits(node)) {
+    const p = transform(coordinates, { x: pose[4], y: pose[5] });
+    return [pose[0], pose[1], pose[2], pose[3], p.x, p.y];
+  }
+  return multiply(coordinates, pose);
+}
+
+function projectedMatrix(r: Input, node: StageNode): Matrix2 {
+  const project = node.project;
+  if (!project) return IDENTITY;
+  const point = project.point?.map((v) =>
+    typeof v === "number" ? v : r.stage.evaluate(v, r.context.params),
+  ) ?? [0, 0, 0];
+  const p = r.context.project?.(project.space, project.object, point);
+  return p ? [1, 0, 0, 1, p.x + project.offset[0], p.y + project.offset[1]] : [0, 0, 0, 0, 0, 0];
+}
+
+function screenUnits(node: StageNode): boolean {
+  return (
+    node.units === "screen" ||
+    (node.units !== "world" && ["text", "math", "matrix", "number"].includes(node.kind))
+  );
 }

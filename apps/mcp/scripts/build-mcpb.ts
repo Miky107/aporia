@@ -83,6 +83,7 @@ async function main(): Promise<void> {
     external: EXTERNAL,
     logLevel: "warning",
   });
+  await cp(join(ROOT, "assets", "licenses"), join(STAGE, "licenses"), { recursive: true });
   await copyZod();
   const resvg = createRequire(join(ROOT, "package.json")).resolve("@resvg/resvg-wasm");
   await cp(dirname(resvg), join(STAGE, "node_modules", "@resvg", "resvg-wasm"), {

@@ -18,7 +18,12 @@ export function stageViewports(stage: CompiledStage, context: StageContext): Vie
       ? { x: 0, y: top, width: context.width, height: view.box[3] }
       : { x: view.box[0], y: view.box[1], width: view.box[2], height: view.box[3] };
     top += box.height + 16;
-    return { id: view.id, mode: view.mode, box, matrix: cameraMatrix(view, box, context) };
+    return {
+      id: view.id,
+      mode: view.mode,
+      box,
+      matrix: view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context),
+    };
   });
 }
 function cameraMatrix(view: StageViewport, box: Bounds, context: StageContext): Matrix2 {
@@ -47,7 +52,12 @@ function mainViewport(stage: CompiledStage, context: StageContext): Viewport {
     scale: 1,
     projection: "orthographic",
   };
-  return { id: "main", mode: "2d", box, matrix: cameraMatrix(view, box, context) };
+  return {
+    id: "main",
+    mode: "2d",
+    box,
+    matrix: view.mode === "3d" ? [1, 0, 0, 1, box.x, box.y] : cameraMatrix(view, box, context),
+  };
 }
 export function nodeViewport(stage: CompiledStage, id: string): string {
   let node = stage.byId.get(id);

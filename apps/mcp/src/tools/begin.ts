@@ -4,7 +4,7 @@ import { LEARNING_HANDOFF } from "../guide/continuity.js";
 import { runtimeIdentity, guidanceCompatibility } from "../guide/runtime.js";
 import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
-import { isLocaleTag } from "../domain/localization.js";
+import { isLocaleTag, localize, type LocalizationChange } from "../domain/localization.js";
 import { inferenceText, inferMode } from "../domain/mode-signals.js";
 import { switchMode } from "../domain/modes.js";
 import { createProject } from "../domain/project.js";
@@ -26,6 +26,13 @@ import {
 const DEFAULT_LOCALE = "en";
 
 const shape = {
+  messages: z
+    .record(z.string().regex(/^[A-Za-z][\w.-]{0,80}$/), z.string().min(1).max(500))
+    .refine((entries) => Object.keys(entries).length <= 200)
+    .optional()
+    .describe(
+      "UI translations for the current locale, merged once per project. Read guide topic localization for stable keys and required placeholders. Include only controls the figure uses; English is the fallback for missing keys.",
+    ),
   detail: z
     .enum(["summary", "full"])
     .optional()
@@ -165,12 +172,12 @@ interface Opening {
 /** A changed language or mode is saved; old stored translations are dropped with the language. */
 function applyChanges(
   project: ProjectFile,
-  change: { readonly locale?: string | undefined; readonly mode?: Mode | undefined },
+  change: LocalizationChange & { readonly mode?: Mode | undefined },
   now: string,
 ): ProjectFile {
-  const { locale = project.localization.locale, mode = project.mode } = change;
-  if (locale === project.localization.locale && mode === project.mode) return project;
-  const localization = locale === project.localization.locale ? project.localization : { locale };
+  const { mode = project.mode } = change;
+  const localization = localize(project.localization, change);
+  if (localization === project.localization && mode === project.mode) return project;
   const switched = switchMode(
     project,
     { mode, reason: "the agent reopened it in this mode", provisional: true },
@@ -185,6 +192,7 @@ async function start(
   choice: ModeChoice,
   context: {
     locale: string;
+    messages?: Readonly<Record<string, string>> | undefined;
     revision?: string | undefined;
     detail?: "summary" | "full" | undefined;
   },
@@ -192,7 +200,8 @@ async function start(
   const now = deps.clock.now().toISOString();
   const slug = uniqueSlug(goal, new Set(await deps.store.slugs()));
   const { mode, reason: modeReason } = choice;
-  const project = createProject({ slug, goal, mode, locale: context.locale, modeReason }, now);
+  const created = createProject({ slug, goal, mode, locale: context.locale, modeReason }, now);
+  const project = { ...created, localization: localize(created.localization, context) };
   await deps.store.transact(slug, async (tx) => {
     if ((await tx.load()) !== undefined)
       throw new ToolFailure(`project "${slug}" was created meanwhile; call aporia_begin again`);
@@ -215,7 +224,7 @@ async function reopen(
   const now = deps.clock.now().toISOString();
   return deps.store.transact(slug, async (tx) => {
     const current = requireProject(await tx.load(), slug);
-    const next = applyChanges(current, { locale, mode: input.mode }, now);
+    const next = applyChanges(current, { locale, messages: input.messages, mode: input.mode }, now);
     if (next !== current) await tx.save(next);
     return briefing(deps, next, {
       created: false,
@@ -243,6 +252,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       const choice = chooseMode(input.goal, input.mode);
       return start(deps, input.goal, choice, {
         locale: checkLocale(input.locale),
+        messages: input.messages,
         revision: input.guidanceRevision,
         detail: input.detail,
       });

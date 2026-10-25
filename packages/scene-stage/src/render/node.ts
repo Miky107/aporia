@@ -17,10 +17,10 @@ export function nodeInk(node: ResolvedNode, context: StageContext): string {
 export function paintNode(node: ResolvedNode, context: StageContext): VNode {
   const n = node.source,
     p = node.props,
-    visible = Number(p["visible"]) > 0 && Number(p["opacity"]) > 0;
+    visible = Number(p["visible"]) > 0 && Number(p["opacity"]) > 0 && projected(node, context);
   const color = nodeInk(node, context);
   const selected = context.selection?.includes(n.id) ?? false;
-  const opacity = Math.max(0, Math.min(1, Number(p["opacity"])));
+  const opacity = Math.max(0, Math.min(1, Number(p["opacity"]))) * projectedOpacity(node, context);
   return h(
     "g",
     {
@@ -56,4 +56,21 @@ function semantics(
     style: "cursor:pointer",
     "pointer-events": "bounding-box",
   };
+}
+
+function projected(node: ResolvedNode, context: StageContext): boolean {
+  const p = node.source.project;
+  return (
+    !p ||
+    context.project?.(
+      p.space,
+      p.object,
+      p.point?.map((v) => (typeof v === "number" ? v : 0)) ?? [0, 0, 0],
+    ) !== undefined
+  );
+}
+
+function projectedOpacity(node: ResolvedNode, context: StageContext): number {
+  const p = node.source.project;
+  return p ? (context.project?.(p.space, p.object, [0, 0, 0])?.opacity ?? 1) : 1;
 }

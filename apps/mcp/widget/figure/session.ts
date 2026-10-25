@@ -151,6 +151,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   const externals: Externals = mountExternals(scene.instance.externals, o.width, o.height, {
     ...externalState(o),
     layer: o.layer,
+    project: o.meta.project,
     spec: o.meta.spec,
     assets: o.assets,
     localization: o.meta.localization,
@@ -169,7 +170,7 @@ function sessionOf(scene: Scene2d, o: SessionOptions): FigureSession {
   });
   return {
     ready: externals.ready ?? Promise.resolve(),
-    hasSpatial: scene.instance.externals.some((slot) => slot.type === "space3d"),
+    hasSpatial: scene.instance.externals.some(spatialSlot),
     resetView: externals.reset,
     ...viewCommands(externals, o),
     scene,
@@ -243,4 +244,15 @@ function viewCommands(
       externals.highlight(ids);
     },
   };
+}
+
+function hasStageSpace(composition: unknown): boolean {
+  const nodes = (composition as { nodes?: { kind?: string }[] } | undefined)?.nodes;
+  return nodes?.some((n) => n.kind === "space3d") ?? false;
+}
+
+function spatialSlot(slot: { type: string; props: Readonly<Record<string, unknown>> }): boolean {
+  return (
+    slot.type === "space3d" || (slot.type === "stage" && hasStageSpace(slot.props["composition"]))
+  );
 }

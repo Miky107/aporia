@@ -76,6 +76,8 @@ export function localBounds(
     const width = textWidth(text, size, context);
     return { x: 0, y: 0, width, height: size * 1.3 };
   }
+  if (node.kind === "svg")
+    return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };
   const math = context.prepared?.math[node.id];
   if (math) return { x: 0, y: 0, width: math.width * size, height: math.height * size };
   return { x: 0, y: 0, width: Number(props["width"]), height: Number(props["height"]) };

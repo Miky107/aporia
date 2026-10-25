@@ -1,5 +1,7 @@
+import type { MotionFrame } from "@aporia/scene-runtime/motion";
+import type { FigureViewState } from "../../../src/shared/types.js";
+import { assetRefs, assetUri } from "../../../src/assets/references.js";
 import type { ExternalSlot } from "@aporia/scene-runtime";
-import { renderScene, loadAllRenderers } from "@aporia/scene-runtime";
 import type { StageContext, StageHandle } from "@aporia/scene-stage";
 import { stageParameterRanges } from "../../../src/shared/stage-drags.js";
 import { stagePresentation } from "../../../src/shared/stage-presentation.js";
@@ -50,29 +52,21 @@ export class StageSlot implements Mounted {
     const composition = this.slot.props["composition"] as { nodes?: { kind?: string }[] };
     const libs = await loadStage(
       this.options.assets,
-      composition.nodes?.some((n) => n.kind === "math" || n.kind === "matrix") ?? false,
+      needs(composition, ["math", "matrix"]),
       this.el.ownerDocument,
+      needs(composition, ["space3d"]),
     );
     const stage = libs.stage.compileStage(composition);
-    const prepared = await libs.stage.prepareWith(
-      stage,
-      libs.math?.typesetMath,
-      async (primitive, width, height) => {
-        await loadAllRenderers();
-        return renderScene(
-          {
-            version: "2",
-            model: { kind: "custom", checks: [{ invariant: "1 == 1" }] },
-            primitives: [primitive],
-          },
-          { width, height },
-        ).tree;
-      },
-    );
+    const assets = await this.assetData();
+    const prepared = await libs.stage.prepareWith(stage, libs.math?.typesetMath, undefined, assets);
     if (this.disposed) return;
     const presentation = stagePresentation(this.options.spec, this.slot.id, this.presentation);
     this.handle = libs.stage.mountStage(this.el, composition, {
-      context: { ...this.context(), prepared },
+      context: { ...this.context(), prepared, assets },
+      ...(libs.spatial ? { spatial: libs.spatial.mountStageSpatial } : {}),
+      onCamera: (id, pose) => {
+        this.camera(id, pose);
+      },
       ...(presentation ? { presentation } : {}),
       reducedMotion: this.options.reducedMotion,
       ...(this.options.onHeight ? { onHeight: this.options.onHeight } : {}),
@@ -85,7 +79,28 @@ export class StageSlot implements Mounted {
         if (settled) this.options.onParamSettle?.(name, value);
       },
     });
+    if (this.options.view) this.restore(this.options.view);
     this.handle.visibility(this.visible);
+  }
+  private camera(id: string, pose: MotionFrame[string]): void {
+    const position = pose["position"],
+      target = pose["target"];
+    if (Array.isArray(position) && Array.isArray(target))
+      this.options.onView?.(`${this.slot.id}._camera.${id}`, {
+        position: position as [number, number, number],
+        target: target as [number, number, number],
+      });
+  }
+  private async assetData(): Promise<Record<string, string>> {
+    const assets: Record<string, string> = {};
+    for (const ref of assetRefs({
+      primitives: [{ type: "stage", composition: this.slot.props["composition"] }],
+    })) {
+      const data = await this.options.assets.read?.(assetUri(this.options.project ?? "", ref));
+      if (!data) throw new Error("image resource could not load");
+      assets[ref] = data;
+    }
+    return assets;
   }
   private context(): StageContext {
     const tokens = this.options.theme().tokens;
@@ -93,6 +108,9 @@ export class StageSlot implements Mounted {
       ...this.size,
       namespace: this.slot.id,
       locale: this.options.localization.locale,
+      ...(this.options.localization.messages
+        ? { messages: this.options.localization.messages }
+        : {}),
       params: this.scope,
       parameterRanges: stageParameterRanges(this.options.spec),
       selection: this.selection,
@@ -106,6 +124,18 @@ export class StageSlot implements Mounted {
         background: tokens["--scene-surface"] ?? "#ffffff",
       },
     };
+  }
+  restore(view: FigureViewState): void {
+    const prefix = `${this.slot.id}._camera.`;
+    for (const [ref, pose] of Object.entries(view.cameras ?? {}))
+      if (ref.startsWith(prefix))
+        this.handle?.restoreCamera(ref.slice(prefix.length), {
+          position: pose.position,
+          target: pose.target,
+        });
+  }
+  reset(): void {
+    this.handle?.resetView();
   }
   present(id: string | undefined, animate: boolean): void {
     this.presentation = id;
@@ -148,4 +178,8 @@ export class StageSlot implements Mounted {
     this.disposed = true;
     this.handle?.dispose();
   }
+}
+
+function needs(composition: { nodes?: { kind?: string }[] }, kinds: readonly string[]): boolean {
+  return composition.nodes?.some((n) => kinds.includes(n.kind ?? "")) ?? false;
 }

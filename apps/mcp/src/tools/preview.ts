@@ -1,3 +1,4 @@
+import { sceneAssets } from "../assets/store.js";
 import { stagePreview } from "../preview/stage.js";
 import { requireStageResources } from "./stage-resources.js";
 import { presentationOf } from "@aporia/scene-runtime";
@@ -19,6 +20,7 @@ import {
 } from "./context.js";
 
 const shape = {
+  project: z.string().optional().describe("Project owning any referenced visual assets."),
   presentation: z.string().min(1).optional(),
   transition: z
     .object({ from: z.string().min(1), to: z.string().min(1), progress: z.number().min(0).max(1) })
@@ -83,9 +85,12 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       if (!input.render) return identityResult(checked.spec, input.locale);
       const spec =
         !input.revealed && questionOf(checked.spec) ? withheldSpec(checked.spec) : checked.spec;
-      await requireStageResources(spec);
+      await requireStageResources(
+        spec,
+        input.project ? { home: deps.home, project: input.project } : undefined,
+      );
       checkPresentation(spec, input);
-      const png = await renderPreview(spec, input);
+      const png = await renderPreview(spec, input, deps.home);
       return {
         structuredContent: {
           draftHash: draftHash(checked.spec, input.locale),
@@ -127,7 +132,7 @@ function checkPresentation(spec: unknown, input: Input): void {
     throw new ToolFailure("unknown preview presentation state");
 }
 
-async function renderPreview(spec: unknown, input: Input): Promise<Uint8Array> {
+async function renderPreview(spec: unknown, input: Input, home: string): Promise<Uint8Array> {
   const rendered = renderScene(previewState(spec, input), {
     width: input.width,
     height: input.height,
@@ -142,6 +147,7 @@ async function renderPreview(spec: unknown, input: Input): Promise<Uint8Array> {
       tree = await stagePreview(rendered, spec, {
         locale: input.locale,
         theme: input.theme,
+        ...(input.project ? { assets: await sceneAssets(home, input.project, spec) } : {}),
         ...(input.presentation ? { presentation: input.presentation } : {}),
         ...(input.transition ? { transition: input.transition } : {}),
       });

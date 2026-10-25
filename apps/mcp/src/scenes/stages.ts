@@ -2,6 +2,7 @@ import {
   compileStage,
   resolveStage,
   baseStageFrame,
+  renderStage,
   stageViewports,
   StagePlayer,
   validatePose,
@@ -113,9 +114,15 @@ function validateTransitions(input: {
     }
   }
 }
-export async function prepareStageResources(spec: unknown): Promise<void> {
+export async function prepareStageResources(
+  spec: unknown,
+  assets: Readonly<Record<string, string>> = {},
+): Promise<void> {
   const stages = stagesOfSpec(spec);
   if (!stages.length) return;
   const { prepareStage } = await import("@aporia/scene-stage/prepare");
-  for (const stage of stages) await prepareStage(stage.composition);
+  for (const stage of stages) {
+    const prepared = await prepareStage(stage.composition, assets);
+    renderStage(stage.composition, { ...stageContext(spec, stage.id), prepared, assets });
+  }
 }

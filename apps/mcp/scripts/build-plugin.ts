@@ -15,7 +15,15 @@ const MCPB_STAGE = join(ROOT, "dist", "mcpb");
 const STAGE = join(ROOT, "dist", "plugin");
 const OUT = join(ROOT, "dist", "aporia-plugin.zip");
 /** What the server reads at runtime, relative to the mcpb stage; manifest.json is the extension's own and stays out. */
-const SERVER_FILES = ["server", "node_modules", "playbooks", "library", "dist", "package.json"];
+const SERVER_FILES = [
+  "server",
+  "node_modules",
+  "playbooks",
+  "library",
+  "dist",
+  "licenses",
+  "package.json",
+];
 
 const README = `# Aporia
 

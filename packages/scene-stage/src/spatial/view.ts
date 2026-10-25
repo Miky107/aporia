@@ -1,0 +1,243 @@
+import { resolvePoses } from "../resolve/poses.js";
+import type { NodePose } from "../resolve/properties.js";
+import { Vector3, Quaternion, Euler } from "three";
+import {
+  updateGraph,
+  rethemeGraph,
+  disposeGraph,
+  createOrbit,
+  orbitPosition,
+  worldBounds,
+  pickAt,
+  toNdc,
+  setEmphasis,
+} from "@aporia/scene-3d/kernel";
+import type { MotionFrame } from "@aporia/scene-runtime/motion";
+import type { Bounds, Point, StageContext } from "../types.js";
+import { stageViewports } from "../geometry/viewports.js";
+import { setSpatialCamera, cameraPose, projectPoint, fitSpatialCamera } from "./camera.js";
+import { applySpatialPose } from "./pose.js";
+import type { SpatialCallbacks } from "./types.js";
+import { buildSpatialParts, type SpatialInput } from "./parts.js";
+export class SpatialView {
+  private readonly parts;
+  private readonly orbit;
+  private readonly stop;
+  private ticket: number | undefined;
+  private visible = true;
+  private userCamera = false;
+  private applying = false;
+  private disposed = false;
+  private box: Bounds = { x: 0, y: 0, width: 1, height: 1 };
+  private pose: MotionFrame[string] | undefined;
+  private themeKey = "";
+  private emphasisKey = "";
+  private shown = true;
+  private alpha = 1;
+  private current: StageContext;
+  constructor(
+    private readonly input: SpatialInput,
+    private readonly callbacks: SpatialCallbacks,
+  ) {
+    this.current = input.context;
+    this.parts = buildSpatialParts(input);
+    const p = this.parts;
+    this.orbit = createOrbit(p.canvas, {
+      position: p.initial.position as [number, number, number],
+      target: p.initial.target as [number, number, number],
+      damping: false,
+      interactive: p.interactive,
+      onChange: () => {
+        this.changed();
+      },
+      onTap: (x, y) => {
+        const id = pickAt(toNdc(x, y, p.canvas.getBoundingClientRect()), p.camera, p.graph.root);
+        if (id) this.callbacks.select(`${input.node.id}.${id}`);
+      },
+    });
+    this.stop = this.gestures();
+    input.host.append(p.element);
+    try {
+      this.update(input.context, resolvePoses(input.stage, input.context).get(input.node.id));
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
+  }
+  baseline(): MotionFrame {
+    const result: Record<string, MotionFrame[string]> = {};
+    for (const e of this.parts.graph.entries)
+      result[`${this.input.node.id}.${e.node.id}`] = {
+        position: e.node.transform.position,
+        scale: e.node.transform.scale,
+        quaternion: new Quaternion()
+          .setFromEuler(new Euler(...e.node.transform.rotation))
+          .toArray(),
+        visible: Number(e.node.look.visible),
+        opacity: 1,
+      };
+    result[`_camera.${this.parts.view.id}`] = {
+      position: this.parts.initial.position,
+      target: this.parts.initial.target,
+      ...(this.parts.initial.quaternion ? { quaternion: this.parts.initial.quaternion } : {}),
+      ...(this.parts.initial.distance === undefined
+        ? {}
+        : { distance: this.parts.initial.distance }),
+    };
+    return result;
+  }
+  restoreCamera(): void {
+    this.userCamera = true;
+    this.pose = undefined;
+  }
+  update(context: StageContext, own: NodePose = {}): void {
+    if (this.disposed) return;
+    this.current = context;
+    this.retheme(context);
+    updateGraph(this.parts.graph, { ...context.params, stageTime: context.time ?? 0 });
+    applySpatialPose(this.parts.graph, this.input.node.id, context.pose ?? {});
+    this.layout(context);
+    this.updateCamera(context);
+    this.emphasis(context);
+    const shown = this.show(own);
+    if (this.visible && shown) this.parts.renderer.draw(this.parts.scene, this.parts.camera);
+  }
+  private show(own: NodePose): boolean {
+    const shown = Number(own["visible"] ?? 1) > 0 && Number(own["opacity"] ?? 1) > 0;
+    this.shown = shown;
+    this.alpha = Number(own["opacity"] ?? 1);
+    this.parts.element.hidden = !shown;
+    this.parts.element.inert = !shown;
+    this.parts.element.style.opacity = String(own["opacity"] ?? 1);
+    return shown;
+  }
+
+  private updateCamera(context: StageContext): void {
+    const pose = context.pose?.[`_camera.${this.parts.view.id}`],
+      next = cameraPose(pose, {
+        ...(this.userCamera ? {} : this.parts.initial),
+        position: orbitPosition(this.orbit.state()),
+        target: this.orbit.state().target,
+      });
+    if (pose !== this.pose) {
+      this.pose = pose;
+      this.applying = true;
+      try {
+        this.orbit.move(
+          next.position as [number, number, number],
+          next.target as [number, number, number],
+          0,
+        );
+      } finally {
+        this.applying = false;
+      }
+    }
+    setSpatialCamera(this.parts.camera, next, this.box.width / this.box.height);
+  }
+  private emphasis(context: StageContext): void {
+    const key = JSON.stringify([context.selection, context.highlight, context.theme.accent]);
+    if (key === this.emphasisKey) return;
+    this.emphasisKey = key;
+    const selected = new Set([...(context.selection ?? []), ...(context.highlight ?? [])]);
+    for (const e of this.parts.graph.entries)
+      setEmphasis(
+        e.content,
+        selected.has(`${this.input.node.id}.${e.node.id}`) ? "selected" : "none",
+        context.theme.accent,
+      );
+  }
+  private retheme(context: StageContext): void {
+    const key = JSON.stringify(context.theme);
+    if (key === this.themeKey) return;
+    this.themeKey = key;
+    rethemeGraph(this.parts.graph, { ...context.theme, dark: context.theme.mode === "dark" });
+    this.emphasisKey = "";
+  }
+  project(object: string | undefined, point: readonly number[]): Point | undefined {
+    if (!this.shown) return undefined;
+    if (point.length !== 3 || !point.every(Number.isFinite))
+      throw new Error("invalid projected point");
+    const p = new Vector3(...(point as [number, number, number]));
+    if (object) {
+      const entry = this.parts.graph.byId.get(object);
+      if (!entry) return undefined;
+      p.applyMatrix4(entry.wrapper.matrixWorld);
+    }
+    const screen = projectPoint(p.toArray(), this.parts.camera, this.box);
+    return screen ? { ...screen, opacity: this.alpha } : undefined;
+  }
+  frame(objects: readonly string[] | undefined, padding: number): MotionFrame[string] | undefined {
+    const roots = objects
+      ?.map((id) => this.parts.graph.byId.get(id)?.wrapper)
+      .filter((o): o is NonNullable<typeof o> => o !== undefined) ?? [this.parts.graph.root];
+    const pose = fitSpatialCamera(worldBounds(roots), this.parts.camera, padding);
+    return pose ? { position: pose.position, target: pose.target } : undefined;
+  }
+  visibility(visible: boolean): void {
+    this.visible = visible;
+    if (!visible && this.ticket !== undefined) {
+      cancelAnimationFrame(this.ticket);
+      this.ticket = undefined;
+    }
+    if (visible) this.callbacks.repaint();
+  }
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.visibility(false);
+    this.stop();
+    this.orbit.dispose();
+    this.parts.renderer.dispose();
+    disposeGraph(this.parts.graph);
+    this.parts.element.remove();
+  }
+  private layout(context: StageContext): void {
+    const view = stageViewports(this.input.stage, context).find((v) => v.id === this.parts.view.id);
+    if (!view) return;
+    const old = this.box;
+    this.box = view.box;
+    Object.assign(this.parts.element.style, {
+      left: `${String(this.box.x)}px`,
+      top: `${String(this.box.y)}px`,
+      width: `${String(this.box.width)}px`,
+      height: `${String(this.box.height)}px`,
+    });
+    if (old.width !== this.box.width || old.height !== this.box.height)
+      this.parts.renderer.setSize(this.box.width, this.box.height);
+  }
+  private changed(): void {
+    if (this.disposed || this.applying || !this.visible || this.ticket !== undefined) return;
+    this.ticket = requestAnimationFrame(() => {
+      this.ticket = undefined;
+      const p = { position: orbitPosition(this.orbit.state()), target: this.orbit.state().target };
+      this.pose = undefined;
+      this.callbacks.camera(this.parts.view.id, p);
+      this.callbacks.repaint();
+    });
+  }
+  private gestures(): () => void {
+    const grab = () => {
+      this.userCamera = true;
+      this.callbacks.relinquish(`_camera.${this.parts.view.id}`);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key.startsWith("Arrow")) {
+        grab();
+        this.orbit.rotate(
+          e.key === "ArrowLeft" ? -0.1 : e.key === "ArrowRight" ? 0.1 : 0,
+          e.key === "ArrowUp" ? -0.1 : e.key === "ArrowDown" ? 0.1 : 0,
+        );
+        e.preventDefault();
+      }
+    };
+    const { canvas, element } = this.parts;
+    canvas.addEventListener("pointerdown", grab, true);
+    canvas.addEventListener("wheel", grab, true);
+    element.addEventListener("keydown", key);
+    return () => {
+      canvas.removeEventListener("pointerdown", grab, true);
+      canvas.removeEventListener("wheel", grab, true);
+      element.removeEventListener("keydown", key);
+    };
+  }
+}

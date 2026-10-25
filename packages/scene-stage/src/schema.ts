@@ -32,13 +32,23 @@ export const NodeSchema = z
       "trace",
       "space3d",
       "image",
+      "svg",
       "primitive",
       "outline",
       "underline",
       "brace",
     ]),
+    project: z
+      .object({
+        space: id,
+        object: id.optional(),
+        point: z.tuple([num, num, num]).optional(),
+        offset: z.tuple([z.number(), z.number()]).default([0, 0]),
+      })
+      .optional(),
     parent: id.optional(),
     coordinates: id.optional(),
+    units: z.enum(["world", "screen"]).optional(),
     copyOf: id.optional(),
     viewport: id.optional(),
     label: z.string().max(200).optional(),
@@ -117,6 +127,7 @@ export const NodeSchema = z
     scene: z.record(z.string(), z.unknown()).optional(),
     primitive: z.record(z.string(), z.unknown()).optional(),
     asset: z.string().max(100).optional(),
+    assetParts: z.array(id).max(400).optional(),
     source: id.optional(),
   })
   .strict();
@@ -126,6 +137,15 @@ export const ViewportSchema = z.object({
   mode: z.enum(["2d", "3d"]).default("2d"),
   center: z.tuple([z.number(), z.number()]).default([0, 0]),
   scale: z.number().positive().default(1),
+  camera: z
+    .object({
+      position: z.tuple([z.number(), z.number(), z.number()]),
+      target: z.tuple([z.number(), z.number(), z.number()]),
+      quaternion: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+      distance: z.number().positive().optional(),
+      fov: z.number().min(1).max(170).default(45),
+    })
+    .optional(),
   projection: z.enum(["orthographic", "perspective"]).default("orthographic"),
 });
 export const StageSchema = z.object({
@@ -133,6 +153,7 @@ export const StageSchema = z.object({
     .tuple([z.number().positive().max(4000), z.number().positive().max(4000)])
     .default([640, 400]),
   responsive: z.boolean().default(true),
+  clock: id.optional(),
   palette: z
     .record(
       z.string().regex(/^[A-Za-z][\w-]{0,40}$/),

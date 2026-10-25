@@ -1,6 +1,22 @@
-// Localization rules. The person's language is a BCP-47 tag stored on the project; it drives Intl formatting in the
-// view, whose own strings stay English. Everything the person reads is authored by the model in that language, so the
-// server ships and validates no translation.
+// Locale and model-authored UI translations are project data. English fallback catalogs remain in code.
+import type { ProjectLocalization } from "./types.js";
+export class LocalizationError extends Error {}
+export interface LocalizationChange {
+  readonly locale?: string | undefined;
+  readonly messages?: Readonly<Record<string, string>> | undefined;
+}
+/** Reuse translations only within the same locale; a language switch starts a fresh catalog. */
+export function localize(
+  current: ProjectLocalization,
+  change: LocalizationChange,
+): ProjectLocalization {
+  const locale = change.locale ?? current.locale;
+  if (locale === current.locale && change.messages === undefined) return current;
+  const messages = { ...(locale === current.locale ? current.messages : {}), ...change.messages };
+  if (Object.keys(messages).length > 200)
+    throw new LocalizationError("UI message catalog exceeds 200 entries");
+  return { locale, ...(Object.keys(messages).length ? { messages } : {}) };
+}
 
 /** True for a well-formed BCP-47 tag (Intl refuses anything else). */
 export function isLocaleTag(tag: string): boolean {

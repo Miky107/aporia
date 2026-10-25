@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 import { mountStage } from "./mount.js";
+import { compileStage } from "../compile.js";
+import { prepareWith } from "../preparation.js";
 import type { StageContext } from "../types.js";
 const context: StageContext = {
   width: 390,
@@ -15,6 +17,43 @@ const context: StageContext = {
     background: "#ffffff",
   },
 };
+it("animates and reconstructs imported part poses without a previously declared state", async () => {
+  const host = document.createElement("div"),
+    spec = {
+      nodes: [
+        { id: "art", kind: "svg", asset: "source", assetParts: ["part"], width: 100, height: 100 },
+      ],
+    },
+    source =
+      '<svg viewBox="0 0 100 100"><rect id="part" x="10" y="20" width="30" height="10"/></svg>',
+    assets = { source: `data:image/svg+xml;base64,${btoa(source)}` },
+    prepared = await prepareWith(compileStage(spec), undefined, undefined, assets),
+    options = {
+      context: { ...context, prepared, assets },
+      clock: { now: () => 0, request: () => 1, cancel: () => {} },
+      presentation: { initial: "a", states: { a: {}, b: { "art.part": { rotate: 90 } } } },
+    },
+    handle = mountStage(host, spec, options);
+  const transform = () => host.querySelector('[data-math-part="part"]')?.getAttribute("transform");
+  expect(() => {
+    handle.present("b", true);
+  }).not.toThrow();
+  handle.seek(0.5);
+  expect(transform()).toContain("0.707");
+  handle.seek(1);
+  const final = transform();
+  expect(final).toContain("matrix(");
+  handle.present("a", true);
+  handle.seek(1);
+  expect(transform()).toBeNull();
+  handle.dispose();
+  const reopened = mountStage(host, spec, {
+    ...options,
+    presentation: { ...options.presentation, initial: "b" },
+  });
+  expect(transform()).toBe(final);
+  reopened.dispose();
+});
 it("retains focused DOM and selection during presentation, theme and parameter updates", () => {
   const host = document.createElement("div"),
     onSelect = vi.fn(),
@@ -224,4 +263,22 @@ it("uses the parameter grid origin and authoritative model precision", () => {
   mark.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "ArrowRight" }));
   expect(onParam).toHaveBeenLastCalledWith("p", 3.25, true);
   h.dispose();
+});
+
+it("reports height only when it changes, including a reentrant host resize", () => {
+  const host = document.createElement("div");
+  const holder: { mounted: ReturnType<typeof mountStage> | undefined } = { mounted: undefined };
+  const onHeight = vi.fn(() => {
+    holder.mounted?.update({ height: 300 });
+  });
+  const mounted = mountStage(
+    host,
+    { nodes: [{ id: "p", kind: "circle" }] },
+    { context: { ...context, height: 300 }, onHeight },
+  );
+  holder.mounted = mounted;
+  mounted.update({ width: 390 });
+  mounted.update({ params: { p: 20 } });
+  expect(onHeight).toHaveBeenCalledTimes(1);
+  mounted.dispose();
 });

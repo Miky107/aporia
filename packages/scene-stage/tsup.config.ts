@@ -1,6 +1,6 @@
 import { defineConfig } from "tsup";
 export default defineConfig({
-  entry: ["src/index.ts", "src/math/index.ts", "src/prepare.ts"],
+  entry: ["src/index.ts", "src/math/index.ts", "src/prepare.ts", "src/spatial/index.ts"],
   format: ["esm"],
   minify: true,
   sourcemap: false,

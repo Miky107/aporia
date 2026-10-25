@@ -101,16 +101,21 @@ function tapTarget(e: Event, host: HTMLElement): Element | undefined {
 function observeWidth(box: HTMLElement, onResize: (width: number) => void): () => void {
   if (typeof ResizeObserver !== "function") return () => undefined;
   let last = 0;
+  let ticket: ReturnType<typeof setTimeout> | undefined;
   const observer = new ResizeObserver((entries) => {
     const width = Math.round(entries[0]?.contentRect.width ?? 0);
     if (width > 0 && Math.abs(width - last) >= 2) {
       last = width;
-      onResize(width);
+      clearTimeout(ticket);
+      ticket = setTimeout(() => {
+        onResize(width);
+      }, 0);
     }
   });
   observer.observe(box);
   return () => {
     observer.disconnect();
+    clearTimeout(ticket);
   };
 }
 
