@@ -279,6 +279,7 @@ export class FigureShell {
         phase: model.phase,
         width,
         height,
+        maxHeight: this.display.maxHeight(),
         onHeight: (height) => {
           const nextHeight = Math.max(180, Math.min(MAX_CONTENT_HEIGHT, height));
           if (nextHeight === this.height) return;

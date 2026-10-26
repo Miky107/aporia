@@ -37,6 +37,31 @@ beforeAll(async () => {
 });
 
 describe("a layout of regions without axes", () => {
+  it("reserves source content height and leaves additional room to the diagram", () => {
+    const spec = {
+      version: "2",
+      model: { kind: "custom", domain: [0, 1], checks: [] },
+      primitives: [
+        { type: "code", id: "source", title: "Source", text: "a = read()\nb = a + 1\nreturn b" },
+        { type: "graph-nodes", id: "graph", nodes: [{ id: "a", label: "Input" }], edges: [] },
+      ],
+      layout: {
+        arrange: "column",
+        regions: [
+          { id: "source", primitives: ["source"] },
+          { id: "graph", primitives: ["graph"] },
+        ],
+      },
+    };
+    const graphTop = (height: number): string | undefined => {
+      const svg = out(createSceneInstance(spec, { width: 390, height }).tree);
+      expect(svg.replace(/<[^>]*>/g, "")).toContain("return b");
+      return /data-key="region:graph" transform="translate\(0,([\d.]+)\)"/.exec(svg)?.[1];
+    };
+    const short = graphTop(400);
+    expect(short).toBeDefined();
+    expect(graphTop(800)).toBe(short);
+  });
   it("paints every table in its own translated region, none dropped", () => {
     const svg = out(createSceneInstance(pipeline(), { width: 640, height: 400 }).tree);
     for (const id of ["build", "probe", "result"]) {

@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { prepareSession } from "./prepare-session.js";
 import { openSession, type SessionOptions } from "./session.js";
 import { textFor } from "../shared/i18n.js";
+import { contentDiagram } from "./content.test-fixture.js";
+import { publicationState } from "./publication-state.js";
 function options(): SessionOptions {
   const host = document.createElement("div"),
     layer = document.createElement("div");
@@ -86,6 +88,38 @@ it("removes incomplete resources and leaves the current drawing on preparation f
   ).rejects.toThrow("resource missing");
   expect(input.host.textContent).toBe("Previous figure");
   expect(document.body.children).toHaveLength(2);
+});
+
+it("fits mixed content before accepting a replacement while retaining the old view", async () => {
+  const input = options();
+  const prepared = await prepareSession({
+    ...input,
+    height: 359,
+    maxHeight: 620,
+    meta: { ...input.meta, spec: contentDiagram },
+  });
+  expect(input.host.textContent).toBe("Previous figure");
+  expect(prepared.session.scene.instance.degradation.rung).toBe("none");
+  const published = publicationState(prepared.session, {
+    retained: {
+      model: {
+        phase: "exploring",
+        title: "Diagram",
+        trail: [],
+        meta: { ...input.meta, spec: contentDiagram },
+      },
+      params: {},
+      view: {},
+    },
+    initialView: undefined,
+    width: 390,
+    maxHeight: 620,
+  });
+  expect(published.height).toBe(620);
+  expect(prepared.session.scene.instance.degradation.rung).toBe("none");
+  prepared.commit(input.host, input.layer);
+  expect(input.host.querySelector('[data-primitive="graph-nodes"]')).not.toBeNull();
+  prepared.dispose();
 });
 it("restores both visible layers when adoption fails after moving the prepared drawing", async () => {
   const input = options();

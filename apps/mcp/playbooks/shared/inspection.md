@@ -77,6 +77,9 @@ For the rendered review, inspect:
 - Desktop and a narrow inline width around 320–390 px, plus light/dark themes.
   Read labels at actual size. Check the bottom of tall stacked scenes as well
   as the top; controls must follow the entire drawing without clipping it.
+  Preview height is not a request for widget height. A tall preview can pass
+  while the inline composition falls back or clips; inspect the actual available
+  height, including replacement while the old figure remains open.
 - Occlusion, attachment points, reference alignment, color roles and line
   crossings. For 3D, inspect useful alternate angles and moving contacts.
 - Every offered control: does its action change the phenomenon and its readings

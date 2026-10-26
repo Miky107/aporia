@@ -1,5 +1,6 @@
 import { openSession, type FigureSession, type SessionOptions } from "./session.js";
 import { shownParams, shownFocus } from "./shown.js";
+import { recoverSessionHeight } from "./view/fit-session.js";
 export interface PreparedSession {
   readonly session: FigureSession;
   commit(host: HTMLElement, layer: HTMLElement): void;
@@ -36,6 +37,13 @@ export async function prepareSession(
   try {
     session = await open(preparingOptions(options, { host, layer }, state));
     options.signal?.throwIfAborted();
+    const fitted = recoverSessionHeight(session, {
+      width: options.width,
+      height: options.height,
+      ...(options.maxHeight === undefined ? {} : { maxHeight: options.maxHeight }),
+      spec: options.meta.spec,
+    });
+    wrapper.style.height = `${String(fitted)}px`;
     assertPrepared(session, state, options.allowDegrade === true);
     return preparedSession({ session, wrapper, layer, state, options });
   } catch (error) {

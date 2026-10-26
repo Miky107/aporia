@@ -4,6 +4,8 @@ import { layoutTable, HEADER, PAD } from "../primitives/table/layout.js";
 import { tableCtx } from "../primitives/table/geometry.js";
 import { contentHeight } from "../primitives/text-frame/layout.js";
 import { frameText } from "../primitives/text-frame/frame.js";
+import { placeCode } from "../primitives/code/place.js";
+import { PAD as CODE_PAD } from "../primitives/code/layout.js";
 import type { RenderCtx } from "../primitives/types.js";
 import { asString, type Props } from "../props/read.js";
 import type { LayoutSpec } from "../spec-extensions.js";
@@ -24,6 +26,10 @@ const OVERLAYS: ReadonlySet<unknown> = new Set([
 /** O(rows * columns) or O(text) The height one primitive's content needs at `width`; undefined when it fills any height. */
 function heightOf(p: Props, ctx: RenderCtx): number | undefined {
   if (p["type"] === "text-frame") return contentHeight(frameText(p, structureCtx(p, ctx)).layout);
+  if (p["type"] === "code") {
+    const { source, layout } = placeCode(p, ctx);
+    return layout.top + source.lines.length * layout.lineH + CODE_PAD;
+  }
   if (p["type"] !== "table") return undefined;
   const inner = tableCtx(p, ctx);
   const layout = layoutTable(p, { width: inner.width, height: UNBOUNDED, locale: inner.locale });

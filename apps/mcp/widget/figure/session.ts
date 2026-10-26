@@ -33,6 +33,8 @@ export interface SessionOptions {
   readonly phase: Phase;
   readonly width: number;
   readonly height: number;
+  /** Available native content height, distinct from the initial aspect-based height. */
+  readonly maxHeight?: number;
   /** A sandbox reported a value, or an element was selected in an engine. */
   readonly onHeight?: (height: number) => void;
   readonly onChange: () => void;

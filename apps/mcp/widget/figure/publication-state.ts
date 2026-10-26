@@ -5,6 +5,7 @@ import type { readerContinuity } from "./reader-continuity.js";
 import type { FigureViewState } from "../../src/shared/types.js";
 import { figureHeight } from "./view/stage.js";
 import { aspectOf } from "./view/aspect.js";
+import { recoverSessionHeight } from "./view/fit-session.js";
 /** Reconcile reader state and current host dimensions immediately before publishing. */
 export function publicationState(
   session: FigureSession,
@@ -17,7 +18,7 @@ export function publicationState(
 ): { model: FigureModel; view: FigureViewState; height: number } {
   const { model, params } = input.retained,
     view = input.initialView ?? input.retained.view;
-  const height = figureHeight(input.width, input.maxHeight, aspectOf(model.meta?.spec));
+  let height = figureHeight(input.width, input.maxHeight, aspectOf(model.meta?.spec));
   if (model.meta)
     prepareLatest(session, {
       meta: { ...model.meta, view },
@@ -26,5 +27,11 @@ export function publicationState(
       width: input.width,
       height,
     });
+  height = recoverSessionHeight(session, {
+    width: input.width,
+    height,
+    maxHeight: input.maxHeight,
+    spec: model.meta?.spec,
+  });
   return { model, view, height };
 }

@@ -2,6 +2,7 @@
 import { expect, it, vi } from "vitest";
 import { loadScene2d, paintScene2d } from "../engines/scene2d.js";
 import { fitSession } from "./fit-session.js";
+import { contentDiagram } from "../content.test-fixture.js";
 
 const spec = {
   version: "1",
@@ -28,10 +29,10 @@ const spec = {
   ],
 };
 
-async function setup(height: number) {
-  await loadScene2d(spec);
+async function setup(height: number, given: unknown = spec) {
+  await loadScene2d(given);
   const host = document.createElement("div");
-  const scene = paintScene2d(host, spec, {
+  const scene = paintScene2d(host, given, {
     width: 390,
     height,
     localization: { locale: "en" },
@@ -56,6 +57,18 @@ it("tries available height before accepting a degraded narrow diagram", async ()
   scene.dispose();
 });
 
+it("recovers a mixed source and diagram within the inline height budget", async () => {
+  const { scene, session, stage } = await setup(359, contentDiagram);
+  expect(scene.instance.degradation.rung).not.toBe("none");
+  expect(fitSession(session, stage, { height: 359, maxHeight: 620, spec: contentDiagram })).toBe(
+    620,
+  );
+  expect(scene.instance.degradation.rung, JSON.stringify(scene.instance.degradation)).toBe("none");
+  expect(stage.host.querySelector('[data-primitive="graph-nodes"]')).not.toBeNull();
+  expect(stage.host.querySelector('[data-primitive="code"]')).not.toBeNull();
+  scene.dispose();
+});
+
 it("restores a readable layout if compacting it would trigger a table fallback", async () => {
   const { scene, session, stage } = await setup(620);
   expect(scene.instance.degradation.rung, JSON.stringify(scene.instance.degradation)).toBe("none");
@@ -70,6 +83,6 @@ it("keeps the original compact fallback if additional room cannot recover the di
   const { scene, session, stage } = await setup(220);
   expect(fitSession(session, stage, { height: 220, maxHeight: 300, spec })).toBe(220);
   expect(scene.instance.degradation.rung).not.toBe("none");
-  expect(stage.setHeight.mock.calls.map(([height]) => height)).toEqual([300, 220]);
+  expect(stage.setHeight).not.toHaveBeenCalled();
   scene.dispose();
 });

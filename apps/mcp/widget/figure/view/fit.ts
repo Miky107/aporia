@@ -13,6 +13,15 @@ const STRUCTURES: ReadonlySet<unknown> = new Set([
   "table",
   "callouts",
 ]);
+/** Native source panels may share a diagram's height budget without becoming shrinkable. */
+const RECOVERABLE: ReadonlySet<unknown> = new Set([
+  ...STRUCTURES,
+  "code",
+  "text-frame",
+  "annotated-text",
+  "highlight",
+  "label-readout",
+]);
 /** Room kept around the drawing, and the least saving worth a second layout. */
 const AIR = 24;
 const WORTH = 48;
@@ -22,6 +31,14 @@ const MIN_HEIGHT = 200;
 export function shrinks(spec: unknown): boolean {
   const primitives = listAt(spec, "primitives");
   return primitives.length > 0 && primitives.every((p) => isRecord(p) && STRUCTURES.has(p["type"]));
+}
+
+/** A bounded taller layout can rescue native source/diagram compositions. O(primitives). */
+export function recovers(spec: unknown): boolean {
+  const primitives = listAt(spec, "primitives");
+  return (
+    primitives.length > 0 && primitives.every((p) => isRecord(p) && RECOVERABLE.has(p["type"]))
+  );
 }
 
 /** The height to shrink to for a drawing `content` px tall in a stage `height` px tall; `height` when not worth it. O(1). */

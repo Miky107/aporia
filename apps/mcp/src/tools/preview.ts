@@ -34,7 +34,15 @@ const shape = {
   spec: z.record(z.string(), z.unknown()).optional(),
   scene: z.string().min(1).optional(),
   width: z.number().int().min(320).max(1600).default(640),
-  height: z.number().int().min(240).max(1000).default(400),
+  height: z
+    .number()
+    .int()
+    .min(240)
+    .max(1000)
+    .default(400)
+    .describe(
+      "Preview viewport only; it does not set the published widget's height. Check the actual inline layout when a composition needs extra room.",
+    ),
   locale: z
     .string()
     .default("en")
@@ -156,7 +164,9 @@ async function renderPreview(spec: unknown, input: Input, home: string): Promise
     }
   }
   if (rendered.degradation.rung !== "none")
-    throw new ToolFailure("preview degraded; repair the draft before showing it");
+    throw new ToolFailure(
+      `preview degraded (${rendered.degradation.rung}): ${rendered.degradation.reasons.join("; ").slice(0, 1200)}; repair the draft before showing it`,
+    );
   return previewPng(toSvgString(tree), input.theme);
 }
 
