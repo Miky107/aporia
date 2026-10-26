@@ -39,6 +39,14 @@ be pasted into chat, redesign it before checking typography. A readable table
 can still be the wrong figure. For mathematical arrays, check preserved row/column
 positions and correspondence across views, not only correct printed arithmetic.
 
+Distinguish inspecting a result from explaining how it was obtained. For a method
+question, identify the visible input, operation and resulting change; a readable
+classification or transformed listing alone cannot supply that construction.
+Review the semantic scope again when the question changes, even if the spec hash
+does not. A review that established legible result labels is not evidence that
+the same view explains their derivation. Fix the missing visual relation before
+adding typography, controls or a more elaborate review claim.
+
 Before polishing, identify what the person already knows, what is new in this
 state, and what inference they should be able to make from the picture. Reject a
 view that only names the steps or requires several unfamiliar notations at once.

@@ -113,14 +113,15 @@ export const REPRESENTATIONS: readonly Representation[] = [
   },
   {
     id: "program",
-    title: "Code",
+    title: "Code and program state",
     layer: 1,
-    when: "A program or a function that must be followed.",
+    when: "A program's execution, analysis or transformation that must be followed.",
     rules: [
       "Show the relevant source with concrete inputs, state and output when execution is the question. Distinguish a real run from a generated trace or illustrative transformed IR.",
       "Code is for inspecting a program, not a container for narrative, tables of costs or a diagram written in prose. When the question changes to quantities or connections, change or link the representation rather than keeping code by inertia.",
+      "For an analysis, link source objects to the input facts, deduction and changed facts. For a transformation, link corresponding source and result objects. A listing beside a completed classification table shows the answer, not how it was obtained; read composition for linked views.",
     ],
-    primitives: ["code", "callouts", "highlight", "label-readout"],
+    primitives: ["code", "graph-nodes", "illustration", "callouts", "highlight", "label-readout"],
   },
   {
     id: "table",

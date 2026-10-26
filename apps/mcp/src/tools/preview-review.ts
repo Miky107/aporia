@@ -33,6 +33,8 @@ export function compositionNotice(spec: unknown): string | undefined {
     "Keep it when that source or dataset is itself the object being inspected. " +
     "If the explanation is about magnitude, geometry, connections or change, " +
     "those relationships still need visible marks; formatting prose as code does not show them. " +
+    "A finished classification shows what was concluded, not how an analysis obtained it. " +
+    "For that question, link the input facts, deduction and changed facts rather than adding more result rows. " +
     "Use aporia_guide figures to choose the representation and inspect the revised draft. " +
     "This structural notice neither rejects legitimate source analysis nor certifies visual quality."
   );

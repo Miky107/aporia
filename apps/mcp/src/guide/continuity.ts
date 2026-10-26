@@ -6,9 +6,9 @@ export const CURRENT_INTENT =
 
 /** The response point belongs to guided learning, independently of explanation depth. */
 export const LEARNING_HANDOFF =
-  "In guided learning, explain a coherent segment and keep a concrete continuation. Invite an observation or application when its answer informs the next step of the goal. Before that invitation, check whether the current figure exposes the exact relation and quantity. If the visual relation changed, update its marks or representation; a chat table or formula does not update the figure. Reuse an unchanged inspected view and keep verbal clarifications in chat. Wait when that reply is needed. Do not turn every calculation into an exercise; after a worked repair, use its supported result in the original mechanism rather than restarting a drill. " +
+  "In guided learning, choose the next inference and useful response point before drafting. Develop that inference at the requested depth; a technical request need not become an overview of many new mechanisms. Check that the figure exposes the operation being explained, not only a finished classification or code listing. Add the missing relations when needed; changing a parameter or highlight is sufficient only if those relations are already visible. Reuse inspected views for the same inference and keep verbal definitions in chat. " +
   "Match the requested depth; a local definition gap does not reset the whole explanation to beginner level. Unchecked understanding is not automatically a blocking gap. Use a question only when its answer changes the next move; otherwise take that move. " +
-  "An explanation request, a new topic or greater depth does not by itself make the work standalone. " +
+  "While the larger goal remains open, end with a concrete observation/application that will shape the next segment, or actually carry out that next segment. A promise to follow the next doubt is neither. A brief clarification may preserve the existing response point. Do not force questions when the goal is complete. An explanation request, a new topic or greater depth does not by itself make the work standalone. " +
   "Respect a requested self-contained answer, no-exercise preference, urgency and stopping.";
 
 /** Shared entry-point guidance, visible before a mode playbook is loaded. */

@@ -42,6 +42,17 @@ For programming, connect the actual source fragment to inputs, variables and
 output. Show what changed, not just the currently highlighted line. Identify
 whether the trace comes from a real run, an interpreter or authored example.
 
+Choose the changing object from the question. During execution it may be a value,
+reference or side effect. During analysis it may be a fact learned about source
+objects; show its origin, the rule that uses it and the resulting changed facts.
+During transformation, show which parts correspond and what operation rewrites
+them. Keep the analyzed program distinct from the analysis state. Use only the
+steps supported by the inspected method, labeling any simplified trace as such.
+A final yes/no classification is a result, not the construction of that result.
+Link source fragments to the affected objects instead of asking the reader to
+reconstruct those connections from two code blocks and a table. A graph of phase
+names alone is equally insufficient: its edges must expose the relation at issue.
+
 When a program transforms data or code, preserve the identity of the original
 object across its before/after states. Keep source, execution state and resulting
 geometry or output consistent. Parameter changes must agree with the displayed
