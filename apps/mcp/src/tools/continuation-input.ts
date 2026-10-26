@@ -8,9 +8,13 @@ export const continuationInput = z.object({
   outcome: note
     .optional()
     .describe(
-      "Intended capability, decision or result. Retained if omitted; replace when the person changes purpose. A new source or example alone does not change it.",
+      "The person's intended destination, not the current example or prerequisite. Retained if omitted; replace when they change purpose. A new source alone does not change it.",
     ),
-  gap: note.optional().describe("The specific unresolved uncertainty; omit when resolved."),
+  gap: note
+    .optional()
+    .describe(
+      "Uncertainty affecting the next action; omit when resolved. Unchecked independent understanding alone is not a blocker.",
+    ),
   returnTo: note
     .optional()
     .describe("The larger task to resume after this prerequisite or detour."),

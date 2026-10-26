@@ -106,3 +106,12 @@ not the unfamiliar algorithm that avoids it. Name the specific capability in
 text, include remaining limits, and use a narrower concept when appropriate.
 Do not mark a whole method, implementation or source understood from one local
 pattern. Coverage says what was visited; capability needs the person's evidence.
+
+Keep outcome at the person's intended destination; focus names the current part.
+Do not replace the outcome with each assistant-chosen example or prerequisite.
+A changed purpose can replace it; a source change serving that purpose need not.
+Use gap for an uncertainty that affects the next action. Lack of an independent
+attempt belongs in evidence limitations unless it actually blocks that action.
+ReturnTo names the operation to resume, not an indefinite promise to understand
+everything after more checks. Coverage records parts actually explained or used,
+not every section the assistant read or listed in an outline.
