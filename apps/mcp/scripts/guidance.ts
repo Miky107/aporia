@@ -43,7 +43,7 @@ export const START =
   CURRENT_INTENT +
   " Reload this skill on resumption and reuse established background without restarting an assessment. " +
   "Your first reply already works on the goal: two or three sentences of orientation anchored on a concrete case, a figure when they asked " +
-  "for one or the idea is visual. In guided learning, give one reachable response point whose answer shapes the next move. Depth and interaction are separate: a requested complete account develops its scope; only an actual standalone request, no-exercise preference, urgency or stop removes the invitation. Never ask 'what do you already know about X'. Never open with a level questionnaire, a plan " +
+  "for one or the idea is visual. In guided learning, give a reachable response point when its answer shapes the next move; otherwise begin that move. Depth and interaction are separate: develop the requested scope and respect standalone requests, no-exercise preferences, urgency and stopping. Never ask 'what do you already know about X'. Never open with a level questionnaire, a plan " +
   "announcement, a list of options or a figure you have not yet made. " +
   "Check the runtime and guidance revisions that begin reports: a loaded skill does not upgrade an open connection; on mismatch follow the " +
   "connected server's guides coherently. If a guide fails to load, use the matching reference or say the concrete limitation; do not skip it silently.";
