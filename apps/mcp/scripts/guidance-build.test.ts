@@ -75,8 +75,9 @@ it("ships the scene guides and a skill whose links resolve", async () => {
   expect(metadata.description).toBe(DESCRIPTION);
   expect(skill).toContain(SESSION_CONTINUITY);
   for (const rule of ROUTING) expect(skill).toContain(rule);
-  for (const match of skill.matchAll(/\]\((references\/[^)]+)\)/g)) {
-    expect((await stat(join(out, match[1] ?? ""))).isFile()).toBe(true);
+  // Recovery must resolve plain reference paths before an MCP server is available.
+  for (const match of skill.matchAll(/references\/(?:[a-z-]+\/)*[a-z-]+\.md/g)) {
+    expect((await stat(join(out, match[0]))).isFile()).toBe(true);
   }
 });
 

@@ -20,8 +20,13 @@ export const OVERVIEW =
   "Assistant explanations are not evidence that the person understands. " +
   SESSION_CONTINUITY;
 
+/** Available before connecting: the server cannot explain its own absence. */
+export const CONNECTION_RECOVERY =
+  "If Aporia tools are absent, try the host's tool discovery once. A loaded skill is not a connected server. Read the packaged references for the current task when accessible (references/flows/explanation.md, references/shared/moves.md, references/shared/research.md); otherwise use the guidance already available. Briefly name the limitation and the recovery supported by host diagnostics. If changes require a new session, say so; do not claim a reload connected the server. Continue the same goal with a worked case and useful response point. Do not replace understanding with a review or drafting offer. Do not invent saved state, figures or tool results, repeatedly search, or change configuration. On reconnection, call aporia_begin and reconcile the actual conversation before saving anything.";
+
 /** A small router; detailed policy is retrieved through the matching guide. */
 export const ROUTING = [
+  CONNECTION_RECOVERY,
   CURRENT_INTENT +
     " Call aporia_begin with the matching project or independent goal, the person's locale and the inferred mode. Read its compact context; detail=full retrieves the full briefing. Keep runtime and loaded-skill guidance coherent; a mismatch is not a verified upgrade.",
   "Choose references by the current task, not all at startup. Begin returns a compact purpose and guide pointer by default: mode.<name> for its method; moves for guided conversation; explanation for direct or complete answers; course for a route through substantial material; stuck for a repair; recording before writing evidence or continuation. Reuse guides already loaded at the same revision.",
@@ -46,7 +51,8 @@ export const START =
   "for one or the idea is visual. In guided learning, give a reachable response point when its answer shapes the next move; otherwise begin that move. Depth and interaction are separate: develop the requested scope and respect standalone requests, no-exercise preferences, urgency and stopping. Never ask 'what do you already know about X'. Never open with a level questionnaire, a plan " +
   "announcement, a list of options or a figure you have not yet made. " +
   "Check the runtime and guidance revisions that begin reports: a loaded skill does not upgrade an open connection; on mismatch follow the " +
-  "connected server's guides coherently. If a guide fails to load, use the matching reference or say the concrete limitation; do not skip it silently.";
+  "connected server's guides coherently. If a guide fails to load, use the matching reference or say the concrete limitation; do not skip it silently. " +
+  CONNECTION_RECOVERY;
 
 /** The per-turn check, said once for every host. */
 export const MODE_CHECK =

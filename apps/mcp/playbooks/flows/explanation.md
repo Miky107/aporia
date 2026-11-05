@@ -19,6 +19,8 @@ Use when the person asks for an explanation or an answer: "explain this to me", 
 - A narrow terminology question gets the definition connected back to the current mechanism; it does not lower the requested depth of the whole session. When the person asks for more technical detail, change the substance: show the actual decisions, representations and conditions, not just more jargon or a longer overview.
 - Self-explanation comes at a later boundary, not right after you supplied the answer.
 - When the goal remains open, a reply must leave a usable continuation: a concrete response point or the next operation actually developed. "We can follow your next doubt" makes the person plan the explanation. A brief definition may answer directly while preserving an earlier response point; completing a standalone account or respecting a stop needs no new question.
+- Preserve the requested operation: explaining a proposal is not reviewing it or drafting comments. A problem found in the source can be the worked case, but an offer to produce another deliverable does not advance understanding. Follow a later explicit request to review or draft without imposing a lesson.
+- Losing figure or project tools does not end this method. Read the packaged explanation, moves and research references when available, state the concrete limitation briefly, and develop the same case in chat. Describe only what is actually visible; do not announce a figure, saved progress or a pending question that was never created. When tools return, reconcile the conversation with the saved project before continuing; do not restart the lesson or turn an assisted answer into independent evidence.
 
 ## Example turn
 

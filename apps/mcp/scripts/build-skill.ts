@@ -42,8 +42,7 @@ const skillBody = (): string[] => [
   '- [session](references/session.md): detailed conversation policy, also available through aporia_guide topic "session".',
   "- `references/modes/<mode>.md`: the playbook of each mode (learn, discover, create, build, diagnose).",
   ...SHARED.map(
-    (name) =>
-      `- [${name}](references/shared/${name}.md): shared procedure; also available through aporia_guide topic "${name}".`,
+    (name) => `- [${name}](references/shared/${name}.md): procedure; aporia_guide topic "${name}".`,
   ),
   ...AUTHORING.map(
     (name) =>
