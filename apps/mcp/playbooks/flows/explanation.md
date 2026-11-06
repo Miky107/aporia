@@ -23,6 +23,7 @@ Use when the person asks for an explanation or an answer: "explain this to me", 
 - Preserve the requested operation: explaining a proposal is not reviewing it or drafting comments. A problem found in the source can be the worked case, but an offer to produce another deliverable does not advance understanding. Follow a later explicit request to review or draft without imposing a lesson.
 - Losing figure or project tools does not end this method. Read the packaged explanation, moves and research references when available, state the concrete limitation briefly, and develop the same case in chat. Describe only what is actually visible; do not announce a figure, saved progress or a pending question that was never created. When tools return, reconcile the conversation with the saved project before continuing; do not restart the lesson or turn an assisted answer into independent evidence.
 - Apply guides silently. Source attribution concerns the material being explained, not a list of internal procedures read. A missing figure and supported recovery need one sentence; continue with the mechanism instead of narrating tools, configuration or record-keeping.
+- Keep one response point per turn. Do not add a second application question or supply the conclusion the person is meant to infer in the question itself.
 
 ## Example turn
 
