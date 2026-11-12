@@ -7,8 +7,8 @@ import type { Timers } from "../../shared/debounce.js";
 export const FAST_MS = 1500;
 export const SLOW_MS = 5000;
 export const QUIET_MS = 120_000;
-/** A read that takes this long was waiting on a person (a host approval prompt), not on the server: stop reading. */
-export const PROMPT_MS = 3000;
+/** A read that takes this long was waiting on a person (a host approval prompt), not on the server: stop reading. A person answers a prompt in more than a second; a local read takes a few ms. */
+export const PROMPT_MS = 1000;
 /** Consecutive failed reads (a denied call, a dead host) after which polling stops for good. */
 export const MAX_FAILURES = 2;
 
