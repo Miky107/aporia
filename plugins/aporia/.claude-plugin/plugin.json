@@ -1,0 +1,10 @@
+{
+  "name": "aporia",
+  "displayName": "Aporia",
+  "version": "0.1.30",
+  "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
+  "author": {
+    "name": "Miguel Cárdenas"
+  },
+  "license": "UNLICENSED"
+}

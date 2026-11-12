@@ -1,0 +1,29 @@
+{
+  "title": "Three measurements with their provenance",
+  "representation": "table",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "function",
+      "expr": "x",
+      "domain": [0, 1],
+      "checks": [{ "at": { "x": 1 }, "expect": { "y": 1 } }]
+    },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "tb",
+        "columns": [
+          { "key": "sample", "label": "sample" },
+          { "key": "value", "label": "value (mg/L)" },
+          { "key": "provenance", "label": "provenance" }
+        ],
+        "rows": [
+          { "sample": "A", "value": 4.2, "provenance": "measured in the laboratory" },
+          { "sample": "B", "value": 3.1, "provenance": "measured in the laboratory" },
+          { "sample": "C", "value": 5.0, "provenance": "assumed: previous batch" }
+        ]
+      }
+    ]
+  }
+}

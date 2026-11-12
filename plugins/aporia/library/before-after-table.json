@@ -1,0 +1,46 @@
+{
+  "title": "Before and after a change, with the provenance of each number",
+  "representation": "table",
+  "spec": {
+    "version": "2",
+    "model": { "kind": "custom", "checks": [] },
+    "primitives": [
+      {
+        "type": "table",
+        "id": "change",
+        "columns": [
+          { "key": "measure", "label": "Measure" },
+          { "key": "before", "label": "Before" },
+          { "key": "after", "label": "After" }
+        ],
+        "rows": [
+          {
+            "_id": "time",
+            "measure": "Page load (s)",
+            "before": 4.1,
+            "after": 1.8,
+            "_prov": "measured"
+          },
+          {
+            "_id": "size",
+            "measure": "Download (MB)",
+            "before": 3.2,
+            "after": 1.1,
+            "_prov": "measured"
+          },
+          {
+            "_id": "users",
+            "measure": "Visitors who stay (%)",
+            "before": 61,
+            "after": 74,
+            "_prov": "assumed"
+          }
+        ]
+      }
+    ],
+    "question": {
+      "text": "Which row would you not yet trust as a result of the change?",
+      "expects": { "kind": "choice_free" }
+    }
+  }
+}

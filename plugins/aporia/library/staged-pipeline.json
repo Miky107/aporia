@@ -1,0 +1,47 @@
+{
+  "title": "From source code to a running program, stage by stage",
+  "representation": "structure",
+  "spec": {
+    "version": "2",
+    "model": {
+      "kind": "custom",
+      "params": { "step": { "init": 0, "range": [0, 4], "step": 1 } },
+      "checks": []
+    },
+    "primitives": [
+      {
+        "type": "graph-nodes",
+        "id": "stages",
+        "layout": "layered",
+        "step": "$step",
+        "nodes": [
+          { "id": "source", "label": "Source code", "stage": 0 },
+          { "id": "tokens", "label": "Tokens", "stage": 1 },
+          { "id": "tree", "label": "Syntax tree", "stage": 2 },
+          { "id": "ir", "label": "Intermediate code", "stage": 3 },
+          { "id": "machine", "label": "Machine code", "stage": 4 }
+        ],
+        "edges": [
+          { "from": "source", "to": "tokens", "label": "split", "stage": 1 },
+          { "from": "tokens", "to": "tree", "label": "parse", "stage": 2 },
+          { "from": "tree", "to": "ir", "label": "lower", "stage": 3 },
+          { "from": "ir", "to": "machine", "label": "generate", "stage": 4 }
+        ]
+      }
+    ],
+    "interaction": [
+      {
+        "kind": "stepper",
+        "id": "i-step",
+        "label": "Stage",
+        "sets": "step",
+        "range": [0, 4],
+        "step": 1
+      }
+    ],
+    "question": {
+      "text": "At which stage does the program stop looking like the text you wrote?",
+      "expects": { "kind": "choice_free" }
+    }
+  }
+}

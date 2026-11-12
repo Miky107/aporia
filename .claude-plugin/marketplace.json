@@ -1,0 +1,15 @@
+{
+  "name": "aporia",
+  "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
+  "owner": {
+    "name": "Miguel Cárdenas",
+    "url": "https://github.com/miguelcsx"
+  },
+  "plugins": [
+    {
+      "name": "aporia",
+      "source": "./plugins/aporia",
+      "category": "education"
+    }
+  ]
+}
