@@ -93,6 +93,8 @@ Each aporia_show opens a new card in the chat. Use it only for a new figure (a n
 
 Never call aporia_show again to reveal, step, highlight or patch a figure that is on screen.
 
+The exception is a card that has scrolled out of view. A card stays where it was opened, so after the conversation moves on it can sit far above the reply and an in-place change goes unseen. When the next question, reveal or patch depends on the person looking at the figure and several messages or a long reply have passed since the card opened (or the person says they cannot find it), bring it back first with aporia_show figure=<number>, which opens it at its current state, and make the change with aporia_update. Do not bring it back for each small step; the older card keeps following the same figure.
+
 ## Narrate a tour
 
 A spec may carry tour steps (set, focus, caption). The figure draws no step cards. To walk through them, call aporia_update once per step with figure, set (the step's param values) and focus (the parts to highlight), and tell the step in the chat in your own words. While the figure is not revealed, a set that moves the param its question varies is refused: reveal first, or narrate with focus alone.
