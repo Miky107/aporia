@@ -32,7 +32,7 @@ Your first reply works on the goal. Orient them to the contribution and a concre
 
 ## Figures when the turn merits one
 
-The figure is the person's workspace, not a decoration. Use it for a mechanism, a quantity changing with another, a structure and its positions, a comparison, or a place in a source; keep definitions and reflection in chat. Show the simplest instance first with its question open; after the reveal, add the controls or the dimension that the next segment needs, keeping ids and colors so they see it is the same idea. Point at one element per question. Before authoring read design and inspection; verify with aporia_preview; if drawing fails after one repair, show the simplest faithful version or say in one sentence what you could not draw.
+The figure is the person's workspace, not a decoration. Use it for a mechanism, a quantity changing with another, a structure and its positions, a comparison, or a place in a source; keep definitions and reflection in chat. Show the simplest instance first with its question open; after the reveal, add the controls or the dimension that the next segment needs, keeping ids and colors so they see it is the same idea. Point at one element per question. Before authoring read authoring; verify with aporia_preview; if drawing fails after one repair, show the simplest faithful version or say in one sentence what you could not draw.
 
 ## Explain versus ask
 

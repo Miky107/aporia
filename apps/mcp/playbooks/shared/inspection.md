@@ -138,7 +138,7 @@ successful restoration.
 
 Native preview returns `structuredContent.draftHash` plus the rendered
 configuration. After inspecting the pixels, pass optional `review` on aporia_show
-or aporia_update: `{draftHash, inference, evidence, limitations?}`. `inference`
+or aporia_update: `{draftHash, inference, evidence: string[], limitations?: string}`. `inference`
 names the relation visible in the marks; `evidence` lists configurations and
 interactions actually checked and their outcome. Keep the report concise and
 honest, including any unsupported browser, keyboard or touch checks.

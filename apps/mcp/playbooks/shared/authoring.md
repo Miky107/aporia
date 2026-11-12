@@ -1,6 +1,18 @@
 # Author a figure
 
-Use when assembling or editing a scene. Choose what must become visible with figures; use design and inspection for visual quality. This is the assembly route, not a catalog to read before every answer.
+Use when assembling or editing a scene. For a native 2D figure this page, the chosen scenes.<representation> and a primitive.<type> page for each primitive you use are enough: read them in one aporia_guide call with `topics`. Read design and inspection in full for 3D, a sandbox, motion, linked views, a progressive figure, or a preview defect you cannot place. This is the assembly route, not a catalog to read before every answer.
+
+## What every figure must pass
+
+- Name the inference first, in one private sentence: what object changes, what drives it, what the person should notice. If an ordinary chat table would carry the same inference, do not draw.
+- One subject in the main area, secondary readings beside it; nothing decorative. Direct labels near their objects, long prose in chat: use the primitive's own `label`, or `callouts` when it has none, and mark the point a question is about.
+- Stable colors for stable roles, never color alone; emphasis only on the relation under discussion. Abstract figures stay flat and precise: arrays read as arrays, not rounded buttons.
+- At most one meaningful control, below the drawing, changing the marks and the readings from the same model. No control is valid.
+- Readable at 320 px and on desktop, in light and dark; nothing clips or overlaps.
+- Labels, controls and accessible names in the person's language.
+- With an open prediction, no label, color, tooltip or control discloses the answer.
+- Preview with `spec` alone (`scene` is for a saved scene id). Look at the aporia_preview pixels, not its description: point to the marks that answer the request, then check the list above. Repair the cause and preview again.
+- Pass `review` on show or update: `{draftHash, inference: string, evidence: string[], limitations?: string}`, listing only what you actually checked.
 
 Keep primitive identifiers short machine keys: lowercase ASCII with digits, `_` or
 `-`, starting with a letter and at most 31 characters. Put localized prose in

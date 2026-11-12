@@ -53,4 +53,12 @@ describe("inferMode", () => {
   it("gives the Skill one cue per mode", () => {
     expect(MODE_CUES.map((c) => c.mode).sort()).toEqual([...MODE_NAMES].sort());
   });
+
+  it("routes a result of one's own to interpret to discover", () => {
+    expect(inferMode("I ran an A/B test: B has 4.1% vs 3.6%. Is that difference real?").mode).toBe(
+      "discover",
+    );
+    expect(inferMode("is the effect real with this sample size?").mode).toBe("discover");
+    expect(inferMode("explain what a p-value is").mode).toBe("learn");
+  });
 });

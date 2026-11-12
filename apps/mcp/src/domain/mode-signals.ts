@@ -23,7 +23,7 @@ export const MODE_CUES: readonly ModeCue[] = [
   },
   {
     mode: "discover",
-    cue: "which question is worth asking, whether an idea is new, a hypothesis or an experiment; a paper to understand is learning",
+    cue: "which question is worth asking, whether an idea is new or a result real, a hypothesis or an experiment; a paper to understand is learning",
     examples: ["which question is worth investigating?", "is this new?", "this paper claims…"],
   },
   {
@@ -72,6 +72,8 @@ const KEYWORDS: readonly KeywordRow[] = [
       /\b(papers?|hypothes[ie]s|publishable|novel|state of the art|gap)\b/,
       /\b(research question|is (this|it) new|worth (asking|investigating|studying))\b/,
       /\bwhich question\b/,
+      /\b(a\/b test|ab test|experiment|significan\w*|p[- ]?value|control group|sample size)\b/,
+      /\bis (that|this|the|my) (difference|effect|result|finding)s? real\b/,
     ],
   },
   {

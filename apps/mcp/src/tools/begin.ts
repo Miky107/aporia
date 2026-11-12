@@ -116,7 +116,7 @@ function briefingDetails(
   if (detail === "full") return [projectText(project, "map"), mode];
   return [
     projectBriefing(project),
-    `${mode.split("\n## ")[0] ?? ""}\n\nRead aporia_guide topic mode.${project.mode} when its detailed procedure is needed; do not reload guides already in context at this revision.`,
+    `${mode.split("\n## ")[0] ?? ""}\n\nFor the method read aporia_guide topics ["mode.${project.mode}", "moves"] in one call. Leave ladder for a stuck person and authoring, design and inspection for when you compose a figure; do not reload guides already in context at this revision.`,
   ];
 }
 

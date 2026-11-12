@@ -336,4 +336,14 @@ describe("graph, recall and reading", () => {
     expect(refused.isError).toBe(true);
     expect(textOf(refused)).toContain("no guide topic");
   });
+
+  it("returns several guide topics in one call, in order, and refuses when one is unknown", async () => {
+    const both = await invoke(guideTool(deps), { topics: ["stuck", "moves"] });
+    expect(both.isError).toBeFalsy();
+    const text = textOf(both);
+    expect(text.indexOf("# Moves")).toBeGreaterThan(text.indexOf("---"));
+    const refused = await invoke(guideTool(deps), { topics: ["stuck", "no-such-topic"] });
+    expect(refused.isError).toBe(true);
+    expect(textOf(await invoke(guideTool(deps), {}))).toContain("pass topic or topics");
+  });
 });
