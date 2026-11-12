@@ -104,7 +104,13 @@ function register<Shape extends z.ZodRawShape>(
   registerAppTool(
     server,
     spec.name,
-    { ...config, _meta: { ui: { resourceUri: spec.ui, visibility } } },
+    {
+      ...config,
+      // App-only calls come from the view itself and only touch the local project store or log. Hosts such as T3 Code
+      // ask the person to approve every view-initiated call that is not marked read-only, which loops forever.
+      ...(spec.appOnly === true ? { annotations: { readOnlyHint: true } } : {}),
+      _meta: { ui: { resourceUri: spec.ui, visibility } },
+    },
     handler,
   );
 }

@@ -82,6 +82,16 @@ describe("tool list", () => {
     }
   });
 
+  it("marks app-only tools read-only so hosts do not ask approval for each view call", async () => {
+    const { tools } = await client.listTools();
+    for (const name of APP_ONLY) {
+      expect(tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint).toBe(true);
+    }
+    expect(
+      tools.find((tool) => tool.name === TOOL.show)?.annotations?.readOnlyHint,
+    ).toBeUndefined();
+  });
+
   it("gives aporia_update no view: it changes the card already on screen", async () => {
     const { tools } = await client.listTools();
     const update = tools.find((tool) => tool.name === TOOL.update);
