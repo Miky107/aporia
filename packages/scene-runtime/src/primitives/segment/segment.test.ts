@@ -43,4 +43,14 @@ describe("segment style and label", () => {
     expect(group).toMatch(/<g clip-path="url\(#aporia-plot\)"><line/);
     expect(group).not.toMatch(/<g data-primitive="segment"[^>]*clip-path/);
   });
+
+  it("keeps a short segment's label beside its middle, not at the tip", () => {
+    const group = segmentGroup(
+      svgOf({ from: { x: 1, y: 0 }, to: { x: 1.05, y: 0.025 }, label: "m" }),
+    );
+    const line = /<line[^>]*x1="([\d.]+)"[^>]*x2="([\d.]+)"/.exec(group);
+    const text = /<text[^>]*x="([\d.]+)"/.exec(group);
+    const mid = (Number(line?.[1]) + Number(line?.[2])) / 2;
+    expect(Math.abs(Number(text?.[1]) - mid)).toBeLessThanOrEqual(10);
+  });
 });

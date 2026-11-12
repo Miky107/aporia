@@ -150,10 +150,11 @@ function plotLanding(frameId: string, ctx: RenderCtx): Landing {
     at: (piece, owner = frameId) => {
       const props = ctx.primitives.find((p) => p["id"] === owner);
       const onAxis = owner === frameId && axisMarkOf(piece) !== undefined;
+      const anchor = plotAnchor(props, piece, ctx);
       return {
-        anchor: plotAnchor(props, piece, ctx),
+        anchor,
         side: "right",
-        found: piece === "" || onAxis,
+        found: piece === "" || onAxis || (anchor !== undefined && props?.["type"] === "bar"),
         dim: false,
       };
     },

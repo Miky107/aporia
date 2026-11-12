@@ -136,6 +136,7 @@ export const REPRESENTATIONS: readonly Representation[] = [
       "Use this for data comparison, not as the default for a mathematical matrix or a list of worked calculations. Preserve the geometry of mathematical objects with grid, illustration or a custom composition.",
       "Distinguish computed results from assumed inputs; provenance does not make a redundant table explanatory.",
       "Bars only when comparing magnitudes.",
+      "Counts or frequencies: one bar per category, values: true, largest first; a callout names a row as '<bar>.<category>'.",
     ],
     primitives: ["table", "bar", "matrix-heat", "label-readout", "highlight"],
   },

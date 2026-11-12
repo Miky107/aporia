@@ -231,3 +231,31 @@ describe("callouts on a plot", () => {
     expect(Math.abs((badges[0] ?? 0) - (badges[1] ?? 0))).toBeGreaterThanOrEqual(18);
   });
 });
+
+describe("callouts on a bar row", () => {
+  const bars = {
+    type: "bar",
+    id: "b",
+    on: "ax",
+    data: [
+      { label: "a", n: 1 },
+      { label: "b", n: 0.5 },
+    ],
+    x: "label",
+    y: "n",
+  };
+  it("leads to the tip of the named row, and counts it as placed", () => {
+    const notes = {
+      type: "callouts",
+      id: "notes",
+      items: [{ n: 1, target: "b.b", label: "Second" }],
+    };
+    const result = renderScene(withPrimitives(sineSpec(), bars, notes), {
+      width: 640,
+      height: 400,
+      params: { x0: 1 },
+    });
+    expect(result.derived["notes"]).toEqual({ count: 1, placed: 1 });
+    expect(toSvgString(result.tree)).toContain("<polyline");
+  });
+});

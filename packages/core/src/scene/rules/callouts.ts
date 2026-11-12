@@ -50,6 +50,15 @@ const PIECES: Readonly<Record<string, PieceLister>> = {
   table: (p) => recordsOf(p["rows"]).map((row) => textOf(row["_id"])),
   space3d: (p) => treeOf(p["objects"], "", MAX_OBJECT_DEPTH).map((n) => n.id),
   "graph-nodes": (p) => [...idsOf(p["nodes"]), ...linksOf(p["edges"])],
+  bar: (p, spec) => {
+    const rows: unknown = Array.isArray(p["data"])
+      ? p["data"]
+      : isRecord((spec.model as Rec)["data"]) && typeof p["data"] === "string"
+        ? ((spec.model as Rec)["data"] as Rec)[p["data"]]
+        : undefined;
+    const key = typeof p["x"] === "string" ? p["x"] : "x";
+    return recordsOf(rows).map((row) => textOf(row[key]));
+  },
   tree: (p) => idsOf(p["nodes"]),
   "state-machine": (p) => [...idsOf(p["states"]), ...linksOf(p["transitions"])],
   timeline: (p, spec) => idsOf(inlineOrData(p, "events", spec)),

@@ -49,21 +49,38 @@ export function placeLabel(
 /** Shafts shorter than this keep the label beside the tip: there is no middle to label. */
 const MIN_SHAFT = 2 * GAP + ASCENT;
 
-/**
- * Where a vector's label sits along its shaft: beside the midpoint, on the upper side of the shaft (above a
- * rising arrow, left of a vertical one), so it never sits on the tip where a point and its label usually are. Short
- * arrows fall back to `placeLabel`. Clamped inside the canvas. O(n).
- */
-export function placeLabelAlong(
-  label: string,
-  { from, to }: { readonly from: { x: number; y: number }; readonly to: { x: number; y: number } },
+interface Ends {
+  readonly from: { x: number; y: number };
+  readonly to: { x: number; y: number };
+}
+interface Canvas {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** O(1) The label's x kept inside the canvas, keeping its anchor side. */
+function clampedX(
+  x: number,
+  w: number,
+  endAnchored: boolean,
   width: number,
-  height: number,
+): Pick<LabelPlacement, "x" | "anchor"> {
+  const left = endAnchored ? x - w : x;
+  const inside = Math.min(Math.max(left, EDGE), width - EDGE - w);
+  return { x: endAnchored ? inside + w : inside, anchor: endAnchored ? "end" : "start" };
+}
+
+/** O(n) The label beside the shaft's middle, on its upper side; falls back to the tip below `minShaft` pixels. */
+function along(
+  label: string,
+  { from, to }: Ends,
+  { width, height }: Canvas,
+  minShaft: number,
 ): LabelPlacement | undefined {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
-  if (length < MIN_SHAFT) return placeLabel(label, to, width, height);
+  if (length < minShaft || length === 0) return placeLabel(label, to, width, height);
   const text = ellipsize(label, Math.floor((width - 2 * EDGE) / CHAR_W));
   if (text === "") return undefined;
   const flip = dx / length > 0 || (dx === 0 && dy < 0) ? 1 : -1;
@@ -71,10 +88,27 @@ export function placeLabelAlong(
   const oy = (-flip * dx) / length;
   const mx = (from.x + to.x) / 2 + ox * GAP;
   const my = (from.y + to.y) / 2 + oy * GAP;
-  const w = text.length * CHAR_W;
-  const anchor: LabelPlacement["anchor"] = ox < 0 ? "end" : "start";
-  const left = anchor === "end" ? mx - w : mx;
-  const x = Math.min(Math.max(left, EDGE), width - EDGE - w) + (anchor === "end" ? w : 0);
   const baseline = oy > 0 ? my + ASCENT : my;
-  return { text, x, y: Math.min(Math.max(baseline, ASCENT + EDGE), height - EDGE), anchor };
+  const y = Math.min(Math.max(baseline, ASCENT + EDGE), height - EDGE);
+  return { text, ...clampedX(mx, text.length * CHAR_W, ox < 0, width), y };
 }
+
+/**
+ * Where a vector's label sits along its shaft: beside the midpoint, on the upper side of the shaft (above a
+ * rising arrow, left of a vertical one), so it never sits on the tip where a point and its label usually are. Short
+ * arrows fall back to `placeLabel`. Clamped inside the canvas. O(n).
+ */
+export const placeLabelAlong = (
+  label: string,
+  ends: Ends,
+  width: number,
+  height: number,
+): LabelPlacement | undefined => along(label, ends, { width, height }, MIN_SHAFT);
+
+/** O(n) As `placeLabelAlong`, for a segment: any shaft with a direction keeps its label beside its middle. */
+export const placeLabelBesideSegment = (
+  label: string,
+  ends: Ends,
+  width: number,
+  height: number,
+): LabelPlacement | undefined => along(label, ends, { width, height }, 1);

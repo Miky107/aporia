@@ -6,7 +6,7 @@ import { fillNumbers } from "../shared/number-slots.js";
 import { uiText } from "../shared/text.js";
 import { toneColor } from "../shared/tones.js";
 import { resolvePoint } from "../shared/value.js";
-import { placeLabelAlong } from "../vector/label.js";
+import { placeLabelBesideSegment } from "../vector/label.js";
 import { deriveSegment } from "./derive.js";
 
 const clamp = (value: number, lo: number, hi: number): number => Math.min(Math.max(value, lo), hi);
@@ -20,7 +20,7 @@ function labelNodes(
   const label = asString(props["label"], "");
   if (label === "") return [];
   const numbers = deriveSegment(props, ctx) as Record<string, number>;
-  const placed = placeLabelAlong(
+  const placed = placeLabelBesideSegment(
     fillNumbers(label, numbers, ctx.locale),
     ends,
     ctx.width,

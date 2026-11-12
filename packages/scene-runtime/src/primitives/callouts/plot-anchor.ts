@@ -2,6 +2,8 @@ import type { Frame } from "../../frame/index.js";
 import { isFrameType } from "../../frame/index.js";
 import type { Props } from "../../props/read.js";
 import type { Pt } from "../assembly/geometry.js";
+import { geometryOf, orientOf, rectOf } from "../bar/geometry.js";
+import { barsOf } from "../bar/rows.js";
 import { resolvePoint } from "../shared/value.js";
 import type { RenderCtx } from "../types.js";
 
@@ -62,6 +64,28 @@ function markAnchor(props: Props, frame: Frame, ctx: RenderCtx): Pt | undefined 
   }
 }
 
+/** O(rows) The end of the bar whose category is `piece`: its tip, centred across the bar; undefined when no row has that name. */
+export function barRowAnchor(
+  owner: Props | undefined,
+  piece: string,
+  frame: Frame | undefined,
+  ctx: RenderCtx,
+): Pt | undefined {
+  if (owner === undefined || frame === undefined || owner["type"] !== "bar" || piece === "")
+    return undefined;
+  const bars = barsOf(owner, ctx);
+  const index = bars.findIndex((bar) => bar.label === piece);
+  const bar = bars[index];
+  if (bar === undefined) return undefined;
+  const geometry = geometryOf(frame, orientOf(owner), bars.length);
+  const r = rectOf(geometry, index, bar.value);
+  const tip =
+    geometry.orient === "vertical"
+      ? { x: r.x + r.width / 2, y: bar.value >= 0 ? r.y : r.y + r.height }
+      : { x: bar.value >= 0 ? r.x + r.width : r.x, y: r.y + r.height / 2 };
+  return inPlot(frame, tip);
+}
+
 /**
  * O(1) The end of a leader inside a plot: an axis mark (`x=2`) of the frame, or a point, segment or vector mark named
  * whole; undefined (a free badge) for anything else, or when the scene has no frame here. Never throws: a mark that
@@ -79,7 +103,7 @@ export function plotAnchor(
       const mark = axisMarkOf(piece);
       return mark && axisAnchor(frame, mark.axis, mark.value);
     }
-    return piece === "" ? markAnchor(owner, frame, ctx) : undefined;
+    return piece === "" ? markAnchor(owner, frame, ctx) : barRowAnchor(owner, piece, frame, ctx);
   } catch {
     return undefined;
   }
