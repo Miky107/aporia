@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { Timers } from "../../shared/debounce.js";
-import { FAST_MS, LivePoll, pauseAfter, QUIET_MS, SLOW_MS, bindWake } from "./poll.js";
+import {
+  FAST_MS,
+  LivePoll,
+  MAX_FAILURES,
+  pauseAfter,
+  PROMPT_MS,
+  QUIET_MS,
+  SLOW_MS,
+  bindWake,
+} from "./poll.js";
 
 /** Manual timers: `run()` fires the pending callback and returns its pause. */
 function manual(): Timers & { pending: () => number | undefined; run: () => Promise<void> } {
@@ -76,5 +85,32 @@ describe("live poll", () => {
     unbind();
     window.dispatchEvent(new Event("focus"));
     expect(nudge).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("live poll against a host that prompts", () => {
+  it("stops after repeated failed reads instead of retrying a denied call", async () => {
+    const timers = manual();
+    const read = vi.fn(() => Promise.reject(new Error("denied")));
+    const poll = new LivePoll({ timers, now: () => 0, visible: () => true, read });
+    poll.start();
+    for (let i = 0; i < MAX_FAILURES; i += 1) await timers.run();
+    expect(read).toHaveBeenCalledTimes(MAX_FAILURES);
+    expect(poll.active).toBe(false);
+    expect(timers.pending()).toBeUndefined();
+  });
+
+  it("stops when a read waited on a person, as an approval prompt does", async () => {
+    const timers = manual();
+    let clock = 0;
+    const read = vi.fn(() => {
+      clock += PROMPT_MS;
+      return Promise.resolve(false);
+    });
+    const poll = new LivePoll({ timers, now: () => clock, visible: () => true, read });
+    poll.start();
+    await timers.run();
+    expect(poll.active).toBe(false);
+    expect(timers.pending()).toBeUndefined();
   });
 });

@@ -7,6 +7,10 @@ import type { Timers } from "../../shared/debounce.js";
 export const FAST_MS = 1500;
 export const SLOW_MS = 5000;
 export const QUIET_MS = 120_000;
+/** A read that takes this long was waiting on a person (a host approval prompt), not on the server: stop reading. */
+export const PROMPT_MS = 3000;
+/** Consecutive failed reads (a denied call, a dead host) after which polling stops for good. */
+export const MAX_FAILURES = 2;
 
 export interface PollOptions {
   readonly timers: Timers;
@@ -24,6 +28,8 @@ export class LivePoll {
   private handle: unknown;
   private running = false;
   private reading = false;
+  private failures = 0;
+  private halted = false;
   private lastChange: number;
 
   constructor(private readonly o: PollOptions) {
@@ -32,6 +38,7 @@ export class LivePoll {
 
   /** Starts (or keeps) polling; a fresh figure counts as a change, so reads start fast. */
   start(): void {
+    if (this.halted) return;
     this.running = true;
     this.lastChange = this.o.now();
     this.schedule();
@@ -72,8 +79,19 @@ export class LivePoll {
   private async tick(): Promise<void> {
     if (this.reading || !this.running) return;
     this.reading = true;
-    const changed = await this.o.read().catch(() => false);
+    const began = this.o.now();
+    const result = await this.o.read().then(
+      (changed) => ({ changed, failed: false }),
+      () => ({ changed: false, failed: true }),
+    );
+    const { changed, failed } = result;
     this.reading = false;
+    this.failures = failed ? this.failures + 1 : 0;
+    // A host that asks for approval on every read (or denies it) would loop its prompt forever: give up instead.
+    if (this.failures >= MAX_FAILURES || this.o.now() - began >= PROMPT_MS) {
+      this.halted = true;
+      this.running = false;
+    }
     if (changed) this.lastChange = this.o.now();
     this.schedule();
   }
