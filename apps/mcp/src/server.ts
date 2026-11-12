@@ -29,7 +29,8 @@ import { registerWidgetResources } from "./ui/index.js";
 
 /** Read by the model at connection time; it says what the server is for and the order of work. */
 export const INSTRUCTIONS =
-  "Start/reopen with aporia_begin. " +
+  "Start/reopen with aporia_begin whenever a person wants to understand, work through or make something, even if they never name Aporia; " +
+  "plain lookups and one-line answers they ask for need no tools. " +
   SESSION_CONTINUITY +
   " Before composing, read aporia_guide design and inspection; verify sources and pixels. " +
   "Check the current figure for each new visual relation. Record actual predictions before revealing them. " +

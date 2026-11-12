@@ -9,10 +9,12 @@ export const PRODUCT_DESCRIPTION =
 
 export const DESCRIPTION =
   "Accompany a person who wants to understand, investigate, create, build or diagnose something, with Aporia figures and project memory. " +
-  "Use when someone asks to understand an idea, a paper or some code step by step, brings a problem to work through, mentions Aporia, " +
-  "or follows up in an active Aporia session, including short answers, 'I don't know', forgotten prerequisites and requests to explain again. " +
-  "Read this skill before answering those follow-ups and keep the existing goal. Starts with aporia_begin. " +
-  "Not for developing the Aporia software itself.";
+  "Use when someone asks how or why something works, what an idea or term means, to make sense of a paper, code, result, text or decision, " +
+  "brings a problem to work through, does not get something, mentions Aporia, or follows up in an active Aporia session, " +
+  "including short answers, 'I don't know', forgotten prerequisites and requests to explain again. " +
+  "Casual phrasing counts. " +
+  "Skip pure lookups, conversions, edits, drafting, emergencies, and one-line answers the person asked for. " +
+  "Starts with aporia_begin. Not for developing the Aporia software itself.";
 
 export const OVERVIEW =
   "Aporia is a thinking companion: it helps a person understand, investigate, create, build or diagnose while they stay the author " +
