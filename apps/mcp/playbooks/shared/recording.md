@@ -8,7 +8,7 @@ Record through aporia_record as the work happens. Record what matters: a predict
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
 - The state of a concept: status seen, practiced, explained or consolidated. An evidence entry can apply its explicit status to the concept; adding evidence without status does not promote it. States above seen need a quoted learner attempt and explicit assistance classification, not an assistant worked example.
-- Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
+- Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (a decision with status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
 - A change of mode: kind mode, when the intent of a person turn moves to another mode.
 
 ## Quotes and provenance
@@ -82,6 +82,7 @@ It replaces a small authored snapshot: `focus` is required; `gap`, `returnTo`,
 `next`, `outcome`, `figure` and `relation` are optional. `outcome` describes what
 completing the goal would let the person explain, decide or do. Omitted local fields clear earlier guesses; outcome is retained across local detours unless explicitly replaced.
 Use `figure: null` when the current task needs words rather than a visual.
+A plan or a scope cut you proposed is a continuation, never a decision: a decision is the person's, in their words.
 This is working context, not evidence about the person; the current message and
 recent conversation outrank it. Do not save speculative mastery or a fixed lesson
 script. Keep the larger goal in view and return after a useful prerequisite repair;

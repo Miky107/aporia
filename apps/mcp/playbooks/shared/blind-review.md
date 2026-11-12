@@ -26,7 +26,7 @@ No ranking and no synthesis into one opinion. Each verified finding becomes a so
 
 ## Without subagents
 
-Run the angles yourself, one per reply, in order: a search under a second vocabulary, the duplicator's reading of the method, then one critic per turn; declare coverage after each. The first angle runs in the reply that starts the review, not in the next one. Say once, in plain words and without naming sessions, agents or hosts, that you did it in sequence rather than blind ("I reviewed it myself, one angle per reply"), so the limit is on the record.
+Run the angles yourself, one per reply, in order: a search under a second vocabulary, the duplicator's reading of the method, then one critic per turn; declare coverage after each. The first angle runs in the reply that starts the review, not in the next one. Say once, in plain words and without naming sessions, agents or hosts, that you did it in sequence rather than blind ("I reviewed it myself, one angle per reply"), so the limit is on the record. With no search tool either, the review still runs: take the angles that need no search (the duplicator's reading, then the critics) and say once that prior work was not searched and which queries the person can run.
 
 ## Rules
 

@@ -13,6 +13,7 @@ Use when the person or someone near them is in danger or under hard time pressur
 ## Rules
 
 - A hurry is a lighter case of the same flow: give the answer or the steps first, briefly, and offer the thread back afterwards.
+- A deadline hours or days away is not this flow: keep the mode, cut scope to what the deadline will test, and name what stays open.
 - No method, no questions that delay the action, no reassurance in place of instructions.
 
 ## Example turn
