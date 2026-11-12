@@ -33,10 +33,14 @@ export const REPRESENTATIONS: readonly Representation[] = [
     title: "Coordinate plot",
     layer: 1,
     when: "A quantity that changes with another.",
-    rules: ["The axis and its units come from the problem."],
+    rules: [
+      "The axis and its units come from the problem.",
+      "Name each curve with its label when the plot has more than one. A straight line between two points is a segment; its label may carry {slope} or {length}.",
+    ],
     primitives: [
       "axes",
       "curve",
+      "segment",
       "area",
       "point",
       "bar",

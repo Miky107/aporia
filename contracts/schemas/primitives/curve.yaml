@@ -19,6 +19,12 @@ props:
   samples: { type: integer, default: 200, maximum: 2000 }
   tone: { type: string, enum: [ink, accent, tension, muted], default: ink }
   dashed: { type: boolean, default: false }
+  label:
+    {
+      type: string,
+      maxLength: 40,
+      description: "short name drawn beside the visible end of the curve; give one to every curve when a plot has several",
+    }
 bindable: [of, domain]
 derived: { max: "max of f on domain", min: "min of f on domain", zeros: "roots on domain" }
 a11y:
@@ -27,3 +33,4 @@ a11y:
 degradesTo: null
 examples:
   - { type: curve, id: f, of: model, on: ax }
+  - { type: curve, id: g, of: "2*x - 1", on: ax, tone: muted, dashed: true, label: tangent }

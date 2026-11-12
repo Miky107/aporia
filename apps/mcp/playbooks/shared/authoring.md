@@ -5,7 +5,7 @@ Use when assembling or editing a scene. For a native 2D figure this page, the ch
 ## What every figure must pass
 
 - Name the inference first, in one private sentence: what object changes, what drives it, what the person should notice. If an ordinary chat table would carry the same inference, do not draw.
-- One subject in the main area, secondary readings beside it; nothing decorative. Direct labels near their objects, long prose in chat: use the primitive's own `label`, or `callouts` when it has none, and mark the point a question is about.
+- One subject in the main area, secondary readings beside it; nothing decorative. Direct labels near their objects, long prose in chat: use the primitive's own `label` (a curve, a segment and a point each take one), or `callouts` when it has none, and mark the point a question is about.
 - Stable colors for stable roles, never color alone; emphasis only on the relation under discussion. Abstract figures stay flat and precise: arrays read as arrays, not rounded buttons.
 - At most one meaningful control, below the drawing, changing the marks and the readings from the same model. No control is valid.
 - Readable at 320 px and on desktop, in light and dark; nothing clips or overlaps.
