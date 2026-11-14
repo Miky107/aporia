@@ -71,6 +71,23 @@ claude plugin marketplace add miguelcsx/aporia
 claude plugin install aporia@aporia
 ```
 
+To install it for everyone who opens a project, commit this to the project's `.claude/settings.json`. The `marketplace`
+branch lists Aporia by a relative path, which Claude Code installs from project settings (it fetches external plugin
+sources only from user settings); the `marketplace-v<version>` tags pin one release:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "aporia": { "source": { "source": "github", "repo": "miguelcsx/aporia", "ref": "marketplace" } }
+  },
+  "enabledPlugins": { "aporia@aporia": true }
+}
+```
+
+On macOS and Linux the plugin needs no Node: on first start it downloads Aporia's executable for your computer from the
+GitHub release, checks its SHA-256 and keeps it in the plugin's data directory. Offline, or on other systems, it runs
+the bundled server with Node 22 or newer.
+
 ### Codex
 
 ```bash

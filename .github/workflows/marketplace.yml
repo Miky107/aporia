@@ -8,13 +8,16 @@ on:
 
 concurrency:
   group: marketplace
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
+env:
+  BUN_VERSION: 1.4.4
+
 jobs:
-  publish:
+  build:
     # A versioned installation must never receive different builds from main.
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -27,30 +30,110 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
       - run: pnpm install --frozen-lockfile
       - name: Verify release identity
         run: pnpm --dir apps/mcp exec tsx scripts/check-release.ts
       - run: pnpm contracts:build
-      # The immutable release tag must match every packaged version.
+      # The immutable release tag must match every packaged version. `release` also compiles the four executables.
       - run: pnpm --dir apps/mcp release
-      - name: Verify generated Codex marketplace
+      - name: Verify generated marketplace
         run: |
-          test -f apps/mcp/dist/github-marketplace/.agents/plugins/marketplace.json
-          test -f apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json
-          test -f apps/mcp/dist/github-marketplace/plugins/aporia/mcp.json
-          test -f apps/mcp/dist/github-marketplace/plugins/aporia/assets/aporia.svg
+          m=apps/mcp/dist/github-marketplace
+          test -f $m/.agents/plugins/marketplace.json
+          test -f $m/.claude-plugin/marketplace.json
+          test -f $m/plugins/aporia/plugin.json
+          test -f $m/plugins/aporia/mcp.json
+          test -f $m/plugins/aporia/assets/aporia.svg
+          test -f $m/plugins/aporia/server/launch.sh
+          test "$(cat $m/plugins/aporia/server/VERSION)" = "${GITHUB_REF_NAME#v}"
+          cmp $m/plugins/aporia/server/SHA256SUMS apps/mcp/dist/bin/SHA256SUMS
           node -e 'const fs=require("fs"); const p="apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json"; const m=JSON.parse(fs.readFileSync(p,"utf8")); const i=m.extensions?.["com.openai"]?.interface; if (!i?.composerIcon || !i?.logo) throw new Error("Codex icons are missing");'
-          node apps/mcp/dist/github-marketplace/plugins/aporia/server/main.js </dev/null
-      - name: Publish generated marketplace branch
+          node $m/plugins/aporia/server/main.js </dev/null
+      - name: Prove the linux-x64 executable and the bundled server
+        run: |
+          pnpm --dir apps/mcp check:binary "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-linux-x64"
+          pnpm --dir apps/mcp check:binary node "$PWD/apps/mcp/dist/github-marketplace/plugins/aporia/server/main.js"
+      # tar keeps the executable bits that upload-artifact drops.
+      - run: tar -C apps/mcp/dist -cf release.tar bin github-marketplace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar
+          retention-days: 7
+
+  verify-macos:
+    # Cross-compiled darwin executables are ad-hoc signed by bun; this proves one starts and renders on a Mac.
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - run: mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf release.tar
+      - run: pnpm --dir apps/mcp check:binary "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-darwin-arm64"
+
+  publish:
+    needs: verify-macos
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - run: mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf release.tar
+      - name: Publish the GitHub release with the executables
+        run: |
+          cd apps/mcp/dist/bin
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Aporia $GITHUB_REF_NAME" --notes "Executables for the Claude Code and Codex plugin launcher; SHA256SUMS lists each archive and the executable inside it."
+          gh release upload "$GITHUB_REF_NAME" --clobber SHA256SUMS ./*.gz
+      - name: Prove the plugin launcher downloads, checks and runs the release
+        run: |
+          export CLAUDE_PLUGIN_DATA="$RUNNER_TEMP/plugin-data"
+          plugin="$PWD/apps/mcp/dist/github-marketplace/plugins/aporia"
+          pnpm --dir apps/mcp check:binary sh "$plugin/server/launch.sh"
+          test -x "$CLAUDE_PLUGIN_DATA/bin/${GITHUB_REF_NAME#v}/aporia-${GITHUB_REF_NAME}-linux-x64"
+      # A fast-forward on the branch's current head, never a force push: installed marketplaces keep pulling cleanly,
+      # and a concurrent publish fails instead of being overwritten. marketplace-<tag> pins this exact build.
+      - name: Publish the marketplace branch
         run: |
           cd apps/mcp/dist/github-marketplace
-          git init
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add --all
-          git commit -m "release: Aporia marketplace ${GITHUB_REF_NAME}"
-          git branch -M marketplace
-          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin marketplace
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          tree=$(git write-tree)
+          parent=""
+          if git ls-remote --exit-code --heads origin marketplace >/dev/null; then
+            git fetch -q --depth=1 origin marketplace
+            parent=$(git rev-parse FETCH_HEAD)
+          fi
+          if [ -n "$parent" ] && [ "$(git rev-parse "$parent^{tree}")" = "$tree" ]; then
+            commit=$parent
+          else
+            commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} -m "release: Aporia marketplace ${GITHUB_REF_NAME}")
+          fi
+          git push origin "$commit:refs/heads/marketplace" "$commit:refs/tags/marketplace-${GITHUB_REF_NAME}"

@@ -32,7 +32,11 @@ const codexCatalog = {
   ],
 };
 
-/** Claude's catalog on this branch, for `claude plugin marketplace add miguelcsx/aporia#marketplace`. */
+/**
+ * Claude's catalog on this branch, for `claude plugin marketplace add miguelcsx/aporia#marketplace` and for a project's
+ * `.claude/settings.json` (`extraKnownMarketplaces` with `ref: "marketplace"` or a `marketplace-v<version>` tag). The
+ * plugin is a relative path, the only kind Claude Code installs from project settings.
+ */
 const claudeCatalog = {
   name: "aporia",
   description: DESCRIPTION,
@@ -43,7 +47,8 @@ const claudeCatalog = {
 /**
  * Claude's catalog on the main branch (the repository root's .claude-plugin/marketplace.json), so adding the repository
  * with no ref, as claude.ai's Add marketplace does, installs the built plugin from this branch. Written here only so
- * `pnpm marketplace` can check it matches; it is committed by hand.
+ * `pnpm marketplace` can check it matches; it is committed by hand. Its source is external (git-subdir), so Claude Code
+ * installs it only from user settings; project settings use the marketplace branch, whose catalog is relative.
  */
 export const MAIN_CATALOG = {
   name: "aporia",
@@ -72,6 +77,9 @@ Generated from https://github.com/miguelcsx/aporia by CI. Do not edit by hand.
 - Codex, private repo: \`codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace\`.
 - Then install with \`codex plugin add aporia@aporia\`.
 - Claude (Desktop, claude.ai, Code): add the repository \`miguelcsx/aporia\` as a plugin marketplace and install \`aporia\`.
+- Claude Code project settings: declare \`{"source": "github", "repo": "miguelcsx/aporia", "ref": "marketplace"}\` in
+  \`extraKnownMarketplaces\` (or a \`marketplace-v<version>\` tag to pin a release) and enable \`aporia@aporia\`.
+- The plugin's launcher downloads the server executable from the GitHub release named by \`plugins/aporia/server/VERSION\`.
 `;
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
