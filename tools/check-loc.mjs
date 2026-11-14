@@ -5,7 +5,7 @@ import { join, extname } from "node:path";
 const LIMIT = 500;
 const ROOTS = ["apps", "packages", "tools"];
 const SKIP = new Set(["node_modules", "dist", "generated", ".turbo", ".tmp"]);
-const EXT = new Set([".ts", ".tsx", ".mjs", ".js", ".py"]);
+const EXT = new Set([".ts", ".tsx", ".mjs", ".js", ".py", ".sh"]);
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -14,7 +14,13 @@ const walk = (dir) =>
     return statSync(path).isDirectory() ? walk(path) : EXT.has(extname(name)) ? [path] : [];
   });
 
-const offenders = ROOTS.flatMap((r) => { try { return walk(r); } catch { return []; } })
+const offenders = ROOTS.flatMap((r) => {
+  try {
+    return walk(r);
+  } catch {
+    return [];
+  }
+})
   .map((p) => ({ p, n: readFileSync(p, "utf8").split("\n").length }))
   .filter(({ n }) => n > LIMIT);
 

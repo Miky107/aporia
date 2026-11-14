@@ -6,6 +6,7 @@ import { cp, mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageRoot } from "../src/guide/playbooks.js";
+import { LAUNCHER, stageLauncher } from "./launcher-stage.js";
 import { releaseVersion } from "./release-version.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
@@ -65,8 +66,8 @@ const mcpConfig = {
   mcpServers: {
     aporia: {
       type: "stdio",
-      command: "node",
-      args: ["${PLUGIN_ROOT}/server/main.js"],
+      command: "sh",
+      args: [`\${PLUGIN_ROOT}/${LAUNCHER}`],
       cwd: "${PLUGIN_ROOT}",
     },
   },
@@ -95,6 +96,7 @@ export async function buildCodexPlugin(): Promise<void> {
   await cp(join(ROOT, "assets"), join(CODEX_STAGE, "assets"), { recursive: true });
   for (const name of SERVER_FILES)
     await cp(join(MCPB_STAGE, name), join(CODEX_STAGE, name), { recursive: true });
+  await stageLauncher(ROOT, CODEX_STAGE, version);
 
   await rm(OUT, { force: true });
   execFileSync("zip", ["-qrX", OUT, ".", "-x", "*.DS_Store"], { cwd: CODEX_STAGE });

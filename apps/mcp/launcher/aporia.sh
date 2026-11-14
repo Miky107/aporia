@@ -1,0 +1,103 @@
+#!/bin/sh
+# Starts the Aporia MCP server for the Claude Code and Codex plugins without requiring Node.
+#
+# The plugin ships this script as server/launch.sh with server/VERSION and server/SHA256SUMS (scripts/launcher-stage.ts).
+# 1. The executable for this platform is cached in ${CLAUDE_PLUGIN_DATA}/bin/<version>/ and its SHA-256 matches the
+#    shipped sum: exec it.
+# 2. Otherwise download the gzipped executable from the version's GitHub release (curl; gh for an authenticated download),
+#    check the archive and the executable against the shipped sums, move it into the cache atomically and exec it.
+# 3. Otherwise run the bundled JavaScript with Node 22+.
+# Each failure is one line on stderr; stdout belongs to the MCP protocol.
+#
+# Overrides: APORIA_RELEASE_BASE (download base, a directory URL holding v<version>/), APORIA_REPO (gh repository).
+set -u
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
+version=$(cat "$here/VERSION" 2>/dev/null) || version=""
+data="${CLAUDE_PLUGIN_DATA:-${XDG_CACHE_HOME:-$HOME/.cache}/aporia}"
+repo="${APORIA_REPO:-miguelcsx/aporia}"
+base="${APORIA_RELEASE_BASE:-https://github.com/$repo/releases/download}"
+
+say() { printf 'aporia: %s\n' "$*" >&2; }
+
+# uname values -> release platform names; empty when this platform has no executable.
+platform() {
+  case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) return 0 ;; esac
+  case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; x86_64 | amd64) arch=x64 ;; *) return 0 ;; esac
+  printf '%s-%s' "$os" "$arch"
+}
+
+# The shipped sum of a file name, or nothing.
+sum_of() { awk -v name="$1" '$2 == name { print $1; exit }' "$here/SHA256SUMS" 2>/dev/null; }
+
+hash_of() {
+  if command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{ print $1 }'
+  else
+    sha256sum "$1" | awk '{ print $1 }'
+  fi
+}
+
+# True when file $1 exists and hashes to the shipped sum of name $2.
+verified() {
+  expected=$(sum_of "$2")
+  [ -n "$expected" ] && [ -f "$1" ] && [ "$(hash_of "$1")" = "$expected" ]
+}
+
+# Downloaders, tried in the order of $downloaders: each writes the release asset $1 to the file $2.
+downloaders="by_curl by_gh"
+# shellcheck disable=SC2329 # called through $downloaders
+by_curl() { command -v curl >/dev/null 2>&1 && curl -fsL --connect-timeout 10 --retry 2 -o "$2" "$base/v$version/$1" 2>/dev/null; }
+# shellcheck disable=SC2329 # called through $downloaders
+by_gh() { command -v gh >/dev/null 2>&1 && gh release download "v$version" -R "$repo" -p "$1" -O "$2" --clobber >/dev/null 2>&1; }
+
+# Downloads, checks and installs the executable $2 into the cache file $1; the reason on stdout when it cannot.
+install() {
+  dir=$(dirname -- "$1")
+  mkdir -p "$dir" || { echo "cannot create $dir"; return 1; }
+  part="$dir/.$2.$$"
+  for fetch in $downloaders; do
+    rm -f "$part.gz" "$part"
+    "$fetch" "$2.gz" "$part.gz" || continue
+    if ! verified "$part.gz" "$2.gz"; then
+      rm -f "$part.gz"
+      echo "the downloaded $2.gz does not match its checksum"
+      return 1
+    fi
+    gunzip -c "$part.gz" >"$part" 2>/dev/null
+    rm -f "$part.gz"
+    if verified "$part" "$2" && chmod +x "$part" && mv -f "$part" "$1"; then return 0; fi
+    rm -f "$part"
+    echo "the unpacked $2 does not match its checksum"
+    return 1
+  done
+  rm -f "$part.gz" "$part"
+  echo "cannot download $2 (offline, or the release v$version is missing)"
+  return 1
+}
+
+node_ok() {
+  command -v node >/dev/null 2>&1 &&
+    node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' >/dev/null 2>&1
+}
+
+# The reason the executable cannot run, empty when it is ready at $cache.
+native() {
+  [ -n "$version" ] || { echo "the plugin has no server/VERSION"; return 0; }
+  target=$(platform)
+  [ -n "$target" ] || { echo "no executable for $(uname -s) $(uname -m)"; return 0; }
+  name="aporia-v$version-$target"
+  cache="$data/bin/$version/$name"
+  [ -n "$(sum_of "$name")" ] || { echo "the plugin has no checksum for $name"; return 0; }
+  verified "$cache" "$name" && return 0
+  install "$cache" "$name"
+}
+
+reason=$(native)
+[ -z "$reason" ] && exec "$data/bin/$version/aporia-v$version-$(platform)" "$@"
+if node_ok; then
+  say "$reason; running the bundled server with Node"
+  exec node "$here/main.js" "$@"
+fi
+say "$reason, and Node 22+ is not installed; install Node 22+ or retry online"
+exit 1
