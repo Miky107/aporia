@@ -68,6 +68,9 @@ install() {
   dir=$(dirname -- "$1")
   mkdir -p "$dir" || { echo "cannot create $dir"; return 1; }
   part="$dir/.$2.$$"
+  # Runs in the $(native) subshell, so a host that stops the server mid-download leaves no partial file behind.
+  trap 'rm -f "$part.gz" "$part"' EXIT
+  trap 'exit 1' HUP INT TERM
   for fetch in $downloaders; do
     rm -f "$part.gz" "$part"
     "$fetch" "$2.gz" "$part.gz" || continue

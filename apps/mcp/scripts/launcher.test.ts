@@ -1,6 +1,6 @@
 // The plugin launcher (launcher/aporia.sh) in a sandbox: PATH holds only the system tools it needs plus fake uname, curl,
 // gh and node, so every case runs the same on any machine and nothing touches the network.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
@@ -40,6 +40,7 @@ const SYSTEM_TOOLS = [
   "perl",
   "find",
   "touch",
+  "sleep",
 ];
 const PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"];
 const NATIVE = '#!/bin/sh\necho "native $*"\n';
@@ -52,7 +53,8 @@ const FAKES: Record<string, string> = {
   curl: `echo "curl $*" >>"$LOG"
 [ -n "\${FAKE_CURL:-}" ] || exit 6
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
-cp "$FAKE_CURL" "$out"`,
+cp "$FAKE_CURL" "$out"
+[ -z "\${FAKE_CURL_HANG:-}" ] || exec sleep 30`,
   gh: `echo "gh $*" >>"$LOG"
 [ -n "\${FAKE_GH:-}" ] || exit 1
 while [ $# -gt 0 ]; do [ "$1" = -O ] && out=$2; shift; done
@@ -213,6 +215,35 @@ describe("plugin launcher: the executable", () => {
     const run = launch(box, { FAKE_GH: box.goodArchive });
     expect(run).toMatchObject({ status: 0, stdout: "native --stdio", stderr: "" });
     expect(calls(box).map((call) => call.split(" ")[0])).toEqual(["curl", "gh"]);
+  });
+});
+
+describe("plugin launcher: interrupted download", () => {
+  it("leaves no partial file when the host stops the server mid-download", async () => {
+    const child = spawn("/bin/sh", [join(box.server, "launch.sh")], {
+      detached: true,
+      stdio: "ignore",
+      env: {
+        PATH: box.tools,
+        HOME: box.dir,
+        CLAUDE_PLUGIN_DATA: box.data,
+        APORIA_RELEASE_BASE: "https://releases.invalid/download",
+        APORIA_SYSROOT: box.sysroot,
+        LOG: box.log,
+        FAKE_CURL: box.goodArchive,
+        FAKE_CURL_HANG: "1",
+      },
+    });
+    const dir = join(box.data, "bin", VERSION);
+    const partial = (): string[] => (existsSync(dir) ? readdirSync(dir) : []);
+    for (let tries = 0; partial().length === 0 && tries < 100; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(partial()).toHaveLength(1);
+    const exited = new Promise((resolve) => child.on("exit", resolve));
+    process.kill(-(child.pid ?? 0), "SIGTERM");
+    await exited;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(partial()).toEqual([]);
   });
 });
 
