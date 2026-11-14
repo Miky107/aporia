@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFsStore } from "./adapters/fs-store.js";
 import { INSTRUCTIONS, createAporiaServer } from "./server.js";
 import { SESSION_CONTINUITY } from "./guide/continuity.js";
+import { NOT_FOR, SCOPE_LEAD } from "./guide/scope.js";
 import { RESOURCE, TOOL } from "./shared/types.js";
 import { uiDomain } from "./ui/index.js";
 
@@ -52,9 +53,13 @@ afterEach(async () => {
 });
 
 describe("server instructions", () => {
-  it("stay within 512 characters and name the first tool to call", () => {
-    expect(INSTRUCTIONS.length).toBeLessThanOrEqual(512);
-    expect(INSTRUCTIONS).toContain(TOOL.begin);
+  // Hosts may cut the instructions; the scope must stand alone in the first 512 characters, the whole in about 1000.
+  it("open with the whole scope within 512 characters and name the first tool to call", () => {
+    expect(INSTRUCTIONS.startsWith(SCOPE_LEAD)).toBe(true);
+    expect(SCOPE_LEAD.length).toBeLessThanOrEqual(512);
+    expect(INSTRUCTIONS.length).toBeLessThanOrEqual(1000);
+    expect(INSTRUCTIONS.slice(0, 512)).toContain(NOT_FOR);
+    expect(INSTRUCTIONS.slice(0, 512)).toContain(TOOL.begin);
     expect(client.getInstructions()).toBe(INSTRUCTIONS);
     expect(client.getInstructions()).toContain(SESSION_CONTINUITY);
   });
@@ -87,9 +92,7 @@ describe("tool list", () => {
     for (const name of APP_ONLY) {
       expect(tools.find((tool) => tool.name === name)?.annotations?.readOnlyHint).toBe(true);
     }
-    expect(
-      tools.find((tool) => tool.name === TOOL.show)?.annotations?.readOnlyHint,
-    ).toBeUndefined();
+    expect(tools.find((tool) => tool.name === TOOL.show)?.annotations?.readOnlyHint).toBe(false);
   });
 
   it("gives aporia_update no view: it changes the card already on screen", async () => {

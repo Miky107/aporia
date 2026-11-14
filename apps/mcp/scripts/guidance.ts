@@ -3,18 +3,12 @@
 import { MODE_CUES } from "../src/domain/mode-signals.js";
 import { TOOL } from "../src/shared/types.js";
 import { CURRENT_INTENT, SESSION_CONTINUITY } from "../src/guide/continuity.js";
+import { SKILL_DESCRIPTION } from "../src/guide/scope.js";
 
-export const PRODUCT_DESCRIPTION =
-  "Understand, investigate, create, build or diagnose with interactive figures and project memory.";
+export { PRODUCT_DESCRIPTION } from "../src/guide/scope.js";
 
-export const DESCRIPTION =
-  "Accompany a person who wants to understand, investigate, create, build or diagnose something, with Aporia figures and project memory. " +
-  "Use when someone asks how or why something works, what an idea or term means, to make sense of a paper, code, result, text or decision, " +
-  "brings a problem to work through, does not get something, mentions Aporia, or follows up in an active Aporia session, " +
-  "including short answers, 'I don't know', forgotten prerequisites and requests to explain again. " +
-  "Casual phrasing counts. " +
-  "Skip pure lookups, conversions, edits, drafting, emergencies, and one-line answers the person asked for. " +
-  "Starts with aporia_begin. Not for developing the Aporia software itself.";
+/** The Skill description is the scope contract (docs/SCOPE.md). */
+export const DESCRIPTION = SKILL_DESCRIPTION;
 
 export const OVERVIEW =
   "Aporia is a thinking companion: it helps a person understand, investigate, create, build or diagnose while they stay the author " +

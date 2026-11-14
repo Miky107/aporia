@@ -244,7 +244,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.begin,
     title: "Begin or reopen a project",
     description:
-      "Start or reopen a project. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Call first for Aporia work. Pass locale matching the person's preferred response language, including English; " +
+      'Call first, before answering, when the person signals confusion or asks for depth or a visual about one thing ("I don\'t get why…", "explícame con un dibujo"): starts or reopens an Aporia project with interactive figures. Not for plain lookups, routine coding or reminders. Returns runtime identity, compact working context, the mode\'s purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Pass locale matching the person\'s preferred response language, including English; ' +
       "reopen the same project with a new locale when that preference changes.",
     shape,
     handler: async (input) => {

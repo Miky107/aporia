@@ -6,6 +6,7 @@ import { rm, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageRoot } from "../src/guide/playbooks.js";
+import { NOT_FOR, USE_WHEN } from "../src/guide/scope.js";
 import { DESCRIPTION, OVERVIEW, ROUTING, MODE_CHECK } from "./guidance.js";
 
 const ROOT = packageRoot(fileURLToPath(import.meta.url));
@@ -30,6 +31,10 @@ const instructionBody = (): string =>
     "# Aporia",
     "",
     OVERVIEW,
+    "",
+    "## Scope",
+    "",
+    `Use Aporia ${USE_WHEN}. Not for ${NOT_FOR}.`,
     "",
     "## Start",
     "",

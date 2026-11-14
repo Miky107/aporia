@@ -21,7 +21,7 @@ export const recallTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.recall,
     title: "Recall projects",
     description:
-      "List the person's projects, most recent first, with reviews due. With query, find matching nodes across projects; " +
+      "List the person's Aporia projects, most recent first, with the reviews due in each (offer one only while working in that project). With query, find matching nodes across projects; " +
       "bridges show concepts two projects share, and need the person's confirmation before they are linked.",
     shape,
     handler: async (input) => {

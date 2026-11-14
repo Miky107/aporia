@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { claudeCatalog, MAIN_CATALOG } from "./build-marketplace.js";
+import { claudeCatalog, MAIN_CATALOG, MAIN_CODEX_CATALOG } from "./build-marketplace.js";
 
 const REPO_ROOT = join(fileURLToPath(import.meta.url), "..", "..", "..", "..");
 
@@ -12,6 +12,26 @@ describe("main-branch Claude catalog", () => {
       readFileSync(join(REPO_ROOT, ".claude-plugin", "marketplace.json"), "utf8"),
     );
     expect(committed).toEqual(MAIN_CATALOG);
+  });
+});
+
+describe("main-branch Codex catalog", () => {
+  const committed: unknown = JSON.parse(
+    readFileSync(join(REPO_ROOT, ".agents", "plugins", "marketplace.json"), "utf8"),
+  );
+
+  it("matches the committed .agents/plugins/marketplace.json", () => {
+    expect(committed).toEqual(MAIN_CODEX_CATALOG);
+  });
+
+  // Codex resolves only these sources and silently skips any other entry, such as Claude's "github".
+  it("uses only sources Codex resolves, each with policy and category", () => {
+    for (const plugin of MAIN_CODEX_CATALOG.plugins) {
+      expect(["local", "url", "git-subdir", "npm"]).toContain(plugin.source.source);
+      expect(plugin.policy.installation).toBe("AVAILABLE");
+      expect(plugin.policy.authentication).toBeTruthy();
+      expect(plugin.category).toBeTruthy();
+    }
   });
 });
 

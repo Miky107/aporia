@@ -38,9 +38,9 @@ const manifestOf = (version: string): object => ({
       onboardingSkill: "./skills/aporia/SKILL.md",
       interface: {
         displayName: "Aporia",
-        shortDescription: "Understand, explore, create",
+        shortDescription: "Understand or make one thing, visually",
         longDescription:
-          "A local-first method for learning and problem solving with interactive figures and project memory.",
+          "Guided, visual help when you are confused about one thing or want depth or a drawing, with interactive figures and local project memory. Not for lookups, routine coding, study plans or reminders.",
         developerName: "Miguel Cárdenas",
         category: "Education",
         capabilities: ["Interactive figures", "Local learning projects"],
@@ -48,7 +48,7 @@ const manifestOf = (version: string): object => ({
         supportURL: "https://github.com/miguelcsx/aporia/issues",
         defaultPrompt: [
           "Help me understand a concept with an interactive figure.",
-          "Guide me through a difficult concept with an interactive figure.",
+          "No entiendo por qué funciona esto; explícamelo con un dibujo.",
         ],
         brandColor: "#597E8C",
         brandColorDark: "#8EAFB4",

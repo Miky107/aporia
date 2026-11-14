@@ -15,7 +15,8 @@ export const viewLogTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
   defineTool({
     name: TOOL.viewLog,
     title: "View diagnostics",
-    description: "Diagnostics from the figure view, written to the server log.",
+    description:
+      "Internal to the figure view (app-only); never call it from the conversation. Writes view diagnostics to the server log.",
     shape,
     ui: RESOURCE.figure,
     appOnly: true,

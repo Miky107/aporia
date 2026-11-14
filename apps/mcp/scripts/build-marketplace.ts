@@ -69,6 +69,25 @@ export const MAIN_CATALOG = {
   ],
 };
 
+/**
+ * Codex's catalog on the main branch (the repository root's .agents/plugins/marketplace.json), so
+ * `codex plugin marketplace add miguelcsx/aporia` with no ref installs the built plugin from the marketplace branch.
+ * Codex accepts only local, url, git-subdir and npm sources and skips an entry it cannot resolve, so this one is a
+ * git-subdir with a full clone URL. Committed by hand like MAIN_CATALOG; the test keeps the two equal.
+ */
+export const MAIN_CODEX_CATALOG = {
+  ...codexCatalog,
+  plugins: codexCatalog.plugins.map((plugin) => ({
+    ...plugin,
+    source: {
+      source: "git-subdir",
+      url: "https://github.com/miguelcsx/aporia.git",
+      path: "./plugins/aporia",
+      ref: "marketplace",
+    },
+  })),
+};
+
 const README = `# Aporia plugin marketplace
 
 Generated from https://github.com/miguelcsx/aporia by CI. Do not edit by hand.

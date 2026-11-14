@@ -8,6 +8,8 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { SESSION_CONTINUITY } from "./guide/continuity.js";
+import { SCOPE_LEAD } from "./guide/scope.js";
+import { annotationsOf } from "./tools/annotations.js";
 import { registerPrompts } from "./prompts.js";
 import type { Clock } from "./ports/clock.js";
 import type { ProjectStore } from "./ports/store.js";
@@ -27,9 +29,9 @@ import { requestLine } from "./log/summary.js";
 import type { RequestLog } from "./ports/request-log.js";
 import { registerWidgetResources } from "./ui/index.js";
 
-/** Read by the model at connection time; it says what the server is for and the order of work. */
+/** Read by the model at connection time: the scope first (it stands alone in the first 512 characters), then the order of work. */
 export const INSTRUCTIONS =
-  "Start/reopen with aporia_begin whenever someone wants to understand or make something, even unnamed; plain lookups need no tools. " +
+  `${SCOPE_LEAD} ` +
   SESSION_CONTINUITY +
   " Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence. " +
   "Never open with praise (right, exactly, good, yes) or say aloud that you recorded something.";
@@ -91,6 +93,7 @@ function register<Shape extends z.ZodRawShape>(
     title: spec.title,
     description: spec.description,
     inputSchema: z.object(spec.shape),
+    annotations: annotationsOf(spec.name),
   };
   const handler = loggedHandler(spec, logged);
   if (spec.ui === undefined && spec.appOnly !== true) {
@@ -105,9 +108,6 @@ function register<Shape extends z.ZodRawShape>(
     spec.name,
     {
       ...config,
-      // App-only calls come from the view itself and only touch the local project store or log. Hosts such as T3 Code
-      // ask the person to approve every view-initiated call that is not marked read-only, which loops forever.
-      ...(spec.appOnly === true ? { annotations: { readOnlyHint: true } } : {}),
       _meta: { ui: { resourceUri: spec.ui, visibility } },
     },
     handler,

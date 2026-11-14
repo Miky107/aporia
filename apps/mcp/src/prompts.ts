@@ -38,7 +38,8 @@ const MODE_TEXT: Record<Mode, PromptText> = {
 const FLOW_TEXT: Record<Flow, PromptText> = {
   course: {
     title: "Aporia course flow",
-    description: "Finish a course or book, marking each section as covered.",
+    description:
+      "Inside an Aporia project, work through a course or book, marking each section as covered.",
   },
   stuck: {
     title: "Aporia stuck flow",
@@ -51,7 +52,8 @@ const FLOW_TEXT: Record<Flow, PromptText> = {
   },
   review: {
     title: "Aporia review flow",
-    description: "Recall a relevant due concept, using a visual scaffold if requested.",
+    description:
+      "Inside an Aporia project, recall a concept due for review, with a visual scaffold if requested.",
   },
   defense: {
     title: "Aporia defense flow",

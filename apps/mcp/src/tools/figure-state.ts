@@ -203,7 +203,7 @@ export const figureStateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.figureState,
     title: "Figure state",
     description:
-      "The figure's current state for the widgets (display revision, revealed, set, focus; the latest version with " +
+      "Internal to the figure view (app-only); never call it from the conversation. The figure's current state for the widgets (display revision, revealed, set, focus; the latest version with " +
       "follow), saving the trail and readings the person produced.",
     shape,
     ui: RESOURCE.figure,
