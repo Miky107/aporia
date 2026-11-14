@@ -1,6 +1,6 @@
 ---
 name: aporia
-description: "Accompany a person who wants to understand, investigate, create, build or diagnose something, with Aporia figures and project memory. Use when someone asks how or why something works, what an idea or term means, to make sense of a paper, code, result, text or decision, brings a problem to work through, does not get something, mentions Aporia, or follows up in an active Aporia session, including short answers, 'I don't know', forgotten prerequisites and requests to explain again. Casual phrasing counts. Skip pure lookups, conversions, edits, drafting, emergencies, and one-line answers the person asked for. Starts with aporia_begin. Not for developing the Aporia software itself."
+description: "Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, when the person signals confusion or asks for depth or a visual about one thing now (\"I don't get why…\", \"explain it with a drawing\", \"help me understand this code/result\", \"no entiendo por qué…\", \"explícame con un dibujo\", \"ayúdame a entender este código\"), or continues an Aporia project, even in a code repo. Not for plain lookups or conversions, routine coding, debugging or edits, study plans or schedules, quizzes on saved notes, reminders or to-dos, and developing Aporia itself."
 ---
 
 # Aporia
@@ -47,4 +47,4 @@ Reassess the person's intent internally every turn; read the request, not a keyw
 - `references/primitives/<type>.md`: complete catalog metadata, including nested fields and expression scopes; also available as aporia_guide primitive.<type>.
 - `references/scenes/overview.md`: how to choose a scene representation; `references/scenes/<representation>.md` gives one in detail.
 
-Guidance revision: 5d0cc2610d54c3cc5a2cd495f22a237737a8210e00174940a5dc29d767458ec9. Pass it as guidanceRevision to aporia_begin when that field is available. Missing runtime identity means compatibility is unverified; never assume a published update is loaded.
+Guidance revision: 02c3c60bcb1f900f3a1551c9867aab95b34b34beb8f5997cc171bbd2fd5496a5. Pass it as guidanceRevision to aporia_begin when that field is available. Missing runtime identity means compatibility is unverified; never assume a published update is loaded.

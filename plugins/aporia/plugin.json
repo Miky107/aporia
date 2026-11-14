@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aporia",
-  "version": "0.1.33",
-  "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
+  "version": "0.2.0",
+  "description": "Guided, visual help to understand or make one thing: interactive figures and per-project memory.",
   "author": {
     "name": "Miguel Cárdenas"
   },
@@ -19,8 +19,8 @@
       "onboardingSkill": "./skills/aporia/SKILL.md",
       "interface": {
         "displayName": "Aporia",
-        "shortDescription": "Understand, explore, create",
-        "longDescription": "A local-first method for learning and problem solving with interactive figures and project memory.",
+        "shortDescription": "Understand or make one thing, visually",
+        "longDescription": "Guided, visual help when you are confused about one thing or want depth or a drawing, with interactive figures and local project memory. Not for lookups, routine coding, study plans or reminders.",
         "developerName": "Miguel Cárdenas",
         "category": "Education",
         "capabilities": [
@@ -31,7 +31,7 @@
         "supportURL": "https://github.com/miguelcsx/aporia/issues",
         "defaultPrompt": [
           "Help me understand a concept with an interactive figure.",
-          "Guide me through a difficult concept with an interactive figure."
+          "No entiendo por qué funciona esto; explícamelo con un dibujo."
         ],
         "brandColor": "#597E8C",
         "brandColorDark": "#8EAFB4",

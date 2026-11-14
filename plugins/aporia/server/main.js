@@ -141981,6 +141981,47 @@ var CURRENT_INTENT = "Identify the current goal from the latest request and an a
 var LEARNING_HANDOFF = "In guided learning, choose the next inference and useful response point before drafting. Develop that inference at the requested depth; a technical request need not become an overview of many new mechanisms. Check that the figure exposes the operation being explained, not only a finished classification or code listing. Add the missing relations when needed; changing a parameter or highlight is sufficient only if those relations are already visible. Reuse inspected views for the same inference and keep verbal definitions in chat. Match the requested depth; a local definition gap does not reset the whole explanation to beginner level. Unchecked understanding is not automatically a blocking gap. Use a question only when its answer changes the next move; otherwise take that move. While the larger goal remains open, end with a concrete observation/application that will shape the next segment, or actually carry out that next segment. A promise to follow the next doubt is neither. A brief clarification may preserve the existing response point. Do not force questions when the goal is complete. An explanation request, a new topic or greater depth does not by itself make the work standalone. Respect a requested self-contained answer, no-exercise preference, urgency and stopping.";
 var SESSION_CONTINUITY = "Keep the goal across replies and sources. In guided learning, explain then invite a useful observation or application. Return from repairs. Respect new goals, standalone answers and stopping.";
 
+// src/guide/scope.ts
+var TRIGGERS = [
+  "I don't get why\u2026",
+  "explain it with a drawing",
+  "help me understand this code/result",
+  "no entiendo por qu\xE9\u2026",
+  "expl\xEDcame con un dibujo",
+  "ay\xFAdame a entender este c\xF3digo"
+];
+var capitalized = (text6) => text6.charAt(0).toUpperCase() + text6.slice(1);
+var SIGNAL = "when the person signals confusion or asks for depth or a visual about one thing now";
+var USE_WHEN = `${SIGNAL} (` + TRIGGERS.map((t) => `"${t}"`).join(", ") + "), or continues an Aporia project";
+var NOT_FOR = "plain lookups or conversions, routine coding, debugging or edits, study plans or schedules, quizzes on saved notes, reminders or to-dos, and developing Aporia itself";
+var SKILL_DESCRIPTION = `Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, ${USE_WHEN}, even in a code repo. Not for ${NOT_FOR}.`;
+var SCOPE_LEAD = `Aporia: guided, visual help to understand or make one thing. ${capitalized(SIGNAL)} ("${TRIGGERS[3]}", "${TRIGGERS[2]}") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for ${NOT_FOR}: answer those without Aporia tools.`;
+
+// src/tools/annotations.ts
+var READ = { readOnlyHint: true, idempotentHint: true };
+var WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false };
+var REPEATABLE_WRITE = { ...WRITE, idempotentHint: true };
+var TABLE = {
+  [TOOL.begin]: WRITE,
+  [TOOL.asset]: REPEATABLE_WRITE,
+  [TOOL.guide]: READ,
+  [TOOL.preview]: READ,
+  [TOOL.show]: WRITE,
+  [TOOL.update]: WRITE,
+  [TOOL.record]: WRITE,
+  [TOOL.project]: READ,
+  [TOOL.recall]: READ,
+  // App-only calls come from the view itself and only touch the local project store or log. Hosts such as T3 Code ask
+  // the person to approve every view-initiated call that is not marked read-only, which loops forever.
+  [TOOL.figureState]: { readOnlyHint: true },
+  [TOOL.viewLog]: { readOnlyHint: true }
+};
+function annotationsOf(name) {
+  const row2 = TABLE[name];
+  if (row2 === void 0) throw new Error(`${name} has no annotations row`);
+  return { ...row2, openWorldHint: false };
+}
+
 // src/prompts.ts
 import { z as z9 } from "zod";
 var MODE_TEXT = {
@@ -142008,7 +142049,7 @@ var MODE_TEXT = {
 var FLOW_TEXT = {
   course: {
     title: "Aporia course flow",
-    description: "Finish a course or book, marking each section as covered."
+    description: "Inside an Aporia project, work through a course or book, marking each section as covered."
   },
   stuck: {
     title: "Aporia stuck flow",
@@ -142020,7 +142061,7 @@ var FLOW_TEXT = {
   },
   review: {
     title: "Aporia review flow",
-    description: "Recall a relevant due concept, using a visual scaffold if requested."
+    description: "Inside an Aporia project, recall a concept due for review, with a visual scaffold if requested."
   },
   defense: {
     title: "Aporia defense flow",
@@ -142617,7 +142658,7 @@ async function reopen(deps, slug, input2) {
 var beginTool = (deps) => defineTool({
   name: TOOL.begin,
   title: "Begin or reopen a project",
-  description: "Start or reopen a project. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Call first for Aporia work. Pass locale matching the person's preferred response language, including English; reopen the same project with a new locale when that preference changes.",
+  description: `Call first, before answering, when the person signals confusion or asks for depth or a visual about one thing ("I don't get why\u2026", "expl\xEDcame con un dibujo"): starts or reopens an Aporia project with interactive figures. Not for plain lookups, routine coding or reminders. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Pass locale matching the person's preferred response language, including English; reopen the same project with a new locale when that preference changes.`,
   shape: shape4,
   handler: async (input2) => {
     if (input2.project !== void 0) return reopen(deps, input2.project, input2);
@@ -143523,7 +143564,7 @@ function staleReaderState(input2, shown2) {
 var figureStateTool = (deps) => defineTool({
   name: TOOL.figureState,
   title: "Figure state",
-  description: "The figure's current state for the widgets (display revision, revealed, set, focus; the latest version with follow), saving the trail and readings the person produced.",
+  description: "Internal to the figure view (app-only); never call it from the conversation. The figure's current state for the widgets (display revision, revealed, set, focus; the latest version with follow), saving the trail and readings the person produced.",
   shape: shape5,
   ui: RESOURCE.figure,
   appOnly: true,
@@ -144757,7 +144798,7 @@ var shape8 = {
 var recallTool = (deps) => defineTool({
   name: TOOL.recall,
   title: "Recall projects",
-  description: "List the person's projects, most recent first, with reviews due. With query, find matching nodes across projects; bridges show concepts two projects share, and need the person's confirmation before they are linked.",
+  description: "List the person's Aporia projects, most recent first, with the reviews due in each (offer one only while working in that project). With query, find matching nodes across projects; bridges show concepts two projects share, and need the person's confirmation before they are linked.",
   shape: shape8,
   handler: async (input2) => {
     const projects = await deps.store.loadAll();
@@ -146200,7 +146241,7 @@ var shape13 = {
 var viewLogTool = (deps) => defineTool({
   name: TOOL.viewLog,
   title: "View diagnostics",
-  description: "Diagnostics from the figure view, written to the server log.",
+  description: "Internal to the figure view (app-only); never call it from the conversation. Writes view diagnostics to the server log.",
   shape: shape13,
   ui: RESOURCE.figure,
   appOnly: true,
@@ -146241,7 +146282,7 @@ function createFileLog(path2, maxBytes = MAX_LOG_BYTES) {
 }
 
 // src/server.ts
-var INSTRUCTIONS = "Start/reopen with aporia_begin whenever someone wants to understand or make something, even unnamed; plain lookups need no tools. " + SESSION_CONTINUITY + " Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence. Never open with praise (right, exactly, good, yes) or say aloud that you recorded something.";
+var INSTRUCTIONS = `${SCOPE_LEAD} ` + SESSION_CONTINUITY + " Evolve figures with aporia_update; aporia_show opens a card. Never invent evidence. Never open with praise (right, exactly, good, yes) or say aloud that you recorded something.";
 var clientOf = (server) => {
   const c = server.server.getClientVersion();
   return c === void 0 ? "-" : `${c.name}/${c.version}`;
@@ -146269,7 +146310,8 @@ function register2(server, spec, logged) {
   const config = {
     title: spec.title,
     description: spec.description,
-    inputSchema: z23.object(spec.shape)
+    inputSchema: z23.object(spec.shape),
+    annotations: annotationsOf(spec.name)
   };
   const handler = loggedHandler(spec, logged);
   if (spec.ui === void 0 && spec.appOnly !== true) {
@@ -146284,9 +146326,6 @@ function register2(server, spec, logged) {
     spec.name,
     {
       ...config,
-      // App-only calls come from the view itself and only touch the local project store or log. Hosts such as T3 Code
-      // ask the person to approve every view-initiated call that is not marked read-only, which loops forever.
-      ...spec.appOnly === true ? { annotations: { readOnlyHint: true } } : {},
       _meta: { ui: { resourceUri: spec.ui, visibility: visibility2 } }
     },
     handler
