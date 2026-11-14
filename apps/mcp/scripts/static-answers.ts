@@ -1,7 +1,8 @@
 // The server's fixed answers, shipped in the plugin as server/static/ so the launcher (launcher/aporia.sh) can answer
-// a client before the executable has downloaded: initialize.txt (line 1 the accepted protocol versions, newest first;
-// line 2 the rest of the initialize result as JSON members without braces) and <method with / as .>.json per list
-// request. Each is taken from the real server just built, never written by hand.
+// a client before the executable has downloaded: initialize.txt (line 1 the protocol versions the server accepts, the
+// one it offers a client asking for an unknown version first; line 2 the rest of the initialize result as JSON members
+// without braces) and <method with / as .>.json per list request. Each is taken from the real server just built, never
+// written by hand: the versions too, by asking the server for each one the SDK knows.
 //   tsx scripts/static-answers.ts check <server dir> <command> [args...]
 // proves that a command (the release executable) answers exactly what <server dir>/static holds.
 import { spawn } from "node:child_process";
@@ -22,6 +23,8 @@ export const STATIC_METHODS = [
 ] as const;
 
 const DEADLINE_MS = 30_000;
+/** A protocol version no server supports: the server answers it with the version it offers instead. */
+const UNKNOWN_VERSION = "1970-01-01";
 
 /** The file holding the answer to `method`, relative to server/static. O(1). */
 export const answerFile = (method: string): string => `${method.replaceAll("/", ".")}.json`;
@@ -61,40 +64,84 @@ function session(command: string, args: readonly string[], home: string) {
   return { request, send, close: () => child.kill() };
 }
 
+type Session = ReturnType<typeof session>;
+
+/** Runs `work` against a fresh server process with its own empty APORIA_HOME, then stops it. */
+async function withServer<T>(
+  command: string,
+  args: readonly string[],
+  work: (server: Session) => Promise<T>,
+): Promise<T> {
+  const home = await mkdtemp(join(tmpdir(), "aporia-static-"));
+  const server = session(command, args, home);
+  try {
+    return await work(server);
+  } finally {
+    server.close();
+    await rm(home, { recursive: true, force: true });
+  }
+}
+
+const initialize = (server: Session, protocolVersion: string): Promise<Reply> =>
+  server.request("initialize", {
+    protocolVersion,
+    capabilities: {},
+    clientInfo: { name: "aporia-build", version: "0" },
+  });
+
+/** The protocol version a server command answers to a client asking for `asked`. */
+const negotiated = (command: string, args: readonly string[], asked: string): Promise<string> =>
+  withServer(command, args, async (server) => {
+    const version = (await initialize(server, asked)).result?.["protocolVersion"];
+    if (typeof version !== "string") throw new Error(`initialize ${asked} has no protocolVersion`);
+    return version;
+  });
+
+/**
+ * The versions a server command accepts, as the launcher negotiates them: the one it offers for an unknown version,
+ * then each SDK version it answers as asked. One short session per version, in parallel.
+ */
+export async function acceptedVersions(
+  command: string,
+  args: readonly string[],
+): Promise<string[]> {
+  const [offered = "", ...answers] = await Promise.all(
+    [UNKNOWN_VERSION, ...SUPPORTED_PROTOCOL_VERSIONS].map((v) => negotiated(command, args, v)),
+  );
+  return [
+    offered,
+    ...SUPPORTED_PROTOCOL_VERSIONS.filter((v, i) => answers[i] === v && v !== offered),
+  ];
+}
+
+/** The rest of the initialize result (JSON members without braces) and each list answer a server command gives. */
+const fixedAnswers = (command: string, args: readonly string[]) =>
+  withServer(command, args, async (server) => {
+    const init = await initialize(server, LATEST_PROTOCOL_VERSION);
+    if (init.result?.["serverInfo"] === undefined) throw new Error("initialize has no serverInfo");
+    const rest = Object.fromEntries(
+      Object.entries(init.result).filter(([key]) => key !== "protocolVersion"),
+    );
+    server.send({ method: "notifications/initialized" });
+    const lists = new Map<string, string>();
+    for (const method of STATIC_METHODS) {
+      const reply = await server.request(method);
+      if (reply.result !== undefined)
+        lists.set(answerFile(method), `${JSON.stringify(reply.result)}\n`);
+    }
+    return { members: JSON.stringify(rest).slice(1, -1), lists };
+  });
+
 /** The answers a server command gives, by file name under server/static. */
 export async function collectAnswers(
   command: string,
   args: readonly string[],
 ): Promise<Map<string, string>> {
-  const home = await mkdtemp(join(tmpdir(), "aporia-static-"));
-  const server = session(command, args, home);
-  try {
-    const init = await server.request("initialize", {
-      protocolVersion: LATEST_PROTOCOL_VERSION,
-      capabilities: {},
-      clientInfo: { name: "aporia-build", version: "0" },
-    });
-    if (init.result?.["serverInfo"] === undefined) throw new Error("initialize has no serverInfo");
-    const rest = Object.fromEntries(
-      Object.entries(init.result).filter(([key]) => key !== "protocolVersion"),
-    );
-    const answers = new Map([
-      [
-        "initialize.txt",
-        `${SUPPORTED_PROTOCOL_VERSIONS.join(" ")}\n${JSON.stringify(rest).slice(1, -1)}\n`,
-      ],
-    ]);
-    server.send({ method: "notifications/initialized" });
-    for (const method of STATIC_METHODS) {
-      const reply = await server.request(method);
-      if (reply.result !== undefined)
-        answers.set(answerFile(method), `${JSON.stringify(reply.result)}\n`);
-    }
-    return answers;
-  } finally {
-    server.close();
-    await rm(home, { recursive: true, force: true });
-  }
+  const [versions, { members, lists }] = await Promise.all([
+    acceptedVersions(command, args),
+    fixedAnswers(command, args),
+  ]);
+  return new Map([["initialize.txt", `${versions.join(" ")}\n${members}\n`], ...lists]);
 }
 
 /** Writes the answers of the bundled server `<server dir>/main.js`, run with Node, into `<server dir>/static`. */
