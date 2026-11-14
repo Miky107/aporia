@@ -37,7 +37,7 @@ const codexCatalog = {
  * `.claude/settings.json` (`extraKnownMarketplaces` with `ref: "marketplace"` or a `marketplace-v<version>` tag). The
  * plugin is a relative path, the only kind Claude Code installs from project settings.
  */
-const claudeCatalog = {
+export const claudeCatalog = {
   name: "aporia",
   description: DESCRIPTION,
   owner: OWNER,
