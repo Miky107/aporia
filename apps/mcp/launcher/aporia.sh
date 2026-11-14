@@ -86,6 +86,10 @@ install() {
   return 1
 }
 
+# Each version's executable is 130 MB and the data directory outlives updates, so a new install removes cached
+# versions no session started for 30 days; projects pinned to another version keep theirs while they are used.
+prune() { find "$data/bin" -mindepth 1 -maxdepth 1 -type d ! -name "$version" -mtime +30 -exec rm -rf {} + >/dev/null 2>&1; }
+
 node_ok() {
   command -v node >/dev/null 2>&1 &&
     node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' >/dev/null 2>&1
@@ -101,8 +105,12 @@ native() {
   name="aporia-v$version-$target"
   cache="$data/bin/$version/$name"
   [ -n "$(sum_of "$name")" ] || { echo "the plugin has no checksum for $name"; return 0; }
-  verified "$cache" "$name" && return 0
-  install "$cache" "$name"
+  if verified "$cache" "$name"; then
+    touch "$data/bin/$version" 2>/dev/null
+    return 0
+  fi
+  install "$cache" "$name" && prune
+  return 0
 }
 
 reason=$(native)

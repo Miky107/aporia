@@ -11,7 +11,9 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,6 +38,8 @@ const SYSTEM_TOOLS = [
   "shasum",
   "sha256sum",
   "perl",
+  "find",
+  "touch",
 ];
 const PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"];
 const NATIVE = '#!/bin/sh\necho "native $*"\n';
@@ -209,6 +213,35 @@ describe("plugin launcher: the executable", () => {
     const run = launch(box, { FAKE_GH: box.goodArchive });
     expect(run).toMatchObject({ status: 0, stdout: "native --stdio", stderr: "" });
     expect(calls(box).map((call) => call.split(" ")[0])).toEqual(["curl", "gh"]);
+  });
+});
+
+describe("plugin launcher: cached versions", () => {
+  const DAY_MS = 86_400_000;
+  /** Caches an executable of `version` whose directory was last used `days` ago. */
+  const seed = (version: string, days: number): string => {
+    const dir = join(box.data, "bin", version);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `aporia-v${version}-darwin-arm64`), NATIVE);
+    const when = new Date(Date.now() - days * DAY_MS);
+    utimesSync(dir, when, when);
+    return dir;
+  };
+
+  it("removes versions unused for 30 days after installing a new one, keeping recent ones", () => {
+    const stale = seed("1.2.1", 40);
+    const recent = seed("1.2.2", 2);
+    expect(launch(box, { FAKE_CURL: box.goodArchive }).stdout).toBe("native --stdio");
+    expect(existsSync(stale)).toBe(false);
+    expect(existsSync(recent)).toBe(true);
+  });
+
+  it("marks the running version as used on every start, so it is never stale while in use", () => {
+    launch(box, { FAKE_CURL: box.goodArchive });
+    const dir = seed(VERSION, 40);
+    writeFileSync(cached(box), NATIVE);
+    expect(launch(box).stdout).toBe("native --stdio");
+    expect(Date.now() - statSync(dir).mtimeMs).toBeLessThan(DAY_MS);
   });
 });
 
