@@ -58,8 +58,8 @@ Start of the server instructions:
 ## Routing eval
 
 `apps/mcp/evals/routing/` contains prompts that should trigger Aporia (`should-trigger` tag) and prompts that should not
-(`should-not-trigger` tag). The should-not set includes a plain coding question asked inside a code repository, created
-by each case's scaffold script. A should-trigger case passes when `aporia_begin` is called. A should-not case passes
+(`should-not-trigger` tag). The should-not set includes a plain coding question and a quiz on saved notes, both asked inside
+a code repository created by each case's scaffold script, and a spoken drill of a study subject. A should-trigger case passes when `aporia_begin` is called. A should-not case passes
 when neither `aporia_begin` nor the Skill is called.
 
 The eval runs the real local server, because the server instructions carry half of the contract and mocked servers send
@@ -71,6 +71,7 @@ claude plugin eval . --eval-dir apps/mcp/evals/routing --model haiku --ablation 
   --mocks off --allow-tools 'mcp__plugin_aporia_aporia__*' --runs 3
 ```
 
-On 2026-11-14 with Haiku, 3 runs per case: should-trigger 15/15, should-not-trigger 21/21.
+On 2026-11-14 with Haiku, 3 runs per case: should-trigger 15/15, should-not-trigger 27/27 (21/21, then 6/6 for the
+subject drill and the saved-notes quiz in a code repository, added in review).
 
 Change the scope in `scope.ts`, rebuild, and run the eval again. Never edit a single surface by itself.
