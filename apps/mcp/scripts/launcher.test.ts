@@ -216,6 +216,31 @@ describe("plugin launcher: the executable", () => {
   });
 });
 
+describe("plugin launcher: hashing", () => {
+  /** Replaces a sandbox tool with a wrapper that logs its name before running the real one. */
+  const logged = (tool: string): void => {
+    const real = which(tool);
+    if (!real) throw new Error(`${tool} is required by this test`);
+    rmSync(join(box.tools, tool), { force: true });
+    writeTool(box.tools, tool, `echo ${tool} >>"$LOG"\nexec ${real} "$@"`);
+  };
+
+  it("hashes with sha256sum when it exists, the fast one, instead of Perl's shasum", () => {
+    logged("sha256sum");
+    logged("shasum");
+    launch(box, { FAKE_CURL: box.goodArchive });
+    const hashers = calls(box).filter((call) => !call.startsWith("curl"));
+    expect(new Set(hashers)).toEqual(new Set(["sha256sum"]));
+  });
+
+  it("falls back to shasum where sha256sum is missing", () => {
+    rmSync(join(box.tools, "sha256sum"), { force: true });
+    logged("shasum");
+    expect(launch(box, { FAKE_CURL: box.goodArchive }).stdout).toBe("native --stdio");
+    expect(calls(box)).toContain("shasum");
+  });
+});
+
 describe("plugin launcher: cached versions", () => {
   const DAY_MS = 86_400_000;
   /** Caches an executable of `version` whose directory was last used `days` ago. */

@@ -38,11 +38,13 @@ loader() {
 # The shipped sum of a file name, or nothing.
 sum_of() { awk -v name="$1" '$2 == name { print $1; exit }' "$here/SHA256SUMS" 2>/dev/null; }
 
+# Every start hashes the 130 MB executable: coreutils sha256sum takes 0.07 s where Perl's shasum takes 0.32 s (Apple
+# silicon), so shasum is only the fallback for systems without sha256sum (macOS before 15).
 hash_of() {
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | awk '{ print $1 }'
-  else
+  if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{ print $1 }'
+  else
+    shasum -a 256 "$1" | awk '{ print $1 }'
   fi
 }
 
