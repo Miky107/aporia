@@ -3,9 +3,9 @@
   "mcpServers": {
     "aporia": {
       "type": "stdio",
-      "command": "node",
+      "command": "sh",
       "args": [
-        "${PLUGIN_ROOT}/server/main.js"
+        "${PLUGIN_ROOT}/server/launch.sh"
       ],
       "cwd": "${PLUGIN_ROOT}"
     }

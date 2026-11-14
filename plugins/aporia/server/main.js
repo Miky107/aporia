@@ -7199,14 +7199,14 @@ var init_evaluator = __esm({
 });
 
 // ../../packages/core/src/expression/tokenizer.ts
-function tokenize(source) {
-  if (source.length > MAX_SOURCE_LENGTH) {
+function tokenize(source2) {
+  if (source2.length > MAX_SOURCE_LENGTH) {
     throw new ExprError("syntax", `expression longer than ${String(MAX_SOURCE_LENGTH)} characters`);
   }
   const tokens = [];
   let pos = 0;
-  while (pos < source.length) {
-    const rest = source.slice(pos);
+  while (pos < source2.length) {
+    const rest = source2.slice(pos);
     const ws = WHITESPACE.exec(rest);
     if (ws) {
       pos += ws[0].length;
@@ -7217,7 +7217,7 @@ function tokenize(source) {
     tokens.push({ kind: hit.kind, text: hit.text, pos });
     pos += hit.length;
   }
-  tokens.push({ kind: "end", text: "", pos: source.length });
+  tokens.push({ kind: "end", text: "", pos: source2.length });
   return tokens;
 }
 function firstMatch(rest) {
@@ -7282,14 +7282,14 @@ var init_tokenizer = __esm({
 });
 
 // ../../packages/core/src/expression/parser.ts
-function parseOrThrow(source) {
-  const node = new Parser(tokenize(source)).parseAll();
+function parseOrThrow(source2) {
+  const node = new Parser(tokenize(source2)).parseAll();
   if (depthOf(node) > MAX_DEPTH)
     throw new ExprError("max_depth", `nesting deeper than ${String(MAX_DEPTH)}`);
   return node;
 }
-function parse(source) {
-  return attempt(() => parseOrThrow(source));
+function parse(source2) {
+  return attempt(() => parseOrThrow(source2));
 }
 var BINARY_BP, UNARY_BP, TERNARY_BP, Parser;
 var init_parser = __esm({
@@ -7438,7 +7438,7 @@ var init_parser = __esm({
 });
 
 // ../../packages/core/src/expression/compile.ts
-function compileAst(ast, source, options2 = {}) {
+function compileAst(ast, source2, options2 = {}) {
   checkCalls(ast);
   const dimension = inferDimension(ast, options2.dimensions);
   const limits = {
@@ -7447,7 +7447,7 @@ function compileAst(ast, source, options2 = {}) {
     ...options2.maxSteps === void 0 ? {} : { maxSteps: options2.maxSteps }
   };
   return {
-    source,
+    source: source2,
     ast,
     variables: freeVariables(ast),
     params: referencedParams(ast),
@@ -7456,8 +7456,8 @@ function compileAst(ast, source, options2 = {}) {
     safeRun: (scope = {}) => evaluate(ast, scope, limits)
   };
 }
-function compile(source, options2 = {}) {
-  return attempt(() => compileAst(parseOrThrow(source), source, options2));
+function compile(source2, options2 = {}) {
+  return attempt(() => compileAst(parseOrThrow(source2), source2, options2));
 }
 var init_compile = __esm({
   "../../packages/core/src/expression/compile.ts"() {
@@ -7498,16 +7498,16 @@ function expandNode(model, node) {
 function expandModelCalls(ast, model) {
   return transform(ast, (n2) => expandNode(model, n2));
 }
-function modelContextFrom(source) {
-  if (source.expr === void 0) return void 0;
-  const parsed = parse(source.expr);
+function modelContextFrom(source2) {
+  if (source2.expr === void 0) return void 0;
+  const parsed = parse(source2.expr);
   if (!parsed.ok) return void 0;
-  const [lo, hi] = source.domain ?? [];
+  const [lo, hi] = source2.domain ?? [];
   const domain3 = lo !== void 0 && hi !== void 0 ? [lo, hi] : void 0;
   return {
     expr: parsed.value,
-    variable: source.variable ?? "x",
-    aliases: source.aliases,
+    variable: source2.variable ?? "x",
+    aliases: source2.aliases,
     ...domain3 ? { domain: domain3 } : {}
   };
 }
@@ -7536,8 +7536,8 @@ var init_model_calls = __esm({
 });
 
 // ../../packages/core/src/expression/text-expr.ts
-function literal3(source) {
-  const trimmed = source.trim();
+function literal3(source2) {
+  const trimmed = source2.trim();
   return { kind: "literal", text: QUOTED.exec(trimmed)?.[1] ?? trimmed };
 }
 function wrapsWhole(text6) {
@@ -7549,14 +7549,14 @@ function wrapsWhole(text6) {
   }
   return false;
 }
-function unwrap(source) {
-  let text6 = source.trim();
+function unwrap(source2) {
+  let text6 = source2.trim();
   while (text6.startsWith("(") && wrapsWhole(text6)) text6 = text6.slice(1, -1).trim();
   return text6;
 }
-function parseAt(source, depth) {
-  const match = depth < MAX_BRANCHES ? COND.exec(unwrap(source)) : null;
-  if (!match) return literal3(source);
+function parseAt(source2, depth) {
+  const match = depth < MAX_BRANCHES ? COND.exec(unwrap(source2)) : null;
+  if (!match) return literal3(source2);
   const [, test = "", then = "", rest = ""] = match;
   return { kind: "cond", test: test.trim(), then, otherwise: parseAt(rest, depth + 1) };
 }
@@ -7577,19 +7577,19 @@ var init_text_expr = __esm({
     MAX_BRANCHES = 8;
     COND = /^([^?']+?)\s*\?\s*'([^']*)'\s*:\s*([\s\S]+)$/;
     QUOTED = /^'([^']*)'$/;
-    parseTextExpr = (source) => parseAt(source, 0);
+    parseTextExpr = (source2) => parseAt(source2, 0);
   }
 });
 
 // ../../packages/core/src/expression/text-template.ts
 function slotOf(raw, inner) {
   const match = DIGITS.exec(inner);
-  const source = (match?.[1] ?? inner).trim();
+  const source2 = (match?.[1] ?? inner).trim();
   return {
     raw,
-    source,
+    source: source2,
     digits: match?.[2] === void 0 ? void 0 : Number(match[2]),
-    text: parseTextExpr(source)
+    text: parseTextExpr(source2)
   };
 }
 function templateSlots(text6) {
@@ -7967,7 +7967,7 @@ var init_contracts = __esm({
 
 // ../../packages/core/src/scene/rules/dynamic.ts
 function templateWalk(value, path2, level) {
-  if (typeof value === "string") return templateSources(value).map((source) => ({ path: path2, source }));
+  if (typeof value === "string") return templateSources(value).map((source2) => ({ path: path2, source: source2 }));
   if (level >= WALK_DEPTH) return [];
   if (Array.isArray(value))
     return value.flatMap((v2, k) => templateWalk(v2, `${path2}[${String(k)}]`, level + 1));
@@ -8061,7 +8061,7 @@ var init_nested = __esm({
     PRIMITIVE_REFERENCE = /^[a-z][a-z0-9_-]*\.[A-Za-z_][\w.]*$/;
     WALK_DEPTH2 = 6;
     at2 = (path2, k) => `${path2}[${String(k)}]`;
-    textual = (path2, value) => typeof value === "string" ? textConditions(parseTextExpr(value)).map((source) => ({ path: path2, source })) : [];
+    textual = (path2, value) => typeof value === "string" ? textConditions(parseTextExpr(value)).map((source2) => ({ path: path2, source: source2 })) : [];
     fields = (raw, path2, names2) => names2.flatMap((name) => values(`${path2}.${name}`, raw[name]));
     PART_FIELDS = ["x", "y", "width", "height", "rx", "ry", "cx", "cy", "r"];
     PART_MORE = ["x1", "y1", "x2", "y2", "visible", "opacity"];
@@ -8133,24 +8133,24 @@ var init_expressions = __esm({
         return parsed.ok ? [] : [violation("model-expr-parses", "model.expr", parsed.error.message)];
       }
     };
-    conditionsOf = (source) => source.includes("'") ? textConditions(parseTextExpr(source)) : [source];
+    conditionsOf = (source2) => source2.includes("'") ? textConditions(parseTextExpr(source2)) : [source2];
     propSources = (spec) => [
       ...indexed(spec).flatMap(
         ({ p: p2, path: path2 }) => Object.entries(p2).flatMap(
-          ([name, value]) => isExpressionProp(name, value) ? conditionsOf(value).map((source) => ({ path: `${path2}.${name}`, source })) : []
+          ([name, value]) => isExpressionProp(name, value) ? conditionsOf(value).map((source2) => ({ path: `${path2}.${name}`, source: source2 })) : []
         )
       ),
       ...nestedSources(spec)
     ];
     propExprParses = {
       id: "prop-expr-parses",
-      check: (spec) => propSources(spec).flatMap(({ path: path2, source }) => {
-        const parsed = parse(source);
+      check: (spec) => propSources(spec).flatMap(({ path: path2, source: source2 }) => {
+        const parsed = parse(source2);
         return parsed.ok ? [] : [violation("prop-expr-parses", path2, parsed.error.message)];
       })
     };
-    paramsIn = (source) => {
-      const parsed = parse(source);
+    paramsIn = (source2) => {
+      const parsed = parse(source2);
       return parsed.ok ? referencedParams(parsed.value) : [];
     };
     paramsDeclared = {
@@ -8159,14 +8159,14 @@ var init_expressions = __esm({
         const declared = declaredParams(spec);
         const sources2 = [
           ...spec.model.expr === void 0 ? [] : [{ path: "model.expr", source: spec.model.expr }],
-          ...Object.entries(derivedSources(spec.model.derived)).map(([name, source]) => ({
+          ...Object.entries(derivedSources(spec.model.derived)).map(([name, source2]) => ({
             path: `model.derived.${name}`,
-            source
+            source: source2
           })),
           ...propSources(spec)
         ];
         return sources2.flatMap(
-          ({ path: path2, source }) => paramsIn(source).filter((name) => !declared.has(name)).map((name) => violation("params-declared", path2, `$${name} is not a declared param`))
+          ({ path: path2, source: source2 }) => paramsIn(source2).filter((name) => !declared.has(name)).map((name) => violation("params-declared", path2, `$${name} is not a declared param`))
         );
       }
     };
@@ -9195,8 +9195,8 @@ var init_types2 = __esm({
 });
 
 // ../../packages/core/src/checks/model.ts
-function prepare(source, model, options2) {
-  const parsed = parse(source);
+function prepare(source2, model, options2) {
+  const parsed = parse(source2);
   if (!parsed.ok) return { ok: false, message: parsed.error.message };
   const context2 = modelContextFrom({
     expr: model.expr,
@@ -9229,8 +9229,8 @@ function paramSamples(model, t, limits) {
     const value = declaredAt(decl, t);
     if (value !== void 0) out[name] = value;
   }
-  for (const [name, source] of Object.entries(derivedSources(model.derived))) {
-    const parsed = parse(source);
+  for (const [name, source2] of Object.entries(derivedSources(model.derived))) {
+    const parsed = parse(source2);
     const value = parsed.ok ? evaluate(parsed.value, { params: out }, limits) : parsed;
     if (value.ok) out[name] = value.value;
   }
@@ -10089,7 +10089,7 @@ function textNow(item, answered, ctx) {
   return {
     text: joined(
       item.label,
-      evalTextExpr(expr, (source) => ctx.evalExpr(source))
+      evalTextExpr(expr, (source2) => ctx.evalExpr(source2))
     ),
     readout: expr.kind === "cond"
   };
@@ -10820,9 +10820,9 @@ var init_row_tone = __esm({
 });
 
 // ../../packages/scene-runtime/src/simulation/compile.ts
-function compileSource(source, what) {
+function compileSource(source2, what) {
   try {
-    return compileAst(parseOrThrow(source), source);
+    return compileAst(parseOrThrow(source2), source2);
   } catch (error2) {
     throw new RenderError(`simulation: ${what}: ${error2 instanceof Error ? error2.message : "invalid expression"}`);
   }
@@ -10837,10 +10837,10 @@ function runSafely(expr, params2, vars) {
 function compileSimulation(sim, params2, rand) {
   const names2 = Object.keys(sim.state);
   const exprs = names2.map((name) => {
-    const source = sim.step[name];
-    return source === void 0 ? void 0 : compileSource(source, name);
+    const source2 = sim.step[name];
+    return source2 === void 0 ? void 0 : compileSource(source2, name);
   });
-  const conservedExprs = (sim.conserved ?? []).map((source, k) => compileSource(source, `conserved[${String(k)}]`));
+  const conservedExprs = (sim.conserved ?? []).map((source2, k) => compileSource(source2, `conserved[${String(k)}]`));
   const vars = { t: 0, rand: 0 };
   const load = (state2, t) => {
     names2.forEach((name, i) => {
@@ -12384,27 +12384,27 @@ function compileCached(key, build5) {
 function createEvaluator(model, aliases, params2) {
   const context2 = modelContextFrom({ expr: model.expr, domain: model.domain, aliases });
   const key = `${model.expr ?? ""}|${String(model.domain)}|${[...aliases].join(",")}`;
-  return (source, vars = {}) => {
-    const compiled2 = compileCached(`${key}#${source}`, () => {
-      const ast = parseOrThrow(source);
-      return compileAst(context2 ? expandModelCalls(ast, context2) : ast, source);
+  return (source2, vars = {}) => {
+    const compiled2 = compileCached(`${key}#${source2}`, () => {
+      const ast = parseOrThrow(source2);
+      return compileAst(context2 ? expandModelCalls(ast, context2) : ast, source2);
     });
     return compiled2.run({ params: params2, vars });
   };
 }
 function modelFunction(model, params2) {
-  const source = model.expr;
-  if (source === void 0) return void 0;
-  const compiled2 = compileCached(`model#${source}`, () => compileAst(parseOrThrow(source), source));
+  const source2 = model.expr;
+  if (source2 === void 0) return void 0;
+  const compiled2 = compileCached(`model#${source2}`, () => compileAst(parseOrThrow(source2), source2));
   return (x) => {
     const result2 = compiled2.safeRun({ params: params2, vars: { x } });
     return result2.ok ? result2.value : Number.NaN;
   };
 }
 function expressionFunction(evaluate2) {
-  return (source) => (x) => {
+  return (source2) => (x) => {
     try {
-      return evaluate2(source, { x });
+      return evaluate2(source2, { x });
     } catch {
       return Number.NaN;
     }
@@ -12495,7 +12495,7 @@ function evalDerived(exprs, evaluate2) {
   return values2;
 }
 function withDerived(evaluate2, derived) {
-  return Object.keys(derived).length === 0 ? evaluate2 : (source, vars = {}) => evaluate2(source, { ...derived, ...vars });
+  return Object.keys(derived).length === 0 ? evaluate2 : (source2, vars = {}) => evaluate2(source2, { ...derived, ...vars });
 }
 var IDENTIFIER;
 var init_derived = __esm({
@@ -20902,30 +20902,30 @@ function placeCode(props, ctx) {
   const id2 = asString(props["id"], "");
   const key = `code:${id2}:${String(ctx.width)}x${String(ctx.height)}`;
   return ctx.memo(key, () => {
-    const source = codeOf(props, ctx);
+    const source2 = codeOf(props, ctx);
     const layout = layoutCode({
-      lines: source.lines,
-      startLine: source.startLine,
-      focused: firstFocused(source),
-      titled: source.title !== "",
+      lines: source2.lines,
+      startLine: source2.startLine,
+      focused: firstFocused(source2),
+      titled: source2.title !== "",
       width: ctx.width - rightGutter(id2, ctx),
       height: ctx.height
     });
-    return { source, layout };
+    return { source: source2, layout };
   });
 }
-function spanColumns(span2, source) {
-  const text6 = source.lines[span2.line] ?? "";
+function spanColumns(span2, source2) {
+  const text6 = source2.lines[span2.line] ?? "";
   const from = span2.from ?? text6.length - text6.trimStart().length;
   return [from, span2.to ?? text6.trimEnd().length];
 }
 function codeBoxOf(props, node, ctx) {
-  const { source, layout } = placeCode(props, ctx);
-  const span2 = source.spans.find((s) => s.id === node);
+  const { source: source2, layout } = placeCode(props, ctx);
+  const span2 = source2.spans.find((s) => s.id === node);
   const line3 = LINE_NAME.exec(node)?.[1];
   if (!span2)
-    return line3 === void 0 ? void 0 : lineBox(layout, Number(line3) - source.startLine);
-  const [from, to] = spanColumns(span2, source);
+    return line3 === void 0 ? void 0 : lineBox(layout, Number(line3) - source2.startLine);
+  const [from, to] = spanColumns(span2, source2);
   const box = columnsBox(layout, span2.line, from, to);
   return box && { ...box, w: layout.width - PAD7 / 2 - box.x };
 }
@@ -20937,15 +20937,15 @@ var init_place2 = __esm({
     init_items();
     init_layout7();
     init_source2();
-    firstFocused = (source) => source.focus.size === 0 ? 0 : Math.min(...source.focus) + 1;
+    firstFocused = (source2) => source2.focus.size === 0 ? 0 : Math.min(...source2.focus) + 1;
     LINE_NAME = /^L?(\d+)$/;
   }
 });
 
 // ../../packages/scene-runtime/src/primitives/code/derive.ts
 function deriveCode(props, ctx) {
-  const { source } = placeCode(props, ctx);
-  return { lines: source.lines.length, focused: firstFocused(source) };
+  const { source: source2 } = placeCode(props, ctx);
+  return { lines: source2.lines.length, focused: firstFocused(source2) };
 }
 var init_derive24 = __esm({
   "../../packages/scene-runtime/src/primitives/code/derive.ts"() {
@@ -20989,7 +20989,7 @@ var init_grammar = __esm({
       "css",
       "mlir"
     ];
-    rule = (kind, source) => ({ kind, re: new RegExp(source, "y") });
+    rule = (kind, source2) => ({ kind, re: new RegExp(source2, "y") });
     SLASH_LINE = rule("comment", String.raw`\/\/[^\n]*`);
     HASH_LINE = rule("comment", String.raw`#[^\n]*`);
     DASH_LINE = rule("comment", String.raw`--[^\n]*`);
@@ -21133,8 +21133,8 @@ function append(line3, kind, text6) {
   if (last2?.kind === kind) line3[line3.length - 1] = { kind, text: last2.text + text6, col: last2.col };
   else line3.push({ kind, text: text6, col: last2 ? last2.col + last2.text.length : 0 });
 }
-function highlight2(source, lang) {
-  const text6 = source.replaceAll("\r\n", "\n");
+function highlight2(source2, lang) {
+  const text6 = source2.replaceAll("\r\n", "\n");
   const grammar = grammarOf(lang);
   const lines = [];
   let line3 = [];
@@ -21161,21 +21161,21 @@ var init_highlight2 = __esm({
 });
 
 // ../../packages/scene-runtime/src/primitives/code/labels.ts
-function codeEnd(source, layout, line3) {
-  const chars = Math.min((source.lines[line3] ?? "").trimEnd().length, layout.maxChars);
+function codeEnd(source2, layout, line3) {
+  const chars = Math.min((source2.lines[line3] ?? "").trimEnd().length, layout.maxChars);
   return layout.codeX + chars * layout.charW;
 }
-function labelledRows(source, layout) {
+function labelledRows(source2, layout) {
   const rows2 = /* @__PURE__ */ new Map();
-  for (const span2 of source.spans) {
+  for (const span2 of source2.spans) {
     if (span2.label === "" || !isShown(layout, span2.line)) continue;
     rows2.set(span2.line, [...rows2.get(span2.line) ?? [], span2]);
   }
   for (const spans2 of rows2.values()) spans2.sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
   return rows2;
 }
-function guide(span2, source, layout, end) {
-  const [from, to] = spanColumns(span2, source);
+function guide(span2, source2, layout, end) {
+  const [from, to] = spanColumns(span2, source2);
   const box = columnsBox(layout, span2.line, from, to);
   if (!box || end - (box.x + box.w) < GAP6) return [];
   const y = box.y + box.h;
@@ -21193,13 +21193,13 @@ function guide(span2, source, layout, end) {
     })
   ];
 }
-function labelText(spans2, source, layout) {
-  const room = labelEdge(layout) - codeEnd(source, layout, spans2[0]?.line ?? 0) - GAP6;
+function labelText(spans2, source2, layout) {
+  const room = labelEdge(layout) - codeEnd(source2, layout, spans2[0]?.line ?? 0) - GAP6;
   const fit3 = charsFitting(room, LABEL_FONT * LABEL_ADVANCE);
   return fit3 < MIN_CHARS2 ? "" : ellipsize(spans2.map((s) => s.label).join(SEPARATOR), fit3);
 }
-function rowLabel(spans2, source, layout) {
-  const text6 = labelText(spans2, source, layout);
+function rowLabel(spans2, source2, layout) {
+  const text6 = labelText(spans2, source2, layout);
   if (text6 === "") return [];
   const line3 = spans2[0]?.line ?? 0;
   return [
@@ -21218,15 +21218,15 @@ function rowLabel(spans2, source, layout) {
     )
   ];
 }
-function labelStart(spans2, source, layout) {
-  const chars = labelText(spans2, source, layout).length;
+function labelStart(spans2, source2, layout) {
+  const chars = labelText(spans2, source2, layout).length;
   return labelEdge(layout) - (chars === 0 ? 0 : chars * LABEL_FONT * LABEL_ADVANCE + GAP6 / 2);
 }
-function spanLabels(source, layout, targeted) {
-  const rows2 = labelledRows(source, layout);
-  const labels = [...rows2.values()].flatMap((spans2) => rowLabel(spans2, source, layout));
-  const guides = source.spans.filter((s) => targeted.has(s.id) && isShown(layout, s.line)).flatMap((s) => {
-    return guide(s, source, layout, labelStart(rows2.get(s.line) ?? [], source, layout));
+function spanLabels(source2, layout, targeted) {
+  const rows2 = labelledRows(source2, layout);
+  const labels = [...rows2.values()].flatMap((spans2) => rowLabel(spans2, source2, layout));
+  const guides = source2.spans.filter((s) => targeted.has(s.id) && isShown(layout, s.line)).flatMap((s) => {
+    return guide(s, source2, layout, labelStart(rows2.get(s.line) ?? [], source2, layout));
   });
   return [...guides, ...labels];
 }
@@ -21298,7 +21298,7 @@ function focusBand(layout, line3) {
     h("rect", { x: box.x, y: box.y, width: 2, height: box.h, fill: color("accent") })
   ];
 }
-function row({ line: line3, tokens, source, layout }) {
+function row({ line: line3, tokens, source: source2, layout }) {
   const baseline = rowTop(layout, line3) + (layout.lineH + layout.font * 0.7) / 2;
   const number3 = h(
     "text",
@@ -21310,20 +21310,20 @@ function row({ line: line3, tokens, source, layout }) {
       "font-size": layout.font,
       fill: TEXT_MUTED
     },
-    [String(source.startLine + line3)]
+    [String(source2.startLine + line3)]
   );
-  const dimmed = source.dim.has(line3) && !source.focus.has(line3);
-  return h("g", { "data-line": source.startLine + line3, opacity: dimmed ? DIMMED : void 0 }, [
-    ...source.focus.has(line3) ? focusBand(layout, line3) : [],
+  const dimmed = source2.dim.has(line3) && !source2.focus.has(line3);
+  return h("g", { "data-line": source2.startLine + line3, opacity: dimmed ? DIMMED : void 0 }, [
+    ...source2.focus.has(line3) ? focusBand(layout, line3) : [],
     number3,
     ...codeText(tokens, layout, baseline)
   ]);
 }
-function spanNode2(span2, source, layout) {
-  const [from, to] = spanColumns(span2, source);
+function spanNode2(span2, source2, layout) {
+  const [from, to] = spanColumns(span2, source2);
   const box = columnsBox(layout, span2.line, from, to);
   if (!box) return [];
-  const selected = source.selected.has(span2.id);
+  const selected = source2.selected.has(span2.id);
   return [
     h("rect", {
       "data-span": span2.id,
@@ -21340,21 +21340,21 @@ function spanNode2(span2, source, layout) {
   ];
 }
 function renderCode(props, ctx) {
-  const { source, layout } = placeCode(props, ctx);
-  const tokens = highlight2(source.lines.join("\n"), source.lang);
+  const { source: source2, layout } = placeCode(props, ctx);
+  const tokens = highlight2(source2.lines.join("\n"), source2.lang);
   const shown2 = Array.from({ length: layout.rows }, (_, k) => layout.first + k);
   const fit3 = charsFitting(layout.width - 2 * PAD7, 12 * 0.6);
-  const title = source.title === "" ? [] : [uiText({ x: PAD7, y: layout.titleY, "font-weight": 600 }, ellipsize(source.title, fit3))];
-  const spans2 = source.spans.filter((s) => isShown(layout, s.line)).flatMap((s) => spanNode2(s, source, layout));
-  const rows2 = shown2.map((line3) => row({ line: line3, tokens: tokens[line3] ?? [], source, layout }));
-  const cut3 = source.lines.length - layout.rows;
+  const title = source2.title === "" ? [] : [uiText({ x: PAD7, y: layout.titleY, "font-weight": 600 }, ellipsize(source2.title, fit3))];
+  const spans2 = source2.spans.filter((s) => isShown(layout, s.line)).flatMap((s) => spanNode2(s, source2, layout));
+  const rows2 = shown2.map((line3) => row({ line: line3, tokens: tokens[line3] ?? [], source: source2, layout }));
+  const cut3 = source2.lines.length - layout.rows;
   const id2 = asString(props["id"], "");
   const targeted = new Set(calloutsAt(ctx.primitives, id2).map((c) => c.piece));
   return [
     h(
       "g",
       { "data-primitive": "code", "data-id": id2, "data-lines-cut": cut3 > 0 ? cut3 : void 0 },
-      [...title, ...spans2, ...rows2, ...spanLabels(source, layout, targeted)]
+      [...title, ...spans2, ...rows2, ...spanLabels(source2, layout, targeted)]
     )
   ];
 }
@@ -21949,7 +21949,7 @@ function toneOf2(props, fallback, ctx) {
   const tone = props["tone"];
   if (typeof tone !== "string") return base;
   return materialOf(
-    evalTextExpr(parseTextExpr(tone), (source) => ctx.evalExpr(source)),
+    evalTextExpr(parseTextExpr(tone), (source2) => ctx.evalExpr(source2)),
     base
   );
 }
@@ -22390,8 +22390,8 @@ var init_plot_anchor = __esm({
 });
 
 // ../../packages/scene-runtime/src/primitives/callouts/drawn.ts
-function pairsOf2(source) {
-  const values2 = (source.match(NUMBER3) ?? []).map(Number);
+function pairsOf2(source2) {
+  const values2 = (source2.match(NUMBER3) ?? []).map(Number);
   return Array.from({ length: Math.floor(values2.length / 2) }, (_, k) => ({
     x: values2[2 * k] ?? 0,
     y: values2[2 * k + 1] ?? 0
@@ -23732,8 +23732,8 @@ function effectiveNode(nodes, id2, seen = /* @__PURE__ */ new Set()) {
   seen.add(id2);
   const raw = nodes.find((node2) => object3(node2)["id"] === id2);
   if (!raw) return void 0;
-  const node = object3(raw), source = node["copyOf"];
-  return typeof source === "string" ? { ...effectiveNode(nodes, source, seen), ...node } : node;
+  const node = object3(raw), source2 = node["copyOf"];
+  return typeof source2 === "string" ? { ...effectiveNode(nodes, source2, seen), ...node } : node;
 }
 var object3;
 var init_stage_references = __esm({
@@ -24788,17 +24788,17 @@ function expressionSources(spec, ext) {
       ([name, value]) => typeof value === "string" && (name === "of" || name === "value" || value.startsWith("$")) && value !== "model" ? [{ path: `primitives[${String(i)}].${name}`, source: value }] : []
     )
   );
-  const derived = Object.entries(ext.derived).map(([k, source]) => ({
+  const derived = Object.entries(ext.derived).map(([k, source2]) => ({
     path: `model.derived.${k}`,
-    source
+    source: source2
   }));
-  const sim = Object.entries(ext.simulation?.step ?? {}).map(([k, source]) => ({
+  const sim = Object.entries(ext.simulation?.step ?? {}).map(([k, source2]) => ({
     path: `model.simulation.step.${k}`,
-    source
+    source: source2
   }));
-  const conserved = (ext.simulation?.conserved ?? []).map((source, k) => ({
+  const conserved = (ext.simulation?.conserved ?? []).map((source2, k) => ({
     path: `model.simulation.conserved[${String(k)}]`,
-    source
+    source: source2
   }));
   const model = spec.model.expr === void 0 ? [] : [{ path: "model.expr", source: spec.model.expr }];
   return [...model, ...derived, ...sim, ...conserved, ...fromProps];
@@ -24845,9 +24845,9 @@ var init_rules2 = __esm({
       id: "params-declared-v2",
       check(spec) {
         const declared = declaredParams2(spec, ext);
-        return expressionSources(spec, ext).flatMap(({ path: path2, source }) => {
-          if (PRIMITIVE_REF.test(source)) return [];
-          const parsed = parse(source);
+        return expressionSources(spec, ext).flatMap(({ path: path2, source: source2 }) => {
+          if (PRIMITIVE_REF.test(source2)) return [];
+          const parsed = parse(source2);
           if (!parsed.ok)
             return path2.startsWith("primitives") ? [] : [v("expr-parses", path2, parsed.error.message)];
           return referencedParams(parsed.value).filter((n2) => !declared.has(n2)).map((n2) => v("params-declared-v2", path2, `$${n2} is not declared`));
@@ -25040,9 +25040,9 @@ function createContext(input2) {
     primitives: props,
     derived,
     evalExpr: evaluate2,
-    evalInitial(source, vars) {
+    evalInitial(source2, vars) {
       initial ??= initialEvaluator(input2, aliases);
-      return initial(source, vars);
+      return initial(source2, vars);
     },
     initialPropsOf(id2) {
       initialProps ??= input2.initialProps?.() ?? props;
@@ -25711,8 +25711,8 @@ var init_chips = __esm({
 function heightOf3(p2, ctx) {
   if (p2["type"] === "text-frame") return contentHeight(frameText(p2, structureCtx(p2, ctx)).layout);
   if (p2["type"] === "code") {
-    const { source, layout: layout2 } = placeCode(p2, ctx);
-    return layout2.top + source.lines.length * layout2.lineH + PAD7;
+    const { source: source2, layout: layout2 } = placeCode(p2, ctx);
+    return layout2.top + source2.lines.length * layout2.lineH + PAD7;
   }
   if (p2["type"] !== "table") return void 0;
   const inner = tableCtx(p2, ctx);
@@ -26768,9 +26768,9 @@ function paintedProblems(tree3, ids, width, height2) {
   ];
 }
 function readsX(of, model) {
-  const source = of === "model" && typeof model.expr === "string" ? model.expr : of;
-  if (typeof source !== "string") return true;
-  const parsed = parse(source);
+  const source2 = of === "model" && typeof model.expr === "string" ? model.expr : of;
+  if (typeof source2 !== "string") return true;
+  const parsed = parse(source2);
   return !parsed.ok || parsed.value.kind === "ident" || freeVariables(parsed.value).includes("x");
 }
 function displayReport(input2, options2 = {}) {
@@ -32230,11 +32230,11 @@ var init_affine = __esm({
 });
 
 // ../../packages/scene-stage/src/geometry/svg-matrix.ts
-function svgMatrix(source) {
-  if (source.replace(/([A-Za-z]+)\s*\(([^)]*)\)/g, "").trim())
+function svgMatrix(source2) {
+  if (source2.replace(/([A-Za-z]+)\s*\(([^)]*)\)/g, "").trim())
     throw new Error("invalid SVG transform syntax");
   let m = IDENTITY2;
-  for (const match of source.matchAll(/([A-Za-z]+)\s*\(([^)]*)\)/g)) {
+  for (const match of source2.matchAll(/([A-Za-z]+)\s*\(([^)]*)\)/g)) {
     const a = (match[2] ?? "").trim().split(/[\s,]+/).filter(Boolean).map(Number);
     if (a.some((v2) => !Number.isFinite(v2))) throw new Error("invalid SVG transform");
     m = multiply(m, operation(match[1] ?? "", a));
@@ -32292,10 +32292,10 @@ function extrema(points) {
   }
   return ts.filter((t) => t >= 0 && t <= 1).map((t) => curve2(points, t));
 }
-function pathBounds(source, matrix = IDENTITY2) {
+function pathBounds(source2, matrix = IDENTITY2) {
   let current = point4(), start2 = point4();
   const points = [];
-  const path2 = (0, import_svgpath2.default)(source).abs().unshort().unarc();
+  const path2 = (0, import_svgpath2.default)(source2).abs().unshort().unarc();
   const error2 = Reflect.get(path2, "err");
   if (typeof error2 === "string" && error2) throw new Error(`invalid SVG path: ${error2}`);
   path2.iterate((segment2) => {
@@ -32478,7 +32478,7 @@ function fitted3(node, box) {
     viewport: { width: vw, height: vh }
   };
 }
-function useFrame(node, source, parent) {
+function useFrame(node, source2, parent) {
   const offset = [
     1,
     0,
@@ -32487,28 +32487,28 @@ function useFrame(node, source, parent) {
     svgLength(node.attrs["x"], parent.width),
     svgLength(node.attrs["y"], parent.height)
   ];
-  if (source.tag !== "symbol" && source.tag !== "svg")
+  if (source2.tag !== "symbol" && source2.tag !== "svg")
     return {
-      node: source,
+      node: source2,
       frame: {
         matrix: offset,
         viewport: parent
       }
     };
   const attrs = {
-    ...source.attrs,
+    ...source2.attrs,
     ...Object.fromEntries(
       Object.entries(node.attrs).filter(([key]) => ["width", "height"].includes(key))
     )
   };
-  const frame = svgViewport({ ...source, attrs }, parent);
-  const sourceTransform = svgMatrix(String(source.attrs["transform"] ?? ""));
+  const frame = svgViewport({ ...source2, attrs }, parent);
+  const sourceTransform = svgMatrix(String(source2.attrs["transform"] ?? ""));
   return {
     node: {
-      ...source,
+      ...source2,
       tag: "g",
       attrs: Object.fromEntries(
-        Object.entries(source.attrs).filter(([key]) => key !== "transform")
+        Object.entries(source2.attrs).filter(([key]) => key !== "transform")
       )
     },
     frame: { ...frame, matrix: multiply(offset, multiply(sourceTransform, frame.matrix)) }
@@ -32615,9 +32615,9 @@ var init_geometry9 = __esm({
         return [own2, reused].filter((b) => b !== void 0);
       }
       reuse(node, state2) {
-        const ref = String(node.attrs["href"] ?? node.attrs["xlink:href"] ?? "").slice(1), source = this.ids.get(ref);
-        if (!source) return void 0;
-        const reused = useFrame(node, source, state2.viewport);
+        const ref = String(node.attrs["href"] ?? node.attrs["xlink:href"] ?? "").slice(1), source2 = this.ids.get(ref);
+        if (!source2) return void 0;
+        const reused = useFrame(node, source2, state2.viewport);
         return this.visit(reused.node, {
           matrix: multiply(state2.matrix, reused.frame.matrix),
           viewport: reused.frame.viewport,
@@ -34641,8 +34641,8 @@ var init_svg_opacity = __esm({
 });
 
 // ../../packages/scene-stage/src/assets/svg.ts
-function importSvg(source) {
-  if (new TextEncoder().encode(source).length > 1024 * 1024)
+function importSvg(source2) {
+  if (new TextEncoder().encode(source2).length > 1024 * 1024)
     throw new Error("SVG exceeds 1 MiB budget");
   const parser = new import_saxes.SaxesParser({ xmlns: false }), stack = [], ids = /* @__PURE__ */ new Set();
   let root, count = 0, vertices = 0, textLength = 0;
@@ -34674,7 +34674,7 @@ function importSvg(source) {
   parser.on("closetag", () => {
     stack.pop();
   });
-  parser.write(source).close();
+  parser.write(source2).close();
   if (!root || root.tag !== "svg") throw new Error("asset must have an SVG root");
   const { tree: tree3, view } = normalizedRoot(root);
   validateReferences(tree3, ids);
@@ -34891,12 +34891,12 @@ function prepareMath(node, typeset) {
 }
 function prepareImage(node, assets, graphics) {
   if (node.kind !== "svg" && node.kind !== "image") return;
-  const source = assets[node.asset ?? ""];
-  if (!source) throw new Error("missing image resource");
+  const source2 = assets[node.asset ?? ""];
+  if (!source2) throw new Error("missing image resource");
   if (node.kind !== "svg") return;
-  if (!source.startsWith("data:image/svg+xml;base64,")) throw new Error("missing SVG resource");
+  if (!source2.startsWith("data:image/svg+xml;base64,")) throw new Error("missing SVG resource");
   const graphic = importSvg(
-    new TextDecoder().decode(Uint8Array.from(atob(source.slice(26)), (c) => c.charCodeAt(0)))
+    new TextDecoder().decode(Uint8Array.from(atob(source2.slice(26)), (c) => c.charCodeAt(0)))
   );
   if (node.assetParts?.some((id2) => !graphic.parts.includes(id2)))
     throw new Error("unknown declared SVG part");
@@ -88493,8 +88493,8 @@ function tree2(node) {
   }
   return h(adaptor.kind(el), attrs, children2);
 }
-function renderMath(source) {
-  const node = document2.convert(source, { display: true });
+function renderMath(source2) {
+  const node = document2.convert(source2, { display: true });
   const svg = adaptor.tags(node, "svg")[0];
   if (!svg || adaptor.tags(svg, "merror").length || adaptor.outerHTML(svg).includes('data-mml-node="merror"'))
     throw new Error("invalid mathematical expression");
@@ -88544,7 +88544,7 @@ function sourceOf(tex, parts) {
   if (tex.length > 12e3 || FORBIDDEN.test(tex) || Object.values(parts).some((p2) => FORBIDDEN.test(p2)))
     throw new Error("unsupported math source or resource macro");
   const seen = /* @__PURE__ */ new Set();
-  const source = tex.replace(/\{\{([A-Za-z][\w-]*)\}\}/g, (_match, id2) => {
+  const source2 = tex.replace(/\{\{([A-Za-z][\w-]*)\}\}/g, (_match, id2) => {
     if (seen.has(id2) || !Object.hasOwn(parts, id2))
       throw new Error("ambiguous or unknown math part");
     if (!/^[A-Za-z][\w-]{0,60}$/.test(id2)) throw new Error("invalid math part id");
@@ -88552,16 +88552,16 @@ function sourceOf(tex, parts) {
     return `\\cssId{aporia-part-${id2}}{${parts[id2] ?? ""}}`;
   });
   if (Object.keys(parts).some((id2) => !seen.has(id2))) throw new Error("unused math part");
-  return source;
+  return source2;
 }
 function typesetMath(tex, parts = {}) {
-  const source = sourceOf(tex, parts), old = graphicCache.get(source);
+  const source2 = sourceOf(tex, parts), old = graphicCache.get(source2);
   if (old?.kind === "math") {
     return old.graphic;
   }
-  const rendered = renderMath(source), graphic = immutable({ ...rendered, parts: Object.keys(parts) });
+  const rendered = renderMath(source2), graphic = immutable({ ...rendered, parts: Object.keys(parts) });
   const size2 = new TextEncoder().encode(JSON.stringify(graphic)).byteLength;
-  graphicCache.set(source, { kind: "math", graphic }, size2);
+  graphicCache.set(source2, { kind: "math", graphic }, size2);
   return graphic;
 }
 var FORBIDDEN;
@@ -92892,36 +92892,36 @@ var init_three_core = __esm({
        * @param {Texture} source - The texture to copy.
        * @return {Texture} A reference to this instance.
        */
-      copy(source) {
-        this.name = source.name;
-        this.source = source.source;
-        this.mipmaps = source.mipmaps.slice(0);
-        this.mapping = source.mapping;
-        this.channel = source.channel;
-        this.wrapS = source.wrapS;
-        this.wrapT = source.wrapT;
-        this.magFilter = source.magFilter;
-        this.minFilter = source.minFilter;
-        this.anisotropy = source.anisotropy;
-        this.format = source.format;
-        this.internalFormat = source.internalFormat;
-        this.type = source.type;
-        this.normalized = source.normalized;
-        this.offset.copy(source.offset);
-        this.repeat.copy(source.repeat);
-        this.center.copy(source.center);
-        this.rotation = source.rotation;
-        this.matrixAutoUpdate = source.matrixAutoUpdate;
-        this.matrix.copy(source.matrix);
-        this.generateMipmaps = source.generateMipmaps;
-        this.premultiplyAlpha = source.premultiplyAlpha;
-        this.flipY = source.flipY;
-        this.unpackAlignment = source.unpackAlignment;
-        this.colorSpace = source.colorSpace;
-        this.renderTarget = source.renderTarget;
-        this.isRenderTargetTexture = source.isRenderTargetTexture;
-        this.isArrayTexture = source.isArrayTexture;
-        this.userData = JSON.parse(JSON.stringify(source.userData));
+      copy(source2) {
+        this.name = source2.name;
+        this.source = source2.source;
+        this.mipmaps = source2.mipmaps.slice(0);
+        this.mapping = source2.mapping;
+        this.channel = source2.channel;
+        this.wrapS = source2.wrapS;
+        this.wrapT = source2.wrapT;
+        this.magFilter = source2.magFilter;
+        this.minFilter = source2.minFilter;
+        this.anisotropy = source2.anisotropy;
+        this.format = source2.format;
+        this.internalFormat = source2.internalFormat;
+        this.type = source2.type;
+        this.normalized = source2.normalized;
+        this.offset.copy(source2.offset);
+        this.repeat.copy(source2.repeat);
+        this.center.copy(source2.center);
+        this.rotation = source2.rotation;
+        this.matrixAutoUpdate = source2.matrixAutoUpdate;
+        this.matrix.copy(source2.matrix);
+        this.generateMipmaps = source2.generateMipmaps;
+        this.premultiplyAlpha = source2.premultiplyAlpha;
+        this.flipY = source2.flipY;
+        this.unpackAlignment = source2.unpackAlignment;
+        this.colorSpace = source2.colorSpace;
+        this.renderTarget = source2.renderTarget;
+        this.isRenderTargetTexture = source2.isRenderTargetTexture;
+        this.isArrayTexture = source2.isArrayTexture;
+        this.userData = JSON.parse(JSON.stringify(source2.userData));
         this.needsUpdate = true;
         return this;
       }
@@ -94002,41 +94002,41 @@ var init_three_core = __esm({
        * @param {RenderTarget} source - The render target to copy.
        * @return {RenderTarget} A reference to this instance.
        */
-      copy(source) {
-        this.width = source.width;
-        this.height = source.height;
-        this.depth = source.depth;
-        this.scissor.copy(source.scissor);
-        this.scissorTest = source.scissorTest;
-        this.viewport.copy(source.viewport);
+      copy(source2) {
+        this.width = source2.width;
+        this.height = source2.height;
+        this.depth = source2.depth;
+        this.scissor.copy(source2.scissor);
+        this.scissorTest = source2.scissorTest;
+        this.viewport.copy(source2.viewport);
         this.textures.length = 0;
-        for (let i = 0, il = source.textures.length; i < il; i++) {
-          this.textures[i] = source.textures[i].clone();
+        for (let i = 0, il = source2.textures.length; i < il; i++) {
+          this.textures[i] = source2.textures[i].clone();
           this.textures[i].isRenderTargetTexture = true;
           this.textures[i].renderTarget = this;
-          const image2 = Object.assign({}, source.textures[i].image);
+          const image2 = Object.assign({}, source2.textures[i].image);
           this.textures[i].source = new TextureSource(image2);
         }
-        this.depthBuffer = source.depthBuffer;
-        this.stencilBuffer = source.stencilBuffer;
-        this.resolveColorBuffer = source.resolveColorBuffer;
-        this.resolveDepthBuffer = source.resolveDepthBuffer;
-        this.resolveStencilBuffer = source.resolveStencilBuffer;
-        this.storeMultisampledColorBuffer = source.storeMultisampledColorBuffer;
-        this.storeMultisampledDepthBuffer = source.storeMultisampledDepthBuffer;
-        this.storeMultisampledStencilBuffer = source.storeMultisampledStencilBuffer;
-        if (source.depthTexture !== null) {
-          if (source.depthTexture.renderTarget === source) {
-            const depthTexture = source.depthTexture.clone();
+        this.depthBuffer = source2.depthBuffer;
+        this.stencilBuffer = source2.stencilBuffer;
+        this.resolveColorBuffer = source2.resolveColorBuffer;
+        this.resolveDepthBuffer = source2.resolveDepthBuffer;
+        this.resolveStencilBuffer = source2.resolveStencilBuffer;
+        this.storeMultisampledColorBuffer = source2.storeMultisampledColorBuffer;
+        this.storeMultisampledDepthBuffer = source2.storeMultisampledDepthBuffer;
+        this.storeMultisampledStencilBuffer = source2.storeMultisampledStencilBuffer;
+        if (source2.depthTexture !== null) {
+          if (source2.depthTexture.renderTarget === source2) {
+            const depthTexture = source2.depthTexture.clone();
             depthTexture.renderTarget = null;
             this.depthTexture = depthTexture;
           } else {
-            this.depthTexture = source.depthTexture;
+            this.depthTexture = source2.depthTexture;
           }
         }
-        this.samples = source.samples;
-        this.multiview = source.multiview;
-        this.useArrayDepthTexture = source.useArrayDepthTexture;
+        this.samples = source2.samples;
+        this.multiview = source2.multiview;
+        this.useArrayDepthTexture = source2.useArrayDepthTexture;
         return this;
       }
       /**
@@ -94089,9 +94089,9 @@ var init_three_core = __esm({
        * @param {DataArrayTexture} source - The texture to copy.
        * @return {DataArrayTexture} A reference to this instance.
        */
-      copy(source) {
-        super.copy(source);
-        this.wrapR = source.wrapR;
+      copy(source2) {
+        super.copy(source2);
+        this.wrapR = source2.wrapR;
         return this;
       }
       /**
@@ -94139,9 +94139,9 @@ var init_three_core = __esm({
        * @param {Data3DTexture} source - The texture to copy.
        * @return {Data3DTexture} A reference to this instance.
        */
-      copy(source) {
-        super.copy(source);
-        this.wrapR = source.wrapR;
+      copy(source2) {
+        super.copy(source2);
+        this.wrapR = source2.wrapR;
         return this;
       }
     };
@@ -96557,31 +96557,31 @@ var init_three_core = __esm({
        * @param {boolean} [recursive=true] - When set to `true`, descendants of the 3D object are cloned.
        * @return {Object3D} A reference to this instance.
        */
-      copy(source, recursive = true) {
-        this.name = source.name;
-        this.up.copy(source.up);
-        this.position.copy(source.position);
-        this.rotation.order = source.rotation.order;
-        this.quaternion.copy(source.quaternion);
-        this.scale.copy(source.scale);
-        this.pivot = source.pivot !== null ? source.pivot.clone() : null;
-        this.matrix.copy(source.matrix);
-        this.matrixWorld.copy(source.matrixWorld);
-        this.matrixAutoUpdate = source.matrixAutoUpdate;
-        this.matrixWorldAutoUpdate = source.matrixWorldAutoUpdate;
-        this.matrixWorldNeedsUpdate = source.matrixWorldNeedsUpdate;
-        this.layers.mask = source.layers.mask;
-        this.visible = source.visible;
-        this.castShadow = source.castShadow;
-        this.receiveShadow = source.receiveShadow;
-        this.frustumCulled = source.frustumCulled;
-        this.renderOrder = source.renderOrder;
-        this.static = source.static;
-        this.animations = source.animations.slice();
-        this.userData = JSON.parse(JSON.stringify(source.userData));
+      copy(source2, recursive = true) {
+        this.name = source2.name;
+        this.up.copy(source2.up);
+        this.position.copy(source2.position);
+        this.rotation.order = source2.rotation.order;
+        this.quaternion.copy(source2.quaternion);
+        this.scale.copy(source2.scale);
+        this.pivot = source2.pivot !== null ? source2.pivot.clone() : null;
+        this.matrix.copy(source2.matrix);
+        this.matrixWorld.copy(source2.matrixWorld);
+        this.matrixAutoUpdate = source2.matrixAutoUpdate;
+        this.matrixWorldAutoUpdate = source2.matrixWorldAutoUpdate;
+        this.matrixWorldNeedsUpdate = source2.matrixWorldNeedsUpdate;
+        this.layers.mask = source2.layers.mask;
+        this.visible = source2.visible;
+        this.castShadow = source2.castShadow;
+        this.receiveShadow = source2.receiveShadow;
+        this.frustumCulled = source2.frustumCulled;
+        this.renderOrder = source2.renderOrder;
+        this.static = source2.static;
+        this.animations = source2.animations.slice();
+        this.userData = JSON.parse(JSON.stringify(source2.userData));
         if (recursive === true) {
-          for (let i = 0; i < source.children.length; i++) {
-            const child = source.children[i];
+          for (let i = 0; i < source2.children.length; i++) {
+            const child = source2.children[i];
             this.add(child.clone());
           }
         }
@@ -97626,18 +97626,18 @@ var init_three_core = __esm({
           __THREE_DEVTOOLS__.dispatchEvent(new CustomEvent("observe", { detail: this }));
         }
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        if (source.background !== null) this.background = source.background.clone();
-        if (source.environment !== null) this.environment = source.environment.clone();
-        if (source.fog !== null) this.fog = source.fog.clone();
-        this.backgroundBlurriness = source.backgroundBlurriness;
-        this.backgroundIntensity = source.backgroundIntensity;
-        this.backgroundRotation.copy(source.backgroundRotation);
-        this.environmentIntensity = source.environmentIntensity;
-        this.environmentRotation.copy(source.environmentRotation);
-        if (source.overrideMaterial !== null) this.overrideMaterial = source.overrideMaterial.clone();
-        this.matrixAutoUpdate = source.matrixAutoUpdate;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        if (source2.background !== null) this.background = source2.background.clone();
+        if (source2.environment !== null) this.environment = source2.environment.clone();
+        if (source2.fog !== null) this.fog = source2.fog.clone();
+        this.backgroundBlurriness = source2.backgroundBlurriness;
+        this.backgroundIntensity = source2.backgroundIntensity;
+        this.backgroundRotation.copy(source2.backgroundRotation);
+        this.environmentIntensity = source2.environmentIntensity;
+        this.environmentRotation.copy(source2.environmentRotation);
+        if (source2.overrideMaterial !== null) this.overrideMaterial = source2.overrideMaterial.clone();
+        this.matrixAutoUpdate = source2.matrixAutoUpdate;
         return this;
       }
       toJSON(meta) {
@@ -98633,14 +98633,14 @@ var init_three_core = __esm({
        * @param {BufferAttribute} source - The buffer attribute to copy.
        * @return {BufferAttribute} A reference to this instance.
        */
-      copy(source) {
-        this.name = source.name;
-        this.array = new source.array.constructor(source.array);
-        this.itemSize = source.itemSize;
-        this.count = source.count;
-        this.normalized = source.normalized;
-        this.usage = source.usage;
-        this.gpuType = source.gpuType;
+      copy(source2) {
+        this.name = source2.name;
+        this.array = new source2.array.constructor(source2.array);
+        this.itemSize = source2.itemSize;
+        this.count = source2.count;
+        this.normalized = source2.normalized;
+        this.usage = source2.usage;
+        this.gpuType = source2.gpuType;
         return this;
       }
       /**
@@ -100000,7 +100000,7 @@ var init_three_core = __esm({
        * @param {BufferGeometry} source - The geometry to copy.
        * @return {BufferGeometry} A reference to this instance.
        */
-      copy(source) {
+      copy(source2) {
         this.index = null;
         this.attributes = {};
         this.morphAttributes = {};
@@ -100008,17 +100008,17 @@ var init_three_core = __esm({
         this.boundingBox = null;
         this.boundingSphere = null;
         const data = {};
-        this.name = source.name;
-        const index = source.index;
+        this.name = source2.name;
+        const index = source2.index;
         if (index !== null) {
           this.setIndex(index.clone());
         }
-        const attributes2 = source.attributes;
+        const attributes2 = source2.attributes;
         for (const name in attributes2) {
           const attribute = attributes2[name];
           this.setAttribute(name, attribute.clone(data));
         }
-        const morphAttributes = source.morphAttributes;
+        const morphAttributes = source2.morphAttributes;
         for (const name in morphAttributes) {
           const array3 = [];
           const morphAttribute = morphAttributes[name];
@@ -100027,24 +100027,24 @@ var init_three_core = __esm({
           }
           this.morphAttributes[name] = array3;
         }
-        this.morphTargetsRelative = source.morphTargetsRelative;
-        const groups = source.groups;
+        this.morphTargetsRelative = source2.morphTargetsRelative;
+        const groups = source2.groups;
         for (let i = 0, l = groups.length; i < l; i++) {
           const group = groups[i];
           this.addGroup(group.start, group.count, group.materialIndex);
         }
-        const boundingBox = source.boundingBox;
+        const boundingBox = source2.boundingBox;
         if (boundingBox !== null) {
           this.boundingBox = boundingBox.clone();
         }
-        const boundingSphere = source.boundingSphere;
+        const boundingSphere = source2.boundingSphere;
         if (boundingSphere !== null) {
           this.boundingSphere = boundingSphere.clone();
         }
-        this.drawRange.start = source.drawRange.start;
-        this.drawRange.count = source.drawRange.count;
-        this.userData = source.userData;
-        this._transformed = source._transformed;
+        this.drawRange.start = source2.drawRange.start;
+        this.drawRange.count = source2.drawRange.count;
+        this.userData = source2.userData;
+        this._transformed = source2._transformed;
         return this;
       }
       /**
@@ -100122,11 +100122,11 @@ var init_three_core = __esm({
        * @param {InterleavedBuffer} source - The interleaved buffer to copy.
        * @return {InterleavedBuffer} A reference to this instance.
        */
-      copy(source) {
-        this.array = new source.array.constructor(source.array);
-        this.count = source.count;
-        this.stride = source.stride;
-        this.usage = source.usage;
+      copy(source2) {
+        this.array = new source2.array.constructor(source2.array);
+        this.count = source2.count;
+        this.stride = source2.stride;
+        this.usage = source2.usage;
         return this;
       }
       /**
@@ -101321,33 +101321,33 @@ var init_three_core = __esm({
        * @param {Material} source - The material to copy.
        * @return {Material} A reference to this instance.
        */
-      copy(source) {
-        this.name = source.name;
-        this.blending = source.blending;
-        this.side = source.side;
-        this.vertexColors = source.vertexColors;
-        this.opacity = source.opacity;
-        this.transparent = source.transparent;
-        this.blendSrc = source.blendSrc;
-        this.blendDst = source.blendDst;
-        this.blendEquation = source.blendEquation;
-        this.blendSrcAlpha = source.blendSrcAlpha;
-        this.blendDstAlpha = source.blendDstAlpha;
-        this.blendEquationAlpha = source.blendEquationAlpha;
-        this.blendColor.copy(source.blendColor);
-        this.blendAlpha = source.blendAlpha;
-        this.depthFunc = source.depthFunc;
-        this.depthTest = source.depthTest;
-        this.depthWrite = source.depthWrite;
-        this.stencilWriteMask = source.stencilWriteMask;
-        this.stencilFunc = source.stencilFunc;
-        this.stencilRef = source.stencilRef;
-        this.stencilFuncMask = source.stencilFuncMask;
-        this.stencilFail = source.stencilFail;
-        this.stencilZFail = source.stencilZFail;
-        this.stencilZPass = source.stencilZPass;
-        this.stencilWrite = source.stencilWrite;
-        const srcPlanes = source.clippingPlanes;
+      copy(source2) {
+        this.name = source2.name;
+        this.blending = source2.blending;
+        this.side = source2.side;
+        this.vertexColors = source2.vertexColors;
+        this.opacity = source2.opacity;
+        this.transparent = source2.transparent;
+        this.blendSrc = source2.blendSrc;
+        this.blendDst = source2.blendDst;
+        this.blendEquation = source2.blendEquation;
+        this.blendSrcAlpha = source2.blendSrcAlpha;
+        this.blendDstAlpha = source2.blendDstAlpha;
+        this.blendEquationAlpha = source2.blendEquationAlpha;
+        this.blendColor.copy(source2.blendColor);
+        this.blendAlpha = source2.blendAlpha;
+        this.depthFunc = source2.depthFunc;
+        this.depthTest = source2.depthTest;
+        this.depthWrite = source2.depthWrite;
+        this.stencilWriteMask = source2.stencilWriteMask;
+        this.stencilFunc = source2.stencilFunc;
+        this.stencilRef = source2.stencilRef;
+        this.stencilFuncMask = source2.stencilFuncMask;
+        this.stencilFail = source2.stencilFail;
+        this.stencilZFail = source2.stencilZFail;
+        this.stencilZPass = source2.stencilZPass;
+        this.stencilWrite = source2.stencilWrite;
+        const srcPlanes = source2.clippingPlanes;
         let dstPlanes = null;
         if (srcPlanes !== null) {
           const n2 = srcPlanes.length;
@@ -101357,24 +101357,24 @@ var init_three_core = __esm({
           }
         }
         this.clippingPlanes = dstPlanes;
-        this.clipIntersection = source.clipIntersection;
-        this.clipShadows = source.clipShadows;
-        this.shadowSide = source.shadowSide;
-        this.colorWrite = source.colorWrite;
-        this.precision = source.precision;
-        this.polygonOffset = source.polygonOffset;
-        this.polygonOffsetFactor = source.polygonOffsetFactor;
-        this.polygonOffsetUnits = source.polygonOffsetUnits;
-        this.dithering = source.dithering;
-        this.alphaTest = source.alphaTest;
-        this.alphaHash = source.alphaHash;
-        this.alphaToCoverage = source.alphaToCoverage;
-        this.premultipliedAlpha = source.premultipliedAlpha;
-        this.forceSinglePass = source.forceSinglePass;
-        this.allowOverride = source.allowOverride;
-        this.visible = source.visible;
-        this.toneMapped = source.toneMapped;
-        this.userData = JSON.parse(JSON.stringify(source.userData));
+        this.clipIntersection = source2.clipIntersection;
+        this.clipShadows = source2.clipShadows;
+        this.shadowSide = source2.shadowSide;
+        this.colorWrite = source2.colorWrite;
+        this.precision = source2.precision;
+        this.polygonOffset = source2.polygonOffset;
+        this.polygonOffsetFactor = source2.polygonOffsetFactor;
+        this.polygonOffsetUnits = source2.polygonOffsetUnits;
+        this.dithering = source2.dithering;
+        this.alphaTest = source2.alphaTest;
+        this.alphaHash = source2.alphaHash;
+        this.alphaToCoverage = source2.alphaToCoverage;
+        this.premultipliedAlpha = source2.premultipliedAlpha;
+        this.forceSinglePass = source2.forceSinglePass;
+        this.allowOverride = source2.allowOverride;
+        this.visible = source2.visible;
+        this.toneMapped = source2.toneMapped;
+        this.userData = JSON.parse(JSON.stringify(source2.userData));
         return this;
       }
       /**
@@ -101421,14 +101421,14 @@ var init_three_core = __esm({
         this.fog = true;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.color.copy(source.color);
-        this.map = source.map;
-        this.alphaMap = source.alphaMap;
-        this.rotation = source.rotation;
-        this.sizeAttenuation = source.sizeAttenuation;
-        this.fog = source.fog;
+      copy(source2) {
+        super.copy(source2);
+        this.color.copy(source2.color);
+        this.map = source2.map;
+        this.alphaMap = source2.alphaMap;
+        this.rotation = source2.rotation;
+        this.sizeAttenuation = source2.sizeAttenuation;
+        this.fog = source2.fog;
         return this;
       }
     };
@@ -101546,10 +101546,10 @@ var init_three_core = __esm({
           object: this
         });
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        if (source.center !== void 0) this.center.copy(source.center);
-        this.material = source.material;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        if (source2.center !== void 0) this.center.copy(source2.center);
+        this.material = source2.material;
         return this;
       }
     };
@@ -102039,26 +102039,26 @@ var init_three_core = __esm({
         this.fog = true;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.color.copy(source.color);
-        this.map = source.map;
-        this.lightMap = source.lightMap;
-        this.lightMapIntensity = source.lightMapIntensity;
-        this.aoMap = source.aoMap;
-        this.aoMapIntensity = source.aoMapIntensity;
-        this.specularMap = source.specularMap;
-        this.alphaMap = source.alphaMap;
-        this.envMap = source.envMap;
-        this.envMapRotation.copy(source.envMapRotation);
-        this.combine = source.combine;
-        this.reflectivity = source.reflectivity;
-        this.refractionRatio = source.refractionRatio;
-        this.wireframe = source.wireframe;
-        this.wireframeLinewidth = source.wireframeLinewidth;
-        this.wireframeLinecap = source.wireframeLinecap;
-        this.wireframeLinejoin = source.wireframeLinejoin;
-        this.fog = source.fog;
+      copy(source2) {
+        super.copy(source2);
+        this.color.copy(source2.color);
+        this.map = source2.map;
+        this.lightMap = source2.lightMap;
+        this.lightMapIntensity = source2.lightMapIntensity;
+        this.aoMap = source2.aoMap;
+        this.aoMapIntensity = source2.aoMapIntensity;
+        this.specularMap = source2.specularMap;
+        this.alphaMap = source2.alphaMap;
+        this.envMap = source2.envMap;
+        this.envMapRotation.copy(source2.envMapRotation);
+        this.combine = source2.combine;
+        this.reflectivity = source2.reflectivity;
+        this.refractionRatio = source2.refractionRatio;
+        this.wireframe = source2.wireframe;
+        this.wireframeLinewidth = source2.wireframeLinewidth;
+        this.wireframeLinecap = source2.wireframeLinecap;
+        this.wireframeLinejoin = source2.wireframeLinejoin;
+        this.fog = source2.fog;
         return this;
       }
     };
@@ -102091,16 +102091,16 @@ var init_three_core = __esm({
         this.count = 1;
         this.updateMorphTargets();
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        if (source.morphTargetInfluences !== void 0) {
-          this.morphTargetInfluences = source.morphTargetInfluences.slice();
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        if (source2.morphTargetInfluences !== void 0) {
+          this.morphTargetInfluences = source2.morphTargetInfluences.slice();
         }
-        if (source.morphTargetDictionary !== void 0) {
-          this.morphTargetDictionary = Object.assign({}, source.morphTargetDictionary);
+        if (source2.morphTargetDictionary !== void 0) {
+          this.morphTargetDictionary = Object.assign({}, source2.morphTargetDictionary);
         }
-        this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
-        this.geometry = source.geometry;
+        this.material = Array.isArray(source2.material) ? source2.material.slice() : source2.material;
+        this.geometry = source2.geometry;
         return this;
       }
       /**
@@ -102311,9 +102311,9 @@ var init_three_core = __esm({
         this.isInstancedBufferAttribute = true;
         this.meshPerAttribute = meshPerAttribute;
       }
-      copy(source) {
-        super.copy(source);
-        this.meshPerAttribute = source.meshPerAttribute;
+      copy(source2) {
+        super.copy(source2);
+        this.meshPerAttribute = source2.meshPerAttribute;
         return this;
       }
       toJSON() {
@@ -102393,14 +102393,14 @@ var init_three_core = __esm({
           this.boundingSphere.union(_sphere$4);
         }
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.instanceMatrix.copy(source.instanceMatrix);
-        if (source.morphTexture !== null) this.morphTexture = source.morphTexture.clone();
-        if (source.instanceColor !== null) this.instanceColor = source.instanceColor.clone();
-        this.count = source.count;
-        if (source.boundingBox !== null) this.boundingBox = source.boundingBox.clone();
-        if (source.boundingSphere !== null) this.boundingSphere = source.boundingSphere.clone();
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.instanceMatrix.copy(source2.instanceMatrix);
+        if (source2.morphTexture !== null) this.morphTexture = source2.morphTexture.clone();
+        if (source2.instanceColor !== null) this.instanceColor = source2.instanceColor.clone();
+        this.count = source2.count;
+        if (source2.boundingBox !== null) this.boundingBox = source2.boundingBox.clone();
+        if (source2.boundingSphere !== null) this.boundingSphere = source2.boundingSphere.clone();
         return this;
       }
       /**
@@ -102742,14 +102742,14 @@ var init_three_core = __esm({
         this.fog = true;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.color.copy(source.color);
-        this.map = source.map;
-        this.linewidth = source.linewidth;
-        this.linecap = source.linecap;
-        this.linejoin = source.linejoin;
-        this.fog = source.fog;
+      copy(source2) {
+        super.copy(source2);
+        this.color.copy(source2.color);
+        this.map = source2.map;
+        this.linewidth = source2.linewidth;
+        this.linecap = source2.linecap;
+        this.linejoin = source2.linejoin;
+        this.fog = source2.fog;
         return this;
       }
     };
@@ -102777,10 +102777,10 @@ var init_three_core = __esm({
         this.morphTargetInfluences = void 0;
         this.updateMorphTargets();
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
-        this.geometry = source.geometry;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.material = Array.isArray(source2.material) ? source2.material.slice() : source2.material;
+        this.geometry = source2.geometry;
         return this;
       }
       /**
@@ -102952,14 +102952,14 @@ var init_three_core = __esm({
         this.fog = true;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.color.copy(source.color);
-        this.map = source.map;
-        this.alphaMap = source.alphaMap;
-        this.size = source.size;
-        this.sizeAttenuation = source.sizeAttenuation;
-        this.fog = source.fog;
+      copy(source2) {
+        super.copy(source2);
+        this.color.copy(source2.color);
+        this.map = source2.map;
+        this.alphaMap = source2.alphaMap;
+        this.size = source2.size;
+        this.sizeAttenuation = source2.sizeAttenuation;
+        this.fog = source2.fog;
         return this;
       }
     };
@@ -102984,10 +102984,10 @@ var init_three_core = __esm({
         this.morphTargetInfluences = void 0;
         this.updateMorphTargets();
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
-        this.geometry = source.geometry;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.material = Array.isArray(source2.material) ? source2.material.slice() : source2.material;
+        this.geometry = source2.geometry;
         return this;
       }
       /**
@@ -103140,10 +103140,10 @@ var init_three_core = __esm({
         this.generateMipmaps = false;
         this.compareFunction = null;
       }
-      copy(source) {
-        super.copy(source);
-        this.source = new TextureSource(Object.assign({}, source.image));
-        this.compareFunction = source.compareFunction;
+      copy(source2) {
+        super.copy(source2);
+        this.source = new TextureSource(Object.assign({}, source2.image));
+        this.compareFunction = source2.compareFunction;
         return this;
       }
       toJSON(meta) {
@@ -103197,9 +103197,9 @@ var init_three_core = __esm({
         this.sourceTexture = sourceTexture;
         this.isExternalTexture = true;
       }
-      copy(source) {
-        super.copy(source);
-        this.sourceTexture = source.sourceTexture;
+      copy(source2) {
+        super.copy(source2);
+        this.sourceTexture = source2.sourceTexture;
         return this;
       }
     };
@@ -103289,9 +103289,9 @@ var init_three_core = __esm({
           numberOfVertices += vertexCounter;
         }
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -103439,9 +103439,9 @@ var init_three_core = __esm({
           groupStart += groupCount;
         }
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -103758,8 +103758,8 @@ var init_three_core = __esm({
        * @param {Curve} source - The curve to copy.
        * @return {Curve} A reference to this curve.
        */
-      copy(source) {
-        this.arcLengthDivisions = source.arcLengthDivisions;
+      copy(source2) {
+        this.arcLengthDivisions = source2.arcLengthDivisions;
         return this;
       }
       /**
@@ -103858,16 +103858,16 @@ var init_three_core = __esm({
         }
         return point5.set(x, y);
       }
-      copy(source) {
-        super.copy(source);
-        this.aX = source.aX;
-        this.aY = source.aY;
-        this.xRadius = source.xRadius;
-        this.yRadius = source.yRadius;
-        this.aStartAngle = source.aStartAngle;
-        this.aEndAngle = source.aEndAngle;
-        this.aClockwise = source.aClockwise;
-        this.aRotation = source.aRotation;
+      copy(source2) {
+        super.copy(source2);
+        this.aX = source2.aX;
+        this.aY = source2.aY;
+        this.xRadius = source2.xRadius;
+        this.yRadius = source2.yRadius;
+        this.aStartAngle = source2.aStartAngle;
+        this.aEndAngle = source2.aEndAngle;
+        this.aClockwise = source2.aClockwise;
+        this.aRotation = source2.aRotation;
         return this;
       }
       toJSON() {
@@ -103993,16 +103993,16 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.points = [];
-        for (let i = 0, l = source.points.length; i < l; i++) {
-          const point5 = source.points[i];
+        for (let i = 0, l = source2.points.length; i < l; i++) {
+          const point5 = source2.points[i];
           this.points.push(point5.clone());
         }
-        this.closed = source.closed;
-        this.curveType = source.curveType;
-        this.tension = source.tension;
+        this.closed = source2.closed;
+        this.curveType = source2.curveType;
+        this.tension = source2.tension;
         return this;
       }
       toJSON() {
@@ -104064,12 +104064,12 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
-        this.v0.copy(source.v0);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
-        this.v3.copy(source.v3);
+      copy(source2) {
+        super.copy(source2);
+        this.v0.copy(source2.v0);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
+        this.v3.copy(source2.v3);
         return this;
       }
       toJSON() {
@@ -104124,12 +104124,12 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
-        this.v0.copy(source.v0);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
-        this.v3.copy(source.v3);
+      copy(source2) {
+        super.copy(source2);
+        this.v0.copy(source2.v0);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
+        this.v3.copy(source2.v3);
         return this;
       }
       toJSON() {
@@ -104190,10 +104190,10 @@ var init_three_core = __esm({
       getTangentAt(u, optionalTarget) {
         return this.getTangent(u, optionalTarget);
       }
-      copy(source) {
-        super.copy(source);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
+      copy(source2) {
+        super.copy(source2);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
         return this;
       }
       toJSON() {
@@ -104250,10 +104250,10 @@ var init_three_core = __esm({
       getTangentAt(u, optionalTarget) {
         return this.getTangent(u, optionalTarget);
       }
-      copy(source) {
-        super.copy(source);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
+      copy(source2) {
+        super.copy(source2);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
         return this;
       }
       toJSON() {
@@ -104301,11 +104301,11 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
-        this.v0.copy(source.v0);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
+      copy(source2) {
+        super.copy(source2);
+        this.v0.copy(source2.v0);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
         return this;
       }
       toJSON() {
@@ -104356,11 +104356,11 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
-        this.v0.copy(source.v0);
-        this.v1.copy(source.v1);
-        this.v2.copy(source.v2);
+      copy(source2) {
+        super.copy(source2);
+        this.v0.copy(source2.v0);
+        this.v1.copy(source2.v1);
+        this.v2.copy(source2.v2);
         return this;
       }
       toJSON() {
@@ -104413,11 +104413,11 @@ var init_three_core = __esm({
         );
         return point5;
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.points = [];
-        for (let i = 0, l = source.points.length; i < l; i++) {
-          const point5 = source.points[i];
+        for (let i = 0, l = source2.points.length; i < l; i++) {
+          const point5 = source2.points[i];
           this.points.push(point5.clone());
         }
         return this;
@@ -104566,14 +104566,14 @@ var init_three_core = __esm({
         }
         return points;
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.curves = [];
-        for (let i = 0, l = source.curves.length; i < l; i++) {
-          const curve3 = source.curves[i];
+        for (let i = 0, l = source2.curves.length; i < l; i++) {
+          const curve3 = source2.curves[i];
           this.curves.push(curve3.clone());
         }
-        this.autoClose = source.autoClose;
+        this.autoClose = source2.autoClose;
         return this;
       }
       toJSON() {
@@ -104793,9 +104793,9 @@ var init_three_core = __esm({
         this.currentPoint.copy(lastPoint);
         return this;
       }
-      copy(source) {
-        super.copy(source);
-        this.currentPoint.copy(source.currentPoint);
+      copy(source2) {
+        super.copy(source2);
+        this.currentPoint.copy(source2.currentPoint);
         return this;
       }
       toJSON() {
@@ -104849,11 +104849,11 @@ var init_three_core = __esm({
           holes: this.getPointsHoles(divisions)
         };
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.holes = [];
-        for (let i = 0, l = source.holes.length; i < l; i++) {
-          const hole = source.holes[i];
+        for (let i = 0, l = source2.holes.length; i < l; i++) {
+          const hole = source2.holes[i];
           this.holes.push(hole.clone());
         }
         return this;
@@ -105293,9 +105293,9 @@ var init_three_core = __esm({
           }
         }
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       toJSON() {
@@ -105468,9 +105468,9 @@ var init_three_core = __esm({
         this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
         this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -105539,9 +105539,9 @@ var init_three_core = __esm({
         this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
         this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -105631,9 +105631,9 @@ var init_three_core = __esm({
         this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
         this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -105711,9 +105711,9 @@ var init_three_core = __esm({
         this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
         this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       /**
@@ -105813,9 +105813,9 @@ var init_three_core = __esm({
           }
         }
       }
-      copy(source) {
-        super.copy(source);
-        this.parameters = Object.assign({}, source.parameters);
+      copy(source2) {
+        super.copy(source2);
+        this.parameters = Object.assign({}, source2.parameters);
         return this;
       }
       toJSON() {
@@ -105887,23 +105887,23 @@ var init_three_core = __esm({
           this.setValues(parameters);
         }
       }
-      copy(source) {
-        super.copy(source);
-        this.fragmentShader = source.fragmentShader;
-        this.vertexShader = source.vertexShader;
-        this.uniforms = cloneUniforms(source.uniforms);
-        this.uniformsGroups = cloneUniformsGroups(source.uniformsGroups);
-        this.defines = Object.assign({}, source.defines);
-        this.wireframe = source.wireframe;
-        this.wireframeLinewidth = source.wireframeLinewidth;
-        this.fog = source.fog;
-        this.lights = source.lights;
-        this.clipping = source.clipping;
-        this.extensions = Object.assign({}, source.extensions);
-        this.glslVersion = source.glslVersion;
-        this.defaultAttributeValues = Object.assign({}, source.defaultAttributeValues);
-        this.index0AttributeName = source.index0AttributeName;
-        this.uniformsNeedUpdate = source.uniformsNeedUpdate;
+      copy(source2) {
+        super.copy(source2);
+        this.fragmentShader = source2.fragmentShader;
+        this.vertexShader = source2.vertexShader;
+        this.uniforms = cloneUniforms(source2.uniforms);
+        this.uniformsGroups = cloneUniformsGroups(source2.uniformsGroups);
+        this.defines = Object.assign({}, source2.defines);
+        this.wireframe = source2.wireframe;
+        this.wireframeLinewidth = source2.wireframeLinewidth;
+        this.fog = source2.fog;
+        this.lights = source2.lights;
+        this.clipping = source2.clipping;
+        this.extensions = Object.assign({}, source2.extensions);
+        this.glslVersion = source2.glslVersion;
+        this.defaultAttributeValues = Object.assign({}, source2.defaultAttributeValues);
+        this.index0AttributeName = source2.index0AttributeName;
+        this.uniformsNeedUpdate = source2.uniformsNeedUpdate;
         return this;
       }
       toJSON(meta) {
@@ -106084,40 +106084,40 @@ var init_three_core = __esm({
         this.fog = true;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.defines = { "STANDARD": "" };
-        this.color.copy(source.color);
-        this.roughness = source.roughness;
-        this.metalness = source.metalness;
-        this.map = source.map;
-        this.lightMap = source.lightMap;
-        this.lightMapIntensity = source.lightMapIntensity;
-        this.aoMap = source.aoMap;
-        this.aoMapIntensity = source.aoMapIntensity;
-        this.emissive.copy(source.emissive);
-        this.emissiveMap = source.emissiveMap;
-        this.emissiveIntensity = source.emissiveIntensity;
-        this.bumpMap = source.bumpMap;
-        this.bumpScale = source.bumpScale;
-        this.normalMap = source.normalMap;
-        this.normalMapType = source.normalMapType;
-        this.normalScale.copy(source.normalScale);
-        this.displacementMap = source.displacementMap;
-        this.displacementScale = source.displacementScale;
-        this.displacementBias = source.displacementBias;
-        this.roughnessMap = source.roughnessMap;
-        this.metalnessMap = source.metalnessMap;
-        this.alphaMap = source.alphaMap;
-        this.envMap = source.envMap;
-        this.envMapRotation.copy(source.envMapRotation);
-        this.envMapIntensity = source.envMapIntensity;
-        this.wireframe = source.wireframe;
-        this.wireframeLinewidth = source.wireframeLinewidth;
-        this.wireframeLinecap = source.wireframeLinecap;
-        this.wireframeLinejoin = source.wireframeLinejoin;
-        this.flatShading = source.flatShading;
-        this.fog = source.fog;
+        this.color.copy(source2.color);
+        this.roughness = source2.roughness;
+        this.metalness = source2.metalness;
+        this.map = source2.map;
+        this.lightMap = source2.lightMap;
+        this.lightMapIntensity = source2.lightMapIntensity;
+        this.aoMap = source2.aoMap;
+        this.aoMapIntensity = source2.aoMapIntensity;
+        this.emissive.copy(source2.emissive);
+        this.emissiveMap = source2.emissiveMap;
+        this.emissiveIntensity = source2.emissiveIntensity;
+        this.bumpMap = source2.bumpMap;
+        this.bumpScale = source2.bumpScale;
+        this.normalMap = source2.normalMap;
+        this.normalMapType = source2.normalMapType;
+        this.normalScale.copy(source2.normalScale);
+        this.displacementMap = source2.displacementMap;
+        this.displacementScale = source2.displacementScale;
+        this.displacementBias = source2.displacementBias;
+        this.roughnessMap = source2.roughnessMap;
+        this.metalnessMap = source2.metalnessMap;
+        this.alphaMap = source2.alphaMap;
+        this.envMap = source2.envMap;
+        this.envMapRotation.copy(source2.envMapRotation);
+        this.envMapIntensity = source2.envMapIntensity;
+        this.wireframe = source2.wireframe;
+        this.wireframeLinewidth = source2.wireframeLinewidth;
+        this.wireframeLinecap = source2.wireframeLinecap;
+        this.wireframeLinejoin = source2.wireframeLinejoin;
+        this.flatShading = source2.flatShading;
+        this.fog = source2.fog;
         return this;
       }
     };
@@ -106300,44 +106300,44 @@ var init_three_core = __esm({
         }
         this._transmission = value;
       }
-      copy(source) {
-        super.copy(source);
+      copy(source2) {
+        super.copy(source2);
         this.defines = {
           "STANDARD": "",
           "PHYSICAL": ""
         };
-        this.anisotropy = source.anisotropy;
-        this.anisotropyRotation = source.anisotropyRotation;
-        this.anisotropyMap = source.anisotropyMap;
-        this.clearcoat = source.clearcoat;
-        this.clearcoatMap = source.clearcoatMap;
-        this.clearcoatRoughness = source.clearcoatRoughness;
-        this.clearcoatRoughnessMap = source.clearcoatRoughnessMap;
-        this.clearcoatNormalMap = source.clearcoatNormalMap;
-        this.clearcoatNormalScale.copy(source.clearcoatNormalScale);
-        this.dispersion = source.dispersion;
-        this.ior = source.ior;
-        this.iridescence = source.iridescence;
-        this.iridescenceMap = source.iridescenceMap;
-        this.iridescenceIOR = source.iridescenceIOR;
-        this.iridescenceThicknessRange = [...source.iridescenceThicknessRange];
-        this.iridescenceThicknessMap = source.iridescenceThicknessMap;
-        this.retroreflectivity = source.retroreflectivity;
-        this.sheen = source.sheen;
-        this.sheenColor.copy(source.sheenColor);
-        this.sheenColorMap = source.sheenColorMap;
-        this.sheenRoughness = source.sheenRoughness;
-        this.sheenRoughnessMap = source.sheenRoughnessMap;
-        this.transmission = source.transmission;
-        this.transmissionMap = source.transmissionMap;
-        this.thickness = source.thickness;
-        this.thicknessMap = source.thicknessMap;
-        this.attenuationDistance = source.attenuationDistance;
-        this.attenuationColor.copy(source.attenuationColor);
-        this.specularIntensity = source.specularIntensity;
-        this.specularIntensityMap = source.specularIntensityMap;
-        this.specularColor.copy(source.specularColor);
-        this.specularColorMap = source.specularColorMap;
+        this.anisotropy = source2.anisotropy;
+        this.anisotropyRotation = source2.anisotropyRotation;
+        this.anisotropyMap = source2.anisotropyMap;
+        this.clearcoat = source2.clearcoat;
+        this.clearcoatMap = source2.clearcoatMap;
+        this.clearcoatRoughness = source2.clearcoatRoughness;
+        this.clearcoatRoughnessMap = source2.clearcoatRoughnessMap;
+        this.clearcoatNormalMap = source2.clearcoatNormalMap;
+        this.clearcoatNormalScale.copy(source2.clearcoatNormalScale);
+        this.dispersion = source2.dispersion;
+        this.ior = source2.ior;
+        this.iridescence = source2.iridescence;
+        this.iridescenceMap = source2.iridescenceMap;
+        this.iridescenceIOR = source2.iridescenceIOR;
+        this.iridescenceThicknessRange = [...source2.iridescenceThicknessRange];
+        this.iridescenceThicknessMap = source2.iridescenceThicknessMap;
+        this.retroreflectivity = source2.retroreflectivity;
+        this.sheen = source2.sheen;
+        this.sheenColor.copy(source2.sheenColor);
+        this.sheenColorMap = source2.sheenColorMap;
+        this.sheenRoughness = source2.sheenRoughness;
+        this.sheenRoughnessMap = source2.sheenRoughnessMap;
+        this.transmission = source2.transmission;
+        this.transmissionMap = source2.transmissionMap;
+        this.thickness = source2.thickness;
+        this.thicknessMap = source2.thicknessMap;
+        this.attenuationDistance = source2.attenuationDistance;
+        this.attenuationColor.copy(source2.attenuationColor);
+        this.specularIntensity = source2.specularIntensity;
+        this.specularIntensityMap = source2.specularIntensityMap;
+        this.specularColor.copy(source2.specularColor);
+        this.specularColorMap = source2.specularColorMap;
         return this;
       }
     };
@@ -106365,16 +106365,16 @@ var init_three_core = __esm({
         this.wireframeLinewidth = 1;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.depthPacking = source.depthPacking;
-        this.map = source.map;
-        this.alphaMap = source.alphaMap;
-        this.displacementMap = source.displacementMap;
-        this.displacementScale = source.displacementScale;
-        this.displacementBias = source.displacementBias;
-        this.wireframe = source.wireframe;
-        this.wireframeLinewidth = source.wireframeLinewidth;
+      copy(source2) {
+        super.copy(source2);
+        this.depthPacking = source2.depthPacking;
+        this.map = source2.map;
+        this.alphaMap = source2.alphaMap;
+        this.displacementMap = source2.displacementMap;
+        this.displacementScale = source2.displacementScale;
+        this.displacementBias = source2.displacementBias;
+        this.wireframe = source2.wireframe;
+        this.wireframeLinewidth = source2.wireframeLinewidth;
         return this;
       }
     };
@@ -106399,13 +106399,13 @@ var init_three_core = __esm({
         this.displacementBias = 0;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.map = source.map;
-        this.alphaMap = source.alphaMap;
-        this.displacementMap = source.displacementMap;
-        this.displacementScale = source.displacementScale;
-        this.displacementBias = source.displacementBias;
+      copy(source2) {
+        super.copy(source2);
+        this.map = source2.map;
+        this.alphaMap = source2.alphaMap;
+        this.displacementMap = source2.displacementMap;
+        this.displacementScale = source2.displacementScale;
+        this.displacementBias = source2.displacementBias;
         return this;
       }
     };
@@ -106428,11 +106428,11 @@ var init_three_core = __esm({
         this.gapSize = 1;
         this.setValues(parameters);
       }
-      copy(source) {
-        super.copy(source);
-        this.scale = source.scale;
-        this.dashSize = source.dashSize;
-        this.gapSize = source.gapSize;
+      copy(source2) {
+        super.copy(source2);
+        this.scale = source2.scale;
+        this.dashSize = source2.dashSize;
+        this.gapSize = source2.gapSize;
         return this;
       }
     };
@@ -107429,10 +107429,10 @@ var init_three_core = __esm({
         this.color = new Color(color2);
         this.intensity = intensity;
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.color.copy(source.color);
-        this.intensity = source.intensity;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.color.copy(source2.color);
+        this.intensity = source2.intensity;
         return this;
       }
       toJSON(meta) {
@@ -107607,17 +107607,17 @@ var init_three_core = __esm({
        * @param {LightShadow} source - The light shadow to copy.
        * @return {LightShadow} A reference to this light shadow instance.
        */
-      copy(source) {
-        this.camera = source.camera.clone();
-        this.intensity = source.intensity;
-        this.bias = source.bias;
-        this.radius = source.radius;
-        this.autoUpdate = source.autoUpdate;
-        this.needsUpdate = source.needsUpdate;
-        this.normalBias = source.normalBias;
-        this.blurSamples = source.blurSamples;
-        this.mapSize.copy(source.mapSize);
-        this.biasNode = source.biasNode;
+      copy(source2) {
+        this.camera = source2.camera.clone();
+        this.intensity = source2.intensity;
+        this.bias = source2.bias;
+        this.radius = source2.radius;
+        this.autoUpdate = source2.autoUpdate;
+        this.needsUpdate = source2.needsUpdate;
+        this.normalBias = source2.normalBias;
+        this.blurSamples = source2.blurSamples;
+        this.mapSize.copy(source2.mapSize);
+        this.biasNode = source2.biasNode;
         return this;
       }
       /**
@@ -107673,12 +107673,12 @@ var init_three_core = __esm({
       get reversedDepth() {
         return this._reversedDepth;
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.matrixWorldInverse.copy(source.matrixWorldInverse);
-        this.projectionMatrix.copy(source.projectionMatrix);
-        this.projectionMatrixInverse.copy(source.projectionMatrixInverse);
-        this.coordinateSystem = source.coordinateSystem;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.matrixWorldInverse.copy(source2.matrixWorldInverse);
+        this.projectionMatrix.copy(source2.projectionMatrix);
+        this.projectionMatrixInverse.copy(source2.projectionMatrixInverse);
+        this.coordinateSystem = source2.coordinateSystem;
         return this;
       }
       /**
@@ -107742,17 +107742,17 @@ var init_three_core = __esm({
         this.filmOffset = 0;
         this.updateProjectionMatrix();
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.fov = source.fov;
-        this.zoom = source.zoom;
-        this.near = source.near;
-        this.far = source.far;
-        this.focus = source.focus;
-        this.aspect = source.aspect;
-        this.view = source.view === null ? null : Object.assign({}, source.view);
-        this.filmGauge = source.filmGauge;
-        this.filmOffset = source.filmOffset;
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.fov = source2.fov;
+        this.zoom = source2.zoom;
+        this.near = source2.near;
+        this.far = source2.far;
+        this.focus = source2.focus;
+        this.aspect = source2.aspect;
+        this.view = source2.view === null ? null : Object.assign({}, source2.view);
+        this.filmGauge = source2.filmGauge;
+        this.filmOffset = source2.filmOffset;
         return this;
       }
       /**
@@ -107967,16 +107967,16 @@ var init_three_core = __esm({
         this.far = far;
         this.updateProjectionMatrix();
       }
-      copy(source, recursive) {
-        super.copy(source, recursive);
-        this.left = source.left;
-        this.right = source.right;
-        this.top = source.top;
-        this.bottom = source.bottom;
-        this.near = source.near;
-        this.far = source.far;
-        this.zoom = source.zoom;
-        this.view = source.view === null ? null : Object.assign({}, source.view);
+      copy(source2, recursive) {
+        super.copy(source2, recursive);
+        this.left = source2.left;
+        this.right = source2.right;
+        this.top = source2.top;
+        this.bottom = source2.bottom;
+        this.near = source2.near;
+        this.far = source2.far;
+        this.zoom = source2.zoom;
+        this.view = source2.view === null ? null : Object.assign({}, source2.view);
         return this;
       }
       /**
@@ -108087,10 +108087,10 @@ var init_three_core = __esm({
         super.dispose();
         this.shadow.dispose();
       }
-      copy(source) {
-        super.copy(source);
-        this.target = source.target.clone();
-        this.shadow = source.shadow.clone();
+      copy(source2) {
+        super.copy(source2);
+        this.target = source2.target.clone();
+        this.shadow = source2.shadow.clone();
         return this;
       }
       toJSON(meta) {
@@ -108432,9 +108432,9 @@ var init_three_core = __esm({
         buffer[offset] = this.targetObject[this.propertyName];
       }
       _getValue_array(buffer, offset) {
-        const source = this.resolvedProperty;
-        for (let i = 0, n2 = source.length; i !== n2; ++i) {
-          buffer[offset++] = source[i];
+        const source2 = this.resolvedProperty;
+        for (let i = 0, n2 = source2.length; i !== n2; ++i) {
+          buffer[offset++] = source2[i];
         }
       }
       _getValue_arrayElement(buffer, offset) {
@@ -114506,8 +114506,8 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
   function deallocateTexture(texture) {
     const textureProperties = properties3.get(texture);
     if (textureProperties.__webglInit === void 0) return;
-    const source = texture.source;
-    const webglTextures = _sources.get(source);
+    const source2 = texture.source;
+    const webglTextures = _sources.get(source2);
     if (webglTextures) {
       const webglTexture = webglTextures[textureProperties.__cacheKey];
       webglTexture.usedTimes--;
@@ -114515,7 +114515,7 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
         deleteTexture(texture);
       }
       if (Object.keys(webglTextures).length === 0) {
-        _sources.delete(source);
+        _sources.delete(source2);
       }
     }
     properties3.remove(texture);
@@ -114523,8 +114523,8 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
   function deleteTexture(texture) {
     const textureProperties = properties3.get(texture);
     _gl.deleteTexture(textureProperties.__webglTexture);
-    const source = texture.source;
-    const webglTextures = _sources.get(source);
+    const source2 = texture.source;
+    const webglTextures = _sources.get(source2);
     delete webglTextures[textureProperties.__cacheKey];
     info.memory.textures--;
   }
@@ -114704,11 +114704,11 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
       textureProperties.__webglInit = true;
       texture.addEventListener("dispose", onTextureDispose);
     }
-    const source = texture.source;
-    let webglTextures = _sources.get(source);
+    const source2 = texture.source;
+    let webglTextures = _sources.get(source2);
     if (webglTextures === void 0) {
       webglTextures = {};
-      _sources.set(source, webglTextures);
+      _sources.set(source2, webglTextures);
     }
     const textureCacheKey = getTextureCacheKey(texture);
     if (textureCacheKey !== textureProperties.__cacheKey) {
@@ -114788,10 +114788,10 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
     if (texture.isDataArrayTexture || texture.isCompressedArrayTexture) textureType = _gl.TEXTURE_2D_ARRAY;
     if (texture.isData3DTexture) textureType = _gl.TEXTURE_3D;
     const forceUpload = initTexture(textureProperties, texture);
-    const source = texture.source;
+    const source2 = texture.source;
     state2.bindTexture(textureType, textureProperties.__webglTexture, _gl.TEXTURE0 + slot2);
-    const sourceProperties = properties3.get(source);
-    if (source.version !== sourceProperties.__version || forceUpload === true) {
+    const sourceProperties = properties3.get(source2);
+    if (source2.version !== sourceProperties.__version || forceUpload === true) {
       state2.activeTexture(_gl.TEXTURE0 + slot2);
       const isImageBitmap = typeof ImageBitmap !== "undefined" && texture.image instanceof ImageBitmap;
       if (isImageBitmap === false) {
@@ -114813,7 +114813,7 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
       const mipmaps = texture.mipmaps;
       const useTexStorage = texture.isVideoTexture !== true;
       const allocateMemory = sourceProperties.__version === void 0 || forceUpload === true;
-      const dataReady = source.dataReady;
+      const dataReady = source2.dataReady;
       const levels = getMipLevels(texture, image2);
       if (texture.isDepthTexture) {
         glInternalFormat = getInternalDepthFormat(texture.format === DepthStencilFormat, texture.type);
@@ -115036,7 +115036,7 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
       if (textureNeedsGenerateMipmaps(texture)) {
         generateMipmap(textureType);
       }
-      sourceProperties.__version = source.version;
+      sourceProperties.__version = source2.version;
       if (texture.onUpdate) texture.onUpdate(texture);
     }
     textureProperties.__version = texture.version;
@@ -115044,10 +115044,10 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
   function uploadCubeTexture(textureProperties, texture, slot2) {
     if (texture.image.length !== 6) return;
     const forceUpload = initTexture(textureProperties, texture);
-    const source = texture.source;
+    const source2 = texture.source;
     state2.bindTexture(_gl.TEXTURE_CUBE_MAP, textureProperties.__webglTexture, _gl.TEXTURE0 + slot2);
-    const sourceProperties = properties3.get(source);
-    if (source.version !== sourceProperties.__version || forceUpload === true) {
+    const sourceProperties = properties3.get(source2);
+    if (source2.version !== sourceProperties.__version || forceUpload === true) {
       state2.activeTexture(_gl.TEXTURE0 + slot2);
       const workingPrimaries = ColorManagement.getPrimaries(ColorManagement.workingColorSpace);
       const texturePrimaries = texture.colorSpace === NoColorSpace ? null : ColorManagement.getPrimaries(texture.colorSpace);
@@ -115070,7 +115070,7 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
       const image2 = cubeImage[0], glFormat = utils.convert(texture.format, texture.colorSpace), glType = utils.convert(texture.type), glInternalFormat = getInternalFormat(texture.internalFormat, glFormat, glType, texture.normalized, texture.colorSpace);
       const useTexStorage = texture.isVideoTexture !== true;
       const allocateMemory = sourceProperties.__version === void 0 || forceUpload === true;
-      const dataReady = source.dataReady;
+      const dataReady = source2.dataReady;
       let levels = getMipLevels(texture, image2);
       setTextureParameters(_gl.TEXTURE_CUBE_MAP, texture);
       let mipmaps;
@@ -115156,7 +115156,7 @@ function WebGLTextures(_gl, extensions, state2, properties3, capabilities, utils
       if (textureNeedsGenerateMipmaps(texture)) {
         generateMipmap(_gl.TEXTURE_CUBE_MAP);
       }
-      sourceProperties.__version = source.version;
+      sourceProperties.__version = source2.version;
       if (texture.onUpdate) texture.onUpdate(texture);
     }
     textureProperties.__version = texture.version;
@@ -120533,20 +120533,20 @@ void main() {
 });
 
 // ../../packages/scene-3d/src/expr/evaluate.ts
-function compiled(source, path2) {
-  const hit = CACHE.get(source);
+function compiled(source2, path2) {
+  const hit = CACHE.get(source2);
   if (hit) return hit;
-  const result2 = compile(source);
-  if (!result2.ok) throw new Space3dExprError(path2, source, result2.error.message);
+  const result2 = compile(source2);
+  if (!result2.ok) throw new Space3dExprError(path2, source2, result2.error.message);
   if (CACHE.size >= CACHE_LIMIT2) CACHE.clear();
-  CACHE.set(source, result2.value);
+  CACHE.set(source2, result2.value);
   return result2.value;
 }
-function runSource(source, ctx, path2) {
-  const expr = compiled(source, path2);
+function runSource(source2, ctx, path2) {
+  const expr = compiled(source2, path2);
   const vars = ctx.locals === void 0 ? ctx.scope : { ...ctx.scope, ...ctx.locals };
   const result2 = expr.safeRun({ params: ctx.scope, vars });
-  if (!result2.ok) throw new Space3dExprError(path2, source, result2.error.message);
+  if (!result2.ok) throw new Space3dExprError(path2, source2, result2.error.message);
   return result2.value;
 }
 function evalNum(raw, fallback, ctx, path2) {
@@ -120582,10 +120582,10 @@ var init_evaluate = __esm({
     "use strict";
     init_src();
     Space3dExprError = class extends Error {
-      constructor(path2, source, reason) {
-        super(`${path2}: ${reason} in "${source}"`);
+      constructor(path2, source2, reason) {
+        super(`${path2}: ${reason} in "${source2}"`);
         this.path = path2;
-        this.source = source;
+        this.source = source2;
         this.reason = reason;
       }
       name = "Space3dExprError";
@@ -120605,8 +120605,8 @@ function sources(value) {
 }
 function namesRead(object7, path2) {
   const names2 = /* @__PURE__ */ new Set();
-  for (const source of sources(object7)) {
-    const expr = compiled(source, path2);
+  for (const source2 of sources(object7)) {
+    const expr = compiled(source2, path2);
     for (const name of [...expr.params, ...expr.variables]) names2.add(name);
   }
   return names2;
@@ -121629,28 +121629,28 @@ function retainGeometry(current, next) {
   const pairs = [];
   if (!corresponding(current, next, pairs) || !consistentResources(pairs)) return false;
   const copied = /* @__PURE__ */ new Set(), geometry3 = /* @__PURE__ */ new Set();
-  for (const [target2, source] of pairs) {
-    if (target2.geometry && source.geometry && !geometry3.has(target2.geometry)) {
-      copyGeometry(target2.geometry, source.geometry);
+  for (const [target2, source2] of pairs) {
+    if (target2.geometry && source2.geometry && !geometry3.has(target2.geometry)) {
+      copyGeometry(target2.geometry, source2.geometry);
       geometry3.add(target2.geometry);
     }
     materials(target2).forEach((material, index) => {
-      const fresh = materials(source)[index];
+      const fresh = materials(source2)[index];
       if (fresh && !copied.has(material)) {
         material.copy(fresh);
         material.needsUpdate = true;
         copied.add(material);
       }
     });
-    target2.position.copy(source.position);
-    target2.quaternion.copy(source.quaternion);
-    target2.scale.copy(source.scale);
-    target2.matrix.copy(source.matrix);
-    target2.matrixAutoUpdate = source.matrixAutoUpdate;
+    target2.position.copy(source2.position);
+    target2.quaternion.copy(source2.quaternion);
+    target2.scale.copy(source2.scale);
+    target2.matrix.copy(source2.matrix);
+    target2.matrixAutoUpdate = source2.matrixAutoUpdate;
     target2.matrixWorldNeedsUpdate = true;
-    target2.visible = source.visible;
-    target2.castShadow = source.castShadow;
-    target2.receiveShadow = source.receiveShadow;
+    target2.visible = source2.visible;
+    target2.castShadow = source2.castShadow;
+    target2.receiveShadow = source2.receiveShadow;
   }
   return true;
 }
@@ -121683,19 +121683,19 @@ function sameAttribute(a, b) {
   if (a === void 0 || a === null || b === void 0 || b === null) return a === b;
   return a instanceof BufferAttribute && b instanceof BufferAttribute && a.itemSize === b.itemSize && a.normalized === b.normalized && a.array.constructor === b.array.constructor && a.array.length === b.array.length;
 }
-function copyGeometry(target2, source) {
-  for (const key of Object.keys(source.attributes))
-    copyAttribute(target2.getAttribute(key), source.getAttribute(key));
-  if (target2.index && source.index) copyAttribute(target2.index, source.index);
-  target2.boundingBox = source.boundingBox?.clone() ?? null;
-  target2.boundingSphere = source.boundingSphere?.clone() ?? null;
+function copyGeometry(target2, source2) {
+  for (const key of Object.keys(source2.attributes))
+    copyAttribute(target2.getAttribute(key), source2.getAttribute(key));
+  if (target2.index && source2.index) copyAttribute(target2.index, source2.index);
+  target2.boundingBox = source2.boundingBox?.clone() ?? null;
+  target2.boundingSphere = source2.boundingSphere?.clone() ?? null;
   target2.clearGroups();
-  for (const group of source.groups) target2.addGroup(group.start, group.count, group.materialIndex);
-  target2.setDrawRange(source.drawRange.start, source.drawRange.count);
+  for (const group of source2.groups) target2.addGroup(group.start, group.count, group.materialIndex);
+  target2.setDrawRange(source2.drawRange.start, source2.drawRange.count);
 }
-function copyAttribute(target2, source) {
-  if (!(target2 instanceof BufferAttribute && source instanceof BufferAttribute)) return;
-  target2.array.set(source.array);
+function copyAttribute(target2, source2) {
+  if (!(target2 instanceof BufferAttribute && source2 instanceof BufferAttribute)) return;
+  target2.array.set(source2.array);
   target2.needsUpdate = true;
 }
 function hasTextures(material) {
@@ -132109,25 +132109,25 @@ var require_ref = /* @__PURE__ */ __commonJSMin(((exports2) => {
     function callSyncRef() {
       cxt.result((0, code_1.callValidateCode)(cxt, v2, passCxt), () => addEvaluatedFrom(v2), () => addErrorsFrom(v2));
     }
-    function addErrorsFrom(source) {
-      const errs = (0, codegen_1._)`${source}.errors`;
+    function addErrorsFrom(source2) {
+      const errs = (0, codegen_1._)`${source2}.errors`;
       gen.assign(names_1.default.vErrors, (0, codegen_1._)`${names_1.default.vErrors} === null ? ${errs} : ${names_1.default.vErrors}.concat(${errs})`);
       gen.assign(names_1.default.errors, (0, codegen_1._)`${names_1.default.vErrors}.length`);
     }
-    function addEvaluatedFrom(source) {
+    function addEvaluatedFrom(source2) {
       var _a;
       if (!it.opts.unevaluated) return;
       const schEvaluated = (_a = sch === null || sch === void 0 ? void 0 : sch.validate) === null || _a === void 0 ? void 0 : _a.evaluated;
       if (it.props !== true) if (schEvaluated && !schEvaluated.dynamicProps) {
         if (schEvaluated.props !== void 0) it.props = util_1.mergeEvaluated.props(gen, schEvaluated.props, it.props);
       } else {
-        const props = gen.var("props", (0, codegen_1._)`${source}.evaluated.props`);
+        const props = gen.var("props", (0, codegen_1._)`${source2}.evaluated.props`);
         it.props = util_1.mergeEvaluated.props(gen, props, it.props, codegen_1.Name);
       }
       if (it.items !== true) if (schEvaluated && !schEvaluated.dynamicItems) {
         if (schEvaluated.items !== void 0) it.items = util_1.mergeEvaluated.items(gen, schEvaluated.items, it.items);
       } else {
-        const items = gen.var("items", (0, codegen_1._)`${source}.evaluated.items`);
+        const items = gen.var("items", (0, codegen_1._)`${source2}.evaluated.items`);
         it.items = util_1.mergeEvaluated.items(gen, items, it.items, codegen_1.Name);
       }
     }
@@ -137853,7 +137853,7 @@ async function loadAsset(home, project, ref) {
 async function saveAsset(home, project, input2) {
   const hash = assetFingerprint(input2.data), prior = await loadAsset(home, project, hash);
   const sources2 = [...prior?.sources ?? [], ...input2.sources].filter(
-    (source, i, all) => all.findIndex((v2) => JSON.stringify(v2) === JSON.stringify(source)) === i
+    (source2, i, all) => all.findIndex((v2) => JSON.stringify(v2) === JSON.stringify(source2)) === i
   );
   if (sources2.length > 32)
     throw new ToolFailure("asset provenance budget exceeded; reuse the existing reference");
@@ -138190,11 +138190,11 @@ function bezier(points, t) {
     t
   );
 }
-function parsePath(source, resolution = 24) {
-  if (source.length > 6e4 || !Number.isInteger(resolution) || resolution < 2 || resolution > 4096)
+function parsePath(source2, resolution = 24) {
+  if (source2.length > 6e4 || !Number.isInteger(resolution) || resolution < 2 || resolution > 4096)
     throw new Error("invalid path sampling budget");
   let count = 0;
-  const path2 = (0, import_svgpath.default)(source).abs().unshort().unarc();
+  const path2 = (0, import_svgpath.default)(source2).abs().unshort().unarc();
   const error2 = Reflect.get(path2, "err");
   if (typeof error2 === "string" && error2) throw new Error(`invalid stage path: ${error2}`);
   const result2 = [];
@@ -138722,11 +138722,11 @@ function orderBindings(spec) {
 function bindProperties(stage2, props, context2) {
   for (const b of stage2.bindings) {
     const locals = Object.fromEntries(
-      Object.entries(b.sources).map(([name, source]) => {
-        const raw = props.get(source.node)?.[source.property];
-        const value = Array.isArray(raw) ? raw[source.index ?? 0] : raw;
+      Object.entries(b.sources).map(([name, source2]) => {
+        const raw = props.get(source2.node)?.[source2.property];
+        const value = Array.isArray(raw) ? raw[source2.index ?? 0] : raw;
         if (typeof value !== "number" || !Number.isFinite(value))
-          throw new Error(`invalid stage binding source: ${source.node}.${source.property}`);
+          throw new Error(`invalid stage binding source: ${source2.node}.${source2.property}`);
         return [name, value];
       })
     );
@@ -138749,9 +138749,9 @@ function expandCopies(input2) {
     if (cached2) return cached2;
     if (active.has(id2)) throw new Error("cyclic stage copies");
     active.add(id2);
-    const source = node["copyOf"] === void 0 ? void 0 : byId.get(node["copyOf"]);
-    if (node["copyOf"] !== void 0 && !source) throw new Error("unknown stage copy source");
-    const result2 = source ? { ...expand(source), ...node } : node;
+    const source2 = node["copyOf"] === void 0 ? void 0 : byId.get(node["copyOf"]);
+    if (node["copyOf"] !== void 0 && !source2) throw new Error("unknown stage copy source");
+    const result2 = source2 ? { ...expand(source2), ...node } : node;
     active.delete(id2);
     ready2.set(id2, result2);
     return result2;
@@ -138827,13 +138827,13 @@ function compileStage(input2) {
     if (node.kind === "space3d") Space3dPropsSchema.parse(node.scene);
   }
   const cache6 = /* @__PURE__ */ new Map();
-  const evaluate2 = (source, params2, locals = {}) => {
-    let expr = cache6.get(source);
+  const evaluate2 = (source2, params2, locals = {}) => {
+    let expr = cache6.get(source2);
     if (!expr) {
-      const parsed = compile(source);
+      const parsed = compile(source2);
       if (!parsed.ok) throw new Error(`stage expression: ${parsed.error.message}`);
       expr = parsed.value;
-      cache6.set(source, expr);
+      cache6.set(source2, expr);
     }
     return expr.run({ params: params2, vars: { ...params2, ...locals } });
   };
@@ -139318,19 +139318,19 @@ function framingBounds(stage2, context2, objects) {
   const nodes = new Map(resolveStage(stage2, context2).map((n2) => [n2.source.id, n2]));
   const boxes = [];
   for (const ref of objects) {
-    const source = referenceNode(ref, stage2.byId), node = nodes.get(source.id);
+    const source2 = referenceNode(ref, stage2.byId), node = nodes.get(source2.id);
     if (!painted(node)) continue;
     const part = ref.split(".")[1];
-    if (part && !partVisible(source, part, context2)) continue;
-    if (!part && source.kind === "group") {
+    if (part && !partVisible(source2, part, context2)) continue;
+    if (!part && source2.kind === "group") {
       boxes.push(
         ...[...nodes.values()].filter(
-          (n2) => n2.source.kind !== "group" && descendant(stage2, n2.source.id, source.id) && visible2(n2)
+          (n2) => n2.source.kind !== "group" && descendant(stage2, n2.source.id, source2.id) && visible2(n2)
         ).map((n2) => n2.bounds)
       );
       continue;
     }
-    const box = part ? resolveGraphicBounds(source, node.props, context2, { part, matrix: node.transform }) : node.bounds;
+    const box = part ? resolveGraphicBounds(source2, node.props, context2, { part, matrix: node.transform }) : node.bounds;
     if (box) boxes.push(box);
   }
   return boxes.length ? bounds(boxes.flatMap(corners2)) : void 0;
@@ -140177,12 +140177,12 @@ function shape2(node, context2) {
   ] : [];
 }
 function image(node, context2) {
-  const source = context2.assets?.[node.source.asset ?? ""];
-  if (!source || !/^data:image\/(png|jpeg|svg\+xml);base64,/.test(source))
+  const source2 = context2.assets?.[node.source.asset ?? ""];
+  if (!source2 || !/^data:image\/(png|jpeg|svg\+xml);base64,/.test(source2))
     throw new Error("missing or unsupported stage image resource");
   return [
     h("image", {
-      href: source,
+      href: source2,
       width: Number(node.props["width"]),
       height: Number(node.props["height"]),
       preserveAspectRatio: "xMidYMid meet"
@@ -140516,12 +140516,12 @@ function orientationOverrides(base = {}, next) {
 function alignedOrientation(current, final) {
   const result2 = { ...current };
   for (const [id2, props] of Object.entries(final)) {
-    const source = current[id2];
-    if (!source) continue;
-    if (props["quaternion"] !== void 0 && source["rotation"] !== void 0)
-      result2[id2] = orientationOverrides(source, { quaternion: quaternionOf(source["rotation"]) });
-    else if (props["rotation"] !== void 0 && source["quaternion"] !== void 0)
-      result2[id2] = orientationOverrides(source, { rotation: rotationOf(source["quaternion"]) });
+    const source2 = current[id2];
+    if (!source2) continue;
+    if (props["quaternion"] !== void 0 && source2["rotation"] !== void 0)
+      result2[id2] = orientationOverrides(source2, { quaternion: quaternionOf(source2["rotation"]) });
+    else if (props["rotation"] !== void 0 && source2["quaternion"] !== void 0)
+      result2[id2] = orientationOverrides(source2, { rotation: rotationOf(source2["quaternion"]) });
   }
   return result2;
 }
@@ -140920,7 +140920,7 @@ function samplePresentation(presentation, base, sample) {
 }
 
 // src/assets/validate.ts
-function validatedAsset(bytes, mime, source, at9) {
+function validatedAsset(bytes, mime, source2, at9) {
   const image2 = mime === "image/svg+xml" ? svgAsset(bytes) : mime === "image/png" ? pngAsset(bytes) : jpegAsset(bytes);
   const { width, height: height2, parts } = image2;
   if (!(width > 0 && height2 > 0) || width > 16384 || height2 > 16384 || width * height2 > 16 * 1024 * 1024)
@@ -140933,7 +140933,7 @@ function validatedAsset(bytes, mime, source, at9) {
     height: height2,
     data: image2.bytes.toString("base64"),
     parts,
-    sources: [source],
+    sources: [source2],
     createdAt: at9
   };
 }
@@ -145012,9 +145012,7 @@ function cameraFrame(camera2) {
 }
 
 // src/preview/png.ts
-import { readFileSync as readFileSync5 } from "node:fs";
 import { readFile as readFile2 } from "node:fs/promises";
-import { createRequire } from "node:module";
 
 // src/preview/colors.ts
 function resolveColorMixes(svg) {
@@ -145084,8 +145082,15 @@ var FALLBACK = {
 
 // src/preview/png.ts
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
-var require2 = createRequire(import.meta.url);
-var wasm = readFileSync5(require2.resolve("@resvg/resvg-wasm/index_bg.wasm"));
+
+// src/preview/resvg-wasm.ts
+import { readFileSync as readFileSync5 } from "node:fs";
+import { createRequire } from "node:module";
+var installedPackage = () => readFileSync5(createRequire(import.meta.url).resolve("@resvg/resvg-wasm/index_bg.wasm"));
+var source = installedPackage;
+var resvgWasm = () => source();
+
+// src/preview/png.ts
 var ready;
 var FONT_FILES = [
   "/System/Library/Fonts/Supplemental/Arial.ttf",
@@ -145096,7 +145101,7 @@ var FONT_FILES = [
   `${process.env["WINDIR"] ?? "C:/Windows"}/Fonts/cour.ttf`
 ];
 async function previewPng(svg, theme2 = "light") {
-  ready ??= initWasm(wasm);
+  ready ??= initWasm(resvgWasm());
   await ready;
   const loaded3 = await Promise.allSettled(FONT_FILES.map((path2) => readFile2(path2)));
   const fontBuffers = loaded3.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);

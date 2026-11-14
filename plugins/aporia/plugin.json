@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aporia",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "description": "Understand, investigate, create, build or diagnose with interactive figures and project memory.",
   "author": {
     "name": "Miguel Cárdenas"

@@ -14,6 +14,12 @@ Plugins > Add marketplace, enter `miguelcsx/aporia`, then install Aporia.
 Tell Claude what you want to understand or solve. It starts a project with aporia_begin, asks, shows figures with
 aporia_show and tells you your progress in words.
 
+## Requirements
+
+None on macOS and Linux: on first start the plugin downloads Aporia's executable for your computer from the GitHub
+release, checks its SHA-256 and keeps it with the plugin's data. Offline, or on another system, it runs the bundled
+server with Node 22 or newer.
+
 ## Data
 
 Projects are files on your computer under ~/.aporia/projects. The plugin sends nothing anywhere else; what you write

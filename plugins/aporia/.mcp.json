@@ -1,9 +1,9 @@
 {
   "mcpServers": {
     "aporia": {
-      "command": "node",
+      "command": "sh",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/server/main.js"
+        "${CLAUDE_PLUGIN_ROOT}/server/launch.sh"
       ]
     }
   }
