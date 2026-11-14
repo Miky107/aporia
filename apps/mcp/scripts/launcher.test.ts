@@ -1,159 +1,33 @@
-// The plugin launcher (launcher/aporia.sh) in a sandbox: PATH holds only the system tools it needs plus fake uname, curl,
-// gh and node, so every case runs the same on any machine and nothing touches the network.
-import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+// The plugin launcher (launcher/aporia.sh) in a sandbox (launcher-sandbox.ts): downloads, checks, caching and the
+// fallback to Node. The first start without Node is in launcher-first-start.test.ts.
+import { spawn } from "node:child_process";
 import {
-  chmodSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
-  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-const VERSION = "1.2.3";
-const LAUNCHER = join(import.meta.dirname, "..", "launcher", "aporia.sh");
-const SYSTEM_TOOLS = [
-  "sh",
-  "awk",
-  "cat",
-  "dirname",
-  "mkdir",
-  "rm",
-  "mv",
-  "cp",
-  "chmod",
-  "gunzip",
-  "gzip",
-  "shasum",
-  "sha256sum",
-  "perl",
-  "find",
-  "touch",
-  "sleep",
-];
-const PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"];
-const NATIVE = '#!/bin/sh\necho "native $*"\n';
-/** The glibc loaders the Linux executables need, present in the sandbox's system root. */
-const LOADERS = ["lib64/ld-linux-x86-64.so.2", "lib/ld-linux-aarch64.so.1"];
-
-/** Fake host tools: each obeys FAKE_* variables and logs its call to $LOG. */
-const FAKES: Record<string, string> = {
-  uname: `[ "$1" = -s ] && echo "\${FAKE_OS:-Darwin}" || echo "\${FAKE_ARCH:-arm64}"`,
-  curl: `echo "curl $*" >>"$LOG"
-[ -n "\${FAKE_CURL:-}" ] || exit 6
-while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
-cp "$FAKE_CURL" "$out"
-[ -z "\${FAKE_CURL_HANG:-}" ] || exec sleep 30`,
-  gh: `echo "gh $*" >>"$LOG"
-[ -n "\${FAKE_GH:-}" ] || exit 1
-while [ $# -gt 0 ]; do [ "$1" = -O ] && out=$2; shift; done
-cp "$FAKE_GH" "$out"`,
-  node: `[ "$1" = -e ] && { [ "\${FAKE_NODE_MAJOR:-22}" -ge 22 ]; exit $?; }
-echo "node $*"`,
-};
-
-interface Sandbox {
-  readonly dir: string;
-  readonly server: string;
-  readonly tools: string;
-  readonly data: string;
-  readonly sysroot: string;
-  readonly log: string;
-  readonly goodArchive: string;
-  readonly badArchive: string;
-}
-
-interface Run {
-  readonly status: number | null;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-const sha = (bytes: Uint8Array | string): string =>
-  createHash("sha256").update(bytes).digest("hex");
-
-function which(tool: string): string | undefined {
-  const found = spawnSync("/bin/sh", ["-c", `command -v ${tool}`], { encoding: "utf8" });
-  const path = found.stdout.trim();
-  return found.status === 0 && path.startsWith("/") ? path : undefined;
-}
-
-function writeTool(tools: string, name: string, body: string): void {
-  writeFileSync(join(tools, name), `#!/bin/sh\n${body}\n`);
-  chmodSync(join(tools, name), 0o755);
-}
-
-/** SHA256SUMS for every platform: the native fake and its archive. */
-function sumsFor(archive: Uint8Array): string {
-  return PLATFORMS.flatMap((platform) => {
-    const name = `aporia-v${VERSION}-${platform}`;
-    return [`${sha(NATIVE)}  ${name}\n`, `${sha(archive)}  ${name}.gz\n`];
-  }).join("");
-}
-
-function makeSandbox(): Sandbox {
-  const dir = mkdtempSync(join(tmpdir(), "aporia-launcher-"));
-  const box = {
-    dir,
-    server: join(dir, "plugin", "server"),
-    tools: join(dir, "tools"),
-    data: join(dir, "data"),
-    sysroot: join(dir, "root"),
-    log: join(dir, "calls.log"),
-    goodArchive: join(dir, "good.gz"),
-    badArchive: join(dir, "bad.gz"),
-  };
-  for (const path of [box.server, box.tools]) mkdirSync(path, { recursive: true });
-  for (const loader of LOADERS) {
-    mkdirSync(join(box.sysroot, loader, ".."), { recursive: true });
-    writeFileSync(join(box.sysroot, loader), "");
-  }
-  for (const tool of SYSTEM_TOOLS) {
-    const path = which(tool);
-    if (path) symlinkSync(path, join(box.tools, tool));
-  }
-  for (const [name, body] of Object.entries(FAKES)) writeTool(box.tools, name, body);
-  const archive = gzipSync(NATIVE);
-  writeFileSync(box.goodArchive, archive);
-  writeFileSync(box.badArchive, gzipSync("#!/bin/sh\necho tampered\n"));
-  copyFileSync(LAUNCHER, join(box.server, "launch.sh"));
-  writeFileSync(join(box.server, "VERSION"), `${VERSION}\n`);
-  writeFileSync(join(box.server, "SHA256SUMS"), sumsFor(archive));
-  writeFileSync(box.log, "");
-  return box;
-}
-
-function launch(box: Sandbox, env: Record<string, string> = {}): Run {
-  const run = spawnSync("/bin/sh", [join(box.server, "launch.sh"), "--stdio"], {
-    encoding: "utf8",
-    env: {
-      PATH: box.tools,
-      HOME: box.dir,
-      CLAUDE_PLUGIN_DATA: box.data,
-      APORIA_RELEASE_BASE: "https://releases.invalid/download",
-      APORIA_SYSROOT: box.sysroot,
-      LOG: box.log,
-      ...env,
-    },
-  });
-  return { status: run.status, stdout: run.stdout.trim(), stderr: run.stderr };
-}
-
-const cached = (box: Sandbox, platform = "darwin-arm64"): string =>
-  join(box.data, "bin", VERSION, `aporia-v${VERSION}-${platform}`);
-const calls = (box: Sandbox): string[] => readFileSync(box.log, "utf8").split("\n").filter(Boolean);
-const stderrLines = (run: Run): string[] => run.stderr.split("\n").filter(Boolean);
+import {
+  cached,
+  calls,
+  launch,
+  launchEnv,
+  LOADERS,
+  makeSandbox,
+  NATIVE,
+  stderrLines,
+  VERSION,
+  which,
+  withoutNode,
+  writeTool,
+  type Sandbox,
+} from "./launcher-sandbox.js";
 
 let box: Sandbox;
 beforeEach(() => {
@@ -164,6 +38,11 @@ afterEach(() => {
 });
 
 describe("plugin launcher: the executable", () => {
+  // Without Node the launcher downloads before it starts; with Node it downloads in the background (below).
+  beforeEach(() => {
+    withoutNode(box);
+  });
+
   it("downloads, checks and caches the executable on first start, then runs it", () => {
     const run = launch(box, { FAKE_CURL: box.goodArchive });
     expect(run).toMatchObject({ status: 0, stdout: "native --stdio", stderr: "" });
@@ -218,21 +97,32 @@ describe("plugin launcher: the executable", () => {
   });
 });
 
+describe("plugin launcher: first start with Node", () => {
+  it("serves this session with Node at once and downloads the executable for the next start", () => {
+    const first = launch(box, { FAKE_CURL: box.goodArchive });
+    expect(first).toMatchObject({
+      status: 0,
+      stdout: `node ${box.server}/main.js --stdio`,
+      stderr: "",
+    });
+    expect(readFileSync(cached(box), "utf8")).toBe(NATIVE);
+    expect(launch(box).stdout).toBe("native --stdio");
+    expect(calls(box)).toHaveLength(1);
+  });
+
+  it("never runs Node when APORIA_RUNTIME=executable", () => {
+    const run = launch(box, { FAKE_CURL: box.goodArchive, APORIA_RUNTIME: "executable" });
+    expect(run).toMatchObject({ status: 0, stdout: "native --stdio", stderr: "" });
+  });
+});
+
 describe("plugin launcher: interrupted download", () => {
   it("leaves no partial file when the host stops the server mid-download", async () => {
+    withoutNode(box);
     const child = spawn("/bin/sh", [join(box.server, "launch.sh")], {
       detached: true,
       stdio: "ignore",
-      env: {
-        PATH: box.tools,
-        HOME: box.dir,
-        CLAUDE_PLUGIN_DATA: box.data,
-        APORIA_RELEASE_BASE: "https://releases.invalid/download",
-        APORIA_SYSROOT: box.sysroot,
-        LOG: box.log,
-        FAKE_CURL: box.goodArchive,
-        FAKE_CURL_HANG: "1",
-      },
+      env: launchEnv(box, { FAKE_CURL: box.goodArchive, FAKE_CURL_HANG: "1" }),
     });
     const dir = join(box.data, "bin", VERSION);
     const partial = (): string[] => (existsSync(dir) ? readdirSync(dir) : []);
@@ -248,6 +138,10 @@ describe("plugin launcher: interrupted download", () => {
 });
 
 describe("plugin launcher: hashing", () => {
+  beforeEach(() => {
+    withoutNode(box);
+  });
+
   /** Replaces a sandbox tool with a wrapper that logs its name before running the real one. */
   const logged = (tool: string): void => {
     const real = which(tool);
@@ -273,6 +167,10 @@ describe("plugin launcher: hashing", () => {
 });
 
 describe("plugin launcher: cached versions", () => {
+  beforeEach(() => {
+    withoutNode(box);
+  });
+
   const DAY_MS = 86_400_000;
   /** Caches an executable of `version` whose directory was last used `days` ago. */
   const seed = (version: string, days: number): string => {
