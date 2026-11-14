@@ -85,8 +85,10 @@ sources only from user settings); the `marketplace-v<version>` tags pin one rele
 ```
 
 On macOS and Linux the plugin needs no Node: on first start it downloads Aporia's executable for your computer from the
-GitHub release, checks its SHA-256 and keeps it in the plugin's data directory. Offline, or on other systems, it runs
-the bundled server with Node 22 or newer.
+GitHub release, checks its SHA-256 and keeps it in the plugin's data directory. The first session does not wait for
+that download: with Node 22 or newer the bundled server serves it, and without Node the plugin answers the connection
+and the tool list at once and starts the executable at the first tool call. Offline, or on other systems, it runs the
+bundled server with Node 22 or newer.
 
 ### Codex
 
