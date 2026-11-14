@@ -16,6 +16,7 @@ const DEADLINE_MS = 15_000;
 const TOKEN = "smoke-token-not-a-secret";
 const MODEL_TOOLS = [
   "aporia_begin",
+  "aporia_asset",
   "aporia_guide",
   "aporia_show",
   "aporia_preview",
