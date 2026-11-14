@@ -39,6 +39,8 @@ const SYSTEM_TOOLS = [
 ];
 const PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-x64", "linux-arm64"];
 const NATIVE = '#!/bin/sh\necho "native $*"\n';
+/** The glibc loaders the Linux executables need, present in the sandbox's system root. */
+const LOADERS = ["lib64/ld-linux-x86-64.so.2", "lib/ld-linux-aarch64.so.1"];
 
 /** Fake host tools: each obeys FAKE_* variables and logs its call to $LOG. */
 const FAKES: Record<string, string> = {
@@ -60,6 +62,7 @@ interface Sandbox {
   readonly server: string;
   readonly tools: string;
   readonly data: string;
+  readonly sysroot: string;
   readonly log: string;
   readonly goodArchive: string;
   readonly badArchive: string;
@@ -100,11 +103,16 @@ function makeSandbox(): Sandbox {
     server: join(dir, "plugin", "server"),
     tools: join(dir, "tools"),
     data: join(dir, "data"),
+    sysroot: join(dir, "root"),
     log: join(dir, "calls.log"),
     goodArchive: join(dir, "good.gz"),
     badArchive: join(dir, "bad.gz"),
   };
   for (const path of [box.server, box.tools]) mkdirSync(path, { recursive: true });
+  for (const loader of LOADERS) {
+    mkdirSync(join(box.sysroot, loader, ".."), { recursive: true });
+    writeFileSync(join(box.sysroot, loader), "");
+  }
   for (const tool of SYSTEM_TOOLS) {
     const path = which(tool);
     if (path) symlinkSync(path, join(box.tools, tool));
@@ -128,6 +136,7 @@ function launch(box: Sandbox, env: Record<string, string> = {}): Run {
       HOME: box.dir,
       CLAUDE_PLUGIN_DATA: box.data,
       APORIA_RELEASE_BASE: "https://releases.invalid/download",
+      APORIA_SYSROOT: box.sysroot,
       LOG: box.log,
       ...env,
     },
@@ -216,6 +225,25 @@ describe("plugin launcher: fallback to Node", () => {
     expect(stderrLines(run)).toEqual([expect.stringContaining("no executable for FreeBSD")]);
     expect(calls(box)).toEqual([]);
   });
+
+  it.each([
+    ["x86_64", "linux-x64", LOADERS[0]],
+    ["aarch64", "linux-arm64", LOADERS[1]],
+  ])(
+    "runs the bundled server on a Linux %s without the glibc loader (musl, NixOS)",
+    (arch, platform, loader) => {
+      rmSync(join(box.sysroot, loader ?? ""));
+      const env = { FAKE_OS: "Linux", FAKE_ARCH: arch, FAKE_CURL: box.goodArchive };
+      const run = launch(box, env);
+      expect(run.stdout).toBe(`node ${box.server}/main.js --stdio`);
+      expect(stderrLines(run)).toEqual([
+        expect.stringContaining(
+          `the ${platform} executable needs glibc (/${loader ?? ""} is missing)`,
+        ),
+      ]);
+      expect(calls(box)).toEqual([]);
+    },
+  );
 
   it("runs the bundled server when the plugin ships no checksums", () => {
     rmSync(join(box.server, "SHA256SUMS"));

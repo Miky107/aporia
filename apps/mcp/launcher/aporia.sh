@@ -9,7 +9,8 @@
 # 3. Otherwise run the bundled JavaScript with Node 22+.
 # Each failure is one line on stderr; stdout belongs to the MCP protocol.
 #
-# Overrides: APORIA_RELEASE_BASE (download base, a directory URL holding v<version>/), APORIA_REPO (gh repository).
+# Overrides: APORIA_RELEASE_BASE (download base, a directory URL holding v<version>/), APORIA_REPO (gh repository),
+# APORIA_SYSROOT (prefix of the dynamic loader path checked on Linux; tests only).
 set -u
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 1
@@ -17,6 +18,7 @@ version=$(cat "$here/VERSION" 2>/dev/null) || version=""
 data="${CLAUDE_PLUGIN_DATA:-${XDG_CACHE_HOME:-$HOME/.cache}/aporia}"
 repo="${APORIA_REPO:-miguelcsx/aporia}"
 base="${APORIA_RELEASE_BASE:-https://github.com/$repo/releases/download}"
+sysroot="${APORIA_SYSROOT:-}"
 
 say() { printf 'aporia: %s\n' "$*" >&2; }
 
@@ -25,6 +27,12 @@ platform() {
   case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) return 0 ;; esac
   case "$(uname -m)" in arm64 | aarch64) arch=arm64 ;; x86_64 | amd64) arch=x64 ;; *) return 0 ;; esac
   printf '%s-%s' "$os" "$arch"
+}
+
+# The dynamic loader (ELF interpreter) a Linux executable needs; empty where none is needed. The executables link
+# glibc, so on musl (Alpine) or NixOS the loader is absent and exec would fail with "not found" instead of using Node.
+loader() {
+  case "$1" in linux-x64) echo /lib64/ld-linux-x86-64.so.2 ;; linux-arm64) echo /lib/ld-linux-aarch64.so.1 ;; esac
 }
 
 # The shipped sum of a file name, or nothing.
@@ -86,6 +94,8 @@ native() {
   [ -n "$version" ] || { echo "the plugin has no server/VERSION"; return 0; }
   target=$(platform)
   [ -n "$target" ] || { echo "no executable for $(uname -s) $(uname -m)"; return 0; }
+  need=$(loader "$target")
+  [ -z "$need" ] || [ -e "$sysroot$need" ] || { echo "the $target executable needs glibc ($need is missing)"; return 0; }
   name="aporia-v$version-$target"
   cache="$data/bin/$version/$name"
   [ -n "$(sum_of "$name")" ] || { echo "the plugin has no checksum for $name"; return 0; }
