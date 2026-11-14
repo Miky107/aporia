@@ -19,7 +19,9 @@
     "plugin": "tsx scripts/build-plugin.ts",
     "codex-plugin": "tsx scripts/build-codex-plugin.ts",
     "marketplace": "tsx scripts/build-marketplace.ts",
-    "release": "pnpm build && pnpm mcpb && pnpm plugin && pnpm codex-plugin && pnpm marketplace"
+    "binary": "tsx scripts/build-binary.ts",
+    "check:binary": "tsx scripts/check-binary.ts",
+    "release": "pnpm build && pnpm mcpb && pnpm binary && pnpm plugin && pnpm codex-plugin && pnpm marketplace"
   },
   "dependencies": {
     "@aporia/core": "workspace:*",

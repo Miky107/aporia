@@ -4,7 +4,8 @@ Aporia is a plugin: an MCP server with MCP Apps widgets (`apps/mcp`) plus the sc
 
 ## Setup
 
-1. Node ≥ 22, pnpm 10 (`corepack enable`, or `npm i -g pnpm@10`).
+1. Node ≥ 22, pnpm 10 (`corepack enable`, or `npm i -g pnpm@10`). Release builds (`pnpm --dir apps/mcp release`) also
+   need [bun](https://bun.sh) to compile the single-file executables (`pnpm --dir apps/mcp binary`).
 2. `pnpm install`
 3. `pnpm contracts:build` — generates types from `contracts/` into `packages/core/generated`.
 4. `pnpm build` — builds the packages, server, widget and generated instructions.
