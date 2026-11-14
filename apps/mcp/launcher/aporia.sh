@@ -53,9 +53,11 @@ verified() {
 }
 
 # Downloaders, tried in the order of $downloaders: each writes the release asset $1 to the file $2.
+# curl gives up on an unreachable host within about 11 s (two 5 s connects and one 1 s pause), so a network that drops
+# packets still leaves time for gh and Node inside the host's 30 s MCP start timeout.
 downloaders="by_curl by_gh"
 # shellcheck disable=SC2329 # called through $downloaders
-by_curl() { command -v curl >/dev/null 2>&1 && curl -fsL --connect-timeout 10 --retry 2 -o "$2" "$base/v$version/$1" 2>/dev/null; }
+by_curl() { command -v curl >/dev/null 2>&1 && curl -fsL --connect-timeout 5 --retry 1 -o "$2" "$base/v$version/$1" 2>/dev/null; }
 # shellcheck disable=SC2329 # called through $downloaders
 by_gh() { command -v gh >/dev/null 2>&1 && gh release download "v$version" -R "$repo" -p "$1" -O "$2" --clobber >/dev/null 2>&1; }
 

@@ -193,6 +193,18 @@ describe("plugin launcher: the executable", () => {
     expect(existsSync(cached(box, "linux-x64"))).toBe(true);
   });
 
+  it("bounds curl on a host that drops packets well inside the 30 s MCP start timeout", () => {
+    launch(box, { FAKE_CURL: box.goodArchive });
+    const flag = (name: string): number => {
+      const args = (calls(box)[0] ?? "").split(" ");
+      return Number(args[args.indexOf(name) + 1]);
+    };
+    const attempts = flag("--retry") + 1;
+    // curl waits one second before the first retry and doubles the pause after that.
+    const worstSeconds = attempts * flag("--connect-timeout") + (2 ** (attempts - 1) - 1);
+    expect(worstSeconds).toBeLessThanOrEqual(15);
+  });
+
   it("uses an authenticated gh download when curl cannot reach the release", () => {
     const run = launch(box, { FAKE_GH: box.goodArchive });
     expect(run).toMatchObject({ status: 0, stdout: "native --stdio", stderr: "" });
