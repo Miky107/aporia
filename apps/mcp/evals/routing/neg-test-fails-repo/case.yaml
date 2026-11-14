@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: neg-test-fails-repo
+context:
+  scaffold_script: fixture.sh
