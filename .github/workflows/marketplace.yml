@@ -48,6 +48,8 @@ jobs:
           test -f $m/plugins/aporia/mcp.json
           test -f $m/plugins/aporia/assets/aporia.svg
           test -f $m/plugins/aporia/server/launch.sh
+          test -f $m/plugins/aporia/server/static/initialize.txt
+          test -f $m/plugins/aporia/server/static/tools.list.json
           test "$(cat $m/plugins/aporia/server/VERSION)" = "${GITHUB_REF_NAME#v}"
           cmp $m/plugins/aporia/server/SHA256SUMS apps/mcp/dist/bin/SHA256SUMS
           node -e 'const fs=require("fs"); const p="apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json"; const m=JSON.parse(fs.readFileSync(p,"utf8")); const i=m.extensions?.["com.openai"]?.interface; if (!i?.composerIcon || !i?.logo) throw new Error("Codex icons are missing");'
@@ -56,6 +58,11 @@ jobs:
         run: |
           pnpm --dir apps/mcp check:binary "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-linux-x64"
           pnpm --dir apps/mcp check:binary node "$PWD/apps/mcp/dist/github-marketplace/plugins/aporia/server/main.js"
+      # The launcher answers a client from server/static while the executable downloads: they must be its answers.
+      - name: Prove the shipped static answers are the executable's
+        run: |
+          pnpm --dir apps/mcp exec tsx scripts/static-answers.ts check \
+            "$PWD/apps/mcp/dist/github-marketplace/plugins/aporia/server" "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-linux-x64"
       # tar keeps the executable bits that upload-artifact drops.
       - run: tar -C apps/mcp/dist -cf release.tar bin github-marketplace
       - uses: actions/upload-artifact@v4
@@ -109,9 +116,11 @@ jobs:
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Aporia $GITHUB_REF_NAME" --notes "Executables for the Claude Code and Codex plugin launcher; SHA256SUMS lists each archive and the executable inside it."
           gh release upload "$GITHUB_REF_NAME" --clobber SHA256SUMS ./*.gz
+      # APORIA_RUNTIME=executable is a first start without Node: the launcher answers initialize and tools/list from
+      # server/static, downloads, then hands the stream to the executable for the preview.
       - name: Prove the plugin launcher downloads, checks and runs the release
         run: |
-          export CLAUDE_PLUGIN_DATA="$RUNNER_TEMP/plugin-data"
+          export CLAUDE_PLUGIN_DATA="$RUNNER_TEMP/plugin-data" APORIA_RUNTIME=executable
           plugin="$PWD/apps/mcp/dist/github-marketplace/plugins/aporia"
           pnpm --dir apps/mcp check:binary sh "$plugin/server/launch.sh"
           test -x "$CLAUDE_PLUGIN_DATA/bin/${GITHUB_REF_NAME#v}/aporia-${GITHUB_REF_NAME}-linux-x64"
