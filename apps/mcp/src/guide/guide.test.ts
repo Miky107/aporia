@@ -8,7 +8,7 @@ import { MODE_NAMES } from "../domain/types.js";
 import { REPRESENTATIONS } from "./representations.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const FLOWS = ["course", "stuck", "explanation", "review", "defense", "urgency"];
+const FLOWS = ["stuck", "explanation", "defense", "urgency"];
 const deps = { playbooks: createPlaybooks(ROOT), library: loadLibrary(ROOT) };
 
 describe("guide topics", () => {

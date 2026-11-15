@@ -1,30 +1,28 @@
 // aporia_record: turns what the person said or did into project changes. One handler per entry kind, no branching chains.
-import type { ConceptStatus, NodeKind, Provenance } from "../shared/types.js";
+import type { ConceptEvent, NodeKind, Provenance } from "../shared/types.js";
+import { confirmBridge } from "./bridges.js";
 import {
   closingMisconception,
   ensureConcept,
   misconceptionId,
   updateConcept,
+  withEvent,
   withEvidence,
   withMisconception,
-  withStatus,
 } from "./concepts.js";
-import { confirmBridge, markCoverage } from "./coverage.js";
 import { linkConcepts } from "./figure-concepts.js";
 import { switchMode } from "./modes.js";
 import { addNode, link, supersede } from "./nodes.js";
 import { conceptKey } from "./slug.js";
 import {
-  CONCEPT_STATUSES,
-  COVERAGE_MARKS,
+  CONCEPT_EVENTS,
   type Assistance,
-  type CoverageMark,
   type EvidenceType,
   type Mode,
   type ProjectFile,
 } from "./types.js";
 
-export type RecordKind = NodeKind | "misconception" | "coverage" | "bridge" | "mode";
+export type RecordKind = NodeKind | "misconception" | "bridge" | "mode";
 
 export interface RecordEntry {
   readonly kind: RecordKind;
@@ -34,7 +32,6 @@ export interface RecordEntry {
   readonly concept?: string | undefined;
   readonly status?: string | undefined;
   readonly evidenceType?: EvidenceType | undefined;
-  readonly tension?: boolean | undefined;
   readonly assistance?: Assistance | undefined;
   readonly limitations?: string | undefined;
   readonly links?: readonly string[] | undefined;
@@ -108,37 +105,52 @@ const plainNode: Handler = (project, entry, now) => {
   return { project: next, created: [id], predictions: [] };
 };
 
-const conceptStatus = (status: string | undefined): ConceptStatus | undefined => {
+/** For a concept or evidence entry, status names what happened now (explained, predicted, self-explained, checked). */
+const conceptEvent = (status: string | undefined): ConceptEvent | undefined => {
   if (status === undefined) return undefined;
-  const found = CONCEPT_STATUSES.find((s) => s === status);
-  return need(found, `invalid concept status "${status}"; use ${CONCEPT_STATUSES.join(", ")}`);
+  const found = CONCEPT_EVENTS.find((s) => s === status);
+  return need(found, `invalid concept event "${status}"; use ${CONCEPT_EVENTS.join(", ")}`);
 };
 
-function checkLearningStatus(entry: RecordEntry, status: ConceptStatus | undefined): void {
+/** Aporia's explanation is its own act; anything the person did needs their quoted words and honest assistance. */
+function checkEvent(entry: RecordEntry, event: ConceptEvent | undefined): void {
   if (
-    status !== undefined &&
-    status !== "seen" &&
+    event !== undefined &&
+    event !== "explained" &&
     (entry.provenance !== "person" ||
       !entry.quote ||
       entry.assistance === undefined ||
       entry.assistance === "worked")
   )
     throw new RecordError(
-      "a learning status above seen needs the person's quoted attempt and explicit assistance (independent, guided or unknown); a worked example is not learner evidence",
+      `"${event}" is something the person did: it needs provenance person, their quoted words and explicit assistance (independent, guided or unknown); a worked example is not learner evidence`,
     );
+}
+
+/** The entry as a node, then the concept's event pointing at that node. */
+function withConceptEvent(
+  project: ProjectFile,
+  entry: RecordEntry,
+  name: string,
+  now: string,
+): { project: ProjectFile; id: string } {
+  const event = conceptEvent(entry.status);
+  checkEvent(entry, event);
+  const node = asNode(project, { ...entry, concept: name }, now);
+  if (event === undefined) return node;
+  const changed = updateConcept(
+    node.project,
+    name,
+    withEvent({ event, at: now, node: node.id, quote: entry.quote, figure: entry.figure }),
+  );
+  return { project: changed.project, id: node.id };
 }
 
 const concept: Handler = (project, entry, now) => {
   const name = entry.concept ?? entry.text;
-  const status = conceptStatus(entry.status);
-  checkLearningStatus(entry, status);
   const ensured = ensureConcept(project, name);
-  const next =
-    status === undefined
-      ? ensured
-      : updateConcept(ensured.project, name, withStatus(status, entry.quote, entry.figure));
-  const node = asNode(next.project, { ...entry, concept: name }, now);
-  return { project: node.project, created: [next.concept.id, node.id], predictions: [] };
+  const node = withConceptEvent(ensured.project, entry, name, now);
+  return { project: node.project, created: [ensured.concept.id, node.id], predictions: [] };
 };
 
 const evidence: Handler = (project, entry, now) => {
@@ -147,23 +159,18 @@ const evidence: Handler = (project, entry, now) => {
     entry.evidenceType,
     "evidence needs evidenceType: interpret, solve, justify or transfer",
   );
-  const status = conceptStatus(entry.status);
-  checkLearningStatus(entry, status);
-  const node = asNode(project, entry, now);
-  const tension = entry.tension ?? false;
-  const updated = updateConcept(node.project, name, (c) => {
-    const recorded = withEvidence({
+  const node = withConceptEvent(project, entry, name, now);
+  const updated = updateConcept(
+    node.project,
+    name,
+    withEvidence({
       type,
       node: node.id,
       at: now,
-      tension,
       assistance: entry.assistance,
       limitations: entry.limitations,
-    })(c);
-    return status === undefined
-      ? recorded
-      : withStatus(status, entry.quote, entry.figure)(recorded);
-  });
+    }),
+  );
   return { project: updated.project, created: [node.id], predictions: [] };
 };
 
@@ -182,10 +189,19 @@ function checkedPrediction(entry: RecordEntry): FigurePrediction {
   return { figure, label: quote, ...(entry.value === undefined ? {} : { value: entry.value }) };
 }
 
+/** A prediction about a concept is also something that happened to it. */
 const prediction: Handler = (project, entry, now) => {
   const predicted = checkedPrediction(entry);
   const node = asNode(project, entry, now);
-  return { project: node.project, created: [node.id], predictions: [predicted] };
+  const next =
+    entry.concept === undefined
+      ? node.project
+      : updateConcept(
+          node.project,
+          entry.concept,
+          withEvent({ event: "predicted", at: now, node: node.id, quote: entry.quote }),
+        ).project;
+  return { project: next, created: [node.id], predictions: [predicted] };
 };
 
 const misconception: Handler = (project, entry, now) => {
@@ -197,12 +213,6 @@ const misconception: Handler = (project, entry, now) => {
   const { project: next, id } = misconceptionId(project);
   const opened = updateConcept(next, name, withMisconception(id, entry.text, now, entry.quote));
   return { project: opened.project, created: [id], predictions: [] };
-};
-
-const coverage: Handler = (project, entry) => {
-  const mark = COVERAGE_MARKS.find((m) => m === entry.status);
-  const valid: CoverageMark = need(mark, `coverage needs status: ${COVERAGE_MARKS.join(", ")}`);
-  return { project: markCoverage(project, entry.text, valid), created: [], predictions: [] };
 };
 
 const bridge: Handler = (project, entry, now) => {
@@ -235,7 +245,6 @@ const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   evidence,
   prediction,
   misconception,
-  coverage,
   bridge,
   mode,
   question: plainNode,

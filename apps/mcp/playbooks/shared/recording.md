@@ -7,7 +7,7 @@ Record through aporia_record as the work happens. Record what matters: a predict
 - Actual learner predictions: a prediction entry linked to its figure. A learner explanation may support an evidence entry with its evidenceType; an assistant explanation does not establish learner evidence.
 - Errors that appear and get repaired: a misconception entry, closed later with status "closed".
 - Hypotheses, assumptions, decisions (with what supports them and what is still to check), objections, sources.
-- The state of a concept: status seen, practiced, explained or consolidated. An evidence entry can apply its explicit status to the concept; adding evidence without status does not promote it. States above seen need a quoted learner attempt and explicit assistance classification, not an assistant worked example.
+- What happened to a concept: status explained (your explanation), predicted, self-explained or checked (one in-the-moment check). Each is an event with its record id, never a level of mastery. An evidence entry can add its explicit event to the concept. Events other than explained need a quoted learner attempt and explicit assistance classification, not an assistant worked example.
 - Progress in the mode: symptoms (status open or explained), requirements (open, met or unmet), hypotheses (open, supported or refuted), alternatives (a decision with status alternative) and the person's intention (a decision with status intention). A new status is a new node that supersedes the old one.
 - A change of mode: kind mode, when the intent of a person turn moves to another mode.
 
@@ -28,16 +28,15 @@ Every prediction is made in chat and recorded with provenance person, its figure
 
 ## Entry fields
 
-- kind: one of concept, evidence, prediction, misconception, coverage, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure, symptom, requirement, mode.
+- kind: one of concept, evidence, prediction, misconception, bridge, question, hypothesis, assumption, decision, objection, claim, source, figure, symptom, requirement, mode.
 - text: required. The statement, in the person's language.
 - provenance: required. One of the values above.
 - quote: the person's literal words. Required for a prediction.
 - concept: the concept's name. Creates the concept if it is new. Required for bridge and misconception.
-- status: concept state (seen, practiced, explained, consolidated). For misconception, "closed" closes it. Required for coverage: introduced, practiced, demonstrated or reviewed.
+- status: for concept or evidence, what happened now (explained, predicted, self-explained, checked). For misconception, "closed" closes it.
 - evidenceType: interpret, solve, justify or transfer. Used with kind evidence.
-- assistance: independent, guided, worked or unknown. Describe the support actually used; do not infer independence from a fluent answer. Unknown or guided evidence does not lengthen the review ladder.
+- assistance: independent, guided, worked or unknown. Describe the support actually used; do not infer independence from a fluent answer.
 - limitations: what this observation does not establish, such as retention or transfer.
-- tension: true when the evidence conflicts with a claim or a prediction.
 - links: ids of related nodes. For bridge, links[0] is the slug of the other project.
 - figure: figure number. Required for a prediction; also for figure notes.
 - value: for a prediction, the number the person said, when they said one. The figure draws it on the reveal.
@@ -106,7 +105,7 @@ who explains why a repeated scan costs more has demonstrated that cost argument,
 not the unfamiliar algorithm that avoids it. Name the specific capability in
 text, include remaining limits, and use a narrower concept when appropriate.
 Do not mark a whole method, implementation or source understood from one local
-pattern. Coverage says what was visited; capability needs the person's evidence.
+pattern. Visiting a part is not capability; capability needs the person's evidence.
 
 Keep outcome at the person's intended destination; focus names the current part.
 Do not replace the outcome with each assistant-chosen example or prerequisite.
@@ -114,5 +113,4 @@ A changed purpose can replace it; a source change serving that purpose need not.
 Use gap for an uncertainty that affects the next action. Lack of an independent
 attempt belongs in evidence limitations unless it actually blocks that action.
 ReturnTo names the operation to resume, not an indefinite promise to understand
-everything after more checks. Coverage records parts actually explained or used,
-not every section the assistant read or listed in an outline.
+everything after more checks.

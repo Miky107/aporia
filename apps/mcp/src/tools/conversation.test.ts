@@ -1,6 +1,6 @@
 // Scripted multi-turn integration over the real MCP transport. These tests verify
 // contracts and state, not whether a language model chooses a good explanation.
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
@@ -145,14 +145,15 @@ it("records guided work, later independent application and a real change of purp
     provenance: "person",
     text: "Uses a demonstrated relation",
     quote: "With your hint I can trace the changed input",
-    status: "practiced",
+    status: "self-explained",
     evidenceType: "interpret",
     assistance: "guided",
     limitations: "Independent transfer is not checked",
   };
   await call("aporia_record", { project, entries: [evidence] });
   let stored = await loadProject();
-  expect(stored.concepts[0]).toMatchObject({ status: "practiced", reviewStep: 0 });
+  expect(stored.concepts[0]?.events.map((e) => e.event)).toEqual(["self-explained"]);
+  expect(stored.concepts[0]).not.toHaveProperty("reviewStep");
   await call("aporia_record", {
     project,
     entries: [
@@ -160,7 +161,7 @@ it("records guided work, later independent application and a real change of purp
         ...evidence,
         quote: "For the new input the result reverses because the relation reverses",
         text: "Explains a different input",
-        status: "explained",
+        status: "checked",
         evidenceType: "transfer",
         assistance: "independent",
         limitations: "Long-term retention is not checked",
@@ -168,7 +169,7 @@ it("records guided work, later independent application and a real change of purp
     ],
   });
   stored = await loadProject();
-  expect(stored.concepts[0]).toMatchObject({ status: "explained", reviewStep: 1 });
+  expect(stored.concepts[0]?.events.map((e) => e.event)).toEqual(["self-explained", "checked"]);
   await call("aporia_record", {
     project,
     entries: [
@@ -228,7 +229,7 @@ it("keeps old projects with missing continuation, assistance and activity readab
   await store.transact(project, async (tx) => {
     const current = await tx.load();
     if (!current) throw new Error("missing project");
-    const old: ProjectFile = {
+    const old = {
       ...current,
       concepts: [
         {
@@ -239,13 +240,19 @@ it("keeps old projects with missing continuation, assistance and activity readab
           misconceptions: [],
           evidence: [{ type: "interpret", node: "n1", at }],
           reviewStep: 0,
+          dueAt: at,
         },
       ],
-    };
+      coverage: [{ section: "Ch. 1", marks: ["introduced"] }],
+    } as unknown as ProjectFile;
     await tx.save(old);
   });
   const reopened = await call("aporia_begin", { project });
-  expect(text(reopened)).toContain("Relation [seen]");
+  expect(text(reopened)).toContain("- Relation: nothing recorded yet");
+  const raw = JSON.parse(
+    await readFile(join(home, "projects", project, "project.json"), "utf8"),
+  ) as { concepts: unknown[] };
+  expect(raw.concepts[0]).toMatchObject({ status: "seen", reviewStep: 0 });
 });
 
 it("does not request a reveal when recording a final answer closes the old exercise", async () => {

@@ -1,4 +1,5 @@
 // README.md regenerated beside project.json: the same project, readable without Aporia.
+import { happenedText } from "./concepts.js";
 import { continuationLines } from "./continuation.js";
 import { liveNodes } from "./nodes.js";
 import type { ProjectFile, StoredNode } from "./types.js";
@@ -30,8 +31,7 @@ export function renderReadme(project: ProjectFile): string {
   const live = liveNodes(project);
   const concepts = project.concepts.map((c) => {
     const quote = c.quote === undefined ? "" : ` — "${c.quote}"`;
-    const due = c.dueAt === undefined ? "" : ` · review ${c.dueAt.slice(0, 10)}`;
-    return `- **${c.title}** · ${c.status}${quote}${due}`;
+    return `- **${c.title}** · ${happenedText(c)}${quote}`;
   });
   const byKind = KIND_TITLES.flatMap(([kind, title]) =>
     block(title, live.filter((n) => n.kind === kind).map(nodeItem)),
@@ -40,7 +40,6 @@ export function renderReadme(project: ProjectFile): string {
     (f) =>
       `- Fig. ${String(f.figure)} · v${String(f.latest)} · ${f.title} (\`figures/fig-${String(f.figure)}/\`)`,
   );
-  const coverage = project.coverage.map((s) => `- ${s.section}: ${s.marks.join(", ")}`);
   return [
     `# ${project.title}`,
     "",
@@ -51,7 +50,6 @@ export function renderReadme(project: ProjectFile): string {
     ...block("Concepts", concepts),
     ...byKind,
     ...block("Figures", figures),
-    ...block("Coverage", coverage),
     "",
   ].join("\n");
 }

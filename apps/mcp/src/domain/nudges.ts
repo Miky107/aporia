@@ -1,9 +1,8 @@
 // The "Next:" line some tool results end with (aporia_begin, aporia_show, aporia_update, aporia_record): what the project's
 // content leaves open, offered as options, never as a quota. A figure whose question waits for its prediction, a
-// prediction waiting for its reveal, a revealed figure with no explanation recorded, a concept with no figure yet, a
-// review that is due, and what the last switch of mode left open. Nothing when nothing is open, and never in create mode (the person leads there).
+// prediction waiting for its reveal, a revealed figure with no explanation recorded, a concept with no figure yet, and
+// what the last switch of mode left open. Nothing when nothing is open, and never in create mode (the person leads there).
 import { activeFigure } from "./continuation.js";
-import { isDue } from "./review.js";
 import { transitionNudges } from "./transitions.js";
 import type { FigureEntry, ProjectFile } from "./types.js";
 
@@ -71,13 +70,6 @@ const RULES: readonly Rule[] = [
       .map(
         (c) =>
           `concept '${c.title}' has no figure yet; show one if the next question is about how it works`,
-      ),
-  (p, o) =>
-    p.concepts
-      .filter((c) => isDue(c.dueAt, o.now))
-      .slice(0, 1)
-      .map(
-        (c) => `a review of '${c.title}' is due; one short question when the person has a moment`,
       ),
 ];
 

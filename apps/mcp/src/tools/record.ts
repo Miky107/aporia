@@ -1,5 +1,5 @@
 // aporia_record: appends what the person said, or what the graph now knows, to the project: concepts, evidence,
-// misconceptions, predictions, decisions, claims, sources, coverage and bridges. A prediction on a figure is attached to
+// misconceptions, predictions, decisions, claims, sources and bridges. A prediction on a figure is attached to
 // the figure's latest version, so the reveal can open. Predictions always come from the chat, with
 // the figure they predict and the person's literal quote (decision 002).
 import { z } from "zod";
@@ -11,7 +11,7 @@ import { switchText } from "../domain/mode-delta.js";
 import { flapNote, historyOf } from "../domain/modes.js";
 import { type FigurePrediction, applyRecord } from "../domain/record.js";
 import {
-  CONCEPT_STATUSES,
+  CONCEPT_EVENTS,
   EVIDENCE_TYPES,
   MODE_NAMES,
   NODE_KINDS,
@@ -32,7 +32,7 @@ import {
 import { withPrediction } from "./figure-version.js";
 import { withNextLine } from "./next.js";
 
-const RECORD_KINDS = [...NODE_KINDS, "misconception", "coverage", "bridge", "mode"] as const;
+const RECORD_KINDS = [...NODE_KINDS, "misconception", "bridge", "mode"] as const;
 
 const entry = z.object({
   kind: z
@@ -75,7 +75,9 @@ const entry = z.object({
     .min(1)
     .max(40)
     .optional()
-    .describe(`Concept status (${CONCEPT_STATUSES.join(", ")}), or closed for a misconception.`),
+    .describe(
+      `For concept or evidence: what happened now (${CONCEPT_EVENTS.join(", ")}); explained is Aporia's explanation, the others need the person's quote. For a misconception: closed. Otherwise the node's status.`,
+    ),
   evidenceType: z
     .enum(EVIDENCE_TYPES)
     .optional()
@@ -93,10 +95,6 @@ const entry = z.object({
     .max(500)
     .optional()
     .describe("What this observation does not establish, including help or an untested transfer."),
-  tension: z
-    .boolean()
-    .optional()
-    .describe("Evidence that contradicts the concept: its next review comes sooner."),
   links: z
     .array(z.string().min(1))
     .max(20)
@@ -252,7 +250,7 @@ export const recordTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.record,
     title: "Record what the person said",
     description:
-      "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources, coverage and " +
+      "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources and " +
       "bridges, plus compact continuation and figure activity. Do not record every message. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal " +
       "quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. " +
       "Add figure to an entry about what a figure shows: it links the concept to that figure. When a person turn's intent " +

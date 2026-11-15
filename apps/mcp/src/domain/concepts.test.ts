@@ -3,11 +3,12 @@ import {
   closingMisconception,
   ensureConcept,
   findConcept,
+  happenedText,
   misconceptionId,
   updateConcept,
+  withEvent,
   withEvidence,
   withMisconception,
-  withStatus,
 } from "./concepts.js";
 import { createProject } from "./project.js";
 
@@ -18,27 +19,44 @@ const base = createProject(
 );
 
 describe("concepts", () => {
-  it("creates once per key", () => {
+  it("creates once per key, with nothing recorded", () => {
     const a = ensureConcept(base, "Ohm's law");
     const b = ensureConcept(a.project, "ohm's   law");
     expect(b.project.concepts).toHaveLength(1);
-    expect(a.concept.status).toBe("seen");
+    expect(a.concept.events).toEqual([]);
+    expect(happenedText(a.concept)).toBe("nothing recorded yet");
     expect(findConcept(b.project, a.concept.id)?.key).toBe(a.concept.key);
   });
 
-  it("sets status with the person's quote and figure", () => {
-    const { concept } = updateConcept(base, "Ohm", withStatus("practiced", "the current drops", 2));
-    expect(concept).toMatchObject({ status: "practiced", quote: "the current drops", figure: 2 });
-  });
-
-  it("schedules reviews from evidence", () => {
+  it("appends what happened with its record id, the person's quote and figure", () => {
     const { concept } = updateConcept(
       base,
       "Ohm",
-      withEvidence({ type: "solve", node: "n1", at: AT, tension: false }),
+      withEvent({
+        event: "self-explained",
+        at: AT,
+        node: "n4",
+        quote: "the current drops",
+        figure: 2,
+      }),
+    );
+    expect(concept).toMatchObject({ quote: "the current drops", figure: 2 });
+    expect(concept.events).toEqual([
+      { event: "self-explained", at: AT, node: "n4", quote: "the current drops" },
+    ]);
+    expect(happenedText(concept)).toBe("self-explained (n4)");
+  });
+
+  it("adds evidence without any schedule or level", () => {
+    const { concept } = updateConcept(
+      base,
+      "Ohm",
+      withEvidence({ type: "solve", node: "n1", at: AT }),
     );
     expect(concept.evidence).toHaveLength(1);
-    expect(concept.dueAt).toBe("2026-01-04T00:00:00.000Z");
+    expect(concept).not.toHaveProperty("dueAt");
+    expect(concept).not.toHaveProperty("reviewStep");
+    expect(concept).not.toHaveProperty("status");
   });
 
   it("opens and closes misconceptions", () => {
@@ -49,7 +67,6 @@ describe("concepts", () => {
       withMisconception(id, "thinks R has no effect", AT, "R does not matter"),
     );
     expect(opened.concept.misconceptions[0]?.open).toBe(true);
-    expect(opened.concept.dueAt).toBe("2026-01-02T12:00:00.000Z");
     const closed = updateConcept(
       opened.project,
       "Ohm",

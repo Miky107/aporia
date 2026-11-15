@@ -44,7 +44,7 @@ const instructionBody = (): string =>
     "",
     "## Prompts",
     "",
-    "The server offers one prompt per mode (learn, discover, create, build, diagnose) and per flow (course, stuck, explanation, review, defense, urgency).",
+    "The server offers one prompt per mode (learn, discover, create, build, diagnose) and per flow (stuck, explanation, defense, urgency).",
   ].join("\n");
 
 const json = (path: string, value: unknown): HostFile => ({

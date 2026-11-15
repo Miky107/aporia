@@ -1,7 +1,6 @@
 // Shapes of the project files under APORIA_HOME. The widget-facing views live in shared/types.ts.
 import type {
-  ConceptStatus,
-  CoverageMark,
+  ConceptEvent,
   ExpectsKind,
   FigureState,
   LiveState,
@@ -14,18 +13,18 @@ import type {
   TrailStep,
 } from "../shared/types.js";
 
-export type { CoverageMark, Mode };
+export type { ConceptEvent, Mode };
 
 /** The mode names as a literal tuple, so the tool schemas can validate them; MODES is the same list typed for domain code. */
 export const MODE_NAMES = ["learn", "discover", "create", "build", "diagnose"] as const;
 export const MODES: readonly Mode[] = MODE_NAMES;
 
-export const CONCEPT_STATUSES = [
-  "seen",
-  "practiced",
+export const CONCEPT_EVENTS = [
   "explained",
-  "consolidated",
-] as const satisfies readonly ConceptStatus[];
+  "predicted",
+  "self-explained",
+  "checked",
+] as const satisfies readonly ConceptEvent[];
 
 export type EvidenceType = "interpret" | "solve" | "justify" | "transfer";
 export const EVIDENCE_TYPES = [
@@ -34,13 +33,6 @@ export const EVIDENCE_TYPES = [
   "justify",
   "transfer",
 ] as const satisfies readonly EvidenceType[];
-
-export const COVERAGE_MARKS = [
-  "introduced",
-  "practiced",
-  "demonstrated",
-  "reviewed",
-] as const satisfies readonly CoverageMark[];
 
 export const NODE_KINDS = [
   "concept",
@@ -108,20 +100,28 @@ export interface ConceptEvidence {
   readonly limitations?: string;
 }
 
-/** A concept is the unit of level: no person-wide profile, no percentages. */
+/** One thing that happened to a concept in this project, with the record that shows it. */
+export interface ConceptHappening {
+  readonly event: ConceptEvent;
+  readonly at: string;
+  /** Id of the node that records it: the evidence a statement about the person must cite. */
+  readonly node?: string;
+  readonly quote?: string;
+}
+
+/**
+ * A concept and what happened to it here: no level, no schedule, no person-wide profile. Project files written by
+ * older versions may still carry status, reviewStep, dueAt or lastEvidenceAt; they are kept on disk and never read.
+ */
 export interface Concept {
   readonly id: string;
   readonly key: string;
   readonly title: string;
-  readonly status: ConceptStatus;
   readonly quote?: string;
   readonly figure?: number;
   readonly misconceptions: readonly Misconception[];
   readonly evidence: readonly ConceptEvidence[];
-  /** Index into the review ladder (3, 7, 21, 60 days). */
-  readonly reviewStep: number;
-  readonly lastEvidenceAt?: string;
-  readonly dueAt?: string;
+  readonly events: readonly ConceptHappening[];
 }
 
 export interface FigureEntry {
@@ -134,11 +134,6 @@ export interface FigureEntry {
   readonly live?: LiveState;
   /** Conversational relevance, separate from prediction/reveal state. */
   readonly activity?: "active" | "deferred" | "closed";
-}
-
-export interface CoverageSection {
-  readonly section: string;
-  readonly marks: readonly CoverageMark[];
 }
 
 /** A cross-project link the person confirmed for one concept key. */
@@ -197,7 +192,6 @@ export interface ProjectFile {
   readonly edges: readonly Edge[];
   readonly concepts: readonly Concept[];
   readonly figures: readonly FigureEntry[];
-  readonly coverage: readonly CoverageSection[];
   readonly bridges: readonly Bridge[];
   readonly seq: number;
   readonly continuation?: Continuation;

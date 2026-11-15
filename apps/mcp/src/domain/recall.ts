@@ -1,6 +1,5 @@
 // aporia_recall: what Aporia remembers across projects, and the concepts two projects share (bridges, never auto-linked).
 import { liveNodes } from "./nodes.js";
-import { isDue } from "./review.js";
 import { conceptKey } from "./slug.js";
 import type { ProjectFile } from "./types.js";
 
@@ -9,7 +8,6 @@ export interface RecallProject {
   readonly mode: string;
   readonly goal: string;
   readonly updatedAt: string;
-  readonly due: number;
 }
 
 export interface RecallMatch {
@@ -33,12 +31,11 @@ export interface Recall {
 
 const MAX_MATCHES = 20;
 
-const summary = (p: ProjectFile, now: Date): RecallProject => ({
+const summary = (p: ProjectFile): RecallProject => ({
   project: p.slug,
   mode: p.mode,
   goal: p.goal,
   updatedAt: p.updatedAt,
-  due: p.concepts.filter((c) => isDue(c.dueAt, now)).length,
 });
 
 /** Concepts and live nodes whose words contain the query (accents and case folded). */
@@ -88,12 +85,12 @@ export interface RecallInput {
 }
 
 /** Projects (most recent first), matches for the query and bridges between projects. */
-export function recall(projects: readonly ProjectFile[], input: RecallInput, now: Date): Recall {
+export function recall(projects: readonly ProjectFile[], input: RecallInput): Recall {
   const scoped =
     input.project === undefined ? projects : projects.filter((p) => p.slug === input.project);
   const ordered = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return {
-    projects: ordered.map((p) => summary(p, now)),
+    projects: ordered.map(summary),
     matches:
       input.query === undefined || input.query.trim() === "" ? [] : matchesOf(scoped, input.query),
     bridges: bridgesOf(projects, input.project),
@@ -103,8 +100,7 @@ export function recall(projects: readonly ProjectFile[], input: RecallInput, now
 /** The text the model reads. Bridges are offered, never assumed. */
 export function recallText(result: Recall): string {
   const projects = result.projects.map(
-    (p) =>
-      `- ${p.project} · ${p.mode} · ${p.goal} · ${p.updatedAt.slice(0, 10)}${p.due > 0 ? ` · ${String(p.due)} reviews due` : ""}`,
+    (p) => `- ${p.project} · ${p.mode} · ${p.goal} · ${p.updatedAt.slice(0, 10)}`,
   );
   const matches = result.matches.map((m) => `- ${m.project}/${m.id} ${m.kind}: ${m.text}`);
   const bridges = result.bridges.map(

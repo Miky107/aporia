@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createProject } from "./project.js";
 import { applyRecord } from "./record.js";
-import { dueConcepts, nodesFor, projectText, nodePage } from "./snapshot.js";
+import { nodesFor, projectText, nodePage } from "./snapshot.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
 const { project } = applyRecord(
@@ -9,7 +9,14 @@ const { project } = applyRecord(
   [
     { kind: "hypothesis", text: "the current drops", provenance: "person", status: "open" },
     { kind: "decision", text: "measure with 2 resistors", provenance: "person" },
-    { kind: "concept", text: "Ohm's law", provenance: "person", status: "seen", quote: "V = IR" },
+    {
+      kind: "concept",
+      text: "Ohm's law",
+      provenance: "person",
+      status: "self-explained",
+      assistance: "unknown",
+      quote: "V = IR",
+    },
     {
       kind: "evidence",
       text: "solved it",
@@ -18,7 +25,6 @@ const { project } = applyRecord(
       evidenceType: "solve",
     },
     { kind: "misconception", text: "R has no effect", provenance: "person", concept: "Ohm's law" },
-    { kind: "coverage", text: "Ch. 1", provenance: "source", status: "introduced" },
   ],
   AT,
 );
@@ -81,26 +87,19 @@ describe("snapshot", () => {
   it("filters nodes by view", () => {
     expect(nodesFor(project, "hypotheses").map((n) => n.kind)).toEqual(["hypothesis"]);
     expect(nodesFor(project, "decisions").map((n) => n.kind)).toEqual(["decision"]);
-    expect(nodesFor(project, "coverage")).toEqual([]);
     expect(nodesFor(project, "map").length).toBeGreaterThan(2);
   });
 
-  it("tells the concept's words and its next review, for the agent to say", () => {
+  it("tells the concept's words and what happened, with record ids and no review date", () => {
     const text = projectText(project, "map");
     expect(text).toContain('said: "V = IR"');
-    expect(text).toMatch(/Ohm's law \[seen\].* · review \d{4}-\d{2}-\d{2}/);
-  });
-
-  it("lists due concepts", () => {
-    expect(dueConcepts(project, new Date("2026-03-01"))).toHaveLength(1);
-    expect(dueConcepts(project, new Date("2026-01-01"))).toHaveLength(0);
+    expect(text).toContain("Ohm's law · happened here: self-explained (n4)");
+    expect(text).not.toMatch(/review|due|consolidated|mastered/i);
   });
 
   it("writes a short text for the model", () => {
     const text = projectText(project, "map");
-    expect(text).toContain("Ohm's law [seen]");
     expect(text).toContain("open misconceptions: R has no effect");
-    expect(text).toContain("Ch. 1: introduced");
-    expect(projectText(project, "coverage")).not.toContain("Nodes");
+    expect(text).toContain("not a measure of understanding");
   });
 });

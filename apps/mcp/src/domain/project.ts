@@ -29,7 +29,6 @@ export function createProject(input: NewProject, now: string): ProjectFile {
     edges: [],
     concepts: [],
     figures: [],
-    coverage: [],
     bridges: [],
     seq: 0,
     modeHistory: [firstChange({ mode, reason: modeReason }, now)],

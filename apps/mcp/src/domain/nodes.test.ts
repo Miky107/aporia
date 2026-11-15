@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmBridge, markCoverage } from "./coverage.js";
+import { confirmBridge } from "./bridges.js";
 import { addNode, GraphError, link, liveNodes, supersede } from "./nodes.js";
 import { allocate, createProject, touch } from "./project.js";
 
@@ -39,17 +39,7 @@ describe("nodes", () => {
   });
 });
 
-describe("coverage and bridges", () => {
-  it("adds marks once and keeps section order", () => {
-    let p = markCoverage(base, "Ch. 1", "introduced");
-    p = markCoverage(p, "Ch. 2", "introduced");
-    p = markCoverage(p, "Ch. 1", "practiced");
-    p = markCoverage(p, "Ch. 1", "practiced");
-    expect(p.coverage).toEqual([
-      { section: "Ch. 1", marks: ["introduced", "practiced"] },
-      { section: "Ch. 2", marks: ["introduced"] },
-    ]);
-  });
+describe("bridges", () => {
   it("confirms bridges idempotently", () => {
     const bridge = { concept: "energy", project: "other", confirmedAt: AT };
     expect(confirmBridge(confirmBridge(base, bridge), bridge).bridges).toHaveLength(1);

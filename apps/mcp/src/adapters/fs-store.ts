@@ -2,6 +2,7 @@ import { sameReadme } from "./readme-state.js";
 // Project store on the filesystem: APORIA_HOME/projects/<slug>/{project.json, README.md, figures/fig-N/vM.json, .lock}.
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { readable } from "../domain/legacy.js";
 import { renderReadme } from "../domain/readme.js";
 import { isSlug } from "../domain/slug.js";
 import type { FigureVersion, ProjectFile } from "../domain/types.js";
@@ -20,7 +21,7 @@ const isProjectFile = (value: unknown): value is ProjectFile =>
 const asProject = (value: unknown, slug: string): ProjectFile | undefined => {
   if (value === undefined) return undefined;
   if (!isProjectFile(value)) throw new StoreError(`project.json of ${slug} is not valid`);
-  return value;
+  return readable(value);
 };
 
 /** Creates a store rooted at `home` (APORIA_HOME). */
@@ -59,7 +60,7 @@ export function createFsStore(home: string): ProjectStore {
           `${JSON.stringify(project, null, 2)}\n`,
         );
         if (!sameReadme(prior, project))
-          await writeAtomic(join(dirOf(slug), "README.md"), renderReadme(project));
+          await writeAtomic(join(dirOf(slug), "README.md"), renderReadme(readable(project)));
         prior = project;
       },
       saveFigure: (version) =>

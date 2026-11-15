@@ -11,7 +11,6 @@ export function sameReadme(a: ProjectFile | undefined, b: ProjectFile): boolean 
     "activeFigure",
     "nodes",
     "concepts",
-    "coverage",
   ] as const;
   if (!fields.every((field) => a[field] === b[field])) return false;
   return (

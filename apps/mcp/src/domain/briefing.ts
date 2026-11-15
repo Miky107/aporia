@@ -1,23 +1,9 @@
 import { CURRENT_INTENT } from "../guide/continuity.js";
+import { happenedText } from "./concepts.js";
 import { activeFigure, continuationLines } from "./continuation.js";
 import { liveNodes } from "./nodes.js";
 import { timelineText } from "./modes.js";
 import type { ProjectFile } from "./types.js";
-
-/** Keep the source route visible without turning the compact briefing into its history. */
-function coverageLines(project: ProjectFile): string[] {
-  const recent = project.coverage.slice(-5);
-  if (recent.length === 0) return [];
-  return [
-    `Recorded source coverage (latest ${String(recent.length)} of ${String(project.coverage.length)} parts; not a complete route or evidence of mastery):`,
-    ...recent.map((part) => {
-      const label =
-        part.section.length > 200 ? `${part.section.slice(0, 200)}… (excerpt)` : part.section;
-      return `- ${label}: ${part.marks.join(", ")}`;
-    }),
-    'Use aporia_project view "coverage" for the full recorded route. Missing coverage is unrecorded, not proof that a part was skipped or understood.',
-  ];
-}
 
 /** Working context, not the complete history or evidence needed to assess mastery. */
 export function projectBriefing(project: ProjectFile): string {
@@ -38,7 +24,7 @@ export function projectBriefing(project: ProjectFile): string {
     .slice(-5)
     .map(
       (concept) =>
-        `- ${concept.title} [${concept.status}] (stored status; inspect evidence before inferring capability)`,
+        `- ${concept.title}: ${happenedText(concept)} (what happened here, not a measure of understanding)`,
     );
   const work = nodes
     .filter((node) => ["hypothesis", "requirement", "symptom", "decision"].includes(node.kind))
@@ -75,7 +61,6 @@ export function projectBriefing(project: ProjectFile): string {
     ...excerpts,
     ...concepts,
     ...work,
-    ...coverageLines(project),
     `History available: ${String(project.concepts.length)} concepts, ${String(project.nodes.length)} records, ${String(project.figures.length)} figures. Open questions/objections: ${String(open.length)}; showing up to five excerpts.`,
     "Use aporia_project for full history or a targeted view, and with figure for its editable source. This briefing is not evidence of understanding.",
   ].join("\n");

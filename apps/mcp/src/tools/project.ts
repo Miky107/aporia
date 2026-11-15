@@ -59,7 +59,7 @@ const shape = {
   view: z
     .enum(PROJECT_VIEWS)
     .optional()
-    .describe("map (default), hypotheses, claims, decisions, objections or coverage."),
+    .describe("map (default), hypotheses, claims, decisions or objections."),
 } satisfies z.ZodRawShape;
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
@@ -137,9 +137,9 @@ export const projectTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.project,
     title: "Show the project",
     description:
-      "With figure, read its saved spec, trail and live state for reuse or editing across conversations. Otherwise read a project as text: its goal, concepts with their status, open questions, figures and reviews due, in one view " +
-      "(map, hypotheses, claims, decisions, objections or coverage). Nothing is shown to the person: tell them their progress, " +
-      "next review and open decisions in a few words when it helps. Focused views return record pages; use pagination.nextBefore to read older records, and includeSuperseded only for historical provenance.",
+      "With figure, read its saved spec, trail and live state for reuse or editing across conversations. Otherwise read a project as text: its goal, what happened to each concept with its record ids, open questions and figures, in one view " +
+      "(map, hypotheses, claims, decisions or objections). Nothing is shown to the person: tell them what is open " +
+      "and what was decided in a few words when it helps; cite record ids for any statement about what they did. Focused views return record pages; use pagination.nextBefore to read older records, and includeSuperseded only for historical provenance.",
     shape,
     handler: (input) => projectResult(deps, input),
   });

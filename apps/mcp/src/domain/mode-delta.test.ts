@@ -50,7 +50,7 @@ describe("mode delta", () => {
     expect(text.split("\n")[0]).toBe(
       "Mode is now learn (was diagnose). It is internal: never name it to the person or ask which mode; only your stance changes.",
     );
-    expect(text).toContain("Progress here: Concepts with their status");
+    expect(text).toContain("Progress here: What happened to each concept");
     expect(text).not.toContain("## Steps");
     expect(text).toContain('aporia_guide topic "mode.learn"');
   });

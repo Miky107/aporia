@@ -49,7 +49,7 @@ const skillBody = (): string[] => [
       `- [${name}](references/authoring/${name}.md): read when authoring this capability; aporia_guide topic "${name}".`,
   ),
   "- `references/shared.md` combines those sections for hosts that need one file; prefer the relevant individual section.",
-  "- `references/flows/<flow>.md`: course, stuck, explanation, review, defense and urgency.",
+  "- `references/flows/<flow>.md`: stuck, explanation, defense and urgency.",
   "- `references/primitives/<type>.md`: complete catalog metadata, including nested fields and expression scopes; also available as aporia_guide primitive.<type>.",
   "- `references/scenes/overview.md`: how to choose a scene representation; `references/scenes/<representation>.md` gives one in detail.",
 ];

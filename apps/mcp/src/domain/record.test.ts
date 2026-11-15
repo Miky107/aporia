@@ -7,25 +7,25 @@ const base = createProject({ slug: "p", goal: "Ohm's law", mode: "learn", locale
 const run = (entries: RecordEntry[]) => applyRecord(base, entries, AT);
 
 describe("applyRecord concepts and evidence", () => {
-  it("records a concept with state and quote", () => {
+  it("records what happened to a concept with its quote and node id", () => {
     const r = run([
       {
         kind: "concept",
         text: "Ohm's law",
         provenance: "person",
-        status: "practiced",
+        status: "self-explained",
         assistance: "unknown",
         quote: "the current drops",
       },
     ]);
-    expect(r.project.concepts[0]).toMatchObject({
-      status: "practiced",
-      quote: "the current drops",
-    });
+    expect(r.project.concepts[0]).toMatchObject({ quote: "the current drops" });
+    expect(r.project.concepts[0]?.events).toEqual([
+      { event: "self-explained", at: AT, node: "n2", quote: "the current drops" },
+    ]);
     expect(r.created).toHaveLength(2);
   });
 
-  it("records typed evidence and schedules a review", () => {
+  it("records typed evidence without scheduling anything", () => {
     const r = run([
       {
         kind: "evidence",
@@ -33,11 +33,10 @@ describe("applyRecord concepts and evidence", () => {
         provenance: "person",
         concept: "Ohm",
         evidenceType: "justify",
-        tension: true,
       },
     ]);
     expect(r.project.concepts[0]?.evidence[0]?.type).toBe("justify");
-    expect(r.project.concepts[0]?.dueAt).toBe("2026-01-02T12:00:00.000Z");
+    expect(r.project.concepts[0]).not.toHaveProperty("dueAt");
   });
 
   it("returns figure predictions with the literal quote and the number the person gave", () => {
@@ -80,7 +79,7 @@ describe("applyRecord predictions", () => {
   });
 });
 
-describe("applyRecord misconceptions and coverage", () => {
+describe("applyRecord misconceptions and bridges", () => {
   it("opens and closes misconceptions", () => {
     const opened = run([
       { kind: "misconception", text: "R has no effect", provenance: "person", concept: "Ohm" },
@@ -101,9 +100,8 @@ describe("applyRecord misconceptions and coverage", () => {
     expect(closed.project.concepts[0]?.misconceptions[0]?.open).toBe(false);
   });
 
-  it("marks coverage and confirms bridges", () => {
+  it("confirms bridges", () => {
     const r = run([
-      { kind: "coverage", text: "Ch. 2", provenance: "source", status: "introduced" },
       {
         kind: "bridge",
         text: "energy",
@@ -112,7 +110,6 @@ describe("applyRecord misconceptions and coverage", () => {
         links: ["physics"],
       },
     ]);
-    expect(r.project.coverage).toEqual([{ section: "Ch. 2", marks: ["introduced"] }]);
     expect(r.project.bridges[0]).toMatchObject({ concept: "energy", project: "physics" });
   });
 });
@@ -144,9 +141,8 @@ describe("applyRecord nodes and rejections", () => {
     [{ kind: "evidence", text: "x", provenance: "person", concept: "c" }, /evidenceType/],
     [
       { kind: "concept", text: "x", provenance: "person", status: "mastered" },
-      /invalid concept status/,
+      /invalid concept event/,
     ],
-    [{ kind: "coverage", text: "x", provenance: "person", status: "done" }, /coverage/],
     [{ kind: "misconception", text: "x", provenance: "person" }, /concept/],
     [{ kind: "bridge", text: "x", provenance: "person", concept: "c" }, /links/],
   ])("rejects %j with an actionable error", (entry, message) => {

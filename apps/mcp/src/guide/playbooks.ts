@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODE_NAMES, type Mode } from "../domain/types.js";
 
-export const FLOWS = ["course", "stuck", "explanation", "review", "defense", "urgency"] as const;
+export const FLOWS = ["stuck", "explanation", "defense", "urgency"] as const;
 export type Flow = (typeof FLOWS)[number];
 
 const isFlow = (value: string): value is Flow => FLOWS.some((flow) => flow === value);

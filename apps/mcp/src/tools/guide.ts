@@ -1,4 +1,4 @@
-// aporia_guide: the guide text for one topic (scenes, one representation, illustration, space3d, sandbox, defense, course, stuck).
+// aporia_guide: the guide text for one topic (scenes, one representation, illustration, space3d, sandbox, defense, stuck).
 import { z } from "zod";
 import { GUIDE_TOPICS, guideTopic } from "../guide/index.js";
 import { TOOL } from "../shared/types.js";

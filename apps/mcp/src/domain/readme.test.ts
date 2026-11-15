@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderReadme } from "./readme.js";
 import { createProject } from "./project.js";
 import { addNode, supersede } from "./nodes.js";
+import { readable } from "./legacy.js";
 import type { ProjectFile } from "./types.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
@@ -27,7 +28,8 @@ const populated = (): ProjectFile => {
     AT,
   );
   const superseded = supersede(second.project, first.node.id, second.node.id);
-  return {
+  // A file written by an older version: review fields and coverage are still on disk.
+  return readable({
     ...superseded,
     concepts: [
       {
@@ -45,7 +47,7 @@ const populated = (): ProjectFile => {
     ],
     figures: [{ figure: 1, title: "Circuit", latest: 2 }] as unknown as ProjectFile["figures"],
     coverage: [{ section: "2.1 Circuits", marks: ["introduced"] }],
-  };
+  } as unknown as ProjectFile);
 };
 
 describe("renderReadme", () => {
@@ -58,15 +60,15 @@ describe("renderReadme", () => {
     expect(text).toContain("Do not edit by hand");
   });
 
-  it("writes concepts, live nodes with their quotes and provenance, figures and coverage", () => {
+  it("writes concepts, live nodes with their quotes and provenance and figures, ignoring old review fields", () => {
     const text = renderReadme(populated());
-    expect(text).toContain('- **Ohm\'s law** · practiced — "I = V / R" · review 2026-01-04');
+    expect(text).toContain('- **Ohm\'s law** · nothing recorded yet — "I = V / R"');
+    expect(text).not.toMatch(/practiced|review|2026-01-04/);
     expect(text).toContain("## Predictions");
     expect(text).toContain("- The current drops · _person_");
     expect(text).not.toContain("The current goes up");
     expect(text).toContain("## Figures");
-    expect(text).toContain("## Coverage");
-    expect(text).toContain("- 2.1 Circuits: introduced");
+    expect(text).not.toContain("Coverage");
   });
 
   it("omits sections that have nothing in them", () => {

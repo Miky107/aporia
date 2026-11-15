@@ -1,6 +1,7 @@
 // What progress means in each mode, computed from the recorded nodes: no scores, no percentages, only what is there.
 // Nodes of kinds several modes share (hypotheses, decisions, questions) count for the mode they were recorded in; kinds
 // that belong to one mode (symptoms, requirements) and concepts count wherever they were recorded.
+import { happenedText } from "./concepts.js";
 import { historyOf, MODE_GERUND, modeOfId, modesUsed } from "./modes.js";
 import { liveNodes } from "./nodes.js";
 import type { Concept, Mode, ProjectFile, StoredNode } from "./types.js";
@@ -40,7 +41,7 @@ function tested(scope: Scope, hypotheses: readonly StoredNode[]): StoredNode[] {
 
 const conceptText = (c: Concept): string => {
   const types = [...new Set(c.evidence.map((e) => e.type))];
-  return `'${c.title}' ${c.status}${types.length === 0 ? " (no evidence yet)" : ` (${types.join(", ")})`}`;
+  return `'${c.title}' ${happenedText(c)}${types.length === 0 ? "" : ` (evidence: ${types.join(", ")})`}`;
 };
 
 function learn({ project }: Scope): string {

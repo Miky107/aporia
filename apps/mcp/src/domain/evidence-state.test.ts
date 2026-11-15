@@ -11,21 +11,22 @@ const entry: RecordEntry = {
   provenance: "person",
   concept: "Linearity",
   evidenceType: "justify",
-  status: "explained",
+  status: "self-explained",
   assistance: "independent",
 };
 
-describe("evidence and concept status", () => {
-  it("applies the supplied status and retains the actual support and limits", () => {
+describe("evidence and what happened to the concept", () => {
+  it("records the event with its node id and retains the actual support and limits", () => {
     const p = applyRecord(
       base(),
       [{ ...entry, limitations: "Transfer to nonlinear cases has not been checked" }],
       at,
     ).project;
-    expect(p.nodes[0]?.status).toBe("explained");
+    const node = p.nodes[0];
+    expect(node?.status).toBe("self-explained");
     expect(p.concepts[0]).toMatchObject({
-      status: "explained",
       quote: entry.quote,
+      events: [{ event: "self-explained", node: node?.id, quote: entry.quote }],
       evidence: [
         {
           assistance: "independent",
@@ -34,9 +35,9 @@ describe("evidence and concept status", () => {
       ],
     });
   });
-  it("does not infer a higher status just from adding evidence", () => {
+  it("records no event just from adding evidence", () => {
     const p = applyRecord(base(), [{ ...entry, status: undefined }], at).project;
-    expect(p.concepts[0]?.status).toBe("seen");
+    expect(p.concepts[0]?.events).toEqual([]);
   });
   it.each([
     { provenance: "aporia" as const },
@@ -44,25 +45,31 @@ describe("evidence and concept status", () => {
     { quote: undefined },
     { assistance: "worked" as const },
     { status: "mastered" },
-  ])("refuses an unsupported or invalid learning status: %j", (change) => {
+    { status: "consolidated" },
+    { status: "practiced" },
+  ])("refuses an unsupported or invalid event: %j", (change) => {
     expect(() => applyRecord(base(), [{ ...entry, ...change }], at)).toThrow();
   });
-  it("preserves guided evidence without treating it as an independent retention success", () => {
+  it("lets Aporia record its own explanation without a quote from the person", () => {
+    const own: RecordEntry = {
+      kind: "concept",
+      text: "Linearity",
+      provenance: "aporia",
+      status: "explained",
+    };
+    const p = applyRecord(base(), [own], at).project;
+    expect(p.concepts[0]?.events.map((e) => e.event)).toEqual(["explained"]);
+  });
+  it("keeps guided evidence as guided, with no schedule", () => {
     const p = applyRecord(
       base(),
-      [{ ...entry, assistance: "guided", status: "practiced" }],
+      [{ ...entry, assistance: "guided", status: "checked" }],
       at,
     ).project;
     expect(p.concepts[0]).toMatchObject({
-      status: "practiced",
-      reviewStep: 0,
+      events: [{ event: "checked" }],
       evidence: [{ assistance: "guided" }],
     });
-    const later = applyRecord(
-      p,
-      [{ ...entry, assistance: "unknown", status: undefined }],
-      "2026-10-23T12:00:00.000Z",
-    ).project;
-    expect(later.concepts[0]?.dueAt).toBe(p.concepts[0]?.dueAt);
+    expect(p.concepts[0]).not.toHaveProperty("dueAt");
   });
 });

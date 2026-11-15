@@ -95,7 +95,7 @@ const KEYWORDS: readonly KeywordRow[] = [
   {
     mode: "learn",
     meaning: "an idea to understand",
-    patterns: [/\b(understand|learn|study|review|explain)\b/, /\b(what is|how does)\b/],
+    patterns: [/\b(understand|learn|explain)\b/, /\b(what is|how does)\b/],
   },
 ];
 

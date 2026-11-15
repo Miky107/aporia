@@ -24,7 +24,7 @@ it("abbreviates long mode histories without inventing a different origin", () =>
   expect(project.modeHistory).toHaveLength(5);
 });
 
-it("keeps bounded source coverage available through local detours without changing evidence", () => {
+it("states what happened to concepts with record ids and makes no claim of mastery", () => {
   const at = "2026-10-25T12:00:00.000Z";
   const initial = createProject(
     { slug: "source", goal: "Understand the design and evaluation", locale: "en", mode: "learn" },
@@ -32,23 +32,22 @@ it("keeps bounded source coverage available through local detours without changi
   );
   const project = applyRecord(
     initial,
-    Array.from({ length: 7 }, (_, index) => ({
-      kind: "coverage" as const,
-      text: `Section ${String(index + 1)}: ${"detail ".repeat(50)}`,
-      provenance: "aporia" as const,
-      status: "introduced" as const,
-    })),
+    [
+      {
+        kind: "evidence",
+        text: "Explains the trade-off",
+        quote: "it is slower because it checks twice",
+        provenance: "person",
+        concept: "Two-phase commit",
+        evidenceType: "justify",
+        status: "self-explained",
+        assistance: "guided",
+      },
+    ],
     at,
   ).project;
-  const before = structuredClone(project);
   const text = projectBriefing(project);
-  expect(text).not.toContain("Section 1:");
-  expect(text).not.toContain("Section 2:");
-  for (let part = 3; part <= 7; part++) expect(text).toContain(`Section ${String(part)}:`);
-  expect(text).toContain("latest 5 of 7");
-  expect(text).toContain('aporia_project view "coverage"');
-  expect(text).toContain("not a complete route or evidence of mastery");
-  expect(text).not.toContain("detail ".repeat(50));
-  expect(project).toEqual(before);
-  expect(project.coverage).toHaveLength(7);
+  expect(text).toContain("Two-phase commit: self-explained (n1)");
+  expect(text).toContain("not a measure of understanding");
+  expect(text).not.toMatch(/coverage|consolidated|review/i);
 });

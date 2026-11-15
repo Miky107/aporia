@@ -71,15 +71,15 @@ describe("next-step nudges", () => {
     expect(nextLine(p, { now: NOW })).toBeUndefined();
   });
 
-  it("offer a figure for a concept that has none, and a due review, as options", () => {
+  it("offer a figure for a concept that has none, and never a review", () => {
     let p = record(base(), [{ kind: "concept", text: "tiling", provenance: "aporia" }]);
     const line = nextLine(p, { now: NOW }) ?? "";
     expect(line).toBe(
       "Next, if it fits: concept 'tiling' has no figure yet; show one if the next question is about how it works.",
     );
     expect(withNext("Done.", p, { now: NOW })).toBe(`Done.\n${line}`);
-    p = { ...p, concepts: p.concepts.map((c) => ({ ...c, figure: 2, dueAt: AT })) };
-    expect(nextLine(p, { now: NOW })).toContain("a review of 'tiling' is due");
+    p = { ...p, concepts: p.concepts.map((c) => ({ ...c, figure: 2 })) };
+    expect(nextLine(p, { now: NOW }) ?? "").not.toContain("review");
   });
 });
 

@@ -140,8 +140,11 @@ export type FigureStateResult = ShowMeta &
 /** Discovery modes; each has its playbook. */
 export type Mode = "learn" | "discover" | "create" | "build" | "diagnose";
 
-/** Concept states, ordered. No percentages. */
-export type ConceptStatus = "seen" | "practiced" | "explained" | "consolidated";
+/**
+ * What happened to a concept in this project: Aporia explained it, the person predicted, explained it in their own
+ * words, or answered one in-the-moment check. A plain record, never a level of mastery.
+ */
+export type ConceptEvent = "explained" | "predicted" | "self-explained" | "checked";
 
 export type NodeKind =
   | "concept"
@@ -160,8 +163,6 @@ export type NodeKind =
   /** What a design must do (build); status open, met or unmet. */
   | "requirement";
 
-export type CoverageMark = "introduced" | "practiced" | "demonstrated" | "reviewed";
-
 /**
  * Language policy: every identifier and wire value is English. Text the person reads is written by the model
  * in the person's language; the few strings the code writes itself (chrome, a11y sentences, fallback headers)
@@ -174,7 +175,7 @@ export interface Localization {
   messages?: Record<string, string>;
 }
 
-export type ProjectView = "map" | "hypotheses" | "claims" | "decisions" | "objections" | "coverage";
+export type ProjectView = "map" | "hypotheses" | "claims" | "decisions" | "objections";
 
 /** Tool and resource names, shared so both sides agree. */
 export const TOOL = {
