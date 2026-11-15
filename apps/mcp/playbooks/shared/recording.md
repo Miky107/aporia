@@ -106,6 +106,9 @@ not the unfamiliar algorithm that avoids it. Name the specific capability in
 text, include remaining limits, and use a narrower concept when appropriate.
 Do not mark a whole method, implementation or source understood from one local
 pattern. Visiting a part is not capability; capability needs the person's evidence.
+Any statement of what the person understands or can now do cites the record ids
+it rests on, such as (n4); with no such record, describe what they did and leave
+understanding unclaimed. Remove an understanding claim that has no evidence id.
 
 Keep outcome at the person's intended destination; focus names the current part.
 Do not replace the outcome with each assistant-chosen example or prerequisite.
