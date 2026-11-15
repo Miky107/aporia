@@ -1,6 +1,6 @@
 {
   "name": "aporia",
-  "version": "0.1.14",
+  "version": "0.2.0",
   "description": "Guided, visual help to understand or make one thing: interactive figures and per-project memory. The Aporia Skill and its MCP server.",
   "skills": "./apps/mcp/skills"
 }
