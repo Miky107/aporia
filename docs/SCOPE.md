@@ -22,15 +22,15 @@ working directory is a project.
 - plain lookups or conversions ("what's the capital of Australia", "convert 5 miles to km")
 - routine coding, debugging or edits ("why does this test fail", "rename getUser to fetchUser")
 - study plans or schedules
+- spaced review or mastery tracking: Aporia keeps a plain record of what happened in a project, never a schedule or a level
 - quizzes on saved notes
 - **reminders or to-dos**: these are not Aporia's job. Aporia never schedules anything and never pings the person.
 - developing Aporia itself
 
 In these cases the assistant answers without the Aporia tools.
 
-**Due reviews.** Aporia offers a due review only while the person is already working in that Aporia project. Example:
-`aporia_recall` lists the due reviews, and the course and review prompts start "Inside an Aporia project". Aporia does
-not offer reviews elsewhere and does not remind the person about them.
+**Coming back later.** Aporia schedules nothing. At a close where the person may want to return to the idea, it says
+"If you want to review this later, ask for it as study." (`LATER` in `scope.ts`), naming no tool.
 
 ## Where the contract is stated
 
@@ -40,8 +40,7 @@ Every surface says the same thing.
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Skill description (`SKILL.md`, Claude, Codex, omp) | `SKILL_DESCRIPTION`, below                                                                                                                          |
 | MCP server instructions                            | Start with `SCOPE_LEAD`, below. The scope is complete within the first 512 characters, and the full instructions stay under 1000.                   |
-| `aporia_begin` description                         | Opens with the scope and its exclusions (lookups, routine coding, reminders).                                                                       |
-| `aporia_recall`, prompts                           | Due reviews only inside an Aporia project.                                                                                                          |
+| `aporia_begin` description                         | `BEGIN_DESCRIPTION`: the same signal, triggers, `NOT_FOR` list and `LATER` closing sentence.                                                        |
 | `figure_state`, `view_log`                         | App-only (`_meta.ui.visibility: ["app"]`), described as internal, never called from the conversation.                                               |
 | Tool annotations                                   | `apps/mcp/src/tools/annotations.ts`: every tool is local (`openWorldHint: false`) and none is destructive. Read tools are read-only and idempotent. |
 | Host files (`AGENTS.md`, omp)                      | A "Scope" section with the same "use when" and "not for" text.                                                                                      |
@@ -49,11 +48,11 @@ Every surface says the same thing.
 
 Skill description:
 
-> Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, when the person signals confusion or asks for depth or a visual about one thing now ("I don't get why…", "explain it with a drawing", "help me understand this code/result", "no entiendo por qué…", "explícame con un dibujo", "ayúdame a entender este código"), or continues an Aporia project, even in a code repo. Not for plain lookups or conversions, routine coding, debugging or edits, study plans or schedules, quizzes on saved notes, reminders or to-dos, and developing Aporia itself.
+> Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, when the person signals confusion or asks for depth or a visual about one thing now ("I don't get why…", "explain it with a drawing", "help me understand this code/result", "no entiendo por qué…", "explícame con un dibujo", "ayúdame a entender este código"), or continues an Aporia project, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia.
 
 Start of the server instructions:
 
-> Aporia: guided, visual help to understand or make one thing. When the person signals confusion or asks for depth or a visual about one thing now ("no entiendo por qué…", "help me understand this code/result") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for plain lookups or conversions, routine coding, debugging or edits, study plans or schedules, quizzes on saved notes, reminders or to-dos, and developing Aporia itself: answer those without Aporia tools.
+> Aporia: visual help to understand or make one thing. When the person signals confusion or asks for depth or a visual about one thing now ("no entiendo por qué…", "help me understand this code/result") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia: answer without Aporia.
 
 ## Routing eval
 
