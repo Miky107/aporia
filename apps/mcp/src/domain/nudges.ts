@@ -1,7 +1,9 @@
 // The "Next:" line some tool results end with (aporia_begin, aporia_show, aporia_update, aporia_record): what the project's
 // content leaves open, offered as options, never as a quota. A figure whose question waits for its prediction, a
 // prediction waiting for its reveal, a revealed figure with no explanation recorded, a concept with no figure yet, and
-// what the last switch of mode left open. Nothing when nothing is open, and never in create mode (the person leads there).
+// what the last switch of mode left open. Nothing when nothing is open, never in create mode (the person leads there)
+// and never in the turn the person stopped.
+import { isStoppedNow } from "./attempts.js";
 import { activeFigure } from "./continuation.js";
 import { transitionNudges } from "./transitions.js";
 import type { FigureEntry, ProjectFile } from "./types.js";
@@ -75,7 +77,9 @@ const RULES: readonly Rule[] = [
 
 /** Every open option, in order of the rules. O(figures + nodes + concepts). */
 export const nudgesOf = (project: ProjectFile, o: NudgeOptions): string[] =>
-  project.mode === "create" ? [] : RULES.flatMap((rule) => rule(project, o));
+  project.mode === "create" || isStoppedNow(project)
+    ? []
+    : RULES.flatMap((rule) => rule(project, o));
 
 /** One "Next:" line with the first options, or undefined when nothing is open. */
 export function nextLine(project: ProjectFile, o: NudgeOptions): string | undefined {

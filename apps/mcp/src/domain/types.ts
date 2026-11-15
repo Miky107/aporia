@@ -48,6 +48,7 @@ export const NODE_KINDS = [
   "figure",
   "symptom",
   "requirement",
+  "attempt",
 ] as const satisfies readonly NodeKind[];
 
 export const PROVENANCES = [
@@ -200,6 +201,8 @@ export interface ProjectFile {
   readonly modeHistory?: readonly ModeChange[];
   /** aporia_record batches so far; this is not elapsed conversation turns. */
   readonly turns?: number;
+  /** The record turn in which the person stopped; nudges and checks stay quiet while it is current. */
+  readonly stoppedTurn?: number;
 }
 
 /** figures/fig-N/vM.json: everything needed to reopen a version identically. */

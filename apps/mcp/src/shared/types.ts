@@ -161,7 +161,9 @@ export type NodeKind =
   /** What the person sees going wrong (diagnose); status open or explained. */
   | "symptom"
   /** What a design must do (build); status open, met or unmet. */
-  | "requirement";
+  | "requirement"
+  /** The person's turn at the gate: declined, hint (Aporia's), progress or stopped. */
+  | "attempt";
 
 /**
  * Language policy: every identifier and wire value is English. Text the person reads is written by the model

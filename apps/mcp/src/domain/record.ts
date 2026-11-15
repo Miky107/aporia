@@ -1,5 +1,6 @@
 // aporia_record: turns what the person said or did into project changes. One handler per entry kind, no branching chains.
 import type { ConceptEvent, NodeKind, Provenance } from "../shared/types.js";
+import { ATTEMPT_STATUSES, isNonCommittal, isStop, stopped } from "./attempts.js";
 import { confirmBridge } from "./bridges.js";
 import {
   closingMisconception,
@@ -186,6 +187,11 @@ function checkedPrediction(entry: RecordEntry): FigurePrediction {
   );
   if (entry.provenance !== "person")
     throw new RecordError('a prediction is the person\'s: use provenance "person"');
+  if (isNonCommittal(quote))
+    throw new RecordError(
+      `"${quote}" commits to nothing, so it is not a prediction and the reveal stays closed. Record it as kind ` +
+        'attempt with status "declined", the figure and the quote, then offer one anchored hint or a smaller case.',
+    );
   return { figure, label: quote, ...(entry.value === undefined ? {} : { value: entry.value }) };
 }
 
@@ -202,6 +208,22 @@ const prediction: Handler = (project, entry, now) => {
           withEvent({ event: "predicted", at: now, node: node.id, quote: entry.quote }),
         ).project;
   return { project: next, created: [node.id], predictions: [predicted] };
+};
+
+/** The person's turn at the gate. A decline or a stop is theirs, quoted; a hint is Aporia's; progress commits to something. */
+const attempt: Handler = (project, entry, now) => {
+  const status = need(entry.status, `an attempt needs status: ${ATTEMPT_STATUSES.join(", ")}`);
+  if (!(ATTEMPT_STATUSES as readonly string[]).includes(status))
+    throw new RecordError(`invalid attempt status "${status}"; use ${ATTEMPT_STATUSES.join(", ")}`);
+  const own = status === "hint" ? "aporia" : "person";
+  if (entry.provenance !== own)
+    throw new RecordError(`an attempt with status ${status} takes provenance "${own}"`);
+  if (own === "person")
+    need(entry.quote, `an attempt with status ${status} needs the person's quote`);
+  if (status === "progress" && isNonCommittal(entry.quote))
+    throw new RecordError('that reply commits to nothing; record it with status "declined"');
+  const { project: next, id } = asNode(project, entry, now);
+  return { project: next, created: [id], predictions: [] };
 };
 
 const misconception: Handler = (project, entry, now) => {
@@ -257,7 +279,16 @@ const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   figure: plainNode,
   symptom: plainNode,
   requirement: plainNode,
+  attempt,
 };
+
+/** A batch with a stop in it ("basta", "I said stop"), recorded as such or quoted in any person entry. */
+const stops = (entries: readonly RecordEntry[]): boolean =>
+  entries.some(
+    (e) =>
+      (e.kind === "attempt" && e.status === "stopped") ||
+      (e.provenance === "person" && isStop(e.quote)),
+  );
 
 /** One more aporia_record call: the Skill records once per person turn, so this counts turns. */
 const counted = (project: ProjectFile): ProjectFile => ({
@@ -271,7 +302,7 @@ export function applyRecord(
   entries: readonly RecordEntry[],
   now: string,
 ): Applied {
-  return entries.reduce<Applied>(
+  const applied = entries.reduce<Applied>(
     (acc, entry) => {
       const applied = HANDLERS[entry.kind](acc.project, entry, now);
       return {
@@ -282,4 +313,5 @@ export function applyRecord(
     },
     { project: counted(project), created: [], predictions: [] },
   );
+  return stops(entries) ? { ...applied, project: stopped(applied.project) } : applied;
 }

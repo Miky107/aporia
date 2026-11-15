@@ -13,6 +13,8 @@ Use when the person has tried and does not advance: a wrong answer twice, "I don
 
 ## Rules
 
+- Record each "no sé" as kind attempt, status declined, and each hint as kind attempt, status hint (provenance aporia). Two declines: a worked example with only the last step left to them. Two hints without progress: the answer with its explanation, then back to the task.
+
 - Change the support after repeated unproductive attempts. Work the case through with its result, then reconnect it to the requested mechanism; another small question is not automatically progress.
 - Reduce the scope before reducing the ambition: a smaller case of the same idea, not a different topic.
 - Tool frustration ("it froze", "the figure does not show") is answered first and plainly; then the thread resumes.

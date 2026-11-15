@@ -1,5 +1,6 @@
 // Figure versions as values: a new figure, a patched version, a prediction, the reveal guard and the save that keeps the
 // project's figure index in step. Each builder returns a new version; a call that changes nothing returns the same object.
+import { supportCount, supportOpensReveal } from "../domain/attempts.js";
 import { draftHash } from "./figure-review.js";
 import { sameQuestion, compatibleTrail } from "../scenes/continuity.js";
 import { addedIds } from "../domain/added.js";
@@ -80,6 +81,7 @@ export function nextVersion(
 /** A figure with a question reveals only after its prediction: on the version, or as a recorded prediction node. */
 export function assertPredicted(project: ProjectFile, version: FigureVersion): void {
   if (version.question === undefined || version.prediction !== undefined) return;
+  if (supportOpensReveal(supportCount(project, version.figure))) return;
   if (
     version.version === 1 &&
     liveNodes(project).some((n) => n.kind === "prediction" && n.figure === version.figure)

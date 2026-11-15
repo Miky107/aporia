@@ -2,6 +2,7 @@
 // misconceptions, predictions, decisions, claims, sources and bridges. A prediction on a figure is attached to
 // the figure's latest version, so the reveal can open. Predictions always come from the chat, with
 // the figure they predict and the person's literal quote (decision 002).
+import { isStoppedNow, supportCount, supportStep } from "../domain/attempts.js";
 import { z } from "zod";
 import { activeFigure, continueProject, setFigureActivity } from "../domain/continuation.js";
 import { continuationInput, activityInput } from "./continuation-input.js";
@@ -38,7 +39,9 @@ const entry = z.object({
   kind: z
     .enum(RECORD_KINDS)
     .describe(
-      "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal. A mode entry " +
+      "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal, and a " +
+        'non-committal reply ("no sé", "I don\'t know", "?") is refused as one. An attempt records the turn at the ' +
+        "gate: declined or stopped (the person's quote), hint (provenance aporia) or progress. A mode entry " +
         "(mode, text: the reason, quote: the person's words) records that the turn's intent moved to another mode.",
     ),
   text: z
@@ -76,7 +79,7 @@ const entry = z.object({
     .max(40)
     .optional()
     .describe(
-      `For concept or evidence: what happened now (${CONCEPT_EVENTS.join(", ")}); explained is Aporia's explanation, the others need the person's quote. For a misconception: closed. Otherwise the node's status.`,
+      `For concept or evidence: what happened now (${CONCEPT_EVENTS.join(", ")}); explained is Aporia's explanation, the others need the person's quote. For an attempt: declined, hint, progress or stopped. For a misconception: closed. Otherwise the node's status.`,
     ),
   evidenceType: z
     .enum(EVIDENCE_TYPES)
@@ -187,12 +190,22 @@ function summaryOf(
       figure === activeFigure(project) && figureEntry(project, figure)?.state === "predicted",
   );
   const next =
-    waiting.length === 0
+    waiting.length === 0 || isStoppedNow(project)
       ? []
       : [
           `Next: reveal ${waiting.map((figure) => `Fig. ${String(figure)}`).join(", ")} with aporia_update (figure, reveal true), then ask the person to explain the difference.`,
         ];
   return [ids, ...states, ...next].join(" ");
+}
+
+/** The person stopped, or the batch's attempts reached the support limit: what that changes now. */
+function gateOf(entries: Input["entries"], project: ProjectFile): string[] {
+  if (isStoppedNow(project))
+    return [
+      "The person stopped: acknowledge it in one short line and stop. No question, check, nudge or offer this turn.",
+    ];
+  const figures = [...new Set(entries.filter((e) => e.kind === "attempt").map((e) => e.figure))];
+  return figures.flatMap((figure) => supportStep(supportCount(project, figure)) ?? []);
 }
 
 /** What the batch's switches of mode tell the agent: each new mode's short playbook, and a note when it flaps. */
@@ -226,6 +239,7 @@ async function record(deps: ToolDeps, input: Input): Promise<ToolResult> {
     await tx.save(current);
     const text = [
       summaryOf(applied.created, applied.predictions, current),
+      ...gateOf(input.entries, current),
       ...switchesOf(deps, project, current),
     ].join("\n");
     const result = textResult(text, {
