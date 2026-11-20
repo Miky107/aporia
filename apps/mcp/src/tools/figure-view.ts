@@ -269,7 +269,9 @@ export function figureResult(
   shown: Shown = {},
 ): ToolResult {
   const view = figureView(deps, project, version, shown);
-  return textResult(view.text, {
+  const delivery =
+    "Interactive Aporia card returned for this figure. If the host supports it, use the card as the visual; do not render a second copy unless requested.";
+  return textResult(`${view.text}\n${delivery}`, {
     structuredContent: { ...view.structured },
     _meta: { ...view.meta },
   });

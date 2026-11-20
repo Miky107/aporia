@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/client/stdio";
+import { SCOPE_LEAD } from "../src/guide/scope.js";
 
 const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
 const DEADLINE_MS = 15_000;
@@ -87,8 +88,8 @@ async function succeed(
 async function checkDiscovery(client: Client, label: string): Promise<void> {
   const instructions = client.getInstructions() ?? "";
   check(
-    instructions.length > 0 && instructions.length <= 512,
-    `${label}: instructions are ${String(instructions.length)} characters`,
+    instructions.slice(0, 512).startsWith(SCOPE_LEAD) && instructions.length <= 1000,
+    `${label}: expected the full scope within 512 characters and at most 1000 characters overall`,
   );
   const { tools } = await within(`${label} tools/list`, client.listTools());
   const modelVisible = tools.filter(

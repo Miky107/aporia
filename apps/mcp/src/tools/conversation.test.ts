@@ -192,6 +192,16 @@ it("records guided work, later independent application and a real change of purp
   expect(text(reopened)).toContain("Design a discriminating experiment");
 });
 
+it("distinguishes a returned interactive card from an inspection preview", async () => {
+  const begun = await call("aporia_begin", { goal: "Understand a relation", locale: "en" });
+  const draft = { scene: "riemann-left" };
+  const inspected = await call("aporia_preview", draft);
+  const shown = await call("aporia_show", { ...draft, project: begun.structuredContent.project });
+  expect(text(inspected)).not.toContain("Interactive Aporia card returned");
+  expect(text(shown)).toContain("Interactive Aporia card returned for this figure");
+  expect(text(shown)).toContain("do not render a second copy");
+});
+
 it.each([10, 11])("renders a PNG and checks segmenting for a %i-primitive draft", async (count) => {
   const preview = await call("aporia_preview", {
     spec: {
