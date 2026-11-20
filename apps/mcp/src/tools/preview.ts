@@ -3,7 +3,7 @@ import { stagePreview } from "../preview/stage.js";
 import { requireStageResources } from "./stage-resources.js";
 import { presentationOf } from "@aporia/scene-runtime";
 import { draftHash } from "./figure-review.js";
-import { compositionNotice } from "./preview-review.js";
+import { compositionNotice, segmentingNotice } from "./preview-review.js";
 import { z } from "zod";
 import { renderScene, toSvgString } from "@aporia/scene-runtime";
 import { previewPng } from "../preview/png.js";
@@ -119,6 +119,7 @@ export const previewTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
             text: [
               "Draft preview only. Inspect the image; fix visual problems before showing the same spec. This is not an aesthetic approval.",
               compositionNotice(checked.spec),
+              segmentingNotice(checked.spec),
             ]
               .filter(Boolean)
               .join("\n\n"),

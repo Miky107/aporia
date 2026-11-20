@@ -192,6 +192,31 @@ it("records guided work, later independent application and a real change of purp
   expect(text(reopened)).toContain("Design a discriminating experiment");
 });
 
+it.each([10, 11])("renders a PNG and checks segmenting for a %i-primitive draft", async (count) => {
+  const preview = await call("aporia_preview", {
+    spec: {
+      primitives: [
+        { type: "number-line", id: "line", range: [0, 11] },
+        ...Array.from({ length: count - 1 }, (_, i) => ({
+          type: "point",
+          id: `p${String(i)}`,
+          on: "line",
+          at: { x: i + 1 },
+        })),
+      ],
+    },
+    locale: "en",
+  });
+  expect(typeof preview.structuredContent.draftHash).toBe("string");
+  const image = (preview.content as { type: string; mimeType?: string; data?: string }[]).find(
+    (item) => item.type === "image",
+  );
+  expect(image?.mimeType).toBe("image/png");
+  expect(image?.data).toMatch(/^iVBOR/);
+  if (count === 11) expect(text(preview)).toContain("Segmenting check: 11 primitives in the draft");
+  else expect(text(preview)).not.toContain("Segmenting check");
+});
+
 it("rejects a stale inspection and invalid continuation atomically", async () => {
   const start = await call("aporia_begin", { goal: "Understand a relation", locale: "en" });
   project = String(start.structuredContent.project);
