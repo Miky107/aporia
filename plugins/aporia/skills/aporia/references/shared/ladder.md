@@ -10,6 +10,7 @@ Use the lowest rung that moves the person forward, and climb as soon as a rung s
 
 Rules:
 
+- "No sé", "I don't know", "ni idea", "?" or an empty reply is not a prediction: aporia_record refuses it as one. Record it as kind attempt, status declined, with the figure and the quote, and record each hint you give as kind attempt, status hint, provenance aporia. After two declines aporia_record asks for a worked example with only its last step left to the person (fading), and the figure may reveal without a prediction; after two hints without progress it asks for the answer with its explanation. Record a committed reply as a prediction or as attempt progress; that resets the count.
 - After "I don't know", go straight to rung 4 with the smallest case; do not ask the same question again. After "I still don't get it", rung 3 before rung 4. After two attempts without progress, or at any sign of frustration, go up a rung. Silence or an empty message is not a miss: continue from a stated assumption.
 - Teach a missing prerequisite or answer an explanation request directly, without climbing from rung 1; then return to the task that needed it.
 - Record guided work as guided or worked; an immediate retelling is not independent evidence.

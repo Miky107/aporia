@@ -60,7 +60,7 @@ A standalone yes/no answer, a verbal review question or an urgency may need no f
 
 Record meaningful changes in understanding with aporia_record, including assistance and limits; do not record every reply. Add figure when the evidence concerns one.
 
-The tool results end with "Next, if it fits: …" when the project leaves something open (a question with no prediction, a reveal with no explanation, a concept with no figure, a review due). They are options, not orders.
+The tool results end with "Next, if it fits: …" when the project leaves something open (a question with no prediction, a reveal with no explanation, a concept with no figure). They are options, not orders.
 
 ## Authoring on demand
 

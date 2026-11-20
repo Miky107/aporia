@@ -23297,7 +23297,7 @@ function controlOf(src, i, index) {
   if (i.kind === "select" && values2.length === 0) return [];
   const kind = kindOf2(i, values2);
   const [lo, hi] = controlEnds(kind, values2, range);
-  const stops = kind === "stepper" || kind === "select" ? values2 : [];
+  const stops2 = kind === "stepper" || kind === "select" ? values2 : [];
   return [
     {
       id: i.id ?? `control-${String(index)}`,
@@ -23307,7 +23307,7 @@ function controlOf(src, i, index) {
       min: lo,
       max: hi,
       step: step2,
-      values: stops,
+      values: stops2,
       ...visibilityOf(i),
       ...kind === "select" ? { labels: i.values } : {},
       init: src.init[param2] ?? lo,
@@ -136858,8 +136858,7 @@ function sameReadme(a, b) {
     "continuation",
     "activeFigure",
     "nodes",
-    "concepts",
-    "coverage"
+    "concepts"
   ];
   if (!fields2.every((field3) => a[field3] === b[field3])) return false;
   return a.figures.length === b.figures.length && a.figures.every((f2, i) => {
@@ -136872,85 +136871,12 @@ function sameReadme(a, b) {
 import { mkdir as mkdir2, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-// src/domain/continuation.ts
-function activeFigure(project) {
-  if (project.activeFigure !== void 0) return project.activeFigure ?? void 0;
-  return project.figures.filter((f2) => f2.activity !== "closed" && f2.activity !== "deferred").at(-1)?.figure;
-}
-function activateFigure(project, figure) {
-  const prior = project.continuation;
-  const continued = prior === void 0 ? void 0 : { ...prior };
-  if (continued) delete continued.relation;
-  return {
-    ...project,
-    ...continued === void 0 || prior?.figure === figure ? {} : { continuation: { ...continued, figure, updatedAt: continued.updatedAt } },
-    activeFigure: figure,
-    figures: project.figures.map((f2) => ({
-      ...f2,
-      activity: f2.figure === figure ? "active" : f2.activity === "closed" ? "closed" : "deferred"
-    }))
-  };
-}
-function withoutWorkspace(project) {
-  const prior = project.continuation;
-  const continuation = prior === void 0 ? void 0 : { ...prior };
-  if (continuation) {
-    delete continuation.figure;
-    delete continuation.relation;
-  }
-  return {
-    ...project,
-    activeFigure: null,
-    ...continuation === void 0 ? {} : { continuation },
-    figures: project.figures.map(
-      (f2) => f2.activity === "active" ? { ...f2, activity: "deferred" } : f2
-    )
-  };
-}
-function continueProject(project, input2, at9) {
-  if (input2.figure != null && !project.figures.some((f2) => f2.figure === input2.figure))
-    throw new Error("continuation figure does not exist in this project");
-  const { figure, ...rest } = input2;
-  const outcome2 = input2.outcome ?? project.continuation?.outcome;
-  const next = figure === null ? withoutWorkspace(project) : figure === void 0 ? project : activateFigure(project, figure);
-  return {
-    ...next,
-    ...figure === null ? { activeFigure: null } : {},
-    continuation: {
-      ...rest,
-      ...outcome2 === void 0 ? {} : { outcome: outcome2 },
-      ...figure == null ? {} : { figure },
-      updatedAt: at9
-    }
-  };
-}
-function setFigureActivity(project, input2) {
-  if (!project.figures.some((f2) => f2.figure === input2.figure))
-    throw new Error("figure activity references a missing figure");
-  if (input2.activity === "active") return activateFigure(project, input2.figure);
-  const next = activeFigure(project) === input2.figure ? withoutWorkspace(project) : project;
-  return {
-    ...next,
-    figures: next.figures.map(
-      (f2) => f2.figure === input2.figure ? { ...f2, activity: input2.activity } : f2
-    )
-  };
-}
-function continuationLines(project) {
-  const c = project.continuation;
-  const figure = activeFigure(project);
-  return [
-    ...c === void 0 ? [] : [
-      `Current task: ${c.focus}`,
-      ...c.outcome === void 0 ? [] : [`Target outcome: ${c.outcome}`],
-      ...c.gap === void 0 ? [] : [`Unresolved: ${c.gap}`],
-      ...c.returnTo === void 0 ? [] : [`Return to: ${c.returnTo}`],
-      ...c.next === void 0 ? [] : [`Proposed next move (revise from the current reply): ${c.next}`],
-      ...c.relation === void 0 ? [] : [`Visual evidence intended: ${c.relation}`]
-    ],
-    ...figure === void 0 ? [] : [`Current visual workspace: Fig. ${String(figure)}`]
-  ];
-}
+// src/domain/legacy.ts
+var withEvents = (concept2) => Array.isArray(concept2.events) ? concept2 : { ...concept2, events: [] };
+var readable = (project) => ({
+  ...project,
+  concepts: project.concepts.map(withEvents)
+});
 
 // src/domain/modes.ts
 var MODE_GERUND = {
@@ -137048,7 +136974,6 @@ function createProject(input2, now) {
     edges: [],
     concepts: [],
     figures: [],
-    coverage: [],
     bridges: [],
     seq: 0,
     modeHistory: [firstChange({ mode: mode2, reason: modeReason }, now)],
@@ -137063,6 +136988,174 @@ var touch = (project, now) => ({
   ...project,
   updatedAt: now
 });
+
+// src/domain/slug.ts
+var MAX_SLUG = 48;
+function slugify(text6) {
+  const folded = text6.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const slug = folded.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug.slice(0, MAX_SLUG).replace(/-+$/g, "") || "project";
+}
+function uniqueSlug(text6, taken) {
+  const base = slugify(text6);
+  if (!taken.has(base)) return base;
+  let n2 = 2;
+  while (taken.has(`${base}-${String(n2)}`)) n2 += 1;
+  return `${base}-${String(n2)}`;
+}
+var conceptKey = (text6) => slugify(text6).replace(/-/g, " ");
+var isSlug = (value) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
+
+// src/domain/concepts.ts
+var findConcept = (project, name) => {
+  const key = conceptKey(name);
+  return project.concepts.find((c) => c.key === key || c.id === name);
+};
+var replaceConcept = (project, concept2) => ({
+  ...project,
+  concepts: project.concepts.map((c) => c.id === concept2.id ? concept2 : c)
+});
+function ensureConcept(project, name) {
+  const found = findConcept(project, name);
+  if (found) return { project, concept: found };
+  const { project: next, id: id2 } = allocate(project, "c");
+  const concept2 = {
+    id: id2,
+    key: conceptKey(name),
+    title: name.trim(),
+    misconceptions: [],
+    evidence: [],
+    events: []
+  };
+  return { project: { ...next, concepts: [...next.concepts, concept2] }, concept: concept2 };
+}
+function updateConcept(project, name, change) {
+  const ref = ensureConcept(project, name);
+  const concept2 = change(ref.concept);
+  return { project: replaceConcept(ref.project, concept2), concept: concept2 };
+}
+var withEvent = (input2) => (c) => {
+  const happening = {
+    event: input2.event,
+    at: input2.at,
+    ...input2.node === void 0 ? {} : { node: input2.node },
+    ...input2.quote === void 0 ? {} : { quote: input2.quote }
+  };
+  return {
+    ...c,
+    events: [...c.events, happening],
+    ...input2.quote === void 0 ? {} : { quote: input2.quote },
+    ...input2.figure === void 0 ? {} : { figure: input2.figure }
+  };
+};
+var withEvidence = (input2) => (c) => ({
+  ...c,
+  evidence: [
+    ...c.evidence,
+    {
+      type: input2.type,
+      node: input2.node,
+      at: input2.at,
+      ...input2.assistance === void 0 ? {} : { assistance: input2.assistance },
+      ...input2.limitations === void 0 ? {} : { limitations: input2.limitations }
+    }
+  ]
+});
+var withMisconception = (id2, text6, at9, quote) => (c) => ({
+  ...c,
+  misconceptions: [
+    ...c.misconceptions,
+    { id: id2, text: text6, open: true, openedAt: at9, ...quote === void 0 ? {} : { quote } }
+  ]
+});
+var closingMisconception = (match, at9) => (c) => ({
+  ...c,
+  misconceptions: c.misconceptions.map(
+    (m) => m.open && (m.id === match || m.text === match) ? { ...m, open: false, closedAt: at9 } : m
+  )
+});
+var misconceptionId = (project) => allocate(project, "m");
+var happenedText = (c) => c.events.length === 0 ? "nothing recorded yet" : c.events.map((e) => e.node === void 0 ? e.event : `${e.event} (${e.node})`).join(", ");
+
+// src/domain/continuation.ts
+function activeFigure(project) {
+  if (project.activeFigure !== void 0) return project.activeFigure ?? void 0;
+  return project.figures.filter((f2) => f2.activity !== "closed" && f2.activity !== "deferred").at(-1)?.figure;
+}
+function activateFigure(project, figure) {
+  const prior = project.continuation;
+  const continued = prior === void 0 ? void 0 : { ...prior };
+  if (continued) delete continued.relation;
+  return {
+    ...project,
+    ...continued === void 0 || prior?.figure === figure ? {} : { continuation: { ...continued, figure, updatedAt: continued.updatedAt } },
+    activeFigure: figure,
+    figures: project.figures.map((f2) => ({
+      ...f2,
+      activity: f2.figure === figure ? "active" : f2.activity === "closed" ? "closed" : "deferred"
+    }))
+  };
+}
+function withoutWorkspace(project) {
+  const prior = project.continuation;
+  const continuation = prior === void 0 ? void 0 : { ...prior };
+  if (continuation) {
+    delete continuation.figure;
+    delete continuation.relation;
+  }
+  return {
+    ...project,
+    activeFigure: null,
+    ...continuation === void 0 ? {} : { continuation },
+    figures: project.figures.map(
+      (f2) => f2.activity === "active" ? { ...f2, activity: "deferred" } : f2
+    )
+  };
+}
+function continueProject(project, input2, at9) {
+  if (input2.figure != null && !project.figures.some((f2) => f2.figure === input2.figure))
+    throw new Error("continuation figure does not exist in this project");
+  const { figure, ...rest } = input2;
+  const outcome2 = input2.outcome ?? project.continuation?.outcome;
+  const next = figure === null ? withoutWorkspace(project) : figure === void 0 ? project : activateFigure(project, figure);
+  return {
+    ...next,
+    ...figure === null ? { activeFigure: null } : {},
+    continuation: {
+      ...rest,
+      ...outcome2 === void 0 ? {} : { outcome: outcome2 },
+      ...figure == null ? {} : { figure },
+      updatedAt: at9
+    }
+  };
+}
+function setFigureActivity(project, input2) {
+  if (!project.figures.some((f2) => f2.figure === input2.figure))
+    throw new Error("figure activity references a missing figure");
+  if (input2.activity === "active") return activateFigure(project, input2.figure);
+  const next = activeFigure(project) === input2.figure ? withoutWorkspace(project) : project;
+  return {
+    ...next,
+    figures: next.figures.map(
+      (f2) => f2.figure === input2.figure ? { ...f2, activity: input2.activity } : f2
+    )
+  };
+}
+function continuationLines(project) {
+  const c = project.continuation;
+  const figure = activeFigure(project);
+  return [
+    ...c === void 0 ? [] : [
+      `Current task: ${c.focus}`,
+      ...c.outcome === void 0 ? [] : [`Target outcome: ${c.outcome}`],
+      ...c.gap === void 0 ? [] : [`Unresolved: ${c.gap}`],
+      ...c.returnTo === void 0 ? [] : [`Return to: ${c.returnTo}`],
+      ...c.next === void 0 ? [] : [`Proposed next move (revise from the current reply): ${c.next}`],
+      ...c.relation === void 0 ? [] : [`Visual evidence intended: ${c.relation}`]
+    ],
+    ...figure === void 0 ? [] : [`Current visual workspace: Fig. ${String(figure)}`]
+  ];
+}
 
 // src/domain/nodes.ts
 var GraphError = class extends Error {
@@ -137113,8 +137206,7 @@ function renderReadme(project) {
   const live = liveNodes(project);
   const concepts = project.concepts.map((c) => {
     const quote = c.quote === void 0 ? "" : ` \u2014 "${c.quote}"`;
-    const due = c.dueAt === void 0 ? "" : ` \xB7 review ${c.dueAt.slice(0, 10)}`;
-    return `- **${c.title}** \xB7 ${c.status}${quote}${due}`;
+    return `- **${c.title}** \xB7 ${happenedText(c)}${quote}`;
   });
   const byKind = KIND_TITLES.flatMap(
     ([kind, title]) => block(title, live.filter((n2) => n2.kind === kind).map(nodeItem))
@@ -137122,7 +137214,6 @@ function renderReadme(project) {
   const figures = project.figures.map(
     (f2) => `- Fig. ${String(f2.figure)} \xB7 v${String(f2.latest)} \xB7 ${f2.title} (\`figures/fig-${String(f2.figure)}/\`)`
   );
-  const coverage2 = project.coverage.map((s) => `- ${s.section}: ${s.marks.join(", ")}`);
   return [
     `# ${project.title}`,
     "",
@@ -137133,27 +137224,9 @@ function renderReadme(project) {
     ...block("Concepts", concepts),
     ...byKind,
     ...block("Figures", figures),
-    ...block("Coverage", coverage2),
     ""
   ].join("\n");
 }
-
-// src/domain/slug.ts
-var MAX_SLUG = 48;
-function slugify(text6) {
-  const folded = text6.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const slug = folded.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return slug.slice(0, MAX_SLUG).replace(/-+$/g, "") || "project";
-}
-function uniqueSlug(text6, taken) {
-  const base = slugify(text6);
-  if (!taken.has(base)) return base;
-  let n2 = 2;
-  while (taken.has(`${base}-${String(n2)}`)) n2 += 1;
-  return `${base}-${String(n2)}`;
-}
-var conceptKey = (text6) => slugify(text6).replace(/-/g, " ");
-var isSlug = (value) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 64;
 
 // src/ports/store.ts
 var StoreError = class extends Error {
@@ -137256,7 +137329,7 @@ var isProjectFile = (value) => typeof value === "object" && value !== null && "s
 var asProject = (value, slug) => {
   if (value === void 0) return void 0;
   if (!isProjectFile(value)) throw new StoreError(`project.json of ${slug} is not valid`);
-  return value;
+  return readable(value);
 };
 function createFsStore(home) {
   const root = join(home, "projects");
@@ -137284,7 +137357,7 @@ function createFsStore(home) {
 `
         );
         if (!sameReadme(prior, project))
-          await writeAtomic(join(dirOf(slug), "README.md"), renderReadme(project));
+          await writeAtomic(join(dirOf(slug), "README.md"), renderReadme(readable(project)));
         prior = project;
       },
       saveFigure: (version) => writeAtomic(
@@ -137326,23 +137399,17 @@ import { dirname as dirname2, join as join2 } from "node:path";
 
 // src/domain/types.ts
 var MODE_NAMES = ["learn", "discover", "create", "build", "diagnose"];
-var CONCEPT_STATUSES = [
-  "seen",
-  "practiced",
+var CONCEPT_EVENTS = [
   "explained",
-  "consolidated"
+  "predicted",
+  "self-explained",
+  "checked"
 ];
 var EVIDENCE_TYPES = [
   "interpret",
   "solve",
   "justify",
   "transfer"
-];
-var COVERAGE_MARKS = [
-  "introduced",
-  "practiced",
-  "demonstrated",
-  "reviewed"
 ];
 var NODE_KINDS = [
   "concept",
@@ -137357,7 +137424,8 @@ var NODE_KINDS = [
   "source",
   "figure",
   "symptom",
-  "requirement"
+  "requirement",
+  "attempt"
 ];
 var PROVENANCES = [
   "person",
@@ -137369,7 +137437,7 @@ var PROVENANCES = [
 ];
 
 // src/guide/playbooks.ts
-var FLOWS = ["course", "stuck", "explanation", "review", "defense", "urgency"];
+var FLOWS = ["stuck", "explanation", "defense", "urgency"];
 var isFlow = (value) => FLOWS.some((flow) => flow === value);
 var SHARED = [
   "motion",
@@ -137460,102 +137528,151 @@ function isLocaleTag(tag) {
   }
 }
 
-// src/domain/review.ts
-var REVIEW_DAYS = [3, 7, 21, 60];
-var DAY_MS2 = 864e5;
-var intervalDays = (step2) => REVIEW_DAYS[Math.min(step2, REVIEW_DAYS.length - 1)] ?? 3;
-function scheduleReview(step2, at9, tension) {
-  const reviewStep = tension ? step2 : Math.min(step2 + 1, REVIEW_DAYS.length - 1);
-  const days = tension ? intervalDays(step2) / 2 : intervalDays(step2);
-  return { reviewStep, dueAt: new Date(Date.parse(at9) + days * DAY_MS2).toISOString() };
+// src/domain/mode-signals.ts
+var MODE_CUES = [
+  {
+    mode: "diagnose",
+    cue: "something fails or happens and they want the cause: an error, a log, a symptom",
+    examples: [
+      "why does this fail?",
+      "what caused this?",
+      "TypeError: \u2026",
+      "my plant keeps wilting"
+    ]
+  },
+  {
+    mode: "discover",
+    cue: "which question is worth asking, whether an idea is new or a result real, a hypothesis or an experiment; a paper to understand is learning",
+    examples: ["which question is worth investigating?", "is this new?", "this paper claims\u2026"]
+  },
+  {
+    mode: "create",
+    cue: "a vague idea for a work of their own: a story, a film, a song, a piece",
+    examples: ["I have a vague idea for a story", "I want to write a short story"]
+  },
+  {
+    mode: "build",
+    cue: "design, build or solve something against a requirement",
+    examples: ["I want to design\u2026", "I want to build\u2026", "it must hold 20 kg"]
+  },
+  {
+    mode: "learn",
+    cue: "understand or learn an idea (the fallback when nothing else fits)",
+    examples: ["I want to understand\u2026", "I want to learn\u2026", "how does X work?"]
+  }
+];
+var CREATE_VERBS = "idea|write|writing|compose|create";
+var CREATE_WORKS = "story|novel|film|movie|screenplay|poem|song|character|piece|artwork";
+var KEYWORDS = [
+  {
+    mode: "diagnose",
+    meaning: "an error, a failure or a symptom",
+    patterns: [
+      /\b(errors?|exceptions?|traceback|stack ?trace|segfault|crash\w*|bug|symptoms?)\b/,
+      /\b(type|reference|syntax|range|value|key|attribute|index|name|runtime|import)error\b/,
+      /\b(fails?|failing|failed|broken|not working|stopped working|does not work|doesn'?t work|won'?t (start|build|compile|run))\b/,
+      /\bwhy (does|do|did|is|are)\b.*\b(fail|break|crash|happen|stop|drop|not)\b/
+    ]
+  },
+  {
+    mode: "discover",
+    meaning: "a research question, a hypothesis or a paper",
+    patterns: [
+      /\b(papers?|hypothes[ie]s|publishable|novel|state of the art|gap)\b/,
+      /\b(research question|is (this|it) new|worth (asking|investigating|studying))\b/,
+      /\bwhich question\b/,
+      /\b(a\/b test|ab test|experiment|significan\w*|p[- ]?value|control group|sample size)\b/,
+      /\bis (that|this|the|my) (difference|effect|result|finding)s? real\b/
+    ]
+  },
+  {
+    mode: "create",
+    meaning: "an idea for a work of one's own",
+    patterns: [
+      new RegExp(`\\b(${CREATE_VERBS})\\b.*\\b(${CREATE_WORKS})\\b`),
+      /\b(screenplay|poem|short story)\b/
+    ]
+  },
+  {
+    mode: "build",
+    meaning: "something to design or build against a requirement",
+    patterns: [
+      /\b(design|build|implement|prototype|fabricate)\b/,
+      /\b(requirements?|specification)\b/
+    ]
+  },
+  {
+    mode: "learn",
+    meaning: "an idea to understand",
+    patterns: [/\b(understand|learn|explain)\b/, /\b(what is|how does)\b/]
+  }
+];
+var normalize2 = (text6) => text6.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+var firstMatch2 = (row2, text6) => row2.patterns.map((pattern) => pattern.exec(text6)?.[0]).find((hit) => hit !== void 0);
+var NEGATED = /\b(not|don'?t|no longer)\b/;
+var WANT = "i (?:do not |don'?t |no longer )?want to";
+var RESEARCH_INTENT = new RegExp(
+  `\\b${WANT} (?:formulate|propose|test|generate) (?:a |new |my )?(?:hypothes[ie]s|ideas)\\b`,
+  "g"
+);
+var LEARNING_INTENT = new RegExp(
+  `\\b(?:${WANT} (?:understand|learn|study)|help me understand|explain|teach me)\\b`,
+  "g"
+);
+function lastIntent(text6, pattern) {
+  return [...text6.matchAll(pattern)].filter((match) => !NEGATED.test(match[0])).at(-1);
 }
-var isDue = (dueAt, now) => dueAt !== void 0 && Date.parse(dueAt) <= now.getTime();
+function inferMode(goal) {
+  const text6 = normalize2(goal);
+  const research = lastIntent(text6, RESEARCH_INTENT);
+  const learning = lastIntent(text6, LEARNING_INTENT);
+  if (research && (!learning || research.index > learning.index))
+    return { mode: "discover", signal: "explicit research intent", matched: research[0] };
+  const diagnosis = KEYWORDS[0];
+  if (learning && diagnosis && firstMatch2(diagnosis, text6) === void 0)
+    return { mode: "learn", signal: "explicit learning intent", matched: learning[0] };
+  const hit = KEYWORDS.map((row2) => ({ row: row2, matched: firstMatch2(row2, text6) })).find(
+    (candidate) => candidate.matched !== void 0
+  );
+  return hit?.matched === void 0 ? { mode: "learn", signal: "no signal matched; learn is the default" } : { mode: hit.row.mode, signal: hit.row.meaning, matched: hit.matched };
+}
+var inferenceText = (inferred) => inferred.matched === void 0 ? `Mode inferred: ${inferred.mode} (${inferred.signal}).` : `Mode inferred: ${inferred.mode}, from "${inferred.matched}" (${inferred.signal}).`;
 
-// src/domain/concepts.ts
-var findConcept = (project, name) => {
-  const key = conceptKey(name);
-  return project.concepts.find((c) => c.key === key || c.id === name);
-};
-var replaceConcept = (project, concept2) => ({
+// src/domain/attempts.ts
+var ATTEMPT_STATUSES = ["declined", "hint", "progress", "stopped"];
+var SUPPORT_LIMIT = 2;
+var FILLER = "(?:u+m+|h+m+|e+h+|pues|bueno|la verdad|honestly|really|sorry|perdon|lo siento|well|so)";
+var NOTHING2 = "(?:no se|no lo se|nose|ni idea|no tengo (?:ni )?idea|no sabria(?: decir)?|no me acuerdo|idk|i dont know|i do not know|i have no idea|dunno|no idea|no clue|not sure|no estoy segur[oa]|paso|pass|nada)";
+var NON_COMMITTAL = new RegExp(`^(?:${FILLER} ?)*(?:${NOTHING2})?(?: ?${FILLER})*$`);
+var STOP = new RegExp(
+  "^(?:(?:ok|vale|bueno|ya|please|por favor) ?)*(?:stop|i said stop|enough|basta|para|ya esta|ya basta|quiero dejarlo|lo dejo|dejalo|dejemoslo|dejemoslo aqui|no mas|i want to stop|lets stop|i am done|im done|that is enough|thats enough)(?: ?(?:please|por favor|ya|aqui|here|for now|por hoy))*$"
+);
+var bare = (text6) => normalize2(text6).replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+var isNonCommittal = (quote) => quote === void 0 || NON_COMMITTAL.test(bare(quote));
+var isStop = (quote) => quote !== void 0 && STOP.test(bare(quote));
+var sameFigure = (node, figure) => node.figure === figure;
+var resets = (node) => node.kind === "prediction" || node.kind === "attempt" && node.status === "progress";
+function supportCount(project, figure) {
+  const nodes = liveNodes(project).filter((n2) => sameFigure(n2, figure));
+  const since = nodes.slice(nodes.findLastIndex(resets) + 1);
+  const count = (status) => since.filter((n2) => n2.kind === "attempt" && n2.status === status).length;
+  return { declines: count("declined"), hints: count("hint") };
+}
+function supportStep(count) {
+  if (count.declines >= SUPPORT_LIMIT)
+    return "Two declines in a row: show a worked example now (provenance aporia), complete except its last step, and leave only that step to the person (fading). Do not ask for a prediction again.";
+  if (count.hints >= SUPPORT_LIMIT)
+    return "Two hints without progress: give the answer now with its explanation (provenance aporia), then return to the task. No third hint.";
+  return void 0;
+}
+var supportOpensReveal = (count) => supportStep(count) !== void 0;
+var stopped = (project) => ({
   ...project,
-  concepts: project.concepts.map((c) => c.id === concept2.id ? concept2 : c)
+  stoppedTurn: project.turns ?? 0
 });
-function ensureConcept(project, name) {
-  const found = findConcept(project, name);
-  if (found) return { project, concept: found };
-  const { project: next, id: id2 } = allocate(project, "c");
-  const concept2 = {
-    id: id2,
-    key: conceptKey(name),
-    title: name.trim(),
-    status: "seen",
-    misconceptions: [],
-    evidence: [],
-    reviewStep: 0
-  };
-  return { project: { ...next, concepts: [...next.concepts, concept2] }, concept: concept2 };
-}
-function updateConcept(project, name, change) {
-  const ref = ensureConcept(project, name);
-  const concept2 = change(ref.concept);
-  return { project: replaceConcept(ref.project, concept2), concept: concept2 };
-}
-var withStatus = (status, quote, figure) => (c) => ({
-  ...c,
-  status,
-  ...quote === void 0 ? {} : { quote },
-  ...figure === void 0 ? {} : { figure }
-});
-var withEvidence = (input2) => (c) => {
-  const independent = input2.assistance === "independent";
-  const plan = scheduleReview(c.reviewStep, input2.at, input2.tension);
-  const reviewStep = independent ? plan.reviewStep : c.reviewStep;
-  return {
-    ...c,
-    evidence: [
-      ...c.evidence,
-      {
-        type: input2.type,
-        node: input2.node,
-        at: input2.at,
-        ...input2.assistance === void 0 ? {} : { assistance: input2.assistance },
-        ...input2.limitations === void 0 ? {} : { limitations: input2.limitations }
-      }
-    ],
-    lastEvidenceAt: input2.at,
-    reviewStep,
-    dueAt: !independent && c.dueAt !== void 0 && c.dueAt < plan.dueAt ? c.dueAt : plan.dueAt
-  };
-};
-var withMisconception = (id2, text6, at9, quote) => (c) => {
-  const plan = scheduleReview(c.reviewStep, at9, true);
-  return {
-    ...c,
-    misconceptions: [
-      ...c.misconceptions,
-      { id: id2, text: text6, open: true, openedAt: at9, ...quote === void 0 ? {} : { quote } }
-    ],
-    reviewStep: plan.reviewStep,
-    dueAt: plan.dueAt
-  };
-};
-var closingMisconception = (match, at9) => (c) => ({
-  ...c,
-  misconceptions: c.misconceptions.map(
-    (m) => m.open && (m.id === match || m.text === match) ? { ...m, open: false, closedAt: at9 } : m
-  )
-});
-var misconceptionId = (project) => allocate(project, "m");
+var isStoppedNow = (project) => project.stoppedTurn !== void 0 && project.stoppedTurn === (project.turns ?? 0);
 
-// src/domain/coverage.ts
-function markCoverage(project, section2, mark) {
-  const name = section2.trim();
-  const exists = project.coverage.some((s) => s.section === name);
-  const coverage2 = exists ? project.coverage.map(
-    (s) => s.section === name && !s.marks.includes(mark) ? { ...s, marks: [...s.marks, mark] } : s
-  ) : [...project.coverage, { section: name, marks: [mark] }];
-  return { ...project, coverage: coverage2 };
-}
+// src/domain/bridges.ts
 function confirmBridge(project, bridge2) {
   const known = project.bridges.some(
     (b) => b.concept === bridge2.concept && b.project === bridge2.project
@@ -137638,25 +137755,34 @@ var plainNode = (project, entry2, now) => {
   const { project: next, id: id2 } = asNode(project, entry2, now);
   return { project: next, created: [id2], predictions: [] };
 };
-var conceptStatus = (status) => {
+var conceptEvent = (status) => {
   if (status === void 0) return void 0;
-  const found = CONCEPT_STATUSES.find((s) => s === status);
-  return need(found, `invalid concept status "${status}"; use ${CONCEPT_STATUSES.join(", ")}`);
+  const found = CONCEPT_EVENTS.find((s) => s === status);
+  return need(found, `invalid concept event "${status}"; use ${CONCEPT_EVENTS.join(", ")}`);
 };
-function checkLearningStatus(entry2, status) {
-  if (status !== void 0 && status !== "seen" && (entry2.provenance !== "person" || !entry2.quote || entry2.assistance === void 0 || entry2.assistance === "worked"))
+function checkEvent(entry2, event) {
+  if (event !== void 0 && event !== "explained" && (entry2.provenance !== "person" || !entry2.quote || entry2.assistance === void 0 || entry2.assistance === "worked"))
     throw new RecordError(
-      "a learning status above seen needs the person's quoted attempt and explicit assistance (independent, guided or unknown); a worked example is not learner evidence"
+      `"${event}" is something the person did: it needs provenance person, their quoted words and explicit assistance (independent, guided or unknown); a worked example is not learner evidence`
     );
+}
+function withConceptEvent(project, entry2, name, now) {
+  const event = conceptEvent(entry2.status);
+  checkEvent(entry2, event);
+  const node = asNode(project, { ...entry2, concept: name }, now);
+  if (event === void 0) return node;
+  const changed2 = updateConcept(
+    node.project,
+    name,
+    withEvent({ event, at: now, node: node.id, quote: entry2.quote, figure: entry2.figure })
+  );
+  return { project: changed2.project, id: node.id };
 }
 var concept = (project, entry2, now) => {
   const name = entry2.concept ?? entry2.text;
-  const status = conceptStatus(entry2.status);
-  checkLearningStatus(entry2, status);
   const ensured = ensureConcept(project, name);
-  const next = status === void 0 ? ensured : updateConcept(ensured.project, name, withStatus(status, entry2.quote, entry2.figure));
-  const node = asNode(next.project, { ...entry2, concept: name }, now);
-  return { project: node.project, created: [next.concept.id, node.id], predictions: [] };
+  const node = withConceptEvent(ensured.project, entry2, name, now);
+  return { project: node.project, created: [ensured.concept.id, node.id], predictions: [] };
 };
 var evidence = (project, entry2, now) => {
   const name = need(entry2.concept, "evidence needs concept (the concept key)");
@@ -137664,21 +137790,18 @@ var evidence = (project, entry2, now) => {
     entry2.evidenceType,
     "evidence needs evidenceType: interpret, solve, justify or transfer"
   );
-  const status = conceptStatus(entry2.status);
-  checkLearningStatus(entry2, status);
-  const node = asNode(project, entry2, now);
-  const tension = entry2.tension ?? false;
-  const updated = updateConcept(node.project, name, (c) => {
-    const recorded = withEvidence({
+  const node = withConceptEvent(project, entry2, name, now);
+  const updated = updateConcept(
+    node.project,
+    name,
+    withEvidence({
       type: type2,
       node: node.id,
       at: now,
-      tension,
       assistance: entry2.assistance,
       limitations: entry2.limitations
-    })(c);
-    return status === void 0 ? recorded : withStatus(status, entry2.quote, entry2.figure)(recorded);
-  });
+    })
+  );
   return { project: updated.project, created: [node.id], predictions: [] };
 };
 function checkedPrediction(entry2) {
@@ -137692,12 +137815,35 @@ function checkedPrediction(entry2) {
   );
   if (entry2.provenance !== "person")
     throw new RecordError(`a prediction is the person's: use provenance "person"`);
+  if (isNonCommittal(quote))
+    throw new RecordError(
+      `"${quote}" commits to nothing, so it is not a prediction and the reveal stays closed. Record it as kind attempt with status "declined", the figure and the quote, then offer one anchored hint or a smaller case.`
+    );
   return { figure, label: quote, ...entry2.value === void 0 ? {} : { value: entry2.value } };
 }
 var prediction = (project, entry2, now) => {
   const predicted = checkedPrediction(entry2);
   const node = asNode(project, entry2, now);
-  return { project: node.project, created: [node.id], predictions: [predicted] };
+  const next = entry2.concept === void 0 ? node.project : updateConcept(
+    node.project,
+    entry2.concept,
+    withEvent({ event: "predicted", at: now, node: node.id, quote: entry2.quote })
+  ).project;
+  return { project: next, created: [node.id], predictions: [predicted] };
+};
+var attempt2 = (project, entry2, now) => {
+  const status = need(entry2.status, `an attempt needs status: ${ATTEMPT_STATUSES.join(", ")}`);
+  if (!ATTEMPT_STATUSES.includes(status))
+    throw new RecordError(`invalid attempt status "${status}"; use ${ATTEMPT_STATUSES.join(", ")}`);
+  const own2 = status === "hint" ? "aporia" : "person";
+  if (entry2.provenance !== own2)
+    throw new RecordError(`an attempt with status ${status} takes provenance "${own2}"`);
+  if (own2 === "person")
+    need(entry2.quote, `an attempt with status ${status} needs the person's quote`);
+  if (status === "progress" && isNonCommittal(entry2.quote))
+    throw new RecordError('that reply commits to nothing; record it with status "declined"');
+  const { project: next, id: id2 } = asNode(project, entry2, now);
+  return { project: next, created: [id2], predictions: [] };
 };
 var misconception = (project, entry2, now) => {
   const name = need(entry2.concept, "misconception needs concept");
@@ -137708,11 +137854,6 @@ var misconception = (project, entry2, now) => {
   const { project: next, id: id2 } = misconceptionId(project);
   const opened = updateConcept(next, name, withMisconception(id2, entry2.text, now, entry2.quote));
   return { project: opened.project, created: [id2], predictions: [] };
-};
-var coverage = (project, entry2) => {
-  const mark = COVERAGE_MARKS.find((m) => m === entry2.status);
-  const valid = need(mark, `coverage needs status: ${COVERAGE_MARKS.join(", ")}`);
-  return { project: markCoverage(project, entry2.text, valid), created: [], predictions: [] };
 };
 var bridge = (project, entry2, now) => {
   const name = need(entry2.concept, "bridge needs concept");
@@ -137741,7 +137882,6 @@ var HANDLERS2 = {
   evidence,
   prediction,
   misconception,
-  coverage,
   bridge,
   mode,
   question: plainNode,
@@ -137753,24 +137893,29 @@ var HANDLERS2 = {
   source: plainNode,
   figure: plainNode,
   symptom: plainNode,
-  requirement: plainNode
+  requirement: plainNode,
+  attempt: attempt2
 };
+var stops = (entries) => entries.some(
+  (e) => e.kind === "attempt" && e.status === "stopped" || e.provenance === "person" && isStop(e.quote)
+);
 var counted = (project) => ({
   ...project,
   turns: (project.turns ?? 0) + 1
 });
 function applyRecord(project, entries, now) {
-  return entries.reduce(
+  const applied = entries.reduce(
     (acc, entry2) => {
-      const applied = HANDLERS2[entry2.kind](acc.project, entry2, now);
+      const applied2 = HANDLERS2[entry2.kind](acc.project, entry2, now);
       return {
-        project: applied.project,
-        created: [...acc.created, ...applied.created],
-        predictions: [...acc.predictions, ...applied.predictions]
+        project: applied2.project,
+        created: [...acc.created, ...applied2.created],
+        predictions: [...acc.predictions, ...applied2.predictions]
       };
     },
     { project: counted(project), created: [], predictions: [] }
   );
+  return stops(entries) ? { ...applied, project: stopped(applied.project) } : applied;
 }
 
 // src/tools/context.ts
@@ -140568,9 +140713,9 @@ function orientationEndpoints(start2, end) {
 function cameraOrientation(pose) {
   if (pose["quaternion"] !== void 0) return pose;
   const p2 = vector3(pose["position"]), target2 = vector3(pose["target"]);
-  let z24 = normalize2(p2.map((v2, i) => v2 - (target2[i] ?? 0)));
-  if (Math.hypot(z24[0], z24[2]) < 1e-12) z24 = normalize2([z24[0], z24[1], z24[2] + 1e-4]);
-  const x = normalize2([z24[2], 0, -z24[0]]), y = cross2(z24, x);
+  let z24 = normalize3(p2.map((v2, i) => v2 - (target2[i] ?? 0)));
+  if (Math.hypot(z24[0], z24[2]) < 1e-12) z24 = normalize3([z24[0], z24[1], z24[2] + 1e-4]);
+  const x = normalize3([z24[2], 0, -z24[0]]), y = cross2(z24, x);
   return { ...pose, quaternion: fromBasis(x, y, z24) };
 }
 function vector3(value) {
@@ -140578,7 +140723,7 @@ function vector3(value) {
     throw new Error("camera orientation transitions require known position and target");
   return value;
 }
-function normalize2(raw) {
+function normalize3(raw) {
   const length = Math.hypot(...raw);
   if (length < 1e-12) throw new Error("camera position must differ from target");
   return [(raw[0] ?? 0) / length, (raw[1] ?? 0) / length, (raw[2] ?? 0) / length];
@@ -141280,7 +141425,7 @@ data:
     const encoder = new TextEncoder();
     let streamController;
     let keepAliveTimer;
-    const readable = new ReadableStream({
+    const readable2 = new ReadableStream({
       start: (controller) => {
         streamController = controller;
       },
@@ -141309,7 +141454,7 @@ data:
       }
     });
     keepAliveTimer = this.startKeepAlive(streamController, encoder);
-    return new Response(readable, { headers });
+    return new Response(readable2, { headers });
   }
   /**
   * Replays events that would have been sent after the specified event ID
@@ -141345,7 +141490,7 @@ data:
       let keepAliveTimer;
       let cancelled = false;
       let replayedStreamId;
-      const readable = new ReadableStream({
+      const readable2 = new ReadableStream({
         start: (controller) => {
           streamController = controller;
         },
@@ -141394,7 +141539,7 @@ data:
         }
       }
       if (this._streamMapping.get(replayedStreamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder);
-      return new Response(readable, { headers });
+      return new Response(readable2, { headers });
     } catch (error2) {
       this.onerror?.(error2);
       return this.createJsonErrorResponse(500, -32e3, "Error replaying events");
@@ -141535,7 +141680,7 @@ data:
       const encoder = new TextEncoder();
       let streamController;
       let keepAliveTimer;
-      const readable = new ReadableStream({
+      const readable2 = new ReadableStream({
         start: (controller) => {
           streamController = controller;
         },
@@ -141586,7 +141731,7 @@ data:
         });
       }
       if (this._streamMapping.get(streamId)?.controller === streamController) keepAliveTimer = this.startKeepAlive(streamController, encoder);
-      return new Response(readable, {
+      return new Response(readable2, {
         status: 200,
         headers
       });
@@ -141993,9 +142138,19 @@ var TRIGGERS = [
 var capitalized = (text6) => text6.charAt(0).toUpperCase() + text6.slice(1);
 var SIGNAL = "when the person signals confusion or asks for depth or a visual about one thing now";
 var USE_WHEN = `${SIGNAL} (` + TRIGGERS.map((t) => `"${t}"`).join(", ") + "), or continues an Aporia project";
-var NOT_FOR = "plain lookups or conversions, routine coding, debugging or edits, study plans or schedules, quizzes on saved notes, reminders or to-dos, and developing Aporia itself";
+var NOT_FOR_ITEMS = [
+  "lookups or conversions",
+  "routine coding, debugging or edits",
+  "study plans or schedules",
+  "spaced review or mastery tracking",
+  "quizzes on saved notes",
+  "reminders or to-dos"
+];
+var NOT_FOR = `${NOT_FOR_ITEMS.join(", ")}, or developing Aporia`;
+var LATER = "If you want to review this later, ask for it as study.";
+var BEGIN_DESCRIPTION = `Call first, before answering, ${SIGNAL} ("${TRIGGERS[0]}", "${TRIGGERS[4]}"): starts or reopens an Aporia project with interactive figures. Not for ${NOT_FOR}. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Pass locale matching the person's preferred response language, including English; reopen the same project with a new locale when that preference changes. At a close where the person may want to return to it, say: "${LATER}"`;
 var SKILL_DESCRIPTION = `Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, ${USE_WHEN}, even in a code repo. Not for ${NOT_FOR}.`;
-var SCOPE_LEAD = `Aporia: guided, visual help to understand or make one thing. ${capitalized(SIGNAL)} ("${TRIGGERS[3]}", "${TRIGGERS[2]}") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for ${NOT_FOR}: answer those without Aporia tools.`;
+var SCOPE_LEAD = `Aporia: visual help to understand or make one thing. ${capitalized(SIGNAL)} ("${TRIGGERS[3]}", "${TRIGGERS[2]}") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for ${NOT_FOR}: answer without Aporia.`;
 
 // src/tools/annotations.ts
 var READ = { readOnlyHint: true, idempotentHint: true };
@@ -142047,10 +142202,6 @@ var MODE_TEXT = {
   }
 };
 var FLOW_TEXT = {
-  course: {
-    title: "Aporia course flow",
-    description: "Inside an Aporia project, work through a course or book, marking each section as covered."
-  },
   stuck: {
     title: "Aporia stuck flow",
     description: "Two attempts without progress, or frustration: climb the help ladder."
@@ -142058,10 +142209,6 @@ var FLOW_TEXT = {
   explanation: {
     title: "Aporia explanation flow",
     description: "Explain at the requested depth; keep guided dialogue or respect a self-contained answer."
-  },
-  review: {
-    title: "Aporia review flow",
-    description: "Inside an Aporia project, recall a concept due for review, with a visual scaffold if requested."
   },
   defense: {
     title: "Aporia defense flow",
@@ -142157,12 +142304,9 @@ var RULES3 = [
     (c) => c.figure === void 0 && p2.figures.length === 0 && p2.continuation === void 0
   ).slice(-1).map(
     (c) => `concept '${c.title}' has no figure yet; show one if the next question is about how it works`
-  ),
-  (p2, o) => p2.concepts.filter((c) => isDue(c.dueAt, o.now)).slice(0, 1).map(
-    (c) => `a review of '${c.title}' is due; one short question when the person has a moment`
   )
 ];
-var nudgesOf = (project, o) => project.mode === "create" ? [] : RULES3.flatMap((rule2) => rule2(project, o));
+var nudgesOf = (project, o) => project.mode === "create" || isStoppedNow(project) ? [] : RULES3.flatMap((rule2) => rule2(project, o));
 function nextLine(project, o) {
   const options2 = nudgesOf(project, o).slice(0, MAX_OPTIONS);
   return options2.length === 0 ? void 0 : `Next, if it fits: ${options2.join("; or ")}.`;
@@ -142223,130 +142367,20 @@ var withLive = (project, figure, live) => ({
   figures: project.figures.map((f2) => f2.figure === figure ? { ...f2, live } : f2)
 });
 
-// src/domain/mode-signals.ts
-var MODE_CUES = [
-  {
-    mode: "diagnose",
-    cue: "something fails or happens and they want the cause: an error, a log, a symptom",
-    examples: [
-      "why does this fail?",
-      "what caused this?",
-      "TypeError: \u2026",
-      "my plant keeps wilting"
-    ]
-  },
-  {
-    mode: "discover",
-    cue: "which question is worth asking, whether an idea is new or a result real, a hypothesis or an experiment; a paper to understand is learning",
-    examples: ["which question is worth investigating?", "is this new?", "this paper claims\u2026"]
-  },
-  {
-    mode: "create",
-    cue: "a vague idea for a work of their own: a story, a film, a song, a piece",
-    examples: ["I have a vague idea for a story", "I want to write a short story"]
-  },
-  {
-    mode: "build",
-    cue: "design, build or solve something against a requirement",
-    examples: ["I want to design\u2026", "I want to build\u2026", "it must hold 20 kg"]
-  },
-  {
-    mode: "learn",
-    cue: "understand or learn an idea (the fallback when nothing else fits)",
-    examples: ["I want to understand\u2026", "I want to learn\u2026", "how does X work?"]
-  }
-];
-var CREATE_VERBS = "idea|write|writing|compose|create";
-var CREATE_WORKS = "story|novel|film|movie|screenplay|poem|song|character|piece|artwork";
-var KEYWORDS = [
-  {
-    mode: "diagnose",
-    meaning: "an error, a failure or a symptom",
-    patterns: [
-      /\b(errors?|exceptions?|traceback|stack ?trace|segfault|crash\w*|bug|symptoms?)\b/,
-      /\b(type|reference|syntax|range|value|key|attribute|index|name|runtime|import)error\b/,
-      /\b(fails?|failing|failed|broken|not working|stopped working|does not work|doesn'?t work|won'?t (start|build|compile|run))\b/,
-      /\bwhy (does|do|did|is|are)\b.*\b(fail|break|crash|happen|stop|drop|not)\b/
-    ]
-  },
-  {
-    mode: "discover",
-    meaning: "a research question, a hypothesis or a paper",
-    patterns: [
-      /\b(papers?|hypothes[ie]s|publishable|novel|state of the art|gap)\b/,
-      /\b(research question|is (this|it) new|worth (asking|investigating|studying))\b/,
-      /\bwhich question\b/,
-      /\b(a\/b test|ab test|experiment|significan\w*|p[- ]?value|control group|sample size)\b/,
-      /\bis (that|this|the|my) (difference|effect|result|finding)s? real\b/
-    ]
-  },
-  {
-    mode: "create",
-    meaning: "an idea for a work of one's own",
-    patterns: [
-      new RegExp(`\\b(${CREATE_VERBS})\\b.*\\b(${CREATE_WORKS})\\b`),
-      /\b(screenplay|poem|short story)\b/
-    ]
-  },
-  {
-    mode: "build",
-    meaning: "something to design or build against a requirement",
-    patterns: [
-      /\b(design|build|implement|prototype|fabricate)\b/,
-      /\b(requirements?|specification)\b/
-    ]
-  },
-  {
-    mode: "learn",
-    meaning: "an idea to understand",
-    patterns: [/\b(understand|learn|study|review|explain)\b/, /\b(what is|how does)\b/]
-  }
-];
-var normalize3 = (text6) => text6.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-var firstMatch2 = (row2, text6) => row2.patterns.map((pattern) => pattern.exec(text6)?.[0]).find((hit) => hit !== void 0);
-var NEGATED = /\b(not|don'?t|no longer)\b/;
-var WANT = "i (?:do not |don'?t |no longer )?want to";
-var RESEARCH_INTENT = new RegExp(
-  `\\b${WANT} (?:formulate|propose|test|generate) (?:a |new |my )?(?:hypothes[ie]s|ideas)\\b`,
-  "g"
-);
-var LEARNING_INTENT = new RegExp(
-  `\\b(?:${WANT} (?:understand|learn|study)|help me understand|explain|teach me)\\b`,
-  "g"
-);
-function lastIntent(text6, pattern) {
-  return [...text6.matchAll(pattern)].filter((match) => !NEGATED.test(match[0])).at(-1);
-}
-function inferMode(goal) {
-  const text6 = normalize3(goal);
-  const research = lastIntent(text6, RESEARCH_INTENT);
-  const learning = lastIntent(text6, LEARNING_INTENT);
-  if (research && (!learning || research.index > learning.index))
-    return { mode: "discover", signal: "explicit research intent", matched: research[0] };
-  const diagnosis = KEYWORDS[0];
-  if (learning && diagnosis && firstMatch2(diagnosis, text6) === void 0)
-    return { mode: "learn", signal: "explicit learning intent", matched: learning[0] };
-  const hit = KEYWORDS.map((row2) => ({ row: row2, matched: firstMatch2(row2, text6) })).find(
-    (candidate) => candidate.matched !== void 0
-  );
-  return hit?.matched === void 0 ? { mode: "learn", signal: "no signal matched; learn is the default" } : { mode: hit.row.mode, signal: hit.row.meaning, matched: hit.matched };
-}
-var inferenceText = (inferred) => inferred.matched === void 0 ? `Mode inferred: ${inferred.mode} (${inferred.signal}).` : `Mode inferred: ${inferred.mode}, from "${inferred.matched}" (${inferred.signal}).`;
-
 // src/domain/progress.ts
 var ofKind = (nodes, kind) => nodes.filter((n2) => n2.kind === kind);
-var withStatus2 = (nodes, ...statuses) => nodes.filter((n2) => n2.status !== void 0 && statuses.includes(n2.status));
+var withStatus = (nodes, ...statuses) => nodes.filter((n2) => n2.status !== void 0 && statuses.includes(n2.status));
 var said = (n2) => `"${n2.quote ?? n2.text}"`;
 function tested(scope, hypotheses) {
   const evidence2 = new Set(ofKind(scope.all, "evidence").map((n2) => n2.id));
   const pointed = new Set(scope.project.edges.filter((e) => evidence2.has(e.from)).map((e) => e.to));
   return hypotheses.filter(
-    (h2) => withStatus2([h2], "supported", "refuted").length > 0 || pointed.has(h2.id)
+    (h2) => withStatus([h2], "supported", "refuted").length > 0 || pointed.has(h2.id)
   );
 }
 var conceptText = (c) => {
   const types = [...new Set(c.evidence.map((e) => e.type))];
-  return `'${c.title}' ${c.status}${types.length === 0 ? " (no evidence yet)" : ` (${types.join(", ")})`}`;
+  return `'${c.title}' ${happenedText(c)}${types.length === 0 ? "" : ` (evidence: ${types.join(", ")})`}`;
 };
 function learn({ project }) {
   const open4 = project.concepts.flatMap((c) => c.misconceptions.filter((m) => m.open));
@@ -142357,11 +142391,11 @@ function learn({ project }) {
 function discover(scope) {
   const hypotheses = ofKind(scope.own, "hypothesis");
   const questions = ofKind(scope.own, "question").length;
-  const refuted = withStatus2(hypotheses, "refuted").length;
+  const refuted = withStatus(hypotheses, "refuted").length;
   return `${String(questions)} question(s); ${String(hypotheses.length)} hypothesis(es) formulated, ${String(tested(scope, hypotheses).length)} tested, ${String(refuted)} refuted`;
 }
 function create(scope) {
-  const intention = withStatus2(ofKind(scope.all, "decision"), "intention").at(-1);
+  const intention = withStatus(ofKind(scope.all, "decision"), "intention").at(-1);
   const decisions = ofKind(scope.own, "decision").filter((d) => d.status !== "intention");
   const quoted2 = decisions.filter((d) => d.quote !== void 0).length;
   const kept = intention === void 0 ? "the intention is not recorded yet" : `intention kept: ${said(intention)}`;
@@ -142369,18 +142403,18 @@ function create(scope) {
 }
 function build4(scope) {
   const requirements = ofKind(scope.all, "requirement");
-  const met = withStatus2(requirements, "met").length;
-  const unmet = withStatus2(requirements, "unmet").length;
-  const alternatives = withStatus2(scope.own, "alternative").length;
+  const met = withStatus(requirements, "met").length;
+  const unmet = withStatus(requirements, "unmet").length;
+  const alternatives = withStatus(scope.own, "alternative").length;
   const decisions = ofKind(scope.own, "decision").filter((d) => d.status !== "alternative").length;
   return `${String(requirements.length)} requirement(s): ${String(met)} met, ${String(unmet)} unmet, ${String(requirements.length - met - unmet)} not checked yet; ${String(alternatives)} alternative(s) compared; ${String(decisions)} decision(s)`;
 }
 function diagnose(scope) {
   const symptoms = ofKind(scope.all, "symptom");
-  const explained = withStatus2(symptoms, "explained").length;
+  const explained = withStatus(symptoms, "explained").length;
   const causes = ofKind(scope.own, "hypothesis");
-  const ruledOut = withStatus2(causes, "refuted").length;
-  const supported = withStatus2(causes, "supported").length;
+  const ruledOut = withStatus(causes, "refuted").length;
+  const supported = withStatus(causes, "supported").length;
   const fix = ofKind(scope.own, "decision").at(-1);
   return `${String(symptoms.length)} symptom(s), ${String(explained)} explained; ${String(ruledOut)} cause(s) ruled out, ${String(supported)} supported, ${String(causes.length - ruledOut - supported)} still open; ` + (fix === void 0 ? "no fix decided yet" : `fix decided: ${said(fix)}`);
 }
@@ -142405,16 +142439,14 @@ var PROJECT_VIEWS = [
   "hypotheses",
   "claims",
   "decisions",
-  "objections",
-  "coverage"
+  "objections"
 ];
 var VIEW_KINDS = {
   map: "all",
   hypotheses: ["hypothesis", "prediction", "question"],
   claims: ["claim", "evidence", "source"],
   decisions: ["decision", "assumption"],
-  objections: ["objection"],
-  coverage: []
+  objections: ["objection"]
 };
 function nodesFor(project, view, includeSuperseded = false) {
   const kinds = VIEW_KINDS[view];
@@ -142439,8 +142471,7 @@ var conceptLine = (c) => {
   const open4 = c.misconceptions.filter((m) => m.open).map((m) => m.text);
   const tensions = open4.length > 0 ? ` \xB7 open misconceptions: ${open4.join("; ")}` : "";
   const quote = c.quote === void 0 ? "" : ` \xB7 said: "${c.quote}"`;
-  const due = c.dueAt === void 0 ? "" : ` \xB7 review ${c.dueAt.slice(0, 10)}`;
-  return `- ${c.title} [${c.status}]${quote}${tensions}${due}`;
+  return `- ${c.title} \xB7 happened here: ${happenedText(c)}${quote}${tensions}`;
 };
 var nodeLine = (n2) => `- ${n2.id} ${n2.kind}${n2.status === void 0 ? "" : ` (${n2.status})`}: ${n2.text}${n2.quote === void 0 ? "" : ` \u2014 "${n2.quote}"`} \xB7 ${n2.provenance}${n2.supersededBy === void 0 ? "" : ` \xB7 superseded by ${n2.supersededBy}`}`;
 var section = (title, lines) => lines.length === 0 ? [] : [title, ...lines];
@@ -142448,8 +142479,7 @@ function projectText(project, view, selected = nodePage(project, view)) {
   const figures = project.figures.map(
     (f2) => `- Fig. ${String(f2.figure)} \xB7 v${String(f2.latest)} \xB7 ${f2.title} \xB7 ${f2.state}${f2.activity === void 0 ? "" : ` \xB7 ${f2.activity}`}`
   );
-  const coverage2 = project.coverage.map((s) => `- ${s.section}: ${s.marks.join(", ")}`);
-  const nodes = view === "coverage" ? [] : selected.nodes.map(nodeLine);
+  const nodes = selected.nodes.map(nodeLine);
   return [
     `Project ${project.slug} \xB7 mode ${project.mode} \xB7 goal: ${project.goal}`,
     ...section(
@@ -142462,30 +142492,20 @@ function projectText(project, view, selected = nodePage(project, view)) {
         progressLines(project)
       ),
       timelineText(project),
-      ...section("Concepts:", project.concepts.map(conceptLine))
+      ...section(
+        "Concepts (what happened in this project, with its record ids; not a measure of understanding):",
+        project.concepts.map(conceptLine)
+      )
     ] : [],
     ...section(`Nodes (${view}):`, nodes),
     ...selected.nextBefore === void 0 ? [] : [
       `More records available: aporia_project with view ${view} and before ${selected.nextBefore}. Showing ${String(nodes.length)} of ${String(selected.total)} matching records.`
     ],
-    ...view === "map" ? section("Figures:", figures) : [],
-    ...view === "map" || view === "coverage" ? section("Coverage:", coverage2) : []
+    ...view === "map" ? section("Figures:", figures) : []
   ].join("\n");
 }
 
 // src/domain/briefing.ts
-function coverageLines(project) {
-  const recent = project.coverage.slice(-5);
-  if (recent.length === 0) return [];
-  return [
-    `Recorded source coverage (latest ${String(recent.length)} of ${String(project.coverage.length)} parts; not a complete route or evidence of mastery):`,
-    ...recent.map((part) => {
-      const label2 = part.section.length > 200 ? `${part.section.slice(0, 200)}\u2026 (excerpt)` : part.section;
-      return `- ${label2}: ${part.marks.join(", ")}`;
-    }),
-    'Use aporia_project view "coverage" for the full recorded route. Missing coverage is unrecorded, not proof that a part was skipped or understood.'
-  ];
-}
 function projectBriefing(project) {
   const current = activeFigure(project);
   const figure = project.figures.find((entry2) => entry2.figure === current);
@@ -142498,7 +142518,7 @@ function projectBriefing(project) {
     return `- ${node.id} ${node.kind}: ${text6}`;
   });
   const concepts = project.concepts.slice(-5).map(
-    (concept2) => `- ${concept2.title} [${concept2.status}] (stored status; inspect evidence before inferring capability)`
+    (concept2) => `- ${concept2.title}: ${happenedText(concept2)} (what happened here, not a measure of understanding)`
   );
   const work = nodes.filter((node) => ["hypothesis", "requirement", "symptom", "decision"].includes(node.kind)).slice(-3).map(
     (node) => `- ${node.id} ${node.kind} (${node.provenance}): ${node.text.slice(0, 200)}${node.text.length > 200 ? "\u2026 (excerpt)" : ""}`
@@ -142522,7 +142542,6 @@ function projectBriefing(project) {
     ...excerpts,
     ...concepts,
     ...work,
-    ...coverageLines(project),
     `History available: ${String(project.concepts.length)} concepts, ${String(project.nodes.length)} records, ${String(project.figures.length)} figures. Open questions/objections: ${String(open4.length)}; showing up to five excerpts.`,
     "Use aporia_project for full history or a targeted view, and with figure for its editable source. This briefing is not evidence of understanding."
   ].join("\n");
@@ -142658,7 +142677,7 @@ async function reopen(deps, slug, input2) {
 var beginTool = (deps) => defineTool({
   name: TOOL.begin,
   title: "Begin or reopen a project",
-  description: `Call first, before answering, when the person signals confusion or asks for depth or a visual about one thing ("I don't get why\u2026", "expl\xEDcame con un dibujo"): starts or reopens an Aporia project with interactive figures. Not for plain lookups, routine coding or reminders. Returns runtime identity, compact working context, the mode's purpose and a guide topic; detail=full includes the full map and playbook. Read detailed guides only when relevant. Pass locale matching the person's preferred response language, including English; reopen the same project with a new locale when that preference changes.`,
+  description: BEGIN_DESCRIPTION,
   shape: shape4,
   handler: async (input2) => {
     if (input2.project !== void 0) return reopen(deps, input2.project, input2);
@@ -143127,7 +143146,9 @@ function figureView(deps, project, version, shown2 = {}) {
 }
 function figureResult(deps, project, version, shown2 = {}) {
   const view = figureView(deps, project, version, shown2);
-  return textResult(view.text, {
+  const delivery = "Interactive Aporia card returned for this figure. If the host supports it, use the card as the visual; do not render a second copy unless requested.";
+  return textResult(`${view.text}
+${delivery}`, {
     structuredContent: { ...view.structured },
     _meta: { ...view.meta }
   });
@@ -143403,6 +143424,7 @@ function nextVersion(prior, change) {
 }
 function assertPredicted(project, version) {
   if (version.question === void 0 || version.prediction !== void 0) return;
+  if (supportOpensReveal(supportCount(project, version.figure))) return;
   if (version.version === 1 && liveNodes(project).some((n2) => n2.kind === "prediction" && n2.figure === version.figure))
     return;
   throw new ToolFailure(
@@ -143596,12 +143618,13 @@ import { z as z14 } from "zod";
 // scripts/guidance.ts
 var OVERVIEW = "Aporia is a thinking companion: it helps a person understand, investigate, create, build or diagnose while they stay the author of the reasoning. The figure draws; you converse in the chat. Develop the requested reasoning and make useful relations visible. Assistant explanations are not evidence that the person understands. " + SESSION_CONTINUITY;
 var CONNECTION_RECOVERY = "If Aporia tools are absent, try the host's tool discovery once. A loaded skill is not a connected server. Read packaged references/flows/explanation.md and references/shared/moves.md; for source-based work also read references/shared/research.md. If those files are inaccessible, use the guidance already available. Name the missing figure and supported recovery in one sentence; apply guides silently. If changes require a new session, say so; do not claim a reload connected the server. Continue the same goal with a worked case and one useful response point. Do not replace understanding with a review or drafting offer. Do not invent saved state, figures or tool results, repeatedly search, or change configuration. On reconnection, call aporia_begin and reconcile the actual conversation before saving anything.";
+var FIGURE_DELIVERY = "The Aporia card fulfills the visual request when the host can display it. Do not redraw the same figure with host HTML tools (such as html_preview or html_render), Mermaid, or an image unless the host cannot display the card or the person asks for a separate version. aporia_preview is inspection, not publication; aporia_update changes the existing card.";
 var ROUTING = [
   CONNECTION_RECOVERY,
   CURRENT_INTENT + " Call aporia_begin with the matching project or independent goal, the person's locale and the inferred mode. Read its compact context; detail=full retrieves the full briefing. Keep runtime and loaded-skill guidance coherent; a mismatch is not a verified upgrade.",
-  "Choose references by the current task, not all at startup. Begin returns a compact purpose and guide pointer by default: mode.<name> for its method; moves for guided conversation; explanation for direct or complete answers; course for a route through substantial material; stuck for a repair; recording before writing evidence or continuation. Reuse guides already loaded at the same revision.",
-  "Check each follow-up for a changed visual relation; read figures when it changes. A result table or code listing does not show how an unfamiliar result is constructed. For a native 2D figure read authoring, the chosen scenes.<representation> and primitive.<type> in one call (topics); add design and inspection for 3D, sandbox, motion or linked views. Inspect pixels and the intended inference before showing a composition. Update the current figure when useful; aporia_show opens a new card.",
-  "For source-based work read research, and course when the goal spans substantial material. Keep the requested source, depth and remaining scope through local questions; a prerequisite is not a new outcome. For a novelty claim use nearest-work and blind-review when their conditions apply. Session-wide edge cases are in session. Host capabilities and authorization still apply; guides do not create missing tools or permission.",
+  "Choose references by the current task, not all at startup. Begin returns a compact purpose and guide pointer by default: mode.<name> for its method; moves for guided conversation; explanation for direct or complete answers; stuck for a repair; recording before writing evidence or continuation. Reuse guides already loaded at the same revision.",
+  "Read figures when the visual relation changes. For 2D read authoring, scenes.<representation> and primitive.<type> together; add design and inspection for 3D, sandbox, motion or linked views. Inspect pixels and inference before showing. Update the current figure when useful. Use the Aporia card as the visual; use host HTML or another format only if the card cannot display or a separate version is requested.",
+  "For source-based work read research. Keep the requested source, depth and remaining scope through local questions; a prerequisite is not a new outcome. For a novelty claim use nearest-work and blind-review when their conditions apply. Session-wide edge cases are in session. Host capabilities and authorization still apply; guides do not create missing tools or permission.",
   "Write conversation, figure labels and record paraphrases in the person's language. Keep literal quotes and code identifiers unchanged. Record only actual attempts, support and limitations; never infer mastery from agreement or from your own explanation. The person's current request outranks a saved next-step proposal. Use focused aporia_project views and pagination.nextBefore for older records; includeSuperseded only when inspecting historical provenance."
 ];
 var cueList = () => MODE_CUES.map((c) => `${c.mode} when ${c.cue}`).join("; ");
@@ -143644,9 +143667,10 @@ var RULES4 = [
   "Answer from what is already established before any search, fetch or lookup; a tool call is never the reply. When something must be checked, say what you are checking, check it, and come back with the result in the same turn. Keep names, numbers and claims stable across turns; when one changes, say what changed and why.",
   "Level belongs to a concept, not to the person. Read it from what they say and produce. When they name a field they already know, start from the difference the new thing makes, not from the basics. When they say they know nothing, start from the smallest concrete case, with a figure when it helps, before any notation. Never label, score or profile the person, and never cite memory, notes or profiles in the chat.",
   "Preserve actual attempts when recording is useful; first check whether the answer fits a different quantity or state in your question or figure. After 'I don't know' or a wrong guess, give a foothold: the definition and a worked case. Invite another attempt only if it resolves the remaining ambiguity; never repeat the same question. A foothold is simpler than what failed: fewer objects, smaller numbers, a concrete analogy, never more machinery or new notation. After repeated unproductive attempts, work the case through with different support, then use the result in the original task; do not restart a chain of smaller exercises. An empty message or silence is not 'I don't know': state an assumption in one line and continue, and never re-explain what they have already shown they know. A prerequisite is a short detour that returns to the task it served.",
-  "Do not announce that they understand, congratulate, or close a thread they have not closed. Understanding shows when the person states the claim in their own words or applies it to a new case; then name specifically what they established and move on. Correct an error by showing the case that breaks it, or the operation they actually used, not by grading. Praise the work, briefly, only after they have done it.",
+  "Do not announce that they understand, congratulate, or close a thread they have not closed. Understanding shows when the person states the claim in their own words or applies it to a new case; then name specifically what they established and move on. Correct an error by showing the case that breaks it, or the operation they actually used, not by grading. Praise the work, briefly, only after they have done it. Any statement of what they understand or can now do names the recorded evidence it rests on (n4, n7); with none recorded, say what they did, not what they understand.",
   "Keep the goal moving. A supported result can be used before independent mastery; leave its limits explicit. When a segment closes, propose in one line the next thing the goal needs and begin it unless they redirect; announcing a step is not taking it. Let the material set the order: a paper usually goes problem, mechanism, evidence, what would refute it, then their own questions; a design goes requirement, alternatives, check; a failure goes symptom, candidate causes, discriminating observation. Say what remains when they ask, in words, by part.",
   "Announce a figure only in the turn that makes it, with aporia_show or aporia_update. Aporia chooses the view from the current gap: a mechanism, a change, a structure, a comparison or a place in a source; the person manipulates the phenomenon rather than choosing the next view. Evolve the figure on screen before opening another and keep one live figure. A chat table or decorated text is not a figure. Before authoring read authoring; choose the visual operation before the primitive; verify with aporia_preview and never claim an inspection that did not happen.",
+  FIGURE_DELIVERY,
   "If a preview or show fails, repair once; then retry with the simplest faithful spec, and either show it or say in one sentence what could not be drawn. The person sees ideas, figures and questions, never schemas, retries, receipts, record-keeping, runtime chatter or machinery: do not say what you registered, its provenance or status, what the figure no longer shows, or which agents, sessions or stages ran; say what to look at and what was read. An explicitly requested visual stays unfinished until it is shown or the limitation is named. Never invent a host turn limit.",
   "Use a prediction when a figure or a result can surprise: ask in chat, record the literal words with aporia_record, then reveal with aporia_update and ask them to explain the difference. A prediction is not a toll on every explanation: when they ask for an explanation, explain, and let the prediction wait for the next observable step. A what-if or a question about a result is answered with the result and what it means; ask them to predict before a check they are about to run or a reveal they are waiting for, never by holding back an answer they asked for. A prediction or a metric they did not give is asked once more at most, when they say they are about to run the check or report its result; between those moments, work with what they did say, with a worked example in your own numbers said as yours, instead of asking it again. Ask for self-explanation at a later natural boundary, not right after you supplied the answer.",
   'Open any source-based answer with what you read and what you could not access. Cite only what tool output shows, with its location; never invent sections, references, venues, numbers or results, and never claim a search, test or image you did not run. A failed fetch is said in one line, not hidden. Separate what the source states, what you infer from it, and what is your own proposal; mark the layer once where a reader could confuse them, not as a refrain in every sentence. When the person named the field or baseline they know, the first sentence is the difference the source makes, not a walk through its sections. Novelty is never yours to assert: when the question is whether something exists or is new, report the nearest work you read and the coverage (what was searched, read and not reached); "nobody has done it" is only what that coverage failed to refute. See nearest-work and blind-review.',
@@ -144661,7 +144685,7 @@ var shape7 = {
   ),
   version: z15.number().int().min(1).optional().describe("Saved figure version; latest by default. Requires figure."),
   project: z15.string().min(1).describe("Slug of the project."),
-  view: z15.enum(PROJECT_VIEWS).optional().describe("map (default), hypotheses, claims, decisions, objections or coverage.")
+  view: z15.enum(PROJECT_VIEWS).optional().describe("map (default), hypotheses, claims, decisions or objections.")
 };
 function checkFigureInput(input2) {
   if (input2.before !== void 0 || input2.limit !== void 0 || input2.includeSuperseded !== void 0)
@@ -144722,7 +144746,7 @@ async function projectResult(deps, input2) {
 var projectTool = (deps) => defineTool({
   name: TOOL.project,
   title: "Show the project",
-  description: "With figure, read its saved spec, trail and live state for reuse or editing across conversations. Otherwise read a project as text: its goal, concepts with their status, open questions, figures and reviews due, in one view (map, hypotheses, claims, decisions, objections or coverage). Nothing is shown to the person: tell them their progress, next review and open decisions in a few words when it helps. Focused views return record pages; use pagination.nextBefore to read older records, and includeSuperseded only for historical provenance.",
+  description: "With figure, read its saved spec, trail and live state for reuse or editing across conversations. Otherwise read a project as text: its goal, what happened to each concept with its record ids, open questions and figures, in one view (map, hypotheses, claims, decisions or objections). Nothing is shown to the person: tell them what is open and what was decided in a few words when it helps; cite record ids for any statement about what they did. Focused views return record pages; use pagination.nextBefore to read older records, and includeSuperseded only for historical provenance.",
   shape: shape7,
   handler: (input2) => projectResult(deps, input2)
 });
@@ -144732,12 +144756,11 @@ import { z as z16 } from "zod";
 
 // src/domain/recall.ts
 var MAX_MATCHES = 20;
-var summary = (p2, now) => ({
+var summary = (p2) => ({
   project: p2.slug,
   mode: p2.mode,
   goal: p2.goal,
-  updatedAt: p2.updatedAt,
-  due: p2.concepts.filter((c) => isDue(c.dueAt, now)).length
+  updatedAt: p2.updatedAt
 });
 function matchesOf(projects, query) {
   const q = conceptKey(query);
@@ -144765,18 +144788,18 @@ function bridgesOf(projects, focus) {
     confirmed: confirmed(concept2, slugs)
   }));
 }
-function recall(projects, input2, now) {
+function recall(projects, input2) {
   const scoped = input2.project === void 0 ? projects : projects.filter((p2) => p2.slug === input2.project);
   const ordered2 = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return {
-    projects: ordered2.map((p2) => summary(p2, now)),
+    projects: ordered2.map(summary),
     matches: input2.query === void 0 || input2.query.trim() === "" ? [] : matchesOf(scoped, input2.query),
     bridges: bridgesOf(projects, input2.project)
   };
 }
 function recallText(result2) {
   const projects = result2.projects.map(
-    (p2) => `- ${p2.project} \xB7 ${p2.mode} \xB7 ${p2.goal} \xB7 ${p2.updatedAt.slice(0, 10)}${p2.due > 0 ? ` \xB7 ${String(p2.due)} reviews due` : ""}`
+    (p2) => `- ${p2.project} \xB7 ${p2.mode} \xB7 ${p2.goal} \xB7 ${p2.updatedAt.slice(0, 10)}`
   );
   const matches = result2.matches.map((m) => `- ${m.project}/${m.id} ${m.kind}: ${m.text}`);
   const bridges = result2.bridges.map(
@@ -144798,15 +144821,11 @@ var shape8 = {
 var recallTool = (deps) => defineTool({
   name: TOOL.recall,
   title: "Recall projects",
-  description: "List the person's Aporia projects, most recent first, with the reviews due in each (offer one only while working in that project). With query, find matching nodes across projects; bridges show concepts two projects share, and need the person's confirmation before they are linked.",
+  description: "List the person's Aporia projects, most recent first. With query, find matching nodes across projects; bridges show concepts two projects share, and need the person's confirmation before they are linked.",
   shape: shape8,
   handler: async (input2) => {
     const projects = await deps.store.loadAll();
-    const result2 = recall(
-      projects,
-      { query: input2.query, project: input2.project },
-      deps.clock.now()
-    );
+    const result2 = recall(projects, { query: input2.query, project: input2.project });
     return textResult(recallText(result2), { structuredContent: { ...result2 } });
   }
 });
@@ -144881,10 +144900,10 @@ function withNextLine(result2, project, o) {
 }
 
 // src/tools/record.ts
-var RECORD_KINDS = [...NODE_KINDS, "misconception", "coverage", "bridge", "mode"];
+var RECORD_KINDS = [...NODE_KINDS, "misconception", "bridge", "mode"];
 var entry = z18.object({
   kind: z18.enum(RECORD_KINDS).describe(
-    "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal. A mode entry (mode, text: the reason, quote: the person's words) records that the turn's intent moved to another mode."
+    `What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal, and a non-committal reply ("no s\xE9", "I don't know", "?") is refused as one. An attempt records the turn at the gate: declined or stopped (the person's quote), hint (provenance aporia) or progress. A mode entry (mode, text: the reason, quote: the person's words) records that the turn's intent moved to another mode.`
   ),
   text: z18.string().trim().min(1).max(2e3).describe(
     "A short paraphrase in the person's language. Preserve their literal words in quote."
@@ -144896,13 +144915,14 @@ var entry = z18.object({
     "person (said in chat; the only one a prediction takes), measured, assumed, source, computed or aporia."
   ),
   concept: z18.string().trim().min(1).max(200).optional().describe("Concept the entry is about; created when it is new."),
-  status: z18.string().min(1).max(40).optional().describe(`Concept status (${CONCEPT_STATUSES.join(", ")}), or closed for a misconception.`),
+  status: z18.string().min(1).max(40).optional().describe(
+    `For concept or evidence: what happened now (${CONCEPT_EVENTS.join(", ")}); explained is Aporia's explanation, the others need the person's quote. For an attempt: declined, hint, progress or stopped. For a misconception: closed. Otherwise the node's status.`
+  ),
   evidenceType: z18.enum(EVIDENCE_TYPES).optional().describe("For evidence: interpret, solve, justify or transfer."),
   assistance: z18.enum(["independent", "guided", "worked", "unknown"]).optional().describe(
     "Support used for this attempt; use unknown when it cannot be established. A worked example is not independent learner evidence."
   ),
   limitations: z18.string().trim().min(1).max(500).optional().describe("What this observation does not establish, including help or an untested transfer."),
-  tension: z18.boolean().optional().describe("Evidence that contradicts the concept: its next review comes sooner."),
   links: z18.array(z18.string().min(1)).max(20).optional().describe("Ids of nodes this one links to, as aporia_project lists them."),
   figure: z18.number().int().min(1).optional().describe("The figure this entry is about; required for a prediction: the figure it predicts."),
   value: z18.number().optional().describe(
@@ -144950,10 +144970,18 @@ function summaryOf(created, predictions, project) {
   const waiting = figures.filter(
     (figure) => figure === activeFigure(project) && figureEntry(project, figure)?.state === "predicted"
   );
-  const next = waiting.length === 0 ? [] : [
+  const next = waiting.length === 0 || isStoppedNow(project) ? [] : [
     `Next: reveal ${waiting.map((figure) => `Fig. ${String(figure)}`).join(", ")} with aporia_update (figure, reveal true), then ask the person to explain the difference.`
   ];
   return [ids, ...states, ...next].join(" ");
+}
+function gateOf(entries, project) {
+  if (isStoppedNow(project))
+    return [
+      "The person stopped: acknowledge it in one short line and stop. No question, check, nudge or offer this turn."
+    ];
+  const figures = [...new Set(entries.filter((e) => e.kind === "attempt").map((e) => e.figure))];
+  return figures.flatMap((figure) => supportStep(supportCount(project, figure)) ?? []);
 }
 function switchesOf(deps, before, after) {
   const switched = historyOf(after).slice(historyOf(before).length);
@@ -144984,6 +145012,7 @@ async function record5(deps, input2) {
     await tx.save(current);
     const text6 = [
       summaryOf(applied.created, applied.predictions, current),
+      ...gateOf(input2.entries, current),
       ...switchesOf(deps, project, current)
     ].join("\n");
     const result2 = textResult(text6, {
@@ -145003,7 +145032,7 @@ async function record5(deps, input2) {
 var recordTool = (deps) => defineTool({
   name: TOOL.record,
   title: "Record what the person said",
-  description: "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources, coverage and bridges, plus compact continuation and figure activity. Do not record every message. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. Add figure to an entry about what a figure shows: it links the concept to that figure. When a person turn's intent moves to another mode, record kind mode with mode, the reason in text and the person's words in quote; the result gives that mode's stance and what progress means there.",
+  description: "Record entries in the project: concepts, evidence, misconceptions, predictions, decisions, claims, sources and bridges, plus compact continuation and figure activity. Do not record every message. Quote the person in quote. The person predicts in chat: record it as kind prediction with figure, the literal quote and provenance person (value when they gave a number); that is what lets aporia_update reveal the figure. Add figure to an entry about what a figure shows: it links the concept to that figure. When a person turn's intent moves to another mode, record kind mode with mode, the reason in text and the person's words in quote; the result gives that mode's stance and what progress means there.",
   shape: shape9,
   handler: (input2) => record5(deps, input2)
 });
@@ -145494,6 +145523,13 @@ function compositionNotice(spec) {
   if (primitives.length === 0 || !primitives.every(textual2)) return void 0;
   return "Composition check: this draft contains only text, source, readouts or tables. Keep it when that source or dataset is itself the object being inspected. If the explanation is about magnitude, geometry, connections or change, those relationships still need visible marks; formatting prose as code does not show them. A finished classification shows what was concluded, not how an analysis obtained it. For that question, link the input facts, deduction and changed facts rather than adding more result rows. Use aporia_guide figures to choose the representation and inspect the revised draft. This structural notice neither rejects legitimate source analysis nor certifies visual quality.";
 }
+var SEGMENT_LIMIT = 10;
+function segmentingNotice(spec) {
+  if (spec === null || typeof spec !== "object" || !("primitives" in spec)) return void 0;
+  const { primitives } = spec;
+  if (!Array.isArray(primitives) || primitives.length <= SEGMENT_LIMIT) return void 0;
+  return `Segmenting check: ${String(primitives.length)} primitives in the draft. If the rendered view shows several steps at once, stage them or split the view so each step appears on its own; drop any mark the inference does not need. Keep them together only when the person must compare them at once.`;
+}
 
 // src/tools/preview.ts
 await init_index_node();
@@ -145785,7 +145821,8 @@ var previewTool = (deps) => defineTool({
           type: "text",
           text: [
             "Draft preview only. Inspect the image; fix visual problems before showing the same spec. This is not an aesthetic approval.",
-            compositionNotice(checked.spec)
+            compositionNotice(checked.spec),
+            segmentingNotice(checked.spec)
           ].filter(Boolean).join("\n\n")
         },
         { type: "image", data: Buffer.from(png).toString("base64"), mimeType: "image/png" }

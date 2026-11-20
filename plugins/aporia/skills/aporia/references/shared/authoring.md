@@ -6,6 +6,11 @@ Use when assembling or editing a scene. For a native 2D figure this page, the ch
 
 - Name the inference first, in one private sentence: what object changes, what drives it, what the person should notice. If an ordinary chat table would carry the same inference, do not draw.
 - One subject in the main area, secondary readings beside it; nothing decorative. Direct labels near their objects, long prose in chat: use the primitive's own `label` (a curve, a segment and a point each take one), or `callouts` when it has none, and mark the point a question is about.
+- Four multimedia principles (Mayer) hold for every figure:
+  - Segmenting: one step of the mechanism per view or stage; reveal the next with `stage` or a control, not all at once.
+  - Spatial contiguity: each label, value and caption sits next to the mark it names; no legend or key the eye must travel to.
+  - Coherence: drop every mark, word and decoration the inference does not need, including background grids and repeated prose.
+  - Signalling: emphasise only the relation the current question is about (color, weight, an arrow or a callout), and fade the rest.
 - Stable colors for stable roles, never color alone; emphasis only on the relation under discussion. Abstract figures stay flat and precise: arrays read as arrays, not rounded buttons.
 - At most one meaningful control, below the drawing, changing the marks and the readings from the same model. No control is valid.
 - Readable at 320 px and on desktop, in light and dark; nothing clips or overlaps.

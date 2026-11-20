@@ -1,6 +1,6 @@
 # Self-explanation
 
-Use when hearing the person explain the idea in their own words would consolidate it or reveal a gap. Served by aporia_guide with topic "self-explanation". Asking the person to explain is a conversational choice with a right moment, not a quiz appended to every reply.
+Use when hearing the person explain the idea in their own words would make it theirs or reveal a gap. Served by aporia_guide with topic "self-explanation". Asking the person to explain is a conversational choice with a right moment, not a quiz appended to every reply.
 
 ## Timing
 

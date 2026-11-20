@@ -1,7 +1,7 @@
 {
   "name": "aporia",
   "displayName": "Aporia",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Guided, visual help to understand or make one thing: interactive figures and per-project memory.",
   "author": {
     "name": "Miguel Cárdenas"
