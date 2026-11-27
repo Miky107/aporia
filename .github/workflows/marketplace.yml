@@ -63,18 +63,23 @@ jobs:
         run: |
           pnpm --dir apps/mcp exec tsx scripts/static-answers.ts check \
             "$PWD/apps/mcp/dist/github-marketplace/plugins/aporia/server" "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-linux-x64"
-      # tar keeps the executable bits that upload-artifact drops.
-      - run: tar -C apps/mcp/dist -cf release.tar bin github-marketplace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release
-          path: release.tar
-          retention-days: 7
+      # The build reaches the later jobs on a draft release, not an Actions artifact, which counts against the
+      # account's storage quota. tar keeps the executable bits; publish removes the tar from the release.
+      - name: Attach the build to the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tar -C apps/mcp/dist -cf release.tar bin github-marketplace
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Aporia $GITHUB_REF_NAME" --notes "Executables for the Claude Code and Codex plugin launcher; SHA256SUMS lists each archive and the executable inside it."
+          gh release upload "$GITHUB_REF_NAME" --clobber release.tar
 
   verify-macos:
     # Cross-compiled darwin executables are ad-hoc signed by bun; this proves one starts and renders on a Mac.
     needs: build
     runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -85,10 +90,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: release
-      - run: mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf release.tar
+      - name: Download the build from the release
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern release.tar --dir "$RUNNER_TEMP"
+          mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf "$RUNNER_TEMP/release.tar"
       - run: pnpm --dir apps/mcp check:binary "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-darwin-arm64"
 
   publish:
@@ -106,16 +111,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/download-artifact@v4
-        with:
-          name: release
-      - run: mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf release.tar
+      - name: Download the build from the release
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern release.tar --dir "$RUNNER_TEMP"
+          mkdir -p apps/mcp/dist && tar -C apps/mcp/dist -xf "$RUNNER_TEMP/release.tar"
       - name: Publish the GitHub release with the executables
         run: |
           cd apps/mcp/dist/bin
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Aporia $GITHUB_REF_NAME" --notes "Executables for the Claude Code and Codex plugin launcher; SHA256SUMS lists each archive and the executable inside it."
           gh release upload "$GITHUB_REF_NAME" --clobber SHA256SUMS ./*.gz
+          gh release delete-asset "$GITHUB_REF_NAME" release.tar --yes
+          gh release edit "$GITHUB_REF_NAME" --draft=false
       # APORIA_RUNTIME=executable is a first start without Node: the launcher answers initialize and tools/list from
       # server/static, downloads, then hands the stream to the executable for the preview.
       - name: Prove the plugin launcher downloads, checks and runs the release
