@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { packageRoot } from "../guide/playbooks.js";
 import type { FigureStateResult } from "../shared/types.js";
-import { widgetDirOf } from "./index.js";
 
 export function escapeHtml(text: string): string {
   return text
@@ -12,11 +13,14 @@ export function escapeHtml(text: string): string {
 }
 
 export async function interactiveOrcaPage(state: FigureStateResult): Promise<string> {
-  const script = await readFile(join(widgetDirOf(), "orca.js.gz")).catch((error: unknown) => {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT")
-      throw new Error("Orca viewer missing: run pnpm --dir apps/mcp build:widget");
-    throw error;
-  });
+  const root = packageRoot(fileURLToPath(import.meta.url));
+  const script = await readFile(join(root, "dist", "widget", "orca.js.gz")).catch(
+    (error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT")
+        throw new Error("Orca viewer missing: run pnpm --dir apps/mcp build:widget");
+      throw error;
+    },
+  );
   const json = JSON.stringify(state).replaceAll("<", "\\u003c");
   return `<!doctype html>
 <html lang="${escapeHtml(state.localization.locale)}"><head><meta charset="utf-8">
