@@ -27,6 +27,8 @@ export interface ShellOptions {
   readonly port: HostPort;
   readonly reducedMotion: boolean;
   readonly timers?: Timers;
+  /** A standalone view has a fixed publication and no server to follow. */
+  readonly offline?: boolean;
   /** Diagnostics for the server log (view_log); nothing by default. */
   readonly diag?: Diag;
 }

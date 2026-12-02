@@ -11,6 +11,26 @@ Aporia is a plugin: an MCP server with MCP Apps widgets (`apps/mcp`) plus the sc
 4. `pnpm build` — builds the packages, server, widget and generated instructions.
 5. `pnpm --dir apps/mcp dev:host` — opens the local figure test host. `pnpm dev` runs the source server with stdio by default. `pnpm --dir apps/mcp smoke` launches isolated stdio and HTTP checks.
 
+## Orca native chat
+
+After `aporia_show` or `aporia_update`, run this command in the Orca chat's
+terminal to export the current saved figure.
+
+```sh
+node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE
+```
+
+Use the same `APORIA_HOME` as the running MCP server. For an installed bundle
+with this feature, run its `server/launch.sh` with the same arguments. The
+command writes a self-contained HTML viewer into `ORCA_CHAT_SCRATCH_DIR`
+and prints the directive for the chat reply. Native 2D figures keep their vector
+rendering and local controls. The export opens at the saved state. Publish a new
+file after a server-side update. Scenes requiring external engines need an MCP
+Apps host for interactive playback.
+
+Build with `pnpm --dir apps/mcp build` and run
+`pnpm --dir apps/mcp smoke --orca` to verify this path against the stdio server.
+
 ## Rules that CI enforces
 
 - Nothing that crosses a boundary is typed by hand: `contracts/` is the source of truth; `pnpm contracts:check` fails on drift.

@@ -12,11 +12,17 @@ import { systemClock } from "./ports/clock.js";
 import { ensureRenderers } from "./scenes/renderers.js";
 import { createAporiaServer, type AporiaServerOptions } from "./server.js";
 import { createHttpHandler, httpSettings } from "./transport/http.js";
+import { orcaVisual } from "./ui/orca-visual.js";
 
 async function main(): Promise<void> {
   const env = process.env;
   const home = env.APORIA_HOME ?? join(homedir(), ".aporia");
   const store = createFsStore(home);
+  if (process.argv[2] === "--orca-visual") {
+    const directive = await orcaVisual(store, env.ORCA_CHAT_SCRATCH_DIR, process.argv.slice(3));
+    process.stdout.write(`${directive}\n`);
+    return;
+  }
   await ensureRenderers();
   if (!process.argv.includes("--http") && env.PORT === undefined) {
     await createAporiaServer({

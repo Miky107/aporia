@@ -62,6 +62,24 @@ Record meaningful changes in understanding with aporia_record, including assista
 
 The tool results end with "Next, if it fits: …" when the project leaves something open (a question with no prediction, a reveal with no explanation, a concept with no figure). They are options, not orders.
 
+## Orca native chat
+
+When the local shell has `ORCA_CHAT_SCRATCH_DIR`, publish the saved figure
+with Orca's inline visual. After `aporia_show`, or after an update that changes
+what the learner needs to see, run the installed Aporia bundle's
+`server/launch.sh --orca-visual PROJECT FIGURE` in that shell. In a source
+checkout use `node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE`
+after building the widget and server. Use the same `APORIA_HOME` as the connected
+server. Copy the returned `::orca-visual{...}` directive on its own line
+in your reply.
+
+For native 2D figures, the file opens the saved state in the Aporia viewer
+with local controls. Reader changes stay inside the card. Preserve prediction
+withholding and publish a new card after a server-side reveal or update.
+If an external engine is required, say that this scene needs an MCP Apps host
+for interactive playback.
+If the export cannot be rendered, state that before referring to the figure.
+
 ## Authoring on demand
 
 For scene assembly, library use and progressive figure edits, read [authoring](authoring.md) (aporia_guide topic "authoring"). Load the chosen representation and primitive guides only when composing with them.

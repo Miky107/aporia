@@ -186,6 +186,16 @@ async function buildViews(define: Record<string, string>): Promise<Output[]> {
   );
 }
 
+/** Orca receives a standalone page with no MCP connection and scripts disallowed from fetching chunks. */
+async function buildOrca(define: Record<string, string>): Promise<void> {
+  const js = await bundle({
+    entryPoints: [join(ROOT, "widget/figure/orca.ts")],
+    format: "iife",
+    define,
+  });
+  await writeFile(join(OUT, "orca.js.gz"), gzipSync(js, { level: 9 }));
+}
+
 const kb = (bytes: number): string => `${(bytes / 1024).toFixed(1)} kB`;
 
 interface Sized extends Output {
@@ -219,12 +229,13 @@ async function main(): Promise<void> {
     format: "iife",
   });
   const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")) as { version: string };
-  const views = await buildViews({
+  const define = {
     __APORIA_VERSION__: JSON.stringify(pkg.version),
     __APORIA_ASSETS__: JSON.stringify(manifest),
     __APORIA_ASSET_PARTS__: JSON.stringify(parts),
     __APORIA_SANDBOX_RUNTIME__: JSON.stringify(runtime),
-  });
+  };
+  const [views] = await Promise.all([buildViews(define), buildOrca(define)]);
   const outputs = [
     ...views,
     { label: "sandbox runtime (inlined)", text: runtime },

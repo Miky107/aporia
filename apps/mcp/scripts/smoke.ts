@@ -12,6 +12,8 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/client/stdio";
 import { SCOPE_LEAD } from "../src/guide/scope.js";
 
+import { orcaExport, orcaState } from "./smoke-orca-export.js";
+
 const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
 const DEADLINE_MS = 15_000;
 const TOKEN = "smoke-token-not-a-secret";
@@ -297,6 +299,84 @@ async function runLive(client: Client, label: string, project: string): Promise<
   check(logged.isError !== true, `${label}: view_log failed`);
 }
 
+async function checkOrcaPlayback(client: Client, home: string, project: string): Promise<void> {
+  const interaction = [{ id: "time-play", kind: "play", label: "Time", sets: "time" }];
+  await succeed(client, "Orca", "aporia_show", {
+    project,
+    spec: {
+      model: { kind: "custom", params: { time: { init: 0, range: [0, 2], step: 0.05 } } },
+      primitives: [
+        { id: "axis", type: "axes", x: { range: [0, 2] }, y: { range: [0, 2] } },
+        { id: "bob", type: "point", on: "axis", at: { x: "$time", y: 1 } },
+      ],
+      interaction,
+    },
+  });
+  const animation = await orcaState(MAIN, home, project, 2);
+  const spec = recordOf(animation.state.spec, "Orca animation spec");
+  const controls: unknown[] = Array.isArray(spec.interaction) ? spec.interaction : [];
+  const playback = recordOf(controls[0], "Orca playback control");
+  check(
+    controls.length === 1 && playback.kind === "play" && playback.sets === "time",
+    "Orca rewrote the author's playback interaction",
+  );
+
+  await succeed(client, "Orca", "aporia_show", { project, scene: "pendulum-sandbox" });
+  const sandbox = orcaExport(MAIN, home, project, 3);
+  check(
+    sandbox.status === 1 &&
+      sandbox.stdout === "" &&
+      sandbox.stderr.includes("external engines (sandbox)"),
+    "Orca silently replaced an unsupported sandbox animation",
+  );
+}
+
+async function runOrca(): Promise<void> {
+  const home = await mkdtemp(join(tmpdir(), "aporia-smoke-orca-"));
+  const env = { ...getDefaultEnvironment(), APORIA_HOME: home };
+  const transport = new StdioClientTransport({ command: process.execPath, args: [MAIN], env });
+  const client = new Client({ name: "aporia-smoke-orca", version: "0.0.0" });
+  try {
+    await within("Orca stdio connect", client.connect(transport));
+    const begun = await succeed(client, "Orca", "aporia_begin", {
+      goal: "Orca smoke: Riemann sums",
+    });
+    const project = String(begun.project);
+    await runGuards(client, "Orca", project);
+    const initial = await orcaState(MAIN, home, project);
+    check(initial.state.state === "question", "Orca did not preserve the open prediction");
+    await succeed(client, "Orca", "aporia_record", {
+      project,
+      entries: [
+        {
+          kind: "prediction",
+          text: "It doubles",
+          quote: "It doubles",
+          provenance: "person",
+          figure: 1,
+        },
+      ],
+    });
+    await succeed(client, "Orca", "aporia_update", { project, figure: 1, reveal: true });
+    const revealed = await orcaState(MAIN, home, project);
+    check(
+      initial.file !== revealed.file && revealed.state.state === "exploring",
+      "Orca still shows the earlier state after reveal",
+    );
+    await succeed(client, "Orca", "aporia_update", { project, figure: 1, set: { n: 8 } });
+    const stepped = await orcaState(MAIN, home, project);
+    check(
+      stepped.file !== revealed.file && JSON.stringify(stepped.state.set) === '{"n":8}',
+      "Orca did not use the saved parameter value",
+    );
+    await checkOrcaPlayback(client, home, project);
+    console.log("smoke: Orca reveal, saved state, and playback export passed");
+  } finally {
+    await within("Orca stdio close", client.close()).catch(() => undefined);
+    await rm(home, { recursive: true, force: true });
+  }
+}
+
 async function runStdio(): Promise<void> {
   const home = await mkdtemp(join(tmpdir(), "aporia-smoke-stdio-"));
   const transport = new StdioClientTransport({
@@ -403,6 +483,7 @@ async function runHttp(): Promise<void> {
 
 async function main(): Promise<void> {
   check(existsSync(MAIN), `${MAIN} is missing; run pnpm --dir apps/mcp build:server first`);
+  if (process.argv.includes("--orca")) return runOrca();
   await runStdio();
   await runHttp();
   console.log("smoke: all transports passed");

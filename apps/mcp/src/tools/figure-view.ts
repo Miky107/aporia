@@ -186,7 +186,7 @@ function structuredOf(project: ProjectFile, version: FigureVersion, look: Look):
 
 /** The widget's metadata: the spec (withheld until the reveal), the prediction, the trail, the language and the shown state. */
 function metaOf(
-  deps: ToolDeps,
+  deps: Pick<ToolDeps, "assetsBase">,
   project: ProjectFile,
   version: FigureVersion,
   look: Pick<Look, "state"> & { readonly shown: Shown },
@@ -247,7 +247,7 @@ export function updateText(
 
 /** The view of one saved version. A question waits for its prediction and reveal, so no reading is shown until then. */
 export function figureView(
-  deps: ToolDeps,
+  deps: Pick<ToolDeps, "assetsBase">,
   project: ProjectFile,
   version: FigureVersion,
   shown: Shown = {},

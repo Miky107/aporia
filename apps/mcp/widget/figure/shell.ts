@@ -224,7 +224,7 @@ export class FigureShell {
       }
     }
     this.render();
-    this.live.follow(s, s.newerVersion);
+    if (!this.o.offline) this.live.follow(s, s.newerVersion);
   }
 
   private refreshModel(next: FigureModel): void {
