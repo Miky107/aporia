@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -26,4 +27,11 @@ it("keeps every unread guide coherent after replacement and removal of its insta
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+it("points to files by path:line in code understanding instead of pasting large snippets", () => {
+  const learn = readFileSync(join(root, "playbooks/modes/learn.md"), "utf8");
+  expect(learn).toMatch(/cite `path:line`/);
+  expect(learn).toMatch(/instead of pasting large snippets/);
+  expect(learn).toMatch(/short excerpt/);
 });
