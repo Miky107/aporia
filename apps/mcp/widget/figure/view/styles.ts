@@ -42,7 +42,7 @@ const PIECES = `
 :is(rect, circle, ellipse, polygon, path, line, polyline).is-selected,
 .is-selected > :is(rect, circle, ellipse, polygon, path, line, polyline) { stroke: var(--scene-accent) !important; }
 rect.is-selected, .is-selected > rect { stroke-width: 2px; }
-text.is-selected { fill: var(--scene-accent) !important; }
+text.is-selected { fill: var(--scene-accent-text) !important; }
 [data-callout].is-selected > circle { fill: var(--scene-accent) !important; }
 .is-near > rect { stroke: var(--scene-accent) !important; }
 [data-tappable]:hover > rect:not([data-hit]) { stroke: var(--scene-accent); }
@@ -88,7 +88,7 @@ const CONTROLS = `
   border-left: var(--scene-border-width) solid var(--scene-line); border-right: var(--scene-border-width) solid var(--scene-line); }
 .btn.icon-btn { border: var(--scene-border-width) solid var(--scene-line); border-radius: var(--scene-radius-sm); font-size: 11px;
   color: var(--scene-text-muted); }
-.btn.icon-btn[aria-pressed="true"] { color: var(--scene-accent); border-color: var(--scene-accent); background: transparent; }
+.btn.icon-btn[aria-pressed="true"] { color: var(--scene-accent-text); border-color: var(--scene-accent); background: transparent; }
 .ctl-toggle { justify-content: space-between; border-radius: var(--scene-radius-sm); }
 .ctl-toggle[aria-checked="true"] { border-color: var(--scene-accent); background: var(--scene-accent-soft); }
 `;
@@ -116,8 +116,8 @@ const DIRECT = `
 .direct-control { display:flex;flex-direction:column;gap:4px;align-items:stretch; }
 .process-heading { display:flex;justify-content:space-between;align-items:center; }
 .process-actions { display:flex;gap:4px;align-items:center;flex-wrap:wrap; }
-.stage-dot { min-width:28px;min-height:44px;padding:0;border:0;background:transparent;color:var(--scene-muted);font-size:10px;cursor:pointer; }
-.stage-dot[aria-pressed="true"] { color:var(--scene-accent); }
+.stage-dot { min-width:28px;min-height:44px;padding:0;border:0;background:transparent;color:var(--scene-text-muted);font-size:10px;cursor:pointer; }
+.stage-dot[aria-pressed="true"] { color:var(--scene-accent-text); }
 .precision-menu { flex:0 1 auto;position:relative; }
 .precision-menu summary { cursor:pointer;font-size:12px;color:var(--scene-text-muted);padding:8px; }
 .precision-menu .controls { position:static;padding:8px 12px;background:var(--scene-surface);border:1px solid var(--scene-line);border-radius:8px; }

@@ -108,7 +108,7 @@ describe("selection appearance", () => {
       const other = stage.host.querySelectorAll("text")[1];
       if (!text || !rect || !other) throw new Error("Missing selection fixture leaves");
       stage.markSelected(["drawing.value", "drawing.cell"]);
-      expect(getComputedStyle(text).fill).toBe("var(--scene-accent)");
+      expect(getComputedStyle(text).fill).toBe("var(--scene-accent-text)");
       expect(getComputedStyle(text).textDecoration).not.toBe("underline");
       expect(getComputedStyle(rect).stroke).toBe("var(--scene-accent)");
       expect(getComputedStyle(rect).strokeWidth).toBe("2px");
@@ -121,6 +121,18 @@ describe("selection appearance", () => {
       stage.el.remove();
       style.remove();
     }
+  });
+});
+
+describe("the figure in words", () => {
+  it("is the description of the figure, so a drawing without a labelled svg root still has one", () => {
+    const stage = stageView({ onTap: () => undefined, onResize: () => undefined });
+    stage.describe("Axes x from 0 to 4. Open question: where does it bend?");
+    const text = stage.el.querySelector<HTMLElement>(".sr");
+    expect(text?.textContent).toBe("Axes x from 0 to 4. Open question: where does it bend?");
+    expect(text?.id).toBeTruthy();
+    expect(stage.el.getAttribute("aria-describedby")).toBe(text?.id);
+    stage.dispose();
   });
 });
 

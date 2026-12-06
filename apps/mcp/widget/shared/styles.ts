@@ -25,7 +25,7 @@ button, input, select { font: inherit; color: inherit; }
 }
 .btn:hover:not(:disabled) { border-color: var(--scene-muted); }
 .btn:disabled { opacity: .45; cursor: default; }
-.btn.primary { background: var(--scene-accent); border-color: var(--scene-accent); color: var(--scene-surface); }
+.btn.primary { background: var(--scene-accent-text); border-color: var(--scene-accent-text); color: var(--scene-surface); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--scene-text-muted); }
 .btn[aria-pressed="true"], .btn[aria-current="true"], .btn[aria-selected="true"] {
   border-color: var(--scene-accent); background: var(--scene-accent-soft); color: var(--scene-ink);

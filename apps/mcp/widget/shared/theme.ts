@@ -25,6 +25,7 @@ export type SceneToken =
   | "--scene-surface-3"
   | "--scene-line-strong"
   | "--scene-accent"
+  | "--scene-accent-text"
   | "--scene-accent-soft"
   | "--scene-tension"
   | "--scene-tension-soft"
@@ -75,6 +76,8 @@ export const FALLBACK: Readonly<Record<McpUiTheme, Palette>> = {
     "--scene-muted": "#98a3ad",
     "--scene-line": "#dde3e8",
     "--scene-accent": "#0f8b7a",
+    // The drawn verdigris is 4.2:1 on white; text and the primary button need 4.5:1, so they use this darker one.
+    "--scene-accent-text": "#0b7466",
     "--scene-accent-soft": "#d8f0ec",
     "--scene-tension": "#d85a3a",
     "--scene-tension-soft": "#fbe7e0",
@@ -92,6 +95,7 @@ export const FALLBACK: Readonly<Record<McpUiTheme, Palette>> = {
     "--scene-muted": "#6b7680",
     "--scene-line": "#343b43",
     "--scene-accent": "#3cc2ae",
+    "--scene-accent-text": "#3cc2ae",
     "--scene-accent-soft": "#1f3d39",
     "--scene-tension": "#f07a5a",
     "--scene-tension-soft": "#4a2a22",

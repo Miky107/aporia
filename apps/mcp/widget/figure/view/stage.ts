@@ -152,13 +152,19 @@ function tapHandler(host: HTMLElement, onTap: StageOptions["onTap"]): (e: Event)
   };
 }
 
+const DESCRIPTION_ID = "figure-description";
+
 export function stageView(o: StageOptions): StageView {
   const host = el("div", { class: "svg-host" });
   const layer = el("div", { class: "externals" });
   const reset = resetAction();
   const box = el("div", { class: "stage-box skeleton" }, [host, layer, reset.el]);
-  const description = el("p", { class: "sr" });
-  const root = el("figure", { class: "stage" }, [box, description]);
+  const description = el("p", { class: "sr", attrs: { id: DESCRIPTION_ID } });
+  // The figure is described by its text, so a drawing whose root is not a labelled svg (3D, sandbox) still has one.
+  const root = el("figure", { class: "stage", attrs: { "aria-describedby": DESCRIPTION_ID } }, [
+    box,
+    description,
+  ]);
   const tap = tapHandler(host, o.onTap);
   host.addEventListener("click", tap);
   host.addEventListener("keydown", tap);
