@@ -11,7 +11,7 @@ import { packageRoot } from "./guide/playbooks.js";
 import { systemClock } from "./ports/clock.js";
 import { ensureRenderers } from "./scenes/renderers.js";
 import { createAporiaServer, type AporiaServerOptions } from "./server.js";
-import { allowedHostsOf, createHttpHandler, httpSettings } from "./transport/http.js";
+import { createHttpHandler, httpSettings } from "./transport/http.js";
 import { orcaVisual } from "./ui/orca-visual.js";
 
 async function main(): Promise<void> {
@@ -39,14 +39,9 @@ async function main(): Promise<void> {
     clock: systemClock,
     home,
     assetsBase: settings.assetsBase,
-    publicUrl: settings.publicUrl,
   };
   const assetRoot = join(packageRoot(fileURLToPath(import.meta.url)), "dist", "widget", "assets");
-  const listener = createHttpHandler(options, {
-    token: settings.token,
-    assetRoot,
-    allowedHosts: allowedHostsOf(settings),
-  });
+  const listener = createHttpHandler(options, { assetRoot });
   createServer(listener).listen(settings.port, settings.host, () => {
     process.stderr.write(
       `aporia MCP listening on ${settings.host}:${String(settings.port)} at /mcp\n`,

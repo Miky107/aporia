@@ -48,8 +48,6 @@ export interface AporiaServerOptions {
   readonly home: string;
   /** Where the widget loads engine chunks from, e.g. https://host/assets/. */
   readonly assetsBase?: string | undefined;
-  /** The exact connector URL of a remote server, e.g. https://host/mcp; sets the widget's sandbox domain. */
-  readonly publicUrl?: string | undefined;
   /** The request log; by default `${home}/logs/server.log`. */
   readonly log?: RequestLog | undefined;
 }
@@ -173,7 +171,6 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     mcp,
     {
       assetsBase: options.assetsBase,
-      publicUrl: options.publicUrl,
       onRead: (uri) => {
         log.write(
           requestLine({

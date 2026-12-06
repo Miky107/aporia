@@ -1,8 +1,9 @@
-// Smoke test of the built server (dist/main.js): the same flow over stdio, then over HTTP with a Bearer token. Run
+// Smoke test of the built server (dist/main.js): the same flow over stdio, then over HTTP on loopback. Run
 // `pnpm --dir apps/mcp build:server` first; `pnpm --dir apps/mcp smoke` runs this. Every wait has a deadline, and the
 // server process is always stopped, so a hang fails the run instead of blocking it.
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import { request } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -17,7 +18,6 @@ import { call, check, recordOf, succeed, textOf, within } from "./smoke-kit.js";
 import { runLive } from "./smoke-live.js";
 
 const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
-const TOKEN = "smoke-token-not-a-secret";
 const MODEL_TOOLS = [
   "aporia_begin",
   "aporia_asset",
@@ -315,7 +315,7 @@ async function freePort(): Promise<number> {
 /** Starts the built server over HTTP and resolves once it reports that it listens. */
 async function startHttp(port: number, home: string): Promise<ChildProcess> {
   const child = spawn(process.execPath, [MAIN], {
-    env: { ...getDefaultEnvironment(), PORT: String(port), APORIA_TOKEN: TOKEN, APORIA_HOME: home },
+    env: { ...getDefaultEnvironment(), PORT: String(port), APORIA_HOME: home },
     stdio: ["ignore", "ignore", "pipe"],
   });
   const listening = new Promise<void>((resolve, reject) => {
@@ -332,32 +332,32 @@ async function startHttp(port: number, home: string): Promise<ChildProcess> {
   return child;
 }
 
-async function checkBearer(base: string): Promise<void> {
+/** A Host that is not a loopback name must be refused on /mcp: Aporia is local only. */
+async function checkLocalOnly(port: number): Promise<void> {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" });
-  const headers = {
-    "content-type": "application/json",
-    accept: "application/json, text/event-stream",
-  };
-  const missing = await within(
-    "HTTP without token",
-    fetch(`${base}/mcp`, { method: "POST", headers, body }),
-  );
-  check(missing.status === 401, `HTTP without a token answered ${String(missing.status)}, not 401`);
-  check(
-    missing.headers.get("www-authenticate") === "Bearer",
-    "HTTP 401 lacks WWW-Authenticate: Bearer",
-  );
-  await missing.text();
-  const wrong = await within(
-    "HTTP with a wrong token",
-    fetch(`${base}/mcp`, {
-      method: "POST",
-      headers: { ...headers, authorization: "Bearer not-the-token" },
-      body,
+  const status = await within(
+    "HTTP with a foreign Host",
+    new Promise<number>((resolve, reject) => {
+      const req = request(
+        `http://127.0.0.1:${String(port)}/mcp`,
+        {
+          method: "POST",
+          headers: {
+            host: "aporia.example",
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+          },
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("error", reject);
+      req.end(body);
     }),
   );
-  check(wrong.status === 401, `HTTP with a wrong token answered ${String(wrong.status)}, not 401`);
-  await wrong.text();
+  check(status === 403, `HTTP with a foreign Host answered ${String(status)}, not 403`);
 }
 
 async function runHttp(): Promise<void> {
@@ -367,10 +367,8 @@ async function runHttp(): Promise<void> {
   const base = `http://127.0.0.1:${String(port)}`;
   const client = new Client({ name: "aporia-smoke", version: "0.0.0" });
   try {
-    await checkBearer(base);
-    const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
-      requestInit: { headers: { authorization: `Bearer ${TOKEN}` } },
-    });
+    await checkLocalOnly(port);
+    const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`));
     await within("HTTP connect", client.connect(transport));
     await checkDiscovery(client, "http");
     await runFlow(client, "http");

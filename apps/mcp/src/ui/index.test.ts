@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { RESOURCE } from "../shared/types.js";
-import { assetFiles, assetsOrigin, registerWidgetResources, uiDomain, viewMeta } from "./index.js";
+import { assetFiles, assetsOrigin, registerWidgetResources, viewMeta } from "./index.js";
 
 type Read = (...args: unknown[]) => unknown;
 
@@ -85,7 +85,7 @@ describe("widget resources", () => {
   });
 });
 
-describe("widget origins and domains", () => {
+describe("widget origins", () => {
   it("reads only absolute http origins", () => {
     expect(assetsOrigin("https://a.test/x/")).toBe("https://a.test");
     expect(assetsOrigin("file:///tmp")).toBeUndefined();
@@ -93,25 +93,13 @@ describe("widget origins and domains", () => {
     expect(viewMeta().ui.csp.resourceDomains).toEqual([]);
   });
 
-  it("derives Claude's sandbox domain from the exact connector URL", () => {
-    expect(uiDomain("https://example.com/mcp")).toBe(
-      "c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com",
-    );
-    expect(uiDomain("https://example.com/mcp/")).not.toBe(uiDomain("https://example.com/mcp"));
-  });
-
-  it("declares the domain on the view only for a public URL", async () => {
+  it("declares no sandbox domain on the views", async () => {
     const { server, reads } = fakeServer();
-    registerWidgetResources(server, {
-      widgetDir: builtDir(),
-      publicUrl: "https://example.com/mcp",
-    });
-    const domain = "c3d80a4ed901ee05b21755a88273b4a4.claudemcpcontent.com";
-    expect(reads.get(RESOURCE.figure)?.meta).toMatchObject({ _meta: { ui: { domain } } });
+    registerWidgetResources(server, { widgetDir: builtDir(), assetsBase: "https://cdn.test/a/" });
+    expect(viewMeta({ assetsBase: "https://cdn.test/a/" }).ui).not.toHaveProperty("domain");
+    expect(reads.get(RESOURCE.figure)?.meta).not.toHaveProperty("_meta.ui.domain");
     expect(
       (await contentOf(reads.get(RESOURCE.figure)?.read, RESOURCE.figure))["_meta"],
-    ).toMatchObject({ ui: { domain } });
-    expect(viewMeta({ assetsBase: "https://cdn.test/a/" }).ui).not.toHaveProperty("domain");
-    expect(viewMeta({ publicUrl: "" }).ui).not.toHaveProperty("domain");
+    ).not.toHaveProperty("ui.domain");
   });
 });

@@ -10,7 +10,6 @@ import { INSTRUCTIONS, createAporiaServer } from "./server.js";
 import { SESSION_CONTINUITY } from "./guide/continuity.js";
 import { NOT_FOR, SCOPE_LEAD } from "./guide/scope.js";
 import { RESOURCE, TOOL } from "./shared/types.js";
-import { uiDomain } from "./ui/index.js";
 
 const APP_ONLY = [TOOL.figureState, TOOL.viewLog];
 const REMOVED = ["figure_commit", "project_get"];
@@ -131,23 +130,6 @@ describe("widget resources", () => {
     const uris = resources.map((resource) => resource.uri);
     expect(uris).toContain(RESOURCE.figure);
     expect(uris).not.toContain("ui://aporia/project");
-  });
-
-  it("declares the sandbox domain of the connector URL on the views when a public URL is set", async () => {
-    const publicUrl = "https://aporia.example/mcp";
-    const server = createAporiaServer({
-      store: createFsStore(home),
-      clock: { now: () => new Date() },
-      home,
-      publicUrl,
-    });
-    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverSide);
-    const remote = new Client({ name: "aporia-test", version: "0.0.0" });
-    await remote.connect(clientSide);
-    const { contents } = await remote.readResource({ uri: RESOURCE.figure });
-    await remote.close();
-    expect(contents[0]).toMatchObject({ _meta: { ui: { domain: uiDomain(publicUrl) } } });
   });
 });
 
