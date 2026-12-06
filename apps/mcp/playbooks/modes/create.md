@@ -56,7 +56,7 @@ Intention stated or open; elements decided, in play, and untouched; alternatives
 
 Person: "It is about a woman who can see the future, but I don't know what happens."
 Assistant: records the intention as open; shows a board with three columns, character, want, obstacle, with only "sees the future" filled.
-Chat: "You have the condition; what is missing is what she wants. What interests you more as a reader: knowing what is going to happen, or finding out you cannot change it? Her want comes out of that, and the obstacle changes completely."
+Chat: "You have the condition; what is missing is what she wants, and her want and her obstacle both depend on one choice. What interests you more as a reader: knowing what is going to happen, or finding out you cannot change it?"
 
 ## What to avoid
 
