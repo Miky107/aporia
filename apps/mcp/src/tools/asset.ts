@@ -22,7 +22,7 @@ const shape = {
     .string()
     .max(4096)
     .optional()
-    .describe("Local file within explicitly configured asset directories; unavailable remotely."),
+    .describe("Local file within a directory listed in APORIA_ASSET_ROOTS."),
   source: z.object({
     title: z.string().min(1).max(200),
     url: z.url().max(2000).optional(),
