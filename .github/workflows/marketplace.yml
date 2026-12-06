@@ -54,6 +54,15 @@ jobs:
           cmp $m/plugins/aporia/server/SHA256SUMS apps/mcp/dist/bin/SHA256SUMS
           node -e 'const fs=require("fs"); const p="apps/mcp/dist/github-marketplace/plugins/aporia/plugin.json"; const m=JSON.parse(fs.readFileSync(p,"utf8")); const i=m.extensions?.["com.openai"]?.interface; if (!i?.composerIcon || !i?.logo) throw new Error("Codex icons are missing");'
           node $m/plugins/aporia/server/main.js </dev/null
+      # Claude's own validator reads what Claude Code and claude.ai will read: the catalog on the marketplace branch and
+      # the plugin it installs. --strict makes a warning fail the build. The CLI version is pinned so a new check
+      # cannot break a release by itself; bump it on purpose.
+      - name: Validate the Claude marketplace and plugin
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.334
+          m=apps/mcp/dist/github-marketplace
+          claude plugin validate --strict "$m"
+          claude plugin validate --strict "$m/plugins/aporia"
       - name: Prove the linux-x64 executable and the bundled server
         run: |
           pnpm --dir apps/mcp check:binary "$PWD/apps/mcp/dist/bin/aporia-${GITHUB_REF_NAME}-linux-x64"
