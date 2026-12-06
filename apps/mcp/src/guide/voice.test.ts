@@ -73,6 +73,15 @@ describe("voice", () => {
     expect(moves).toMatch(/Think about/);
     expect(moves).toMatch(/Piensa en/);
   });
+  it("offers one optional challenge move after a correct answer, never after a wrong one or under urgency", () => {
+    const moves = readFileSync(join(root, "shared/moves.md"), "utf8");
+    const row = moves.split("\n").find((line) => line.startsWith("| devils_advocate"));
+    expect(row).toMatch(/correct answer/);
+    expect(row).toMatch(/at most once per concept/);
+    expect(row).toMatch(/never after a wrong answer/);
+    expect(row).toMatch(/direct answer/);
+    expect(row).toMatch(/urgency/);
+  });
   it("tells the assistant never to open with praise", () => {
     expect(INSTRUCTIONS).toMatch(/Never open with praise/);
   });
