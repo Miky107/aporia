@@ -43,25 +43,25 @@ it("refuses ignored native tracks before saving a version, then accepts a correc
       project = String(begun.structuredContent?.project);
     const shown = await invoke(showTool(deps), { project, spec });
     expect(shown.isError).not.toBe(true);
-    const bad = await invoke(updateTool(deps), {
+    const bad = await invoke(showTool(deps), {
       project,
       figure: 1,
       patch: { presentation: { states: { b: { objects: { "s.world.part": { x: 5 } } } } } },
-      presentation: "b",
     });
     expect(bad.isError).toBe(true);
     expect(JSON.stringify(bad.content)).toContain("use position");
     expect(await deps.store.loadFigure(project, 1, 2)).toBeUndefined();
     const state = await invoke(figureStateTool(deps), { project, figure: 1, version: 1 });
     expect(state.structuredContent).toMatchObject({ version: 1, presentation: "a" });
-    const corrected = await invoke(updateTool(deps), {
+    const patched = await invoke(showTool(deps), {
       project,
       figure: 1,
       patch: {
         presentation: { states: { b: { objects: { "s.world.part": { position: [5, 0, 0] } } } } },
       },
-      presentation: "b",
     });
+    expect(patched.isError).not.toBe(true);
+    const corrected = await invoke(updateTool(deps), { project, figure: 1, presentation: "b" });
     expect(corrected.isError).not.toBe(true);
     expect(corrected.structuredContent).toMatchObject({ version: 2, presentation: "b" });
   } finally {

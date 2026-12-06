@@ -76,7 +76,14 @@ it("refreshes open figures for changed messages without inventing figure version
   const shown = await invoke(showTool(deps), { project, scene: "riemann-left" });
   const before = await firstFigure(deps, project),
     known = { rev: Number(shown._meta?.rev), state: "question", locale: "es" };
-  const request = { project, figure: 1, version: 1, follow: true, known };
+  const request = {
+    project,
+    figure: 1,
+    version: 1,
+    follow: true,
+    card: String(shown._meta?.["card"]),
+    known,
+  };
   expect((await invoke(figureStateTool(deps), request)).structuredContent?.unchanged).toBe(true);
   await invoke(beginTool(deps), {
     project,

@@ -114,7 +114,7 @@ it.each(cases)(
     let stored = await loadProject();
     expect(stored.concepts).toEqual([]);
     expect(stored.mode).toBe(mode);
-    await call("aporia_update", { project, figure: 2, patch: spec(true) });
+    await call("aporia_show", { project, figure: 2, patch: spec(true) });
     const changed = await call("aporia_project", { project, figure: 2 });
     expect(changed.structuredContent.version).toBe(2);
     expect(changed.structuredContent.review).toBeUndefined();

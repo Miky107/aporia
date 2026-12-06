@@ -8,6 +8,9 @@ import type { FigureVersion, ProjectFile } from "../domain/types.js";
 import type { StoreTx } from "../ports/store.js";
 import type { Shown } from "./figure-view.js";
 
+/** One change of the display state: what to show, whether it is a new version (`fresh`), and the card it opens (`card`). */
+export type LiveWrite = Shown & { readonly fresh?: boolean; readonly card?: string };
+
 /** True when `version` is the figure's latest saved version. O(figures). */
 export const isLatest = (project: ProjectFile, version: FigureVersion): boolean =>
   figureEntry(project, version.figure)?.latest === version.version;
@@ -19,7 +22,7 @@ export const isLatest = (project: ProjectFile, version: FigureVersion): boolean 
 export function recordLive(
   project: ProjectFile,
   version: FigureVersion,
-  change: Shown & { readonly fresh?: boolean },
+  change: LiveWrite,
 ): ProjectFile {
   const entry = figureEntry(project, version.figure);
   if (entry === undefined || entry.latest !== version.version) return project;
@@ -31,7 +34,7 @@ export async function saveLive(
   tx: StoreTx,
   project: ProjectFile,
   version: FigureVersion,
-  change: Shown & { readonly fresh?: boolean },
+  change: LiveWrite,
 ): Promise<ProjectFile> {
   const next = recordLive(project, version, change);
   if (next !== project) {

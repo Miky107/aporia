@@ -1,5 +1,6 @@
 // aporia_update changes the figure on screen in place (decision 003: one live figure, updated in place and kept live by polling): the reveal waits for the prediction, set and focus
-// advance the display revision, a patch saves a new version the open view follows, and figure_state reports it all.
+// advance the display revision, and figure_state reports it all. A patch is not an update: it opens a new card through
+// aporia_show (decision 004: the newest card of a figure is live and earlier cards are history).
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,6 +21,8 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 let home: string;
 let deps: ToolDeps;
+/** The card the last aporia_show opened: the view that asks figure_state. */
+let card: string;
 
 beforeAll(async () => {
   await ensureRenderers();
@@ -45,7 +48,8 @@ const textOf = (result: ToolResult): string => result.content.map((part) => part
 async function riemannProject(): Promise<string> {
   const begun = await invoke(beginTool(deps), { goal: "Understand Riemann sums" });
   const project = String(begun.structuredContent?.project);
-  await invoke(showTool(deps), { project, scene: "riemann-left" });
+  const shown = await invoke(showTool(deps), { project, scene: "riemann-left" });
+  card = String(shown._meta?.["card"]);
   return project;
 }
 
@@ -58,7 +62,7 @@ const predict = (project: string): Promise<ToolResult> =>
   });
 
 const state = (project: string, extra: Record<string, unknown> = {}): Promise<ToolResult> =>
-  invoke(figureStateTool(deps), { project, figure: 1, version: 1, ...extra });
+  invoke(figureStateTool(deps), { project, figure: 1, version: 1, card, ...extra });
 
 describe("aporia_update", () => {
   it("refuses a call that asks for nothing, and a figure that was never shown", async () => {
@@ -75,7 +79,7 @@ describe("aporia_update", () => {
     const early = await invoke(updateTool(deps), { project, figure: 1, reveal: true });
     expect(early.isError).toBe(true);
     expect(textOf(early)).toContain("Record the person's prediction first");
-    expect((await state(project)).structuredContent).toMatchObject({ rev: 0, revealed: false });
+    expect((await state(project)).structuredContent).toMatchObject({ rev: 1, revealed: false });
     await predict(project);
     const shown = await invoke(updateTool(deps), { project, figure: 1, reveal: true });
     expect(shown.isError).toBeFalsy();
@@ -84,7 +88,7 @@ describe("aporia_update", () => {
     expect(textOf(shown)).toContain("revealed on screen");
     expect(textOf(shown)).toContain("Readings:");
     expect((await state(project)).structuredContent).toMatchObject({
-      rev: 1,
+      rev: 2,
       revealed: true,
       state: "exploring",
     });
@@ -100,58 +104,60 @@ describe("aporia_update steps and versions", () => {
     await predict(project);
     await invoke(updateTool(deps), { project, figure: 1, reveal: true, set: { n: 8 } });
     const now = await state(project);
-    expect(now.structuredContent).toMatchObject({ rev: 2, set: { n: 8 }, focus: ["sum"] });
+    expect(now.structuredContent).toMatchObject({ rev: 3, set: { n: 8 }, focus: ["sum"] });
     const cleared = await invoke(updateTool(deps), { project, figure: 1, focus: [] });
     expect(textOf(cleared)).toContain("focus cleared");
   });
 
-  it("saves a patch as a new version that a following view swaps to, keeping the old one", async () => {
+  it("saves a patch made through aporia_show as a new version in a new card, keeping the old one", async () => {
     const project = await riemannProject();
+    const first = card;
     await invoke(updateTool(deps), { project, figure: 1, focus: ["sum"] });
-    const patched = await invoke(updateTool(deps), {
+    const patched = await invoke(showTool(deps), {
       project,
       figure: 1,
       patch: { question: null },
       title: "Without the question",
     });
-    expect(textOf(patched)).toContain("v2 now on screen (v1 kept)");
-    const followed = await state(project, { follow: true });
-    expect(followed.structuredContent).toMatchObject({
+    expect(textOf(patched)).toContain("Fig. 1 · v2 · Without the question");
+    const current = await state(project, { card: String(patched._meta?.["card"]), follow: true });
+    expect(current.structuredContent).toMatchObject({
       version: 2,
-      rev: 2,
+      rev: 3,
       title: "Without the question",
     });
-    expect(followed.structuredContent).not.toHaveProperty("focus");
-    const old = await state(project);
+    expect(current.structuredContent).not.toHaveProperty("focus");
+    const old = await state(project, { card: first });
     expect(old.structuredContent).toMatchObject({ version: 1, newerVersion: 2 });
   });
 
-  it("refuses an invalid patch naming aporia_update", async () => {
+  it("refuses an invalid patch naming aporia_show", async () => {
     const project = await riemannProject();
-    const bad = await invoke(updateTool(deps), {
+    const bad = await invoke(showTool(deps), {
       project,
       figure: 1,
       patch: { primitives: [{ type: "nope" }] },
     });
     expect(bad.isError).toBe(true);
-    expect(textOf(bad)).toContain("call aporia_update again");
+    expect(textOf(bad)).toContain("call aporia_show again");
   });
 });
 
-describe("the latest figure shown", () => {
-  it("is what figure_state reads with latest, per project or overall, following updates", async () => {
-    const { forgetShown, latestShown } = await import("./recent.js");
-    forgetShown();
-    expect(textOf(await invoke(figureStateTool(deps), { latest: true }))).toContain(
-      "no figure has been shown",
-    );
+describe("recovery by the figure's own ids", () => {
+  it("reads the figure's latest version, never another figure", async () => {
     const project = await riemannProject();
-    expect(latestShown()).toEqual({ project, figure: 1 });
-    await invoke(updateTool(deps), { project, figure: 1, patch: { question: null } });
-    const latest = await invoke(figureStateTool(deps), { latest: true });
-    expect(latest.structuredContent).toMatchObject({ project, figure: 1, version: 2 });
-    expect(latestShown("other")).toBeUndefined();
-    expect(textOf(await invoke(figureStateTool(deps), { project }))).toContain("latest true");
+    await invoke(showTool(deps), { project, figure: 1, patch: { question: null } });
+    await invoke(showTool(deps), { project, scene: "riemann-left" });
+    const own = await invoke(figureStateTool(deps), {
+      project,
+      figure: 1,
+      version: 1,
+      follow: true,
+    });
+    expect(own.structuredContent).toMatchObject({ project, figure: 1, version: 2 });
+    const lost = await invoke(figureStateTool(deps), { project });
+    expect(lost.isError).toBe(true);
+    expect(textOf(lost)).toContain("figure_state needs project, figure and version");
   });
 });
 
@@ -181,6 +187,7 @@ it("reopens with the person's last gesture rather than the agent's earlier set",
     figure: 1,
   });
   expect(reopened._meta?.set).toEqual({ n: 12 });
-  const rev = saved.structuredContent?.rev;
-  expect((await state(project, { trail })).structuredContent?.rev).toBe(rev);
+  const rev = reopened._meta?.["rev"];
+  const again = await state(project, { trail, card: String(reopened._meta?.["card"]) });
+  expect(again.structuredContent?.rev).toBe(rev);
 });

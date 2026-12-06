@@ -152,7 +152,7 @@ describe("continuation in another conversation", () => {
         ],
       })),
     };
-    const changed = await invoke(updateTool(reopened), { project: slug, figure: 1, patch });
+    const changed = await invoke(showTool(reopened), { project: slug, figure: 1, patch });
     expect(changed.isError).not.toBe(true);
     const latest = await invoke(projectTool(reopened), { project: slug, figure: 1 });
     expect(latest.structuredContent?.version).toBe(2);

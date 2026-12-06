@@ -29,6 +29,10 @@ const text = (path: string): string => readFileSync(path, "utf8");
 const RULES: readonly (readonly [RegExp, string])[] = [
   [/decision 002\b/g, "decision 002: the view only draws and never speaks in the chat"],
   [/decision 003\b/g, "decision 003: one live figure, updated in place and kept live by polling"],
+  [
+    /decision 004\b/g,
+    "decision 004: the newest card of a figure is live and earlier cards are history",
+  ],
 ];
 
 describe("cited decisions", () => {

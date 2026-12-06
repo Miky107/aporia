@@ -12,7 +12,6 @@ import { invoke, type ToolDeps } from "./context.js";
 import { beginTool } from "./begin.js";
 import { assetTool } from "./asset.js";
 import { showTool } from "./show.js";
-import { updateTool } from "./update.js";
 import { previewTool } from "./preview.js";
 import { sceneAssets, loadAsset, assetHash, assetUri } from "../assets/store.js";
 import { assetBytes } from "../assets/input.js";
@@ -83,7 +82,7 @@ it("deduplicates sourced content and preserves resources of older figure version
   );
   expect(
     (
-      await invoke(updateTool(deps), {
+      await invoke(showTool(deps), {
         project,
         figure: 1,
         patch: {

@@ -38,6 +38,8 @@ export function indexFigure(project: ProjectFile, version: FigureVersion): Proje
 
 /** What one change asks the figure on screen to show; an absent field keeps what it showed. */
 export interface LiveChange {
+  /** The card that is live from now on (an `aporia_show`); absent keeps the current one. */
+  readonly card?: string;
   readonly transition?: "cut" | "animate";
   readonly presentation?: string;
   readonly view?: NonNullable<LiveState["view"]>;
@@ -60,9 +62,14 @@ export function nextLive(prior: LiveState | undefined, change: LiveChange): Live
     ...kept,
     ...patch,
     rev: (prior?.rev ?? 0) + 1,
+    ...cardOf(prior, change),
     ...presentationRevision(prior, change),
     ...(set === undefined ? {} : { set: { ...set } }),
   };
+}
+function cardOf(prior: LiveState | undefined, change: LiveChange): Pick<LiveState, "card"> {
+  const card = change.card ?? prior?.card;
+  return card === undefined ? {} : { card };
 }
 function presentationRevision(
   prior: LiveState | undefined,

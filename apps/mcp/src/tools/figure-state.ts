@@ -22,7 +22,6 @@ import { figureView, type Shown } from "./figure-view.js";
 import { settledParams } from "./settled-params.js";
 import { recordLive, liveShown } from "./figure-live.js";
 import { saveFigure } from "./figure-version.js";
-import { latestShown } from "./recent.js";
 
 const shape = {
   known: z
@@ -46,7 +45,7 @@ const shape = {
   figure: z.number().int().min(1).optional(),
   version: z.number().int().min(1).optional(),
   follow: z.boolean().optional(),
-  latest: z.boolean().optional(),
+  card: z.string().min(1).max(40).optional(),
   trail: z
     .array(
       z.object({
@@ -73,39 +72,46 @@ const shape = {
 
 type Input = z.infer<z.ZodObject<typeof shape>>;
 
-/** The figure a call reads: the one it names, or (`latest`) the one this server last showed. */
+/** The figure a call reads: the one it names, at the version it names or (`follow`, a live card) the latest. */
 interface Target {
   readonly project: string;
   readonly figure: number;
-  /** Undefined reads the latest version. */
-  readonly version: number | undefined;
+  readonly version: number;
+  readonly follow: boolean;
 }
 
 function targetOf(input: Input): Target {
-  if (input.latest === true && input.figure === undefined) {
-    const shown = latestShown(input.project);
-    if (!shown) throw new ToolFailure("no figure has been shown by this server yet");
-    return { ...shown, version: undefined };
-  }
   if (input.project === undefined || input.figure === undefined || input.version === undefined)
-    throw new ToolFailure("figure_state needs project, figure and version, or latest true");
+    throw new ToolFailure(
+      "figure_state needs project, figure and version; a view that lost its figure cannot read another one",
+    );
   return {
     project: input.project,
     figure: input.figure,
-    version: input.follow === true ? undefined : input.version,
+    version: input.version,
+    follow: input.follow === true,
   };
 }
 
-/** The version asked for, or the figure's latest (`follow`, `latest`: a live view swaps to a patched version). */
+/**
+ * True when the asking card is not the figure's live card. A read without a card (a view recovering
+ * its figure) is not superseded; a gesture without one is, once any card exists: it comes from a card that predates them.
+ */
+const isSuperseded = (asking: string | undefined, live: string | undefined): boolean =>
+  asking !== live;
+
+/** The version asked for; the figure's latest when a live card follows (`follow`: a view swaps to a patched version). */
 async function savedVersion(
   tx: StoreTx,
   project: ProjectFile,
   target: Target,
+  card: string | undefined,
 ): Promise<FigureVersion> {
   const entry = figureEntry(project, target.figure);
   if (entry === undefined)
     throw new ToolFailure(`no figure ${String(target.figure)} in this project`);
-  const number = target.version ?? entry.latest;
+  const history = card !== undefined && isSuperseded(card, entry.live?.card);
+  const number = target.follow && !history ? entry.latest : target.version;
   const version = await tx.loadFigure(target.figure, number);
   if (version === undefined)
     throw new ToolFailure(`figure ${String(target.figure)} has no version ${String(number)}`);
@@ -142,9 +148,12 @@ async function state(deps: ToolDeps, input: Input): Promise<ToolResult> {
   const target = targetOf(input);
   return deps.store.transact(target.project, async (tx) => {
     const found = requireProject(await tx.load(), target.project);
-    const unchanged = unchangedPoll(input, found, target);
+    const unchanged = unchangedPoll(input, found, {
+      figure: target.figure,
+      version: target.follow ? undefined : target.version,
+    });
     if (unchanged) return textResult("", { structuredContent: unchanged });
-    const base = await savedVersion(tx, found, target);
+    const base = await savedVersion(tx, found, target, input.card);
     const { project, version } = await persistWidgetState(tx, found, base, { input, now });
     const view = figureView(deps, project, version, liveShown(project, version));
     const result: FigureStateResult = {
@@ -168,9 +177,7 @@ async function persistWidgetState(
   change: { input: Input; now: string },
 ): Promise<{ project: ProjectFile; version: FigureVersion }> {
   const { input, now } = change;
-  if (figureEntry(found, base.figure)?.latest !== base.version)
-    return { project: found, version: base };
-  if (staleReaderState(input, liveShown(found, base))) return { project: found, version: base };
+  if (!heard(found, base, input)) return { project: found, version: base };
   const version = withWidgetState(base, input);
   const params = widgetParams(base, input);
   const view = widgetView(input, found, version);
@@ -185,6 +192,12 @@ async function persistWidgetState(
   if (version === base && project === found) return { project, version };
   const snapshot = withLiveSnapshot(project, version);
   return { project: await saveFigure(tx, project, snapshot, now), version: snapshot };
+}
+/** True when the call comes from the figure's live card, on its latest version, with a reader state that is still current. */
+function heard(found: ProjectFile, base: FigureVersion, input: Input): boolean {
+  const entry = figureEntry(found, base.figure);
+  if (entry?.latest !== base.version || isSuperseded(input.card, entry.live?.card)) return false;
+  return !staleReaderState(input, liveShown(found, base));
 }
 function staleReaderState(input: Input, shown: Shown): boolean {
   const observed = input.readoutState,

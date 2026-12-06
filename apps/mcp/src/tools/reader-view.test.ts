@@ -57,6 +57,9 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 const state = () => invoke(figureStateTool(deps), { project, figure: 1, version: 1, follow: true });
+/** The card of the view on screen: only the live card's gestures are heard. */
+let card = "";
+const liveCard = async (): Promise<string> => String((await state()).structuredContent?.["card"]);
 async function observation(size = 3): Promise<ReadoutState> {
   const current = (await state()).structuredContent;
   return {
@@ -70,6 +73,7 @@ function save(version: number, observed: ReadoutState, names = ["size"]) {
     project,
     figure: 1,
     version,
+    card,
     view: { parameters: names },
     readoutState: observed,
     readouts: [],
@@ -79,6 +83,7 @@ function save(version: number, observed: ReadoutState, names = ["size"]) {
   });
 }
 test("roundtrips valid reader ownership through reconnect, compatible patches and progression", async () => {
+  card = await liveCard();
   const saved = await save(1, await observation(), ["size", "phase", "missing", "size"]);
   expect(saved.structuredContent?.view).toEqual({ parameters: ["size"] });
   const reopened = await invoke(projectTool({ ...deps, store: createFsStore(home) }), {
@@ -86,12 +91,13 @@ test("roundtrips valid reader ownership through reconnect, compatible patches an
     figure: 1,
   });
   expect(reopened.structuredContent?.live).toMatchObject({ view: { parameters: ["size"] } });
-  await invoke(updateTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
+  await invoke(showTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
   expect((await state()).structuredContent?.view).toEqual({ parameters: ["size"] });
   await invoke(updateTool(deps), { project, figure: 1, presentation: "b" });
   expect((await state()).structuredContent?.view).toEqual({ parameters: [] });
 });
 test("rejects queued saves from an old presentation even after returning to its identifier", async () => {
+  card = await liveCard();
   const old = await observation();
   await save(1, old);
   await invoke(updateTool(deps), { project, figure: 1, presentation: "b" });
@@ -105,11 +111,13 @@ test("rejects queued saves from an old presentation even after returning to its 
   expect(second.structuredContent?.presentationRevision).toBe(fresh.presentationRevision);
 });
 test("preserves optional reader ownership when an older widget only updates selection", async () => {
+  card = await liveCard();
   await save(1, await observation());
   const legacy = await invoke(figureStateTool(deps), {
     project,
     figure: 1,
     version: 1,
+    card,
     view: { selection: ["scene.point"] },
   });
   expect(legacy.structuredContent?.view).toEqual({

@@ -3,6 +3,7 @@
 // only draws. The model reads the short text; the widget reads _meta.
 import { requireStageResources } from "./stage-resources.js";
 import { reviewedVersion, reviewInput } from "./figure-review.js";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { compatibleLive } from "../scenes/continuity.js";
 import { withLive } from "../domain/figures.js";
@@ -27,7 +28,6 @@ import { figureResult, type Shown } from "./figure-view.js";
 import { firstVersion, revealed, saveFigure, withDisplay } from "./figure-version.js";
 import { liveShown, saveLive } from "./figure-live.js";
 import { linkFigureAct, withNextLine } from "./next.js";
-import { noteShown } from "./recent.js";
 
 const shape = {
   review: reviewInput.optional(),
@@ -60,7 +60,7 @@ const shape = {
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      "JSON Merge Patch over the figure's latest spec. Saves a new version; the old ones do not change.",
+      "JSON Merge Patch over the figure's latest spec: saves a new version in a new card; the old versions and cards do not change.",
     ),
   title: z
     .string()
@@ -149,6 +149,9 @@ function newVersion(deps: ToolDeps, input: Input, figure: number, now: string): 
   });
 }
 
+/** The id of the card a call opens: each aporia_show is a card of its own, the newest being live. */
+const newCard = (): string => randomUUID().slice(0, 8);
+
 /** The saved version a call works on. A patch or a reveal works on the latest version only. */
 async function savedBase(
   tx: StoreTx,
@@ -223,9 +226,8 @@ async function showNew(
   await requireStageResources(version.spec, { home: deps.home, project: project.slug });
   const shown = { ...liveShown(project, version), ...shownOf(input, version) };
   const saved = await saveFigure(tx, project, version, now);
-  const live = Object.keys(shown).length > 0 ? await saveLive(tx, saved, version, shown) : saved;
+  const live = await saveLive(tx, saved, version, { ...shown, card: newCard() });
   const linked = await linkFigureAct(tx, live, version, shown.focus);
-  noteShown(linked.slug, version.figure);
   return withNextLine(
     figureResult(deps, linked, version, { ...liveShown(linked, version), ...shown }),
     linked,
@@ -260,13 +262,13 @@ async function showFigure(deps: ToolDeps, input: Input): Promise<ToolResult> {
     const retained = compatibleLive(figureEntry(project, input.figure)?.live, base, version.spec);
     const carried = retained ? withLive(project, input.figure, retained) : project;
     const saved = version === base ? carried : await saveFigure(tx, carried, version, now);
-    const changed = version !== base || Object.keys(asked).length > 0;
     const fresh = version.version !== base.version;
-    const live = changed
-      ? await saveLive(tx, saved, version, { ...asked, fresh: fresh && !retained })
-      : saved;
+    const live = await saveLive(tx, saved, version, {
+      ...asked,
+      fresh: fresh && !retained,
+      card: newCard(),
+    });
     const linked = await linkFigureAct(tx, live, version, asked.focus);
-    noteShown(linked.slug, version.figure);
     return withNextLine(
       figureResult(deps, linked, version, shownNow(asked, linked, version)),
       linked,
@@ -283,12 +285,12 @@ export const showTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
     name: TOOL.show,
     title: "Show a figure",
     description:
-      "Inspect the draft first (aporia_preview for native SVG, actual browser for external engines; aporia_guide inspection explains the route). Put a NEW figure on screen: one from spec or scene (library), or a saved one by figure when it is not on screen any " +
-      "more. Each call opens a new card in the chat. The view only draws; the conversation is yours. A figure with a " +
+      "Inspect the draft first (aporia_preview for native SVG, actual browser for external engines; aporia_guide inspection explains the route). Put a NEW figure on screen: one from spec or scene (library), a saved one by figure when it is not on screen any " +
+      "more, or a changed drawing (figure with patch). Each call opens a new card in the chat; the newest card of a figure is live and earlier cards stay as they were. The view only draws; the conversation is yours. A figure with a " +
       "question opens without its answer: ask the question in chat, record the person's reply with aporia_record (kind " +
-      "prediction, figure, their literal quote), then reveal it with aporia_update. To reveal, step a tour (set), " +
-      "highlight (focus) or patch a figure already shown, use aporia_update, never aporia_show again: the card on " +
-      "screen updates in place. Returns the description, the open question, or the readings after the reveal; those numbers are computed by Aporia: quote them, never estimate.",
+      "prediction, figure, their literal quote), then reveal it with aporia_update. To reveal, step a tour (set) or " +
+      "highlight (focus) a figure already shown, use aporia_update, never aporia_show again: the live card " +
+      "updates in place. Returns the description, the open question, or the readings after the reveal; those numbers are computed by Aporia: quote them, never estimate.",
     shape,
     ui: RESOURCE.figure,
     handler: (input) => showFigure(deps, input),

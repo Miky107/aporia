@@ -169,12 +169,20 @@ function newerOf(project: ProjectFile, version: FigureVersion): number | undefin
   return latest > version.version ? latest : undefined;
 }
 
+/** The figure's live card, when one was ever shown. An older version is history, not a card: none. O(figures). */
+function cardOf(project: ProjectFile, version: FigureVersion): string | undefined {
+  const entry = figureEntry(project, version.figure);
+  return entry?.latest === version.version ? entry.live?.card : undefined;
+}
+
 function structuredOf(project: ProjectFile, version: FigureVersion, look: Look): ShowStructured {
   const newerVersion = newerOf(project, version);
+  const card = cardOf(project, version);
   return {
     project: project.slug,
     figure: version.figure,
     version: version.version,
+    ...(card === undefined ? {} : { card }),
     title: version.title,
     state: look.state,
     description: look.description,
@@ -192,10 +200,12 @@ function metaOf(
   look: Pick<Look, "state"> & { readonly shown: Shown },
 ): ShowMeta {
   const { state, shown } = look;
+  const card = cardOf(project, version);
   return {
     project: project.slug,
     figure: version.figure,
     version: version.version,
+    ...(card === undefined ? {} : { card }),
     spec: state === "exploring" ? version.spec : withheldSpec(version.spec),
     state,
     ...(version.prediction === undefined ? {} : { prediction: version.prediction }),

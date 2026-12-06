@@ -51,6 +51,8 @@ export interface FigureRef {
 
 /** `aporia_show` → structuredContent. Short and model-visible: no spec, no hidden truth. */
 export interface ShowStructured extends FigureRef {
+  /** The card this result opened; absent in a read that opens none. */
+  card?: string;
   title: string;
   state: FigureState;
   description: string;
@@ -78,6 +80,8 @@ export interface FigureViewState {
 }
 
 export interface LiveState {
+  /** The card that is live: the newest `aporia_show` of the figure. Earlier cards are history. */
+  readonly card?: string;
   readonly presentationRevision?: number;
   readonly transition?: "cut" | "animate";
   readonly rev: number;
@@ -91,6 +95,8 @@ export interface LiveState {
 
 /** `aporia_show` → _meta (widget only, never shown to the model). `spec` is a SceneSpec (scene-runtime). */
 export interface ShowMeta extends FigureRef {
+  /** The figure's live card; in an `aporia_show` result, the card that result opened. */
+  card?: string;
   presentationRevision?: number;
   spec: unknown;
   state: FigureState;
@@ -125,6 +131,8 @@ export interface ReadoutState {
 }
 
 export interface FigureStateInput extends FigureRef {
+  /** The card asking: only the live card's gestures are recorded and only it follows the latest version. */
+  card?: string;
   readoutState?: ReadoutState;
   view?: FigureViewState;
   trail?: TrailStep[];

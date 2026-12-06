@@ -54,6 +54,8 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 const state = () => invoke(figureStateTool(deps), { project, figure: 1, version: 1, follow: true });
+/** The card a view of the figure on screen sends with what the person did: only the live card is heard. */
+const liveCard = async (): Promise<string> => String((await state()).structuredContent?.["card"]);
 test("starts a presentation, changes it and restores it through the real saved figure", async () => {
   const shown = await invoke(showTool(deps), { project, spec });
   expect(shown.isError).not.toBe(true);
@@ -81,10 +83,11 @@ test("carries compatible values and view state through patches, then clears them
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     view: { selection: ["scene"], cameras: { scene: { position: [1, 2, 3], target: [0, 0, 0] } } },
     trail: [{ control: "size", value: 4, at: "now" }],
   });
-  await invoke(updateTool(deps), {
+  await invoke(showTool(deps), {
     project,
     figure: 1,
     patch: { primitives: spec.primitives },
@@ -96,7 +99,7 @@ test("carries compatible values and view state through patches, then clears them
     set: { size: 4 },
     view: { selection: ["scene"] },
   });
-  await invoke(updateTool(deps), {
+  await invoke(showTool(deps), {
     project,
     figure: 1,
     patch: { question: { text: "What changes?", expects: { kind: "choice_free" } } },
@@ -112,7 +115,13 @@ test("carries compatible values and view state through patches, then clears them
 
 test("saving the same view twice does not advance its display revision", async () => {
   await invoke(showTool(deps), { project, spec });
-  const input = { project, figure: 1, version: 1, view: { selection: ["scene.entry-1"] } };
+  const input = {
+    project,
+    figure: 1,
+    version: 1,
+    card: await liveCard(),
+    view: { selection: ["scene.entry-1"] },
+  };
   const first = await invoke(figureStateTool(deps), input),
     second = await invoke(figureStateTool(deps), input);
   expect(second.structuredContent?.rev).toBe(first.structuredContent?.rev);
@@ -122,7 +131,7 @@ test("saving the same view twice does not advance its display revision", async (
 test("reopens the final state of an older version without replaying transitions", async () => {
   await invoke(showTool(deps), { project, spec });
   await invoke(updateTool(deps), { project, figure: 1, presentation: "detail", set: { size: 3 } });
-  await invoke(updateTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
+  await invoke(showTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
   await invoke(updateTool(deps), { project, figure: 1, presentation: "whole" });
   const historical = await invoke(figureStateTool(deps), { project, figure: 1, version: 1 });
   expect(historical.structuredContent).toMatchObject({
@@ -141,9 +150,10 @@ test("drops opaque sandbox parts when the program defining them changes", async 
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     view: { selection: ["scene.entry-1"] },
   });
-  await invoke(updateTool(deps), {
+  await invoke(showTool(deps), {
     project,
     figure: 1,
     patch: { primitives: [{ ...spec.primitives[0], code: "export default function setup() {}" }] },
@@ -158,6 +168,7 @@ test("recovers computed readouts only while their rendered inputs are still curr
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     readouts,
     readoutState: { params: { stage: 0, size: 1 }, presentation: "whole" },
   });
@@ -171,6 +182,7 @@ test("recovers computed readouts only while their rendered inputs are still curr
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     readouts,
     readoutState: { params: { stage: 0, size: 1 }, presentation: "whole" },
   });
@@ -181,6 +193,7 @@ test("recovers computed readouts only while their rendered inputs are still curr
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     readouts,
     readoutState: { params: { stage: 0, size: 3 }, presentation: "whole" },
   });
@@ -233,6 +246,7 @@ test("quiet polls do not read or render the figure source", async () => {
     project,
     figure: 1,
     version: 1,
+    card: String(shown._meta?.["card"]),
     follow: true,
     known,
   });
@@ -242,6 +256,7 @@ test("quiet polls do not read or render the figure source", async () => {
     project,
     figure: 1,
     version: 1,
+    card: String(shown._meta?.["card"]),
     follow: true,
     known: { ...known, locale: "fr" },
   });
@@ -278,6 +293,7 @@ test("one gesture snapshot writes the figure and project once and duplicates wri
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     trail: [{ control: "size", value: 4, at: "now" }],
     readouts: [{ key: "result", label: "Result", value: 16, provenance: "computed" }],
     readoutState: { params: { stage: 0, size: 4 }, presentation: "whole" },
@@ -437,6 +453,7 @@ test("round-trips complete camera poses through storage and compatible updates",
     project,
     figure: 1,
     version: 1,
+    card: await liveCard(),
     view: { cameras: { scene: pose } },
   });
   expect(saved.isError).not.toBe(true);
@@ -446,7 +463,7 @@ test("round-trips complete camera poses through storage and compatible updates",
     version: 1,
   });
   expect(reopened.structuredContent?.view).toEqual({ cameras: { scene: pose } });
-  await invoke(updateTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
+  await invoke(showTool(deps), { project, figure: 1, patch: { primitives: spec.primitives } });
   const updated = await invoke(figureStateTool(deps), { project, figure: 1, version: 2 });
   expect(updated.structuredContent?.view).toEqual({ cameras: { scene: pose } });
   expect(() =>
