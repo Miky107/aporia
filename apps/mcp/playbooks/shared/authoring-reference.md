@@ -74,6 +74,10 @@ When the answer is easier to show than to say ("where does it bend?"), the perso
 | span_ref     | The line or fragment, quoted or by line number.       |
 | form, stance | Their own words.                                      |
 
+A prediction must be answerable from what the person already knows or can see on the figure, never something they could only know by reading the answer. If the question needs a fact they have not met, teach that fact first or ask something else.
+
+For a `select` control, options are bare claims with no justification (no "because…": the reason is what the person gives afterwards), and each distractor stands for one specific wrong idea you expect, so a pick tells you which idea is at work.
+
 ## Reuse in another conversation
 
 Find the project with aporia_recall and reopen it with aporia_begin. Use aporia_project with project and figure to recover the exact saved spec, trail and live state for editing. Reopen the saved figure with aporia_show figure when it is no longer on screen; modify it with aporia_update. Preview the revised design first. A patch replaces whole arrays: recover the source before changing primitives, preserving its ids and intended content.
