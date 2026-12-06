@@ -15,7 +15,7 @@ import { hintOfInput } from "./live/recover.js";
 import { FigureShell } from "./shell.js";
 import { FIGURE_CSS } from "./view/styles.js";
 
-/** How long the view waits for a tool result before it reads back the figure this server last showed. */
+/** How long the view waits for a tool result before it says it received none (it never reads another figure). */
 const LATEST_AFTER_MS = 1500;
 
 declare const __APORIA_VERSION__: string;
@@ -89,6 +89,6 @@ void app.connect().then(() => {
   shell.hostChanged();
   fromOpenAi();
   setTimeout(() => {
-    if (!shell.hasFigure) void shell.resume({}, "latest");
+    if (!shell.hasFigure) void shell.resume({}, "no-result");
   }, LATEST_AFTER_MS);
 });

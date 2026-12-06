@@ -30,11 +30,11 @@ import { readBack, type FigureHint } from "./live/recover.js";
 import { shownText } from "./shown.js";
 import { ShownFlow } from "./shown-flow.js";
 import {
+  arrive,
   flagsOf,
   INITIAL,
-  liveOf,
   reduce,
-  showOf,
+  type Arrival,
   type FigureEvent,
   type FigureModel,
 } from "./state/machine.js";
@@ -107,15 +107,7 @@ export class FigureShell {
         this.settleParam(param, value);
       },
     });
-    this.live = new LiveFollow({
-      port: o.port,
-      doc: o.doc,
-      timers: this.timers,
-      model: () => this.opening.pending?.model ?? this.model,
-      apply: (s) => {
-        this.show(s, true);
-      },
-    });
+    this.live = this.followLive();
     this.sync = figureSync(
       o.port,
       () => this.contextOf(),
@@ -124,6 +116,23 @@ export class FigureShell {
       },
       this.timers,
     );
+  }
+
+  /** The live follow of the figure on screen: a change applies in place; a newer card of the figure freezes this one. */
+  private followLive(): LiveFollow {
+    return new LiveFollow({
+      port: this.o.port,
+      doc: this.o.doc,
+      timers: this.timers,
+      model: () => this.opening.pending?.model ?? this.model,
+      apply: (s) => {
+        this.show(s, { live: true });
+      },
+      superseded: () => {
+        this.dispatch({ type: "superseded" });
+        this.render();
+      },
+    });
   }
 
   input(): void {
@@ -145,15 +154,12 @@ export class FigureShell {
     return this.model.ref !== undefined || this.opening.pending !== undefined;
   }
 
-  /**
-   * Reads a figure back from the server: by the ids of a result without `_meta`, by a tool's arguments, or (no hint) the
-   * figure this server last showed, for a host that handed the view nothing.
-   */
+  /** Reads the card's own figure back from the server (a result without `_meta`, or a tool's arguments); with no figure named there is nothing to read. */
   async resume(hint: FigureHint, why: string): Promise<void> {
     this.o.diag?.(`fallback-${why}`, JSON.stringify(hint));
-    const s = await readBack(this.o.port, hint);
-    if (s) this.show(s);
-    else if (!this.model.ref) this.fail(`no figure from ${why}`);
+    const read = await readBack(this.o.port, hint);
+    if (read) this.show(read.state, { superseded: read.superseded });
+    else if (!this.model.ref) this.fail(`no result received (${why})`);
   }
 
   /** Theme, fonts, display mode or locale changed on the host. */
@@ -185,12 +191,8 @@ export class FigureShell {
       text: () => this.text,
       layout: () => this.layout,
       session: () => this.session,
-      dispatch: (e) => {
-        this.dispatch(e);
-      },
-      render: () => {
-        this.render();
-      },
+      dispatch: this.dispatch.bind(this),
+      render: this.render.bind(this),
     };
   }
 
@@ -200,9 +202,7 @@ export class FigureShell {
         this.selection.select(id, label);
         this.interact.tapped(node);
       },
-      onResize: (width) => {
-        this.resize(width);
-      },
+      onResize: this.resize.bind(this),
     });
     this.o.doc.body.replaceChildren(layout.root);
     return layout;
@@ -212,8 +212,8 @@ export class FigureShell {
     this.model = reduce(this.model, e);
   }
 
-  private show(s: FigureStateResult, live = false): void {
-    const next = reduce(this.opening.pending?.model ?? this.model, live ? liveOf(s) : showOf(s));
+  private show(s: FigureStateResult, how: Arrival = {}): void {
+    const next = arrive(this.opening.pending?.model ?? this.model, s, how);
     const key = versionKey(s);
     const locale = this.o.port.context()?.locale;
     if (!this.opening.updatePending(key, next)) {
@@ -224,7 +224,9 @@ export class FigureShell {
       }
     }
     this.render();
-    if (!this.o.offline) this.live.follow(s, s.newerVersion);
+    if (this.o.offline) return;
+    if (how.superseded === true) this.live.stop();
+    else this.live.follow(s, s.newerVersion);
   }
 
   private refreshModel(next: FigureModel): void {

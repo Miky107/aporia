@@ -1,6 +1,7 @@
 // Follows the figure on screen (decision 003: one live figure, updated in place and kept live by polling): reads `figure_state` with `follow` through the live poll and hands the shell
 // any state whose display revision, version, phase or newer-version notice differs from what the view shows. An older
-// version the person opened on purpose is never followed.
+// version the person opened on purpose is never followed. Only the figure's live card follows. Decision 004: the newest card of a figure is live and earlier cards are history.
+// When the server names another live card, this one stops, applies nothing and tells the shell it is superseded.
 import { TOOL, type FigureStateResult, type ShowMeta } from "../../../src/shared/types.js";
 import type { Timers } from "../../shared/debounce.js";
 import type { HostPort } from "../../shared/host.js";
@@ -15,6 +16,8 @@ export interface FollowHost {
   readonly model: () => FigureModel;
   /** A newer state of the figure arrived: show it in place. */
   readonly apply: (s: FigureStateResult) => void;
+  /** Another card of the figure is live: this card keeps what it shows. */
+  readonly superseded: () => void;
 }
 
 /**
@@ -40,6 +43,7 @@ export class LiveFollow {
   private readonly poll: LivePoll;
   private readonly unbind: () => void;
   private rev: number | undefined;
+  private card: string | undefined;
   private seen: string | undefined;
   private generation = 0;
   private closed = false;
@@ -59,9 +63,16 @@ export class LiveFollow {
     if (this.closed) return;
     this.generation += 1;
     this.rev = meta.rev;
+    this.card = meta.card;
     this.seen = identity(meta, newer);
     if (newer === undefined) this.poll.start();
     else this.poll.stop();
+  }
+
+  /** Stops reading until the next `follow` (a card that a newer one superseded). */
+  stop(): void {
+    this.generation += 1;
+    this.poll.stop();
   }
 
   /** Stops for good (teardown). */
@@ -82,25 +93,38 @@ export class LiveFollow {
     );
   }
 
-  private async read(): Promise<boolean> {
-    const generation = this.generation,
-      ref = this.host.model().ref;
-    if (!ref) return false;
+  /** The figure_state arguments of one read: the figure on screen, this card, and what the view already knows. */
+  private request(ref: NonNullable<FigureModel["ref"]>): Record<string, unknown> {
     const meta = this.host.model().meta;
     const known =
       this.rev === undefined || !meta
         ? {}
-        : {
-            known: { rev: this.rev, state: meta.state, locale: meta.localization.locale },
-          };
-    const reply = await this.host.port.callTool(TOOL.figureState, {
+        : { known: { rev: this.rev, state: meta.state, locale: meta.localization.locale } };
+    return {
       ...ref,
+      ...(this.card === undefined ? {} : { card: this.card }),
       follow: true,
       ...known,
-    });
+    };
+  }
+
+  private async read(): Promise<boolean> {
+    const generation = this.generation,
+      ref = this.host.model().ref;
+    if (!ref) return false;
+    const reply = await this.host.port.callTool(TOOL.figureState, this.request(ref));
     if (!this.owns(generation, ref)) return false;
     const s = figureStateOf(reply);
-    if (!s) return false;
+    return s ? this.settle(s) : false;
+  }
+
+  /** Applies what a read found: nothing when another card is live (this one is history), else a change in place. */
+  private settle(s: FigureStateResult): boolean {
+    if (s.card !== this.card) {
+      this.stop();
+      this.host.superseded();
+      return false;
+    }
     const signature = identity(s, s.newerVersion);
     if (signature === this.seen) return false;
     this.seen = signature;

@@ -186,21 +186,18 @@ function viewLogReply(args: Json): ToolReply {
   return reply("ok");
 }
 
-/** The figure the page opened last: what `figure_state` with `latest` reads (a host that sent the view nothing). */
-let lastShown: Json = {};
-
 /** `figure_state`, the one tool the view calls: it saves the trail and answers with the figure as it stands. */
 function toolReply(body: unknown, origin: string): ToolReply {
   const b = isRecord(body) ? body : {};
   const args = isRecord(b["arguments"]) ? b["arguments"] : {};
   if (b["name"] === TOOL.viewLog) return viewLogReply(args);
   if (b["name"] !== TOOL.figureState) return failure(`Unknown tool ${String(b["name"])}.`);
-  const asked = entryOf(args["latest"] === true ? lastShown : args);
+  const asked = entryOf(args);
   if (!asked) return failure("No such figure version.");
   if (args["trail"] !== undefined)
     console.log(`figure_state saved trail ${JSON.stringify(args["trail"])}`);
   const live = liveOf(asked.project, asked.figure);
-  const e = args["follow"] === true || args["latest"] === true ? latestOf(asked, live) : asked;
+  const e = args["follow"] === true ? latestOf(asked, live) : asked;
   const state = stateFor(e, b["revealed"], live);
   const result: FigureStateResult = {
     ...metaOf(e, { state, assetsBase: assetsBaseOf(b["assets"], origin), live }),
@@ -219,7 +216,6 @@ function showReply(q: URLSearchParams, origin: string): { input: Json; result: T
   const e = entryOf(input);
   if (!e) return { input, result: failure("No such figure.") };
   resetLive(e.project, e.figure);
-  lastShown = { project: e.project, figure: e.figure, version: e.version };
   const look = {
     state: stateFor(e, q.get("revealed")),
     assetsBase: assetsBaseOf(q.get("assets"), origin),

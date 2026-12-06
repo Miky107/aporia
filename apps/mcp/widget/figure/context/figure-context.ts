@@ -13,10 +13,10 @@ export interface FigureContextInput {
   readonly selected: string | undefined;
 }
 
-/** The context text of the painted figure. Empty before the figure paints. O(readouts). */
+/** The context text of the painted figure. Empty before the figure paints, and for a card a newer one superseded (it must not speak for the live figure). O(readouts). */
 export function figureContext(v: FigureContextInput): string {
   const { model, session: s } = v;
-  if (!model.ref || !s) return "";
+  if (!model.ref || !s || model.superseded === true) return "";
   const d = s.scene.instance.degradation;
   const text = contextText({
     model,

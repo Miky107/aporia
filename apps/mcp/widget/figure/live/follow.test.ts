@@ -42,7 +42,14 @@ describe("live follow", () => {
     const apply = vi.fn((s: FigureStateResult) => {
       model = modelOf(s);
     });
-    const follow = new LiveFollow({ port, doc: document, timers, model: () => model, apply });
+    const follow = new LiveFollow({
+      port,
+      doc: document,
+      timers,
+      model: () => model,
+      apply,
+      superseded: vi.fn(),
+    });
     follow.follow(meta(), undefined);
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => {
@@ -66,6 +73,7 @@ describe("live follow", () => {
       timers,
       model: () => INITIAL,
       apply: vi.fn(),
+      superseded: vi.fn(),
     });
     follow.follow(meta(), 2);
     expect(timers.set).not.toHaveBeenCalled();
@@ -87,6 +95,7 @@ it("keeps following after a rejected version without retrying identical failed m
     timers,
     model: () => model,
     apply,
+    superseded: vi.fn(),
   });
   follow.follow(meta(), undefined);
   window.dispatchEvent(new Event("focus"));
@@ -124,6 +133,7 @@ it("drops a pending server response after teardown", async () => {
     timers: { set: () => 1, clear: () => {} },
     model: () => modelOf(result()),
     apply,
+    superseded: vi.fn(),
   });
   follow.follow(meta(), undefined);
   window.dispatchEvent(new Event("focus"));
@@ -150,6 +160,7 @@ it("drops an old figure's response when another figure owns the view", async () 
     timers: { set: () => 1, clear: () => {} },
     model: () => model,
     apply,
+    superseded: vi.fn(),
   });
   follow.follow(meta(), undefined);
   window.dispatchEvent(new Event("focus"));

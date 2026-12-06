@@ -20,6 +20,10 @@ export interface FigureModel {
   /** The open question, told to the model as context only; the view never writes it. */
   readonly question?: string;
   readonly newerVersion?: number;
+  /** The card this view is (decision 004: the newest card of a figure is live and earlier cards are history). */
+  readonly card?: string;
+  /** A newer card of the figure is live: this one keeps the last state it showed, read-only. */
+  readonly superseded?: boolean;
   readonly prediction?: Prediction;
   readonly degraded?: string;
   readonly trail: readonly TrailStep[];
@@ -41,6 +45,7 @@ export type FigureEvent =
       readonly question?: string;
       readonly newerVersion?: number;
     }
+  | { readonly type: "superseded" }
   | { readonly type: "moved"; readonly step: TrailStep }
   | { readonly type: "degrade"; readonly reason: string }
   | { readonly type: "fail" };
@@ -73,6 +78,18 @@ export const liveOf = (s: FigureStateResult): Extract<FigureEvent, { type: "live
   type: "live",
 });
 
+/** How a result reaches the view: from the live poll (`live`), or for a card a newer one already superseded. */
+export interface Arrival {
+  readonly live?: boolean;
+  readonly superseded?: boolean;
+}
+
+/** The model after a result arrives: a live poll keeps the trail; a card a newer one superseded is marked so. O(1). */
+export function arrive(model: FigureModel, s: FigureStateResult, how: Arrival): FigureModel {
+  const shown = reduce(model, how.live === true ? liveOf(s) : showOf(s));
+  return how.superseded === true ? reduce(shown, { type: "superseded" }) : shown;
+}
+
 const sameVersion = (ref: FigureRef | undefined, m: ShowMeta): boolean =>
   ref?.project === m.project && ref.figure === m.figure && ref.version === m.version;
 
@@ -86,6 +103,7 @@ function show(model: FigureModel, e: ShowEvent): FigureModel {
     trail: e.meta.trail,
     ...(e.question === undefined ? {} : { question: e.question }),
     ...(e.newerVersion === undefined ? {} : { newerVersion: e.newerVersion }),
+    ...(e.meta.card === undefined ? {} : { card: e.meta.card }),
     ...(e.meta.prediction ? { prediction: e.meta.prediction } : {}),
     ...(degraded === undefined ? {} : { degraded }),
   };
@@ -103,6 +121,7 @@ const HANDLERS: {
     ...show(m, { ...e, type: "show" }),
     trail: sameVersion(m.ref, e.meta) ? m.trail : e.meta.trail,
   }),
+  superseded: (m) => ({ ...m, superseded: true }),
   moved: (m, e) => ({ ...m, trail: [...m.trail, e.step].slice(-TRAIL_LIMIT) }),
   degrade: (m, e) => ({ ...m, degraded: e.reason }),
   fail: (m) => ({ ...m, phase: "error" }),
@@ -113,8 +132,9 @@ export function reduce(model: FigureModel, event: FigureEvent): FigureModel {
   return handler(model, event);
 }
 
-/** An older version is never saved over. */
-export const isReadOnly = (m: FigureModel): boolean => m.newerVersion !== undefined;
+/** An older version, or a card a newer one has superseded, is never saved over. */
+export const isReadOnly = (m: FigureModel): boolean =>
+  m.newerVersion !== undefined || m.superseded === true;
 
 /** The answer is drawn: revealed, or the figure never had a question. */
 export const isRevealed = (m: FigureModel): boolean => m.phase === "exploring";

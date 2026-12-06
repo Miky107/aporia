@@ -26,6 +26,7 @@ export function persistInput(
     project: ref.project,
     figure: ref.figure,
     version: ref.version,
+    ...(model.card === undefined ? {} : { card: model.card }),
     trail: [...model.trail],
     ...(isRevealed(model)
       ? {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { hintOfInput, readArgs, readBack } from "./recover.js";
 
 describe("reading a figure back", () => {
-  it("asks for the exact version, the figure's latest, or the last figure shown", () => {
+  it("asks for the exact version or the figure's latest, and for no other figure", () => {
     expect(readArgs({ project: "p", figure: 2, version: 3 })).toEqual({
       project: "p",
       figure: 2,
@@ -14,8 +14,8 @@ describe("reading a figure back", () => {
       version: 1,
       follow: true,
     });
-    expect(readArgs({ project: "p" })).toEqual({ latest: true, project: "p" });
-    expect(readArgs({})).toEqual({ latest: true });
+    expect(readArgs({ project: "p" })).toBeUndefined();
+    expect(readArgs({})).toBeUndefined();
   });
 
   it("reads a hint from a tool's arguments", () => {
@@ -29,6 +29,8 @@ describe("reading a figure back", () => {
 
   it("gives nothing back when the call fails", async () => {
     const port = { callTool: vi.fn(() => Promise.reject(new Error("x"))) };
+    expect(await readBack(port, { project: "p", figure: 1 })).toBeUndefined();
     expect(await readBack(port, {})).toBeUndefined();
+    expect(port.callTool).toHaveBeenCalledTimes(1);
   });
 });

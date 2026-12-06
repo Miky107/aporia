@@ -1,5 +1,5 @@
-// The only notices the view writes: one discreet line when a newer version of the figure exists, and the
-// reason when the figure is drawn in a simpler form. Nothing else: no state, no question, no news of what changed.
+// The only notices the view writes: one discreet line when a newer version of the figure exists or a newer card of it
+// is live, and the reason when the figure is drawn in a simpler form. Nothing else: no state, no question, no news of what changed.
 import type { Text } from "../../shared/i18n.js";
 import { el } from "../../shared/dom.js";
 import type { FigureModel } from "../state/machine.js";
@@ -15,6 +15,7 @@ export function noticeLines(model: FigureModel, text: Text, nativeReason?: strin
   const reason = model.degraded ?? nativeReason;
   return [
     ...(model.newerVersion === undefined ? [] : [t("widget.newer", { n: model.newerVersion })]),
+    ...(model.superseded === true ? [t("widget.continues")] : []),
     ...(reason === undefined ? [] : [t("widget.degraded", { reason })]),
   ];
 }

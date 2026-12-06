@@ -27,6 +27,7 @@ such as `{n}`, `{target}` and `{reason}` exactly. Keys and code stay English.
 | `widget.error`          | The figure could not be shown.                                         |
 | `widget.updateFailed`   | The update could not be shown. The previous figure is still available. |
 | `widget.newer`          | There is a newer version (v{n}).                                       |
+| `widget.continues`      | This figure continues below.                                           |
 | `widget.degraded`       | Simplified view: {reason}                                              |
 | `view.reset`            | Reset view (legacy 3D view)                                            |
 

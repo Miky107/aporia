@@ -12,6 +12,7 @@ export const MESSAGES = {
   "widget.expand": "Expand",
   "widget.inline": "Back to chat",
   "widget.newer": "There is a newer version (v{n}).",
+  "widget.continues": "This figure continues below.",
   "widget.degraded": "Simplified view: {reason}",
   "widget.rung.primitive": "a part of the figure is drawn in a simpler form",
   "widget.rung.table": "the figure is shown as a table of its values",
