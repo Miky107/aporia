@@ -7,17 +7,17 @@ send chat messages or infer learning evidence from clicks.
 
 ## Tools
 
-| Tool             | Purpose                                                                       |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `aporia_begin`   | Start or reopen a project, select the current mode and return its playbook.   |
-| `aporia_asset`   | Register sourced image or SVG bytes for figures; returns a reference.         |
-| `aporia_guide`   | Read shared procedures, representation guidance or a primitive contract.      |
-| `aporia_preview` | Inspect a native SVG draft as PNG without saving or opening a card.           |
-| `aporia_show`    | Open a new figure or reopen a saved figure that is no longer visible.         |
-| `aporia_update`  | Update the open figure's focus, parameters, presentation or versioned source. |
-| `aporia_record`  | Save actual reasoning, evidence, sources, decisions and mode changes.         |
-| `aporia_project` | Read project progress or recover a figure's source and live state.            |
-| `aporia_recall`  | Find existing projects and recorded concepts.                                 |
+| Tool             | Purpose                                                                      |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `aporia_begin`   | Start or reopen a project, select the current mode and return its playbook.  |
+| `aporia_asset`   | Register sourced image or SVG bytes for figures; returns a reference.        |
+| `aporia_guide`   | Read shared procedures, representation guidance or a primitive contract.     |
+| `aporia_preview` | Inspect a native SVG draft as PNG without saving or opening a card.          |
+| `aporia_show`    | Open a new figure, reopen a saved one, or patch its drawing, in a new card.  |
+| `aporia_update`  | Reveal, step, highlight or set the live figure in place (a patch is a show). |
+| `aporia_record`  | Save actual reasoning, evidence, sources, decisions and mode changes.        |
+| `aporia_project` | Read project progress or recover a figure's source and live state.           |
+| `aporia_recall`  | Find existing projects and recorded concepts.                                |
 
 The widget uses app-only tools to follow display revisions and save interactions.
 A figure with an open prediction requires the actual quoted prediction before

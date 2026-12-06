@@ -37,9 +37,9 @@ Read primitive.<type> for the exact fields and nested data of the primitives act
 
 A native spec has a primitives array; each primitive has a stable id, its supported type and that type's required properties. Read those properties from the chosen guide rather than inventing fields. Add params and bindings only for quantities the person can meaningfully manipulate. Separate independent views with layout.regions; otherwise primitives share the same canvas. The chosen representation guide supplies complete accepted examples and its frame requirements.
 
-For an existing figure, recover its saved source with aporia_project when needed, then update it with aporia_update. Keep meaningful identities and data across the change, while allowing a different primitive or layout when the new question needs it. aporia_show opens a new card. Do not claim an update from a code block or a highlight that cannot expose the relation.
+For an existing figure, recover its saved source with aporia_project when needed, then change its drawing with aporia_show figure and patch (a new card), or reveal, step or highlight it with aporia_update. Keep meaningful identities and data across the change, while allowing a different primitive or layout when the new question needs it. aporia_show opens a new card; the newest card of a figure is live. Do not claim an update from a code block or a highlight that cannot expose the relation.
 
-Inspect the exact draft and the meaningful narrow/theme/control states before showing it. Native SVG uses aporia_preview; WebGL and sandbox need a real host/browser. Preview saves nothing and opens no card. Apply repairs to the same draft, then publish with show or update. No controls is valid for a static explanation.
+Inspect the exact draft and the meaningful narrow/theme/control states before showing it. Native SVG uses aporia_preview; WebGL and sandbox need a real host/browser. Preview saves nothing and opens no card. Apply repairs to the same draft, then publish with aporia_show (or aporia_update for a reveal, step or highlight). No controls is valid for a static explanation.
 
 A question/reveal is only for an agreed prediction: ask in chat, record the actual words and figure, then reveal with update. Never invent an attempt to unlock a figure or withhold a requested answer.
 

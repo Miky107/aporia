@@ -13,9 +13,10 @@ import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotoc
 import { SCOPE_LEAD } from "../src/guide/scope.js";
 
 import { orcaExport, orcaState } from "./smoke-orca-export.js";
+import { call, check, recordOf, succeed, textOf, within } from "./smoke-kit.js";
+import { runLive } from "./smoke-live.js";
 
 const MAIN = fileURLToPath(new URL("../dist/main.js", import.meta.url));
-const DEADLINE_MS = 15_000;
 const TOKEN = "smoke-token-not-a-secret";
 const MODEL_TOOLS = [
   "aporia_begin",
@@ -32,60 +33,10 @@ const APP_ONLY_TOOLS = ["figure_state", "view_log"];
 /** Tools of the old view (decision 002: the view only draws and never speaks in the chat): the view no longer predicts nor shows the project. */
 const REMOVED_TOOLS = ["figure_commit", "project_get"];
 
-type ToolReply = Awaited<ReturnType<Client["callTool"]>>;
 type ToolMeta = { ui?: { visibility?: string[] } } | undefined;
-
-function check(condition: boolean, message: string): void {
-  if (!condition) throw new Error(`smoke check failed: ${message}`);
-}
-
-/** Fails with the label when the work does not settle before the deadline. */
-async function within<T>(label: string, work: Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error(`timed out after ${String(DEADLINE_MS)} ms: ${label}`));
-    }, DEADLINE_MS);
-  });
-  try {
-    return await Promise.race([work, deadline]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-const textOf = (reply: ToolReply): string =>
-  reply.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n");
-
-function recordOf(value: unknown, label: string): Record<string, unknown> {
-  if (typeof value !== "object" || value === null)
-    throw new Error(`smoke check failed: ${label} is not an object`);
-  return value as Record<string, unknown>;
-}
 
 const visibilityOf = (tool: { _meta?: unknown }): string[] | undefined =>
   (tool._meta as ToolMeta)?.ui?.visibility;
-
-async function call(
-  client: Client,
-  label: string,
-  name: string,
-  args: Record<string, unknown>,
-): Promise<ToolReply> {
-  return within(`${label} ${name}`, client.callTool({ name, arguments: args }));
-}
-
-/** A call that must succeed; returns its structured content. */
-async function succeed(
-  client: Client,
-  label: string,
-  name: string,
-  args: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const reply = await call(client, label, name, args);
-  check(reply.isError !== true, `${label} ${name} failed: ${textOf(reply)}`);
-  return recordOf(reply.structuredContent, `${label} ${name} structured content`);
-}
 
 async function checkDiscovery(client: Client, label: string): Promise<void> {
   const instructions = client.getInstructions() ?? "";
@@ -247,56 +198,6 @@ async function runFlow(client: Client, label: string): Promise<void> {
     found.isError !== true && textOf(found).includes("rectangles"),
     `${label}: aporia_recall did not find the claim`,
   );
-}
-
-/** The figure_state the view reads, as a record. */
-const viewState = (client: Client, label: string, args: Record<string, unknown>) =>
-  succeed(client, label, "figure_state", args);
-
-/** One live figure (decision 003: one live figure, updated in place and kept live by polling): reveal, step, highlight and patch the card on screen; the view's state follows. */
-async function runLive(client: Client, label: string, project: string): Promise<void> {
-  const ref = { project, figure: 1, version: 1 };
-  const revealed = await succeed(client, label, "aporia_update", {
-    project,
-    figure: 1,
-    reveal: true,
-  });
-  check(revealed.state === "exploring", `${label}: aporia_update did not reveal`);
-  const after = await viewState(client, label, ref);
-  check(after.rev === 1 && after.revealed === true, `${label}: figure_state missed the reveal`);
-  const step = await call(client, label, "aporia_update", {
-    project,
-    figure: 1,
-    set: { n: 8 },
-    focus: ["sum"],
-  });
-  check(
-    step.isError !== true && textOf(step).includes("Shown with set n = 8"),
-    `${label}: a narrated step was not shown after the reveal`,
-  );
-  const stepped = await viewState(client, label, ref);
-  check(
-    stepped.rev === 2 &&
-      JSON.stringify(stepped.set) === '{"n":8}' &&
-      JSON.stringify(stepped.focus) === '["sum"]',
-    `${label}: figure_state does not reflect set and focus (${JSON.stringify(stepped)})`,
-  );
-  await succeed(client, label, "aporia_update", { project, figure: 1, patch: { question: null } });
-  const followed = await viewState(client, label, { ...ref, follow: true });
-  check(
-    followed.version === 2 && followed.rev === 3,
-    `${label}: the open view cannot follow the patch`,
-  );
-  const latest = await viewState(client, label, { latest: true });
-  check(
-    latest.figure === 1 && latest.version === 2,
-    `${label}: figure_state latest misses the figure`,
-  );
-  const logged = await call(client, label, "view_log", {
-    event: "smoke",
-    detail: "view diagnostics reach the log",
-  });
-  check(logged.isError !== true, `${label}: view_log failed`);
 }
 
 async function checkOrcaPlayback(client: Client, home: string, project: string): Promise<void> {

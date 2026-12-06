@@ -28,8 +28,9 @@ inspect, not merely the topic. If the example changes, update its values and
 labels together before asking about it. Identify the object or relation the person must inspect and check
 whether it is actually visible in the current figure. If it is already visible
 in an inspected state, point to it without an unnecessary tool call. If the
-relation or example has changed, use aporia_update (presentation, set, focus or
-patch), or show a new figure when the question needs a different composition.
+relation or example has changed, use aporia_update (presentation, set or focus),
+patch the drawing with aporia_show figure and patch (a new card), or show a new
+figure when the question needs a different composition.
 Retrieve a saved figure before editing when its source is no longer in context.
 An old arithmetic table does not support a new geometric question merely because
 both concern the same topic. Equations and code blocks in chat may explain the

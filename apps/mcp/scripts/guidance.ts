@@ -86,11 +86,11 @@ export const TOOLS: readonly (readonly [string, string])[] = [
   ],
   [
     TOOL.show,
-    "Open a NEW figure card (a spec or a library scene); while it carries a question it opens without its answer.",
+    "Open a NEW figure card (a spec or a library scene), or a card for a patched version of a saved figure; while it carries a question it opens without its answer.",
   ],
   [
     TOOL.update,
-    "Change the figure already on screen, in place: reveal it once the prediction is recorded, step a tour (set), highlight (focus), or patch it into a new version.",
+    "Change the figure already on screen, in place: reveal it once the prediction is recorded, step a tour (set) or highlight (focus). A patch is not done here: it opens a new card with aporia_show.",
   ],
   [
     TOOL.record,

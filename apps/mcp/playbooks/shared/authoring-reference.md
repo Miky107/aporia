@@ -13,7 +13,7 @@ Use when assembling or editing a scene. Selection of the visible relation is in 
 
 ## Visual quality before publication
 
-Before aporia_show or an aporia_update patch, call aporia_preview with the draft spec (or library scene) and inspect the returned PNG. It does not save or publish a figure. Check light and dark themes, the initial and revealed states, a narrow width (320), and meaningful control values. Repair and preview again when labels collide, objects obscure each other, whitespace dominates, or the mechanism cannot be seen. External 3D/sandbox engines need an actual browser inspection; the SVG preview cannot capture them. Read aporia_guide topic "inspection" for the host-dependent inspection route and what to do when it is unavailable. Never claim to have visually inspected a figure from its JSON or accessibility text alone.
+Before aporia_show (a new figure or a patch), call aporia_preview with the draft spec (or library scene) and inspect the returned PNG. It does not save or publish a figure. Check light and dark themes, the initial and revealed states, a narrow width (320), and meaningful control values. Repair and preview again when labels collide, objects obscure each other, whitespace dominates, or the mechanism cannot be seen. External 3D/sandbox engines need an actual browser inspection; the SVG preview cannot capture them. Read aporia_guide topic "inspection" for the host-dependent inspection route and what to do when it is unavailable. Never claim to have visually inspected a figure from its JSON or accessibility text alone.
 
 Aim for the explanatory craft of 3Blue1Brown: show mathematical objects, preserve their identity through consistent colors, and make the relation or transformation visible one step at a time. A table of products is supporting evidence, not a visual explanation of matrix multiplication. For diagonal matrices, show a vector or basis arrows being scaled by B and then A; connect the two transformations to the resulting diagonal entries. Do not substitute a decorative heatmap for this mechanism.
 
@@ -80,11 +80,11 @@ For a `select` control, options are bare claims with no justification (no "becau
 
 ## Reuse in another conversation
 
-Find the project with aporia_recall and reopen it with aporia_begin. Use aporia_project with project and figure to recover the exact saved spec, trail and live state for editing. Reopen the saved figure with aporia_show figure when it is no longer on screen; modify it with aporia_update. Preview the revised design first. A patch replaces whole arrays: recover the source before changing primitives, preserving its ids and intended content.
+Find the project with aporia_recall and reopen it with aporia_begin. Use aporia_project with project and figure to recover the exact saved spec, trail and live state for editing. Reopen the saved figure with aporia_show figure when it is no longer on screen; change its drawing with aporia_show figure and patch, and reveal, step or highlight it with aporia_update. Preview the revised design first. A patch replaces whole arrays: recover the source before changing primitives, preserving its ids and intended content.
 
 ## One live figure
 
-Each aporia_show opens a new card in the chat. Use it only for a new figure (a new number), or to bring back a figure that is no longer on screen. Every change to a figure already shown goes through aporia_update, and the card on screen changes in place, fullscreen included:
+Each aporia_show opens a new card in the chat, and the newest card of a figure is the live one. Earlier cards are history: they keep what they showed, stop following the figure and say that it continues below. Use aporia_show for a new figure (a new number), to bring back a figure that is no longer on screen, or to change its drawing with a patch. Reveal, step and highlight go through aporia_update, and the live card changes in place, fullscreen included:
 
 - reveal: true, once the prediction is recorded.
 - presentation: the id of an authored state selected from the conversation.
@@ -93,11 +93,12 @@ Each aporia_show opens a new card in the chat. Use it only for a new figure (a n
   that explains the relationship. Restoration opens the final state directly.
 - set: param values, one step of a tour you narrate.
 - focus: parts to highlight as you point at them; [] clears.
-- patch: a JSON Merge Patch that saves a new version; the card switches to it, and the old version stays saved.
 
-Never call aporia_show again to reveal, step, highlight or patch a figure that is on screen.
+A patch is not one of these: it changes the drawing, so it is a moment worth keeping as a figure of its own. Call aporia_show with figure, patch and an optional title; it saves a new version and opens a new card, and the card that showed the old version stays as the person saw it. aporia_update refuses a patch and names this call. A presentation state the patch introduces is chosen afterwards with aporia_update presentation.
 
-The exception is a card that has scrolled out of view. A card stays where it was opened, so after the conversation moves on it can sit far above the reply and an in-place change goes unseen. When the next question, reveal or patch depends on the person looking at the figure and several messages or a long reply have passed since the card opened (or the person says they cannot find it), bring it back first with aporia_show figure=<number>, which opens it at its current state, and make the change with aporia_update. Do not bring it back for each small step; the older card keeps following the same figure.
+Never call aporia_show again to reveal, step or highlight a figure that is on screen.
+
+The exception is a card that has scrolled out of view. A card stays where it was opened, so after the conversation moves on it can sit far above the reply and an in-place change goes unseen. When the next question or reveal depends on the person looking at the figure and several messages or a long reply have passed since the card opened (or the person says they cannot find it), bring it back first with aporia_show figure=<number>, which opens a new card at its current state, and make the change with aporia_update on that card. Do not bring it back for each small step. The older card does not follow the figure any more, so what the person scrolls back to is what they saw then.
 
 ## Narrate a tour
 
@@ -116,15 +117,16 @@ There is no project panel. When it helps (at the start, when the person asks, wh
 - project: the slug. Pass exactly one of:
   - spec: a scene spec you compose; the server validates it.
   - scene: the id of a validated library example.
-  - figure: the number of an existing figure that is no longer on screen.
-- version: optional; shows an earlier version of the figure.
+  - figure: the number of an existing figure that is no longer on screen, or one whose drawing you change with patch.
+- patch: with figure; a JSON Merge Patch over its latest spec. Saves a new version and opens a new card (title: optional name of the version).
+- version: optional; shows an earlier version of the figure as a read-only history view, not a live card.
 - set, focus: the state the new card opens in.
 - display: "inline" (default) or "fullscreen", a hint that the figure is large. The host's own fullscreen control expands it; the view never opens fullscreen by itself.
 
 ## aporia_update
 
 - project and figure: the figure on screen.
-- presentation, reveal, set, focus, patch (with an optional title): as in "One live figure". At least one.
+- presentation, reveal, set, focus: as in "One live figure". At least one. A patch is refused: use aporia_show figure and patch.
 - transition: cut (default) or animate; requires presentation. It changes how an authored state is applied, not when the lesson advances.
 
 The reply is a short status: what changed on screen, the state, and the readings once revealed.
