@@ -5,7 +5,11 @@ import { registerProjectAssets } from "./assets/resources.js";
 import { createServerSnapshot, type ServerSnapshot } from "./server-snapshot.js";
 import { join } from "node:path";
 import { McpServer } from "@modelcontextprotocol/server";
-import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import {
+  RESOURCE_MIME_TYPE,
+  getUiCapability,
+  registerAppTool,
+} from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { SESSION_CONTINUITY } from "./guide/continuity.js";
 import { SCOPE_LEAD } from "./guide/scope.js";
@@ -54,6 +58,13 @@ const clientOf = (server: McpServer): string => {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- tool handlers registered through registerAppTool get no per-request context to read it from
   const c = server.server.getClientVersion();
   return c === undefined ? "-" : `${c.name}/${c.version}`;
+};
+
+/** Whether the client declared MCP Apps support at initialize: `extensions["io.modelcontextprotocol/ui"]` lists the app MIME type. */
+const clientShowsApps = (server: McpServer): boolean => {
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- tool handlers registered through registerAppTool get no per-request context to read it from
+  const capabilities = server.server.getClientCapabilities();
+  return getUiCapability(capabilities)?.mimeTypes?.includes(RESOURCE_MIME_TYPE) ?? false;
 };
 
 /** Writes one redacted line per request: time, client, method, name, arguments, outcome and duration. */
@@ -141,6 +152,7 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     assetsBase: options.assetsBase,
     log,
     client,
+    clientShowsApps: () => clientShowsApps(mcp),
   };
   mcp.server.oninitialized = () => {
     log.write(

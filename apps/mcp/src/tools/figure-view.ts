@@ -261,6 +261,10 @@ export function figureView(
   };
 }
 
+/** Said only to a client that declared MCP Apps support: the card is the visual, so the model must not draw a second one. */
+const CARD_RETURNED =
+  "Interactive Aporia card returned for this figure. Use the card as the visual; do not render a second copy unless requested.";
+
 /** The tool result of a figure: the text for the model and text-only hosts, structuredContent and _meta as UI data for the widget (MCP Apps: structuredContent is not added to the model's context). */
 export function figureResult(
   deps: ToolDeps,
@@ -269,9 +273,8 @@ export function figureResult(
   shown: Shown = {},
 ): ToolResult {
   const view = figureView(deps, project, version, shown);
-  const delivery =
-    "Interactive Aporia card returned for this figure. If the host supports it, use the card as the visual; do not render a second copy unless requested.";
-  return textResult(`${view.text}\n${delivery}`, {
+  const text = deps.clientShowsApps?.() === true ? `${view.text}\n${CARD_RETURNED}` : view.text;
+  return textResult(text, {
     structuredContent: { ...view.structured },
     _meta: { ...view.meta },
   });

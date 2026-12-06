@@ -14,14 +14,18 @@ let client: Client;
 let server: ReturnType<typeof createAporiaServer>;
 let project: string;
 const at = "2026-10-22T12:00:00.000Z";
-async function connect() {
+/** The MCP Apps capability a host declares at initialize (`io.modelcontextprotocol/ui`). */
+const APPS = {
+  extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } },
+};
+async function connect(capabilities: ConstructorParameters<typeof Client>[1] = {}) {
   server = createAporiaServer({
     home,
     store: createFsStore(home),
     clock: { now: () => new Date(at) },
   });
   const [a, b] = InMemoryTransport.createLinkedPair();
-  client = new Client({ name: "synthetic-conversation-test", version: "1" });
+  client = new Client({ name: "synthetic-conversation-test", version: "1" }, capabilities);
   await server.connect(b);
   await client.connect(a);
 }
@@ -193,6 +197,9 @@ it("records guided work, later independent application and a real change of purp
 });
 
 it("distinguishes a returned interactive card from an inspection preview", async () => {
+  await client.close();
+  await server.close();
+  await connect({ capabilities: APPS });
   const begun = await call("aporia_begin", { goal: "Understand a relation", locale: "en" });
   const draft = { scene: "riemann-left" };
   const inspected = await call("aporia_preview", draft);

@@ -56,6 +56,8 @@ describe("text-only loop", () => {
     expect(asked.text).toContain("Open question:");
     expect(asked.text).toContain("Expected answer:");
     expect(asked.text).not.toMatch(/Truth:|Readings:|State: revealed/);
+    // This client declared no MCP Apps support, so nothing in the reply may promise it a card.
+    expect(asked.text).not.toMatch(/card/i);
 
     const recorded = await textOf("aporia_record", {
       project,

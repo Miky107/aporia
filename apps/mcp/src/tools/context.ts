@@ -29,6 +29,8 @@ export interface ToolDeps {
   readonly log?: RequestLog | undefined;
   /** The connected client as `name/version`, once it has initialized. */
   readonly client?: (() => string) | undefined;
+  /** Whether the connected client declared MCP Apps support; a client that did not is told nothing about a card. */
+  readonly clientShowsApps?: (() => boolean) | undefined;
 }
 
 /** A type alias, not an interface: the SDK's CallToolResult takes an index signature, which only aliases satisfy. */
