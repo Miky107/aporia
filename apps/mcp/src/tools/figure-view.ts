@@ -261,7 +261,7 @@ export function figureView(
   };
 }
 
-/** The tool result of a figure: the text and structuredContent for the model, _meta for the widget. */
+/** The tool result of a figure: the text for the model and text-only hosts, structuredContent and _meta as UI data for the widget (MCP Apps: structuredContent is not added to the model's context). */
 export function figureResult(
   deps: ToolDeps,
   project: ProjectFile,

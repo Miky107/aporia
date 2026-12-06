@@ -10,6 +10,7 @@ send chat messages or infer learning evidence from clicks.
 | Tool             | Purpose                                                                       |
 | ---------------- | ----------------------------------------------------------------------------- |
 | `aporia_begin`   | Start or reopen a project, select the current mode and return its playbook.   |
+| `aporia_asset`   | Register sourced image or SVG bytes for figures; returns a reference.         |
 | `aporia_guide`   | Read shared procedures, representation guidance or a primitive contract.      |
 | `aporia_preview` | Inspect a native SVG draft as PNG without saving or opening a card.           |
 | `aporia_show`    | Open a new figure or reopen a saved figure that is no longer visible.         |
@@ -112,6 +113,5 @@ pnpm --dir apps/mcp release
 ```
 
 This builds the server, widget, instruction bundles and installable plugin
-packages. The marketplace workflow publishes built artifacts from `main` and
-version tags. Versions come from the package manifests. Personal design notes
+packages. The marketplace workflow builds and publishes only from `v*` version tags. Versions come from the package manifests. Personal design notes
 and local project stores are not plugin inputs.

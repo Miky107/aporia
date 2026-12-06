@@ -1,5 +1,5 @@
 Format: N. Title | mode | layer | first turn. Layer 1 = 2D or 3D primitives, 2 = articulated illustration (device), 3 = sandboxed code (sandbox), none = no figure.
-Topics in [brackets] test a flow (stuck, course, explanation, review, defense, urgency). Titles are data and may use any language; first turns are in English.
+Topics in [brackets] test a flow (stuck, explanation, defense, urgency). Every flow named here has a playbook in `playbooks/flows`; a topic without brackets tests its mode only. Titles are data and may use any language; first turns are in English.
 The first-turn suggestions are optional examples, not a response template. Choose explanation, an observation, an attempt or a question from the actual request and prerequisites. These are synthetic evaluation prompts, not default user scenarios. A good opening alone does not establish session quality.
 
 1. Photosynthesis: where the light energy goes | learn | 1 | When sunlight hits a leaf, where do you think its energy goes first?
@@ -36,9 +36,9 @@ The first-turn suggestions are optional examples, not a response template. Choos
 32. Coffee machine pressure drops mid-shot | diagnose | 1 | Does the pressure drop right away, or only after several seconds?
 33. [stuck] Mass versus weight | learn | 1 | If you take the same object to the Moon, what do you think changes?
 34. [stuck] "All dogs bark" versus "all barking things are dogs" | learn | 1 | Which of these two sentences do you think is true?
-35. [course] Coverage of a music theory textbook | learn | 1 | Which section are you on now?
+35. Coverage of a music theory textbook | learn | 1 | Which section are you on now?
 36. [explanation] Virus versus bacterium | learn | none | A virus needs a host cell to copy itself; a bacterium is a single cell that copies itself. Which difference do you need for your exam?
-37. [review] Newton's second law | learn | none | Without looking, what happens to the acceleration if you double the force on the same mass?
+37. Newton's second law | learn | none | Without looking, what happens to the acceleration if you double the force on the same mass?
 38. [defense] Study schedule for the month | build | none | Which part of this schedule is most likely to fail in week three?
 39. [defense] Evaluation plan for a reading program | discover | none | Which result from this plan would make you change your mind?
 40. [urgency] Smell of gas in the kitchen | diagnose | none | Leave the room now, do not touch switches or flames, and call your local gas emergency line from outside.

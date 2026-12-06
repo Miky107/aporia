@@ -1,6 +1,6 @@
 import { assetTool } from "./tools/asset.js";
 import { registerProjectAssets } from "./assets/resources.js";
-// The MCP server: seven model tools, the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
+// The MCP server: the model tools (registerProductTools, minus the app-only ones), the app-only tools the figure view calls (figure_state, view_log), and the figure view resource. Transports live in
 // main.ts; this module knows the store, the clock and where the package lives, and nothing about sockets.
 import { createServerSnapshot, type ServerSnapshot } from "./server-snapshot.js";
 import { join } from "node:path";
