@@ -107,6 +107,22 @@ In **Customize → Plugins → Add marketplace**, add `miguelcsx/aporia` and ins
 
 Aporia also includes an MCP server, with local stdio and HTTP transports. Setup and development instructions are in [the MCP README](apps/mcp/README.md).
 
+### What each client gets
+
+Interactive figures are MCP Apps views, so they appear only in a client that renders MCP Apps. Every client gets the
+conversation, the project memory and a text fallback: a figure's tool result carries its description, the open question
+and, after the reveal, the computed readings as text.
+
+| Client               | Install                                                        | Interactive figures                              | Without them  |
+| :------------------- | :------------------------------------------------------------- | :----------------------------------------------- | :------------ |
+| Claude Code          | `claude plugin install aporia@aporia`                          | Only if your Claude Code build renders MCP Apps  | Text fallback |
+| Codex                | `codex plugin add aporia@aporia`                               | Only if your Codex build renders MCP Apps        | Text fallback |
+| Claude Desktop / web | Customize → Plugins → Add marketplace                          | Only where local interactive tools are available | Text fallback |
+| Other MCP clients    | stdio or HTTP server, see [the MCP README](apps/mcp/README.md) | Only if the client supports MCP Apps             | Text fallback |
+
+This repository does not test any of these clients for rendering, so no row says "yes". Check yours with the
+[smoke test](#when-something-goes-wrong) and by asking for a figure.
+
 ## What's inside
 
 | Component                | Purpose                                                                                        |
@@ -117,6 +133,47 @@ Aporia also includes an MCP server, with local stdio and HTTP transports. Setup 
 | **MCP integration**      | Bring Aporia's tools into compatible assistants and clients.                                   |
 
 Aporia currently exposes tools for retrieving guidance, reading and updating learner state, and displaying scenes. The broader vision is to support exploratory reasoning across learning, research, and creative work; not every envisioned workflow is implemented yet.
+
+## Limitations
+
+- The repository is private: installing needs access to it.
+- There is no Windows executable. The plugin launcher is POSIX shell and the executables are built for macOS and Linux
+  (x64 and arm64); elsewhere the plugin runs the bundled server with Node 22 or newer.
+- The scene primitives are marked `experimental` in [`contracts/schemas/primitives`](contracts/schemas/primitives), and
+  the sandbox primitive, which runs figure code written by the assistant, is one of them.
+- Not every envisioned workflow is implemented; see "What's inside" above.
+- Figures depend on the client's MCP Apps support. Without it you get the text fallback.
+- Aporia keeps a plain record of what happened in a project. It does not score understanding, schedule reviews or send
+  reminders.
+
+## When something goes wrong
+
+**Where the log is.** The server writes one redacted line per request to `$APORIA_HOME/logs/server.log` (`~/.aporia/logs/server.log`
+by default), rotating at about 1 MB and keeping the previous file as `server.log.1`. The figure view adds its own
+diagnostic lines to the same file, prefixed `view`. Projects live beside it in `$APORIA_HOME/projects/<slug>/`.
+
+**Run the smoke test.** It starts the built server over stdio and over authenticated HTTP in a temporary home and checks
+the tools:
+
+```bash
+pnpm install
+pnpm contracts:build
+pnpm --dir apps/mcp build:server
+pnpm --dir apps/mcp smoke
+```
+
+**Reinstall.** In Claude Code, remove and add the plugin again, then start a new session:
+
+```bash
+claude plugin uninstall aporia@aporia
+claude plugin marketplace update aporia
+claude plugin install aporia@aporia
+```
+
+On macOS and Linux the launcher keeps the downloaded executable in `$CLAUDE_PLUGIN_DATA/bin/<version>/` (outside Claude Code,
+`${XDG_CACHE_HOME:-~/.cache}/aporia/bin/<version>/`). If a download was interrupted or its SHA-256 did not match, delete that
+version's folder and start a session; the launcher fetches it again. Your projects are in `$APORIA_HOME`, not there, so
+reinstalling does not touch them.
 
 ## Development
 
