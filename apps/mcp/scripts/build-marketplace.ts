@@ -46,7 +46,7 @@ export const claudeCatalog = {
 
 /**
  * Claude's catalog on the main branch (the repository root's .claude-plugin/marketplace.json), so adding the repository
- * with no ref, as claude.ai's Add marketplace does, installs the built plugin from this branch. Written here only so
+ * with no ref, as Claude Desktop's Add marketplace does, installs the built plugin from this branch. Written here only so
  * `pnpm marketplace` can check it matches; it is committed by hand. Its source is external (git-subdir), so Claude Code
  * installs it only from user settings; project settings use the marketplace branch, whose catalog is relative.
  */
@@ -95,7 +95,7 @@ Generated from https://github.com/miguelcsx/aporia by CI. Do not edit by hand.
 - Codex, public repo: \`codex plugin marketplace add miguelcsx/aporia --ref marketplace\`.
 - Codex, private repo: \`codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace\`.
 - Then install with \`codex plugin add aporia@aporia\`.
-- Claude (Desktop, claude.ai, Code): add the repository \`miguelcsx/aporia\` as a plugin marketplace and install \`aporia\`.
+- Claude (Desktop, Code): add the repository \`miguelcsx/aporia\` as a plugin marketplace and install \`aporia\`.
 - Claude Code project settings: declare \`{"source": "github", "repo": "miguelcsx/aporia", "ref": "marketplace"}\` in
   \`extraKnownMarketplaces\` (or a \`marketplace-v<version>\` tag to pin a release) and enable \`aporia@aporia\`.
 - The plugin's launcher downloads the server executable from the GitHub release named by \`plugins/aporia/server/VERSION\`.

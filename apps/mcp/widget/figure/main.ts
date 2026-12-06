@@ -49,7 +49,7 @@ app.onteardown = () => {
   return {};
 };
 
-/** OpenAI-style hosts (ChatGPT, Codex) also expose the tool's arguments and result on `window.openai`. */
+/** OpenAI-style hosts such as Codex (a local host) also expose the tool's arguments and result on `window.openai`. */
 interface OpenAiGlobals {
   readonly toolInput?: unknown;
   readonly toolOutput?: unknown;

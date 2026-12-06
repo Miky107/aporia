@@ -99,13 +99,20 @@ codex plugin add aporia@aporia
 
 > **Repository access:** Aporia is currently private. Installation requires access to this GitHub repository. For Codex with SSH access, use `codex plugin marketplace add git@github.com:miguelcsx/aporia.git --ref marketplace` instead of the shorter marketplace command.
 
-### Claude Desktop / Claude web
+### Claude Desktop
 
-In **Customize → Plugins → Add marketplace**, add `miguelcsx/aporia` and install Aporia. Availability of local interactive tools depends on your client and the plugin/extension configuration.
+In **Customize → Plugins → Add marketplace**, add `miguelcsx/aporia` and install Aporia. Claude Desktop can also load the
+`aporia.mcpb` extension (built with `pnpm --dir apps/mcp mcpb`), which runs the same server over stdio. Availability of interactive figures
+depends on your Claude Desktop build.
+
+### Orca
+
+Orca runs Claude Code or Codex, so install Aporia in one of them as above. In Orca's native chat the agent shows a figure as
+a static snapshot with the server's `--orca-visual` command; see [CONTRIBUTING](CONTRIBUTING.md#orca-native-chat).
 
 ### Other MCP-compatible clients
 
-Aporia also includes an MCP server, with local stdio and HTTP transports. Setup and development instructions are in [the MCP README](apps/mcp/README.md).
+Aporia also includes an MCP server with two transports, both on your machine: stdio, and HTTP on `127.0.0.1`. Setup and development instructions are in [the MCP README](apps/mcp/README.md).
 
 ### What each client gets
 
@@ -113,12 +120,16 @@ Interactive figures are MCP Apps views, so they appear only in a client that ren
 conversation, the project memory and a text fallback: a figure's tool result carries its description, the open question
 and, after the reveal, the computed readings as text.
 
-| Client               | Install                                                        | Interactive figures                              | Without them  |
-| :------------------- | :------------------------------------------------------------- | :----------------------------------------------- | :------------ |
-| Claude Code          | `claude plugin install aporia@aporia`                          | Only if your Claude Code build renders MCP Apps  | Text fallback |
-| Codex                | `codex plugin add aporia@aporia`                               | Only if your Codex build renders MCP Apps        | Text fallback |
-| Claude Desktop / web | Customize → Plugins → Add marketplace                          | Only where local interactive tools are available | Text fallback |
-| Other MCP clients    | stdio or HTTP server, see [the MCP README](apps/mcp/README.md) | Only if the client supports MCP Apps             | Text fallback |
+| Client            | Install                                                         | Interactive figures                             | Without them  |
+| :---------------- | :-------------------------------------------------------------- | :---------------------------------------------- | :------------ |
+| Claude Code       | `claude plugin install aporia@aporia`                           | Only if your Claude Code build renders MCP Apps | Text fallback |
+| Codex             | `codex plugin add aporia@aporia`                                | Only if your Codex build renders MCP Apps       | Text fallback |
+| Claude Desktop    | Customize → Plugins → Add marketplace, or the `.mcpb` extension | Only where your build renders MCP Apps          | Text fallback |
+| Orca              | Install in Claude Code or Codex                                 | Static snapshot in the native chat              | Text fallback |
+| Other MCP clients | stdio or HTTP server, see [the MCP README](apps/mcp/README.md)  | Only if the client supports MCP Apps            | Text fallback |
+
+**Aporia is local only.** It runs on your machine and never listens beyond loopback. Claude on the web and on mobile, and
+ChatGPT, connect only to remote servers, so they are not supported.
 
 This repository does not test any of these clients for rendering, so no row says "yes". Check yours with the
 [smoke test](#when-something-goes-wrong) and by asking for a figure.
@@ -152,7 +163,7 @@ Aporia currently exposes tools for retrieving guidance, reading and updating lea
 by default), rotating at about 1 MB and keeping the previous file as `server.log.1`. The figure view adds its own
 diagnostic lines to the same file, prefixed `view`. Projects live beside it in `$APORIA_HOME/projects/<slug>/`.
 
-**Run the smoke test.** It starts the built server over stdio and over authenticated HTTP in a temporary home and checks
+**Run the smoke test.** It starts the built server over stdio and over loopback HTTP in a temporary home and checks
 the tools:
 
 ```bash

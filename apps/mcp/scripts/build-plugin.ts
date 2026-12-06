@@ -1,7 +1,7 @@
 import { PRODUCT_DESCRIPTION } from "./guidance.js";
 // Packs the Claude plugin into dist/aporia-plugin.zip: the manifest, the Aporia skill, and the same self-contained server
 // the extension ships (copied from the mcpb stage), started through .mcp.json by the launcher, which runs this platform's
-// executable from the GitHub release and falls back to that server on Node (scripts/launcher-stage.ts). Chat on claude.ai and in the desktop app
+// executable from the GitHub release and falls back to that server on Node (scripts/launcher-stage.ts). Chat in the desktop app
 // loads the skill and ignores the local server (that one comes from the .mcpb extension); Cowork and Claude Code load
 // both. Run `pnpm mcpb` and `pnpm skill` first. The archive is written with the system `zip`.
 import { execFileSync } from "node:child_process";
@@ -35,7 +35,7 @@ Figures expose relationships through drawings, 3D objects or simulations; the co
 
 ## Install
 
-In Claude Code: \`/plugin install aporia --marketplace miguelcsx/aporia\`. In Claude Desktop or claude.ai: Customize >
+In Claude Code: \`/plugin install aporia --marketplace miguelcsx/aporia\`. In Claude Desktop: Customize >
 Plugins > Add marketplace, enter \`miguelcsx/aporia\`, then install Aporia.
 
 ## Use it

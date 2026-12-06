@@ -89,8 +89,7 @@ function configFiles(): HostFile[] {
     {
       path: "user/codex-config.toml",
       body: [
-        "# Codex reads this table from ~/.codex/config.toml. The stdio server is written here; the remote form (url with",
-        "# bearer_token_env_var) is documented by Codex but is not generated, since the server is run locally.",
+        "# Codex reads this table from ~/.codex/config.toml. Aporia is local only, so this is the stdio server.",
         "[mcp_servers.aporia]",
         'command = "node"',
         `args = [${JSON.stringify(SERVER_PATH)}]`,

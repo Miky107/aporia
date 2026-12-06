@@ -37,7 +37,7 @@ pnpm check
 pnpm --dir apps/mcp smoke
 ```
 
-The smoke test launches the built server over stdio and authenticated HTTP in
+The smoke test launches the built server over stdio and loopback HTTP in
 isolated temporary storage. It does not use a learner's project files.
 
 ## Local figure host
@@ -79,15 +79,16 @@ in every MCP client. Plugin installation is described in the root
 node apps/mcp/dist/main.js --http
 ```
 
-The default endpoint is `http://127.0.0.1:8731/mcp`. `PORT` also selects HTTP and
-sets its port. `APORIA_HOST` controls the bind address. Non-loopback binding
-requires `APORIA_TOKEN`; when configured, `/mcp` checks the HTTP
-`Authorization: Bearer <token>` header. Hashed engine assets are served under
-`/assets/`. On a loopback bind, `/mcp` also refuses a `Host` or `Origin` that is
-not loopback or the host of `APORIA_PUBLIC_URL` (DNS rebinding); `/assets/` stays
-public. `APORIA_PUBLIC_URL` supplies the externally reachable connector URL
-and widget asset origin for a remote deployment. HTTPS termination and the
-client's connector configuration belong to the deployment environment.
+Aporia is local only: it listens on `127.0.0.1` and nowhere else. The default
+endpoint is `http://127.0.0.1:8731/mcp`; `PORT` also selects HTTP and sets its
+port. `/mcp` refuses with 403 any `Host` or `Origin` that is not `localhost`,
+`127.0.0.1` or `[::1]` (DNS rebinding), and needs no token. Hashed engine assets
+are served under `/assets/`, public to the widget's iframe.
+
+`APORIA_HOST`, `APORIA_TOKEN` and `APORIA_PUBLIC_URL` belonged to a removed
+remote mode. Setting any of them now stops the server with an error, so an old
+configuration fails loudly. Claude on the web and on mobile, and ChatGPT, need a
+remote server and are not supported.
 
 ## Local storage
 
