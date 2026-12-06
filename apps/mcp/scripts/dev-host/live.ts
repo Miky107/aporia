@@ -1,4 +1,4 @@
-// The figure on screen as the dev host's server keeps it (decision 003): per figure, the display revision, the reveal,
+// The figure on screen as the dev host's server keeps it (decision 003: one live figure, updated in place and kept live by polling): per figure, the display revision, the reveal,
 // the agent's set and focus, and the versions an aporia_update patch saved. The toolbar's update buttons and the URL's
 // `autoreveal`, `autoset`, `autofocus` and `autopatch` (seconds) change it while the view is open, as aporia_update would.
 import { mergePatch } from "../../src/domain/merge-patch.js";

@@ -1,4 +1,4 @@
-# Rules for every implementation task (owner mandate, ADR-033)
+# Rules for every implementation task (owner mandate)
 
 Code quality, non-negotiable:
 

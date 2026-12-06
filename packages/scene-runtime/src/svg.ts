@@ -12,7 +12,7 @@ export interface RootContent {
   readonly children: readonly VNode[];
 }
 
-/** Root `<svg role="img">` with the alt text as `aria-label`, `<title>`, `<desc>` (ADR-029 §9) and the language of its text. */
+/** Root `<svg role="img">` with the alt text as `aria-label`, `<title>`, `<desc>` and the language of its text. */
 export function rootSvg({ width, height, a11yText, title, lang, children }: RootContent): VNode {
   return h(
     "svg",

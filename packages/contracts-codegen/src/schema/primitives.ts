@@ -87,7 +87,7 @@ function familyOf(catalog: CatalogDef): ReadonlyMap<string, string> {
   );
 }
 
-/** Cross-checks the catalog index against the primitive files (R-05 §6). Returns the list of problems. */
+/** Cross-checks the catalog index against the primitive files. Returns the list of problems. */
 export function catalogProblems(
   catalog: CatalogDef,
   primitives: readonly PrimitiveDef[],

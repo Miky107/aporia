@@ -1,4 +1,4 @@
-// The chat-only prediction flow and the narrated state (decision 002): a prediction needs its figure and the person's
+// The chat-only prediction flow and the narrated state (decision 002: the view only draws and never speaks in the chat): a prediction needs its figure and the person's
 // literal quote, a reveal needs the prediction, and `set` cannot move the question's param before the reveal.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -114,7 +114,7 @@ describe("aporia_show set and focus", () => {
     expect(step.isError).toBeFalsy();
     expect(step._meta).toMatchObject({ set: { n: 8 }, focus: ["sum"], state: "exploring" });
     expect(textOf(step)).toContain("Shown with set n = 8; focus sum.");
-    // The figure keeps its display state (decision 003): showing it again shows what is on screen.
+    // The figure keeps its display state (decision 003: one live figure, updated in place and kept live by polling): showing it again shows what is on screen.
     const plain = await invoke(showTool(deps), { project, figure: 1 });
     expect(plain._meta).toMatchObject({ set: { n: 8 }, focus: ["sum"] });
   });

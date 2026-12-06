@@ -1,4 +1,4 @@
-# Primitive `parts-map` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+# Primitive `parts-map` (family structure). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: parts-map
 version: 1
 status: experimental

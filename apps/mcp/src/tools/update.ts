@@ -1,4 +1,4 @@
-// aporia_update: changes the figure already on screen, in place (decision 003). It reveals it once the prediction is
+// aporia_update: changes the figure already on screen, in place (decision 003: one live figure, updated in place and kept live by polling). It reveals it once the prediction is
 // recorded, shows it at a tour step (set), highlights parts (focus) or saves a patch as a new version that the open view
 // swaps to. It opens no new card: the view polls figure_state and applies the figure's display revision.
 import { requireStageResources } from "./stage-resources.js";

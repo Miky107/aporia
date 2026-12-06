@@ -1,7 +1,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/scene-template
 title: SceneTemplate
-description: Fast-path template (R-05 §5) - a parametrised SceneSpec that core expands from typed holes without a model call. A whole-string `{{name}}` takes the hole's typed value; a hole inside longer text takes its plain decimal. Derived holes (contracts/templates/_catalog.yaml) are computed by the expander.
+description: Fast-path template, a parametrised SceneSpec that core expands from typed holes without a model call. A whole-string `{{name}}` takes the hole's typed value; a hole inside longer text takes its plain decimal. Derived holes (contracts/templates/_catalog.yaml) are computed by the expander.
 type: object
 required: [id, version, title, holes, spec]
 properties:

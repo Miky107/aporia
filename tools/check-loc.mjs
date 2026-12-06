@@ -1,4 +1,4 @@
-// Fails when any source file exceeds the 500-line limit (ADR-033, owner rule).
+// Fails when any source file exceeds the 500-line limit (owner rule).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 

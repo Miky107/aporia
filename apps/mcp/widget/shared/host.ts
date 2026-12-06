@@ -1,6 +1,6 @@
 // The widget's view of the MCP Apps host: one small port over `App`, so the figure code never touches the SDK directly
 // (and tests and the dev host can stand in for it). There is no way to send a chat message: the view never speaks in the
-// conversation (decision 002).
+// conversation (decision 002: the view only draws and never speaks in the chat).
 import {
   type App,
   applyDocumentTheme,

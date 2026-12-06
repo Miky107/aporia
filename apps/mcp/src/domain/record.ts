@@ -197,7 +197,7 @@ const evidence: Handler = (project, entry, now) => {
   return { project: updated.project, created: [node.id], predictions: [] };
 };
 
-/** A prediction is the person's, said in chat, about one figure, and kept in their literal words (decision 002). */
+/** A prediction is the person's, said in chat, about one figure, and kept in their literal words (decision 002: the view only draws and never speaks in the chat). */
 function checkedPrediction(entry: RecordEntry): FigurePrediction {
   const figure = need(
     entry.figure,

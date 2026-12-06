@@ -1,7 +1,7 @@
 import { call, ident, interval, num, transform, type Node } from "./ast.js";
 import { parse } from "./parser.js";
 
-/** The scene model an expression may refer to implicitly (R-05 shorthand used by SceneSpec examples). */
+/** The scene model an expression may refer to implicitly (shorthand used by SceneSpec examples). */
 export interface ModelContext {
   readonly expr: Node;
   /** Domain variable of `expr`, normally `x`. */
@@ -17,7 +17,11 @@ export function substituteVariable(node: Node, name: string, replacement: Node):
 }
 
 type Domain = readonly [number, number];
-type Builder = (model: ModelContext, domain: Domain | undefined, args: readonly Node[]) => Node | undefined;
+type Builder = (
+  model: ModelContext,
+  domain: Domain | undefined,
+  args: readonly Node[],
+) => Node | undefined;
 
 const withInterval =
   (name: string): Builder =>
@@ -32,7 +36,8 @@ const SHORTHANDS: Readonly<Record<string, { readonly arity: number; readonly bui
   trapezoid: { arity: 1, build: withInterval("trapezoid") },
   integral: {
     arity: 0,
-    build: (m, d) => (d ? call("integral", [m.expr, ident(m.variable), num(d[0]), num(d[1])]) : undefined),
+    build: (m, d) =>
+      d ? call("integral", [m.expr, ident(m.variable), num(d[0]), num(d[1])]) : undefined,
   },
   derivative: {
     arity: 1,
@@ -40,14 +45,19 @@ const SHORTHANDS: Readonly<Record<string, { readonly arity: number; readonly bui
   },
 };
 
-function expandShorthand(model: ModelContext, name: string, args: readonly Node[]): Node | undefined {
+function expandShorthand(
+  model: ModelContext,
+  name: string,
+  args: readonly Node[],
+): Node | undefined {
   const shorthand = Object.hasOwn(SHORTHANDS, name) ? SHORTHANDS[name] : undefined;
   if (shorthand?.arity !== args.length) return undefined;
   return shorthand.build(model, model.domain, args);
 }
 
 function expandNode(model: ModelContext, node: Node): Node {
-  if (node.kind === "ident") return node.name === "integral" ? (expandShorthand(model, "integral", []) ?? node) : node;
+  if (node.kind === "ident")
+    return node.name === "integral" ? (expandShorthand(model, "integral", []) ?? node) : node;
   if (node.kind !== "call") return node;
   const [only] = node.args;
   if (model.aliases.has(node.name) && only && node.args.length === 1) {

@@ -1,4 +1,4 @@
-# Primitive `label-readout` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+# Primitive `label-readout` (family annotation). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: label-readout
 version: 1
 status: experimental

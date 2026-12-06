@@ -1,4 +1,4 @@
-// Keeps an open figure live (decision 003): while the view is visible it reads the figure's state back every 1.5 s, at
+// Keeps an open figure live (decision 003: one live figure, updated in place and kept live by polling): while the view is visible it reads the figure's state back every 1.5 s, at
 // once when the view regains focus or becomes visible, and every 5 s after two minutes without a change. It stops while
 // hidden (a host may suspend a hidden frame anyway) and for good on teardown. What a read changes is the shell's business.
 import type { Timers } from "../../shared/debounce.js";

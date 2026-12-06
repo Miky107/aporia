@@ -1,4 +1,4 @@
-# Fast-path template catalog (R-05 §5). Each listed template is one file in this folder; core expands them into a SceneSpec
+# Fast-path template catalog. Each listed template is one file in this folder; core expands them into a SceneSpec
 # (packages/core/src/templates) and the tutor uses them only when the scene policy in contracts/policies.yaml allows it.
 version: 1
 limits:

@@ -1,4 +1,4 @@
-# Catalog index (R-05 §2, §6). `pnpm contracts:check` fails if a primitive file is missing here or vice versa.
+# Catalog index. `pnpm contracts:check` fails if a primitive file is missing here or vice versa.
 version: 1
 families:
   frame: [axes, number-line, grid, text-frame]

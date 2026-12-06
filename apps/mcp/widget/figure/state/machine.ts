@@ -67,7 +67,7 @@ export const showOf = (s: FigureStateResult): ShowEvent => ({
   ...(s.newerVersion === undefined ? {} : { newerVersion: s.newerVersion }),
 });
 
-/** The same state arriving from the live poll (decision 003): it keeps the trail the person built on this version. */
+/** The same state arriving from the live poll (decision 003: one live figure, updated in place and kept live by polling): it keeps the trail the person built on this version. */
 export const liveOf = (s: FigureStateResult): Extract<FigureEvent, { type: "live" }> => ({
   ...showOf(s),
   type: "live",

@@ -6,10 +6,12 @@ export type CheckKind = "point" | "invariant" | "structural";
 
 type ModelCheck = NonNullable<SceneSpec["model"]["checks"]>[number];
 
-/** A contract check, including the structural form from R-05 §3 (`{structure: "acyclic"}`). */
+/** A contract check, including the structural form (`{structure: "acyclic"}`). */
 export type CheckSpec = ModelCheck;
 
-export type CheckableModel = Omit<SceneSpec["model"], "checks"> & { readonly checks: readonly CheckSpec[] };
+export type CheckableModel = Omit<SceneSpec["model"], "checks"> & {
+  readonly checks: readonly CheckSpec[];
+};
 
 export interface CheckResult {
   /** Position in `model.checks`; structural checks added through options continue after it. */

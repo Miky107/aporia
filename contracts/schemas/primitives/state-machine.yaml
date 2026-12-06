@@ -1,4 +1,4 @@
-# Primitive `state-machine` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+# Primitive `state-machine` (family structure). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: state-machine
 version: 1
 status: experimental

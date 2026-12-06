@@ -1,4 +1,4 @@
-# Scene expression language (R-05 §3). Evaluated by scene-runtime/expr; pure, total, non-Turing-complete.
+# Scene expression language. Evaluated by scene-runtime/expr; pure, total, non-Turing-complete.
 version: 1
 grammar: ebnf
 paramPrefix: "$"

@@ -1,4 +1,4 @@
-# Primitive `curve` (R-05 §2, family mark). Enters the catalog per R-05 §6.
+# Primitive `curve` (family mark). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: curve
 version: 1
 status: experimental

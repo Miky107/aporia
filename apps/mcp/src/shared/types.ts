@@ -61,7 +61,7 @@ export interface ShowStructured extends FigureRef {
 }
 
 /**
- * The display state of a figure's latest version, kept per figure on the server (decision 003): what the agent last asked
+ * The display state of a figure's latest version, kept per figure on the server (decision 003: one live figure, updated in place and kept live by polling): what the agent last asked
  * the figure already on screen to show. `rev` grows by one on every change, so an open view knows when to apply it.
  */
 export interface CameraPose {

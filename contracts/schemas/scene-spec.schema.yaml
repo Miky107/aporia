@@ -1,7 +1,7 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: https://aporia.dev/schemas/scene-spec
 title: SceneSpec
-description: "Declarative figure freely composed from catalog primitives (ADR-018 §8, R-05, R-11). Validated before the first paint; `model.checks` must pass (ADR-028 §2). Version 2 adds claims, citations, simulation, layout and interaction; version 1 specs stay valid. Every dated, quoted or numeric assertion needs a claim with grounding (core rule ungrounded-claim)."
+description: "Declarative figure freely composed from catalog primitives (ADR-018 §8, R-11). Validated before the first paint; `model.checks` must pass (ADR-028 §2). Version 2 adds claims, citations, simulation, layout and interaction; version 1 specs stay valid. Every dated, quoted or numeric assertion needs a claim with grounding (core rule ungrounded-claim)."
 type: object
 required: [version, model, primitives]
 additionalProperties: false
@@ -43,7 +43,7 @@ properties:
       expr:
         {
           type: string,
-          description: Expression in the scene expression language with explicit units (ADR-029 §3),
+          description: Expression in the scene expression language with explicit units,
         }
       domain: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
       params:

@@ -3,8 +3,8 @@ import { reviewMetadata } from "./figure-review.js";
 import { figureView } from "./figure-view.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { liveShown } from "./figure-live.js";
-// aporia_project: the project as text (one view of it), which the agent tells the person in words (decision 002: there is
-// no project view).
+// aporia_project: the project as text (one view of it), which the agent tells the person in words (decision 002: the view only draws and never speaks in the chat,
+// so there is no project view).
 import { z } from "zod";
 import { PROJECT_VIEWS, projectText, nodePage } from "../domain/snapshot.js";
 import { TOOL } from "../shared/types.js";

@@ -88,7 +88,7 @@ function captionOf(props: Props, derived: Derived, ctx: RenderCtx): [string, Ton
 }
 
 /**
- * Tension is never colour alone (ADR-029 §9): the verdict says "differs" or "matches" in words. The ghost stays grey
+ * Tension is never colour alone: the verdict says "differs" or "matches" in words. The ghost stays grey
  * and dashed; the verdict waits until derived values are no longer masked.
  */
 export function renderPrediction(props: Props, ctx: RenderCtx): VNode[] {

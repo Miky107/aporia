@@ -29,7 +29,7 @@ const MODEL_TOOLS = [
   "aporia_recall",
 ];
 const APP_ONLY_TOOLS = ["figure_state", "view_log"];
-/** Tools of the old view (decision 002): the view no longer predicts nor shows the project. */
+/** Tools of the old view (decision 002: the view only draws and never speaks in the chat): the view no longer predicts nor shows the project. */
 const REMOVED_TOOLS = ["figure_commit", "project_get"];
 
 type ToolReply = Awaited<ReturnType<Client["callTool"]>>;
@@ -253,7 +253,7 @@ async function runFlow(client: Client, label: string): Promise<void> {
 const viewState = (client: Client, label: string, args: Record<string, unknown>) =>
   succeed(client, label, "figure_state", args);
 
-/** One live figure (decision 003): reveal, step, highlight and patch the card on screen; the view's state follows. */
+/** One live figure (decision 003: one live figure, updated in place and kept live by polling): reveal, step, highlight and patch the card on screen; the view's state follows. */
 async function runLive(client: Client, label: string, project: string): Promise<void> {
   const ref = { project, figure: 1, version: 1 };
   const revealed = await succeed(client, label, "aporia_update", {

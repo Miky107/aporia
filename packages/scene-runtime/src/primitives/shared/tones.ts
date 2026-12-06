@@ -16,7 +16,7 @@ export function toneColor(value: unknown, allowed: readonly Tone[], fallback: To
 }
 
 export const color = (name: Tone): string => themed(name, TONES[name] ?? INK);
-/** Secondary text from the mockup (`--mut`); contrast 5.9:1 on white, above the 4.5:1 of ADR-029 §9. */
+/** Secondary text from the mockup (`--mut`); contrast 5.9:1 on white, above the 4.5:1 minimum for text (WCAG AA). */
 export const TEXT_MUTED = themed("text-muted", "#5b6670");
 export const GRID_LINE = themed("line", "#dde3e8");
 /** Card and node fill: the figure surface, so boxes read as cut-outs in either theme. */

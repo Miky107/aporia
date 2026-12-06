@@ -1,5 +1,5 @@
 import type { LiveState } from "../shared/types.js";
-// The display state of the figure on screen (decision 003): every change the agent asks of a figure already shown (a
+// The display state of the figure on screen (decision 003: one live figure, updated in place and kept live by polling): every change the agent asks of a figure already shown (a
 // reveal, a tour step, a highlight, a new version) advances the figure's `live` revision, which an open view polls through
 // figure_state and applies in place. Only the latest version of a figure has a display state.
 import { presentationOf, presentationState, type PresentationState } from "@aporia/scene-runtime";

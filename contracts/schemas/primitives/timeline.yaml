@@ -1,4 +1,4 @@
-# Primitive `timeline` (R-05 §2, family structure). Enters the catalog per R-05 §6.
+# Primitive `timeline` (family structure). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: timeline
 version: 1
 status: experimental

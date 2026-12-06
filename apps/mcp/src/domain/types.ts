@@ -153,7 +153,7 @@ export interface FigureEntry {
   readonly latest: number;
   readonly state: FigureState;
   readonly library?: string;
-  /** What the agent last asked the figure on screen to show (aporia_update, decision 003); kept across versions. */
+  /** What the agent last asked the figure on screen to show (aporia_update, decision 003: one live figure, updated in place and kept live by polling); kept across versions. */
   readonly live?: LiveState;
   /** Conversational relevance, separate from prediction/reveal state. */
   readonly activity?: "active" | "deferred" | "closed";

@@ -1,4 +1,4 @@
-// Follows the figure on screen (decision 003): reads `figure_state` with `follow` through the live poll and hands the shell
+// Follows the figure on screen (decision 003: one live figure, updated in place and kept live by polling): reads `figure_state` with `follow` through the live poll and hands the shell
 // any state whose display revision, version, phase or newer-version notice differs from what the view shows. An older
 // version the person opened on purpose is never followed.
 import { TOOL, type FigureStateResult, type ShowMeta } from "../../../src/shared/types.js";

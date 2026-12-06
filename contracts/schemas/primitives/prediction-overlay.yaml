@@ -1,9 +1,9 @@
-# Primitive `prediction-overlay` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+# Primitive `prediction-overlay` (family annotation). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: prediction-overlay
 version: 1
 status: experimental
 family: annotation
-description: "The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs' (ADR-029 §9). Drawn after every other primitive."
+description: "The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs'. Drawn after every other primitive."
 renderer: svg
 frame: axes|number-line|table
 tags: [annotation]

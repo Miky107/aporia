@@ -1,4 +1,4 @@
-// aporia_update changes the figure on screen in place (decision 003): the reveal waits for the prediction, set and focus
+// aporia_update changes the figure on screen in place (decision 003: one live figure, updated in place and kept live by polling): the reveal waits for the prediction, set and focus
 // advance the display revision, a patch saves a new version the open view follows, and figure_state reports it all.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

@@ -1,4 +1,4 @@
-# Primitive `highlight` (R-05 §2, family annotation). Enters the catalog per R-05 §6.
+# Primitive `highlight` (family annotation). It must be listed in _catalog.yaml, or `pnpm contracts:check` fails.
 type: highlight
 version: 1
 status: experimental
