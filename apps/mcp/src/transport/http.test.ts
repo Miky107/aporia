@@ -15,9 +15,11 @@ import {
   connectorUrlOf,
   createHttpHandler,
   DEFAULT_PORT,
+  allowedHostsOf,
   assetPathOf,
   bearerMatches,
   httpSettings,
+  type HttpOptions,
 } from "./http.js";
 
 const clock = { now: () => new Date("2026-10-21T12:00:00.000Z") };
@@ -144,7 +146,10 @@ afterEach(async () => {
 });
 
 /** Starts a server over a temp home with a hashed chunk, an unhashed file and one file outside the asset root; returns its base URL. */
-async function start(token: string | undefined): Promise<string> {
+async function start(
+  token: string | undefined,
+  hosts: Pick<HttpOptions, "allowedHosts"> = {},
+): Promise<string> {
   home = await mkdtemp(join(tmpdir(), "aporia-http-"));
   const assetRoot = join(home, "assets");
   await mkdir(assetRoot);
@@ -152,7 +157,7 @@ async function start(token: string | undefined): Promise<string> {
   await writeFile(join(assetRoot, "notes.txt"), "plain");
   await writeFile(join(home, "secret.txt"), "not for the web");
   const options = { store: createFsStore(home), clock, home };
-  server = createServer(createHttpHandler(options, { token, assetRoot }));
+  server = createServer(createHttpHandler(options, { token, assetRoot, ...hosts }));
   await new Promise<void>((ready) => server?.listen(0, "127.0.0.1", ready));
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 }
@@ -232,5 +237,114 @@ describe("HTTP routes", () => {
   it("answers 404 for any other path", async () => {
     const base = await start(undefined);
     expect((await fetch(`${base}/nope`)).status).toBe(404);
+  });
+});
+
+/** A POST with exactly these headers, the way a browser page or a client would send it. */
+function post(
+  url: string,
+  headers: OutgoingHttpHeaders,
+  body: string,
+): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, { method: "POST", headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk: string) => (text += chunk));
+      res.on("end", () => {
+        resolve({ status: res.statusCode ?? 0, body: text });
+      });
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+const INITIALIZE = JSON.stringify({
+  jsonrpc: "2.0",
+  id: 1,
+  method: "initialize",
+  params: {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "dns-test", version: "0" },
+  },
+});
+const MCP_HEADERS = {
+  "Content-Type": "application/json",
+  Accept: "application/json, text/event-stream",
+};
+
+describe("DNS rebinding protection on /mcp", () => {
+  it("answers a normal loopback request, with or without a local Origin", async () => {
+    const base = await start(undefined);
+    expect((await post(`${base}/mcp`, MCP_HEADERS, INITIALIZE)).status).toBe(200);
+    const local = { ...MCP_HEADERS, Origin: "http://localhost:6274" };
+    expect((await post(`${base}/mcp`, local, INITIALIZE)).status).toBe(200);
+  });
+
+  it("refuses a Host that is not loopback: a rebound name reaches the server with its own Host", async () => {
+    const base = await start(undefined);
+    const res = await post(`${base}/mcp`, { ...MCP_HEADERS, Host: "evil.example" }, INITIALIZE);
+    expect(res.status).toBe(403);
+    expect(res.body).toContain("Invalid Host");
+  });
+
+  it("refuses an Origin that is not loopback, the opaque null included", async () => {
+    const base = await start(undefined);
+    for (const origin of ["http://evil.example", "https://evil.example:8731", "null"]) {
+      const res = await post(`${base}/mcp`, { ...MCP_HEADERS, Origin: origin }, INITIALIZE);
+      expect(res.status, origin).toBe(403);
+    }
+  });
+
+  it("checks the Host before the token, and still requires the token for an accepted Host", async () => {
+    const base = await start("t");
+    const evil = await post(`${base}/mcp`, { ...MCP_HEADERS, Host: "evil.example" }, INITIALIZE);
+    expect(evil.status).toBe(403);
+    expect((await post(`${base}/mcp`, MCP_HEADERS, INITIALIZE)).status).toBe(401);
+    const bearer = { ...MCP_HEADERS, Authorization: "Bearer t" };
+    expect((await post(`${base}/mcp`, bearer, INITIALIZE)).status).toBe(200);
+  });
+
+  it("accepts the host of the public URL, whatever port it carries, and nothing else", async () => {
+    const hosts = allowedHostsOf(httpSettings({ APORIA_PUBLIC_URL: "https://aporia.example/mcp" }));
+    const base = await start(undefined, { allowedHosts: hosts });
+    for (const host of ["aporia.example", "aporia.example:8443", "localhost"]) {
+      const res = await post(`${base}/mcp`, { ...MCP_HEADERS, Host: host }, INITIALIZE);
+      expect(res.status, host).toBe(200);
+    }
+    const origin = { ...MCP_HEADERS, Origin: "https://aporia.example" };
+    expect((await post(`${base}/mcp`, origin, INITIALIZE)).status).toBe(200);
+    const evil = await post(`${base}/mcp`, { ...MCP_HEADERS, Host: "evil.example" }, INITIALIZE);
+    expect(evil.status).toBe(403);
+  });
+
+  it("leaves /assets public to any Host and Origin, the null of a sandboxed iframe included", async () => {
+    const base = await start(undefined);
+    const res = await get(`${base}/assets/chunk-0123abcd.js`, {
+      Host: "evil.example",
+      Origin: "null",
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers["access-control-allow-origin"]).toBe("*");
+  });
+});
+
+describe("allowed hosts", () => {
+  it("are the loopback names, plus the public URL's host when one is set", () => {
+    expect(allowedHostsOf(httpSettings({}))).toEqual(["localhost", "127.0.0.1", "[::1]"]);
+    const withPublic = httpSettings({ APORIA_PUBLIC_URL: "https://aporia.example:8443/app" });
+    expect(allowedHostsOf(withPublic)).toEqual([
+      "localhost",
+      "127.0.0.1",
+      "[::1]",
+      "aporia.example",
+    ]);
+  });
+
+  it("are not checked when the server listens beyond loopback: the token is the guard there", () => {
+    const open = httpSettings({ APORIA_HOST: "0.0.0.0", APORIA_TOKEN: "t" });
+    expect(allowedHostsOf(open)).toBe("any");
   });
 });

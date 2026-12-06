@@ -83,7 +83,9 @@ The default endpoint is `http://127.0.0.1:8731/mcp`. `PORT` also selects HTTP an
 sets its port. `APORIA_HOST` controls the bind address. Non-loopback binding
 requires `APORIA_TOKEN`; when configured, `/mcp` checks the HTTP
 `Authorization: Bearer <token>` header. Hashed engine assets are served under
-`/assets/`. `APORIA_PUBLIC_URL` supplies the externally reachable connector URL
+`/assets/`. On a loopback bind, `/mcp` also refuses a `Host` or `Origin` that is
+not loopback or the host of `APORIA_PUBLIC_URL` (DNS rebinding); `/assets/` stays
+public. `APORIA_PUBLIC_URL` supplies the externally reachable connector URL
 and widget asset origin for a remote deployment. HTTPS termination and the
 client's connector configuration belong to the deployment environment.
 
