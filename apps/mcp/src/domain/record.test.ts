@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { progressLines } from "./progress.js";
 import { createProject } from "./project.js";
 import { applyRecord, RecordError, type RecordEntry } from "./record.js";
 
@@ -76,6 +77,46 @@ describe("applyRecord predictions", () => {
     expect(() => run([{ ...entry, figure: undefined }])).toThrow(/needs figure/);
     expect(() => run([{ ...entry, quote: undefined }])).toThrow(/needs quote/);
     expect(() => run([{ ...entry, provenance: "aporia" }])).toThrow(RecordError);
+  });
+});
+
+describe("applyRecord prediction confidence", () => {
+  const predicted: RecordEntry = {
+    kind: "prediction",
+    text: "goes up",
+    quote: "I'm fairly sure it goes up",
+    provenance: "person",
+    figure: 1,
+    concept: "Ohm",
+  };
+
+  it("keeps the confidence the person stated on the node and on the concept's event", () => {
+    const r = run([{ ...predicted, confidence: "medium" }]);
+    expect(r.project.nodes[0]).toMatchObject({ kind: "prediction", confidence: "medium" });
+    expect(r.project.concepts[0]?.events[0]).toMatchObject({
+      event: "predicted",
+      node: "n1",
+      confidence: "medium",
+    });
+  });
+
+  it("records nothing about confidence when the person did not state it", () => {
+    const r = run([predicted]);
+    expect(r.project.nodes[0]).not.toHaveProperty("confidence");
+    expect(r.project.concepts[0]?.events[0]).not.toHaveProperty("confidence");
+  });
+
+  it("refuses a confidence on anything but a prediction and names the fix", () => {
+    const entry: RecordEntry = { kind: "hypothesis", text: "h", provenance: "person" };
+    expect(() => run([{ ...entry, confidence: "high" }])).toThrow(
+      /only a prediction takes confidence/,
+    );
+  });
+
+  it("never changes what progress says: it is evidence on the event, not a level", () => {
+    const withConfidence = run([{ ...predicted, confidence: "high" }]).project;
+    const without = run([predicted]).project;
+    expect(progressLines(withConfidence)).toEqual(progressLines(without));
   });
 });
 

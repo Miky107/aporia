@@ -34,6 +34,13 @@ export const EVIDENCE_TYPES = [
   "transfer",
 ] as const satisfies readonly EvidenceType[];
 
+/**
+ * How sure the person said they were of a prediction, in their words: low, medium or high. Three words, not a number,
+ * so it cannot be summed or trended into a score; it is evidence on the event and nothing reads it as a level.
+ */
+export const CONFIDENCES = ["low", "medium", "high"] as const;
+export type Confidence = (typeof CONFIDENCES)[number];
+
 export const NODE_KINDS = [
   "concept",
   "question",
@@ -73,6 +80,8 @@ export interface StoredNode {
   readonly evidenceType?: EvidenceType;
   readonly assistance?: Assistance;
   readonly limitations?: string;
+  /** For a prediction: the confidence the person stated, when they stated one. */
+  readonly confidence?: Confidence;
   readonly createdAt: string;
   readonly supersededBy?: string;
 }
@@ -108,6 +117,8 @@ export interface ConceptHappening {
   /** Id of the node that records it: the evidence a statement about the person must cite. */
   readonly node?: string;
   readonly quote?: string;
+  /** For a prediction: the confidence the person stated; evidence on the event, never a level. */
+  readonly confidence?: Confidence;
 }
 
 /**

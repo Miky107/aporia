@@ -7,6 +7,7 @@ import type {
   Concept,
   ConceptEvent,
   ConceptHappening,
+  Confidence,
   EvidenceType,
   ProjectFile,
 } from "./types.js";
@@ -60,6 +61,7 @@ export interface EventInput {
   readonly node?: string | undefined;
   readonly quote?: string | undefined;
   readonly figure?: number | undefined;
+  readonly confidence?: Confidence | undefined;
 }
 
 /** Appends what happened; the node is the record that shows it and the quote the person's words. */
@@ -71,6 +73,7 @@ export const withEvent =
       at: input.at,
       ...(input.node === undefined ? {} : { node: input.node }),
       ...(input.quote === undefined ? {} : { quote: input.quote }),
+      ...(input.confidence === undefined ? {} : { confidence: input.confidence }),
     };
     return {
       ...c,

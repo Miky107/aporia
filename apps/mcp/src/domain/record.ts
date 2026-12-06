@@ -18,6 +18,7 @@ import { conceptKey } from "./slug.js";
 import {
   CONCEPT_EVENTS,
   type Assistance,
+  type Confidence,
   type EvidenceType,
   type Mode,
   type ProjectFile,
@@ -40,6 +41,8 @@ export interface RecordEntry {
   /** For a prediction: the number the person said, when they said one. */
   readonly value?: number | undefined;
   readonly supersedes?: string | undefined;
+  /** For a prediction: how sure the person said they were, when they said it. Evidence on the event, never a level. */
+  readonly confidence?: Confidence | undefined;
   /** For kind mode: the mode the person's intent moved to; text is the reason. */
   readonly mode?: Mode | undefined;
 }
@@ -66,6 +69,25 @@ const need = <T>(value: T | undefined, message: string): T => {
   return value;
 };
 
+/** The entry fields a node keeps as they came, when the entry has them. */
+const STATED_FIELDS = [
+  "quote",
+  "status",
+  "figure",
+  "evidenceType",
+  "assistance",
+  "limitations",
+  "confidence",
+] as const;
+
+const stated = <K extends keyof RecordEntry>(
+  entry: RecordEntry,
+  keys: readonly K[],
+): { [P in K]?: Exclude<RecordEntry[P], undefined> } =>
+  Object.fromEntries(
+    keys.filter((key) => entry[key] !== undefined).map((key) => [key, entry[key]]),
+  ) as { [P in K]?: Exclude<RecordEntry[P], undefined> };
+
 /** Adds the entry as a node, then its links and the node it replaces. */
 function asNode(
   project: ProjectFile,
@@ -79,13 +101,8 @@ function asNode(
       kind,
       text: entry.text,
       provenance: entry.provenance,
-      ...(entry.quote === undefined ? {} : { quote: entry.quote }),
-      ...(entry.status === undefined ? {} : { status: entry.status }),
+      ...stated(entry, STATED_FIELDS),
       ...(entry.concept === undefined ? {} : { concept: conceptKey(entry.concept) }),
-      ...(entry.figure === undefined ? {} : { figure: entry.figure }),
-      ...(entry.evidenceType === undefined ? {} : { evidenceType: entry.evidenceType }),
-      ...(entry.assistance === undefined ? {} : { assistance: entry.assistance }),
-      ...(entry.limitations === undefined ? {} : { limitations: entry.limitations }),
     },
     now,
   );
@@ -205,7 +222,13 @@ const prediction: Handler = (project, entry, now) => {
       : updateConcept(
           node.project,
           entry.concept,
-          withEvent({ event: "predicted", at: now, node: node.id, quote: entry.quote }),
+          withEvent({
+            event: "predicted",
+            at: now,
+            node: node.id,
+            quote: entry.quote,
+            confidence: entry.confidence,
+          }),
         ).project;
   return { project: next, created: [node.id], predictions: [predicted] };
 };
@@ -296,6 +319,15 @@ const counted = (project: ProjectFile): ProjectFile => ({
   turns: (project.turns ?? 0) + 1,
 });
 
+/** A confidence belongs to the person's prediction; anywhere else it would be read as something else. */
+function checked(entry: RecordEntry): RecordEntry {
+  if (entry.confidence !== undefined && entry.kind !== "prediction")
+    throw new RecordError(
+      `only a prediction takes confidence (low, medium or high, as the person stated it): remove confidence from this ${entry.kind} entry`,
+    );
+  return entry;
+}
+
 /** Applies every entry in order, as one turn; the first invalid one aborts the whole batch. */
 export function applyRecord(
   project: ProjectFile,
@@ -304,7 +336,7 @@ export function applyRecord(
 ): Applied {
   const applied = entries.reduce<Applied>(
     (acc, entry) => {
-      const applied = HANDLERS[entry.kind](acc.project, entry, now);
+      const applied = HANDLERS[entry.kind](acc.project, checked(entry), now);
       return {
         project: applied.project,
         created: [...acc.created, ...applied.created],

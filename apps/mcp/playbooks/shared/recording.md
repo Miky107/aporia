@@ -40,6 +40,7 @@ Every prediction is made in chat and recorded with provenance person, its figure
 - links: ids of related nodes. For bridge, links[0] is the slug of the other project.
 - figure: figure number. Required for a prediction; also for figure notes.
 - value: for a prediction, the number the person said, when they said one. The figure draws it on the reveal.
+- confidence: for a prediction only, low, medium or high, as the person said it ("pretty sure" is high, "a guess" is low). Record it only when they stated it, and never infer it from their tone. You may ask once, in the same turn as the prediction request, and never as a separate quiz. It is evidence on the prediction event, never a level: do not total it, trend it or say it back as a score.
 - mode: for kind mode, the mode the intent moved to (learn, discover, create, build, diagnose). text is the reason, quote the person's words that showed it; both are required.
 - supersedes: id of a node this one replaces. The old node is kept and marked as superseded. Use it to correct an earlier node, or to close an objection once it is answered.
 

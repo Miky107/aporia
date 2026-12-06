@@ -13,6 +13,7 @@ import { flapNote, historyOf } from "../domain/modes.js";
 import { type FigurePrediction, applyRecord } from "../domain/record.js";
 import {
   CONCEPT_EVENTS,
+  CONFIDENCES,
   EVIDENCE_TYPES,
   MODE_NAMES,
   NODE_KINDS,
@@ -114,6 +115,12 @@ const entry = z.object({
     .optional()
     .describe(
       "For a prediction: the number the person said, if they said one, so the figure can draw it after the reveal.",
+    ),
+  confidence: z
+    .enum(CONFIDENCES)
+    .optional()
+    .describe(
+      "For a prediction only: how sure the person said they were (low, medium or high), in their words. Record it only when they stated it; you may ask once in the same turn as the prediction, never as a separate question. It is evidence on the prediction, never a level.",
     ),
   supersedes: z
     .string()
