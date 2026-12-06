@@ -41,6 +41,15 @@ export const EVIDENCE_TYPES = [
 export const CONFIDENCES = ["low", "medium", "high"] as const;
 export type Confidence = (typeof CONFIDENCES)[number];
 
+/**
+ * What kind of error a failed prediction or wrong answer was: a slip (knew it, mis-executed), a blank (nothing to
+ * retrieve), the wrong tool (a real idea applied where it does not fit) or a misconception (a wrong model). Only the
+ * last two say something about what the person believes, so only they leave an open misconception.
+ */
+export const ERROR_KINDS = ["slip", "blank", "wrong_tool", "misconception"] as const;
+export type ErrorKind = (typeof ERROR_KINDS)[number];
+export const LEAVES_MISCONCEPTION: readonly ErrorKind[] = ["wrong_tool", "misconception"];
+
 export const NODE_KINDS = [
   "concept",
   "question",
@@ -82,6 +91,8 @@ export interface StoredNode {
   readonly limitations?: string;
   /** For a prediction: the confidence the person stated, when they stated one. */
   readonly confidence?: Confidence;
+  /** For a failed prediction or a wrong answer: what kind of error it was, when it was named. */
+  readonly errorKind?: ErrorKind;
   readonly createdAt: string;
   readonly supersededBy?: string;
 }

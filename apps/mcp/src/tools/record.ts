@@ -14,6 +14,7 @@ import { type FigurePrediction, applyRecord } from "../domain/record.js";
 import {
   CONCEPT_EVENTS,
   CONFIDENCES,
+  ERROR_KINDS,
   EVIDENCE_TYPES,
   MODE_NAMES,
   NODE_KINDS,
@@ -121,6 +122,12 @@ const entry = z.object({
     .optional()
     .describe(
       "For a prediction only: how sure the person said they were (low, medium or high), in their words. Record it only when they stated it; you may ask once in the same turn as the prediction, never as a separate question. It is evidence on the prediction, never a level.",
+    ),
+  errorKind: z
+    .enum(ERROR_KINDS)
+    .optional()
+    .describe(
+      "For a failed prediction or a wrong answer (kind prediction or evidence): slip (knew it, mis-executed), blank (nothing to retrieve), wrong_tool (a real idea applied where it does not fit) or misconception (a wrong model). Only wrong_tool and misconception leave an open misconception, and they need concept.",
     ),
   supersedes: z
     .string()

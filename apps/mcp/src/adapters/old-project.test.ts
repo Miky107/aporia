@@ -78,3 +78,25 @@ it("loads an old project unchanged and lets a new prediction carry a confidence"
   expect(next.nodes[1]).toMatchObject({ id: "n2", confidence: "high" });
   expect(next.concepts[0]?.misconceptions).toEqual(OLD_PROJECT.concepts[0]?.misconceptions);
 });
+
+it("keeps an old project's open misconception beside one a new error kind opens", async () => {
+  const old = await (await stored()).load("old");
+  if (!old) throw new Error("missing fixture");
+  const next = applyRecord(
+    old,
+    [
+      {
+        kind: "prediction",
+        text: "thinks R has no effect on the slope",
+        quote: "the slope stays the same",
+        provenance: "person",
+        figure: 1,
+        concept: "ohm",
+        errorKind: "misconception",
+      },
+    ],
+    AT,
+  ).project;
+  expect(next.nodes[1]).toMatchObject({ errorKind: "misconception" });
+  expect(next.concepts[0]?.misconceptions.map((m) => m.id)).toEqual(["m1", "m3"]);
+});

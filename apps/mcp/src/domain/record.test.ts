@@ -120,6 +120,70 @@ describe("applyRecord prediction confidence", () => {
   });
 });
 
+describe("applyRecord kind of error", () => {
+  const failed: RecordEntry = {
+    kind: "prediction",
+    text: "thinks current drops when voltage rises",
+    quote: "the current should drop",
+    provenance: "person",
+    figure: 1,
+    concept: "Ohm",
+  };
+  const open = (r: ReturnType<typeof run>) =>
+    r.project.concepts[0]?.misconceptions.filter((m) => m.open) ?? [];
+
+  it.each(["wrong_tool", "misconception"] as const)(
+    "leaves an open misconception for a %s",
+    (errorKind) => {
+      const r = run([{ ...failed, errorKind }]);
+      expect(r.project.nodes[0]).toMatchObject({ kind: "prediction", errorKind });
+      expect(open(r)).toMatchObject([{ id: "m3", text: failed.text, quote: failed.quote }]);
+      expect(r.created).toEqual(["n1", "m3"]);
+    },
+  );
+
+  it.each(["slip", "blank"] as const)("keeps a %s on the node and opens nothing", (errorKind) => {
+    const r = run([{ ...failed, errorKind }]);
+    expect(r.project.nodes[0]).toMatchObject({ errorKind });
+    expect(open(r)).toEqual([]);
+  });
+
+  it("takes a kind of error on evidence too", () => {
+    const r = run([
+      {
+        kind: "evidence",
+        text: "applied the wrong formula",
+        quote: "I used F = ma here",
+        provenance: "person",
+        concept: "energy",
+        evidenceType: "solve",
+        errorKind: "wrong_tool",
+      },
+    ]);
+    expect(open(r)).toHaveLength(1);
+  });
+
+  it("records no kind of error when none was named", () => {
+    const r = run([failed]);
+    expect(r.project.nodes[0]).not.toHaveProperty("errorKind");
+    expect(open(r)).toEqual([]);
+  });
+
+  it("refuses a kind of error that would open a misconception without a concept", () => {
+    expect(() => run([{ ...failed, concept: undefined, errorKind: "misconception" }])).toThrow(
+      /needs concept/,
+    );
+    expect(() => run([{ ...failed, concept: undefined, errorKind: "slip" }])).not.toThrow();
+  });
+
+  it("refuses a kind of error on anything but a failed prediction or evidence, naming the fix", () => {
+    const entry: RecordEntry = { kind: "hypothesis", text: "h", provenance: "person" };
+    expect(() => run([{ ...entry, errorKind: "slip" }])).toThrow(
+      /only a prediction or evidence takes errorKind/,
+    );
+  });
+});
+
 describe("applyRecord misconceptions and bridges", () => {
   it("opens and closes misconceptions", () => {
     const opened = run([

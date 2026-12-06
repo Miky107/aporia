@@ -19,7 +19,9 @@ import {
   CONCEPT_EVENTS,
   type Assistance,
   type Confidence,
+  type ErrorKind,
   type EvidenceType,
+  LEAVES_MISCONCEPTION,
   type Mode,
   type ProjectFile,
 } from "./types.js";
@@ -43,6 +45,8 @@ export interface RecordEntry {
   readonly supersedes?: string | undefined;
   /** For a prediction: how sure the person said they were, when they said it. Evidence on the event, never a level. */
   readonly confidence?: Confidence | undefined;
+  /** For a failed prediction or a wrong answer (prediction or evidence): what kind of error it was. */
+  readonly errorKind?: ErrorKind | undefined;
   /** For kind mode: the mode the person's intent moved to; text is the reason. */
   readonly mode?: Mode | undefined;
 }
@@ -78,6 +82,7 @@ const STATED_FIELDS = [
   "assistance",
   "limitations",
   "confidence",
+  "errorKind",
 ] as const;
 
 const stated = <K extends keyof RecordEntry>(
@@ -249,15 +254,37 @@ const attempt: Handler = (project, entry, now) => {
   return { project: next, created: [id], predictions: [] };
 };
 
+/** A misconception opened on the concept, with the person's words when there are any. */
+function openMisconception(
+  project: ProjectFile,
+  entry: RecordEntry,
+  name: string,
+  now: string,
+): { project: ProjectFile; id: string } {
+  const { project: next, id } = misconceptionId(project);
+  const opened = updateConcept(next, name, withMisconception(id, entry.text, now, entry.quote));
+  return { project: opened.project, id };
+}
+
+/** A failed prediction or wrong answer whose kind says something about what the person believes leaves a misconception. */
+const leavingMisconception =
+  (handler: Handler): Handler =>
+  (project, entry, now) => {
+    const applied = handler(project, entry, now);
+    const leaves = entry.errorKind !== undefined && LEAVES_MISCONCEPTION.includes(entry.errorKind);
+    if (!leaves || entry.concept === undefined) return applied;
+    const opened = openMisconception(applied.project, entry, entry.concept, now);
+    return { ...applied, project: opened.project, created: [...applied.created, opened.id] };
+  };
+
 const misconception: Handler = (project, entry, now) => {
   const name = need(entry.concept, "misconception needs concept");
   if (entry.status === "closed") {
     const closed = updateConcept(project, name, closingMisconception(entry.text, now));
     return { project: closed.project, created: [], predictions: [] };
   }
-  const { project: next, id } = misconceptionId(project);
-  const opened = updateConcept(next, name, withMisconception(id, entry.text, now, entry.quote));
-  return { project: opened.project, created: [id], predictions: [] };
+  const opened = openMisconception(project, entry, name, now);
+  return { project: opened.project, created: [opened.id], predictions: [] };
 };
 
 const bridge: Handler = (project, entry, now) => {
@@ -287,8 +314,8 @@ const mode: Handler = (project, entry, now) => {
 
 const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   concept,
-  evidence,
-  prediction,
+  evidence: leavingMisconception(evidence),
+  prediction: leavingMisconception(prediction),
   misconception,
   bridge,
   mode,
@@ -319,12 +346,25 @@ const counted = (project: ProjectFile): ProjectFile => ({
   turns: (project.turns ?? 0) + 1,
 });
 
-/** A confidence belongs to the person's prediction; anywhere else it would be read as something else. */
+const refusals: readonly ((entry: RecordEntry) => string | undefined)[] = [
+  (e) =>
+    e.confidence !== undefined && e.kind !== "prediction"
+      ? `only a prediction takes confidence (low, medium or high, as the person stated it): remove confidence from this ${e.kind} entry`
+      : undefined,
+  (e) =>
+    e.errorKind !== undefined && e.kind !== "prediction" && e.kind !== "evidence"
+      ? `only a prediction or evidence takes errorKind (slip, blank, wrong_tool or misconception): remove errorKind from this ${e.kind} entry`
+      : undefined,
+  (e) =>
+    e.errorKind !== undefined && LEAVES_MISCONCEPTION.includes(e.errorKind) && !e.concept
+      ? `errorKind ${e.errorKind} leaves an open misconception, so the entry needs concept: the concept key the wrong idea belongs to`
+      : undefined,
+];
+
+/** An entry that puts a field where it does not belong is refused, naming the field to move or fill. */
 function checked(entry: RecordEntry): RecordEntry {
-  if (entry.confidence !== undefined && entry.kind !== "prediction")
-    throw new RecordError(
-      `only a prediction takes confidence (low, medium or high, as the person stated it): remove confidence from this ${entry.kind} entry`,
-    );
+  const refusal = refusals.map((rule) => rule(entry)).find((message) => message !== undefined);
+  if (refusal !== undefined) throw new RecordError(refusal);
   return entry;
 }
 
