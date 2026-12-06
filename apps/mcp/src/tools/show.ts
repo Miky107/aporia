@@ -104,11 +104,13 @@ function requireOneSource(input: Input): void {
   const given = [input.spec, input.scene, input.figure].filter((v) => v !== undefined).length;
   if (given !== 1) {
     throw new ToolFailure(
-      "aporia_show needs exactly one of spec (a new figure), scene (a library figure) or figure (a saved one)",
+      `aporia_show needs exactly one of spec (a new figure), scene (a library figure) or figure (a saved one); you passed ${String(given)}: ${given === 0 ? "pass one" : "keep one and drop the others"}`,
     );
   }
   if (input.figure === undefined && (input.patch !== undefined || input.version !== undefined)) {
-    throw new ToolFailure("patch and version apply to a saved figure: pass figure too");
+    throw new ToolFailure(
+      "patch and version apply to a saved figure: pass figure (the saved figure's number) and drop spec or scene",
+    );
   }
 }
 
@@ -167,7 +169,9 @@ async function savedBase(
   }
   const version = await tx.loadFigure(figure, number);
   if (version === undefined)
-    throw new ToolFailure(`figure ${String(figure)} has no version ${String(number)}`);
+    throw new ToolFailure(
+      `figure ${String(figure)} has no version ${String(number)}; the saved versions are 1 to ${String(latest)}`,
+    );
   return version;
 }
 
@@ -284,7 +288,7 @@ export const showTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       "question opens without its answer: ask the question in chat, record the person's reply with aporia_record (kind " +
       "prediction, figure, their literal quote), then reveal it with aporia_update. To reveal, step a tour (set), " +
       "highlight (focus) or patch a figure already shown, use aporia_update, never aporia_show again: the card on " +
-      "screen updates in place. Returns the description, the open question, or the readings after the reveal.",
+      "screen updates in place. Returns the description, the open question, or the readings after the reveal; those numbers are computed by Aporia: quote them, never estimate.",
     shape,
     ui: RESOURCE.figure,
     handler: (input) => showFigure(deps, input),

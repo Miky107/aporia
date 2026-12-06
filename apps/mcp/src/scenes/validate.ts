@@ -4,6 +4,7 @@ import { stageProblems } from "./stages.js";
 import { displayProblems } from "@aporia/scene-runtime";
 import { pathOf, withoutLeadingPath } from "./json-path.js";
 import { neutralModel, normalizeSpec } from "./normalize.js";
+import { allPrimitives } from "./registry.js";
 import { shapeHints } from "./shape-hints.js";
 
 export interface SpecProblem {
@@ -36,14 +37,23 @@ const withoutNoise = (problems: readonly SpecProblem[]): SpecProblem[] => {
   return causes.length > 0 ? causes : [...problems];
 };
 
+const UNKNOWN_TYPE = /'[^']*' is not in the catalog$/;
+
+/** The gate's message, with the way to repair it when the message alone does not say (an unknown primitive type). */
+const repairable = (message: string): string =>
+  UNKNOWN_TYPE.test(message)
+    ? `${message}; use one of: ${allPrimitives()
+        .map((entry) => entry.type)
+        .join(", ")}`
+    : message;
+
 /** The display gate's problems, each with its path when one can be found. */
 const gateProblems = (spec: Record<string, unknown>): SpecProblem[] =>
   withoutNoise(
     displayProblems(spec).map((p): SpecProblem => {
       const path = pathOf(spec, p.message);
-      return path === undefined
-        ? { code: p.code, message: p.message }
-        : { code: p.code, message: p.message, path };
+      const message = repairable(p.message);
+      return path === undefined ? { code: p.code, message } : { code: p.code, message, path };
     }),
   );
 

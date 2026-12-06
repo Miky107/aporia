@@ -84,7 +84,9 @@ type Input = z.infer<z.ZodObject<typeof shape>>;
 /** Refuses a call that asks for nothing. */
 function requireChange(input: Input): void {
   if (input.transition !== undefined && input.presentation === undefined)
-    throw new ToolFailure("transition requires a presentation state");
+    throw new ToolFailure(
+      "transition goes with a presentation state: pass presentation (the id of a state the spec declares) or drop transition",
+    );
   const asked = [
     input.reveal,
     input.set,
@@ -217,21 +219,30 @@ export const updateTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
       "Change a figure already on screen, in place: reveal it (refused until the person's prediction is recorded with " +
       "aporia_record), choose an authored presentation state (presentation, direct cut by default; transition animate only for explanatory choreography), set parameters, highlight parts (focus), or save a patch as a new version the card " +
       "switches to. Opens no new card; use it instead of calling aporia_show again. Returns a short status and, once " +
-      "revealed, the readings.",
+      "revealed, the readings, which are numbers computed by Aporia: quote them, never estimate.",
     shape,
     handler: (input) => update(deps, input),
   });
 
+/** The refusal of an undeclared presentation state: the ids that exist, or that none do and what to do about it. */
+function unknownState(asked: string, version: FigureVersion): string {
+  const states = Object.keys(presentationOf(version.spec)?.states ?? {});
+  return states.length === 0
+    ? `unknown presentation state "${asked}": this figure declares no presentation states; drop presentation, or add states with a patch`
+    : `unknown presentation state "${asked}"; the states are: ${states.join(", ")}`;
+}
+
 function askedState(input: Input, version: FigureVersion) {
   if (input.presentation !== undefined && stateOf(version) !== "exploring")
     throw new ToolFailure(
-      "presentation changes require the open prediction to be recorded and revealed first",
+      "presentation changes need the open prediction revealed first: record the person's prediction with aporia_record, " +
+        "reveal with aporia_update (reveal true), then change the presentation",
     );
   if (
     input.presentation !== undefined &&
     !Object.hasOwn(presentationOf(version.spec)?.states ?? {}, input.presentation)
   )
-    throw new ToolFailure("unknown presentation state");
+    throw new ToolFailure(unknownState(input.presentation, version));
   return input.presentation === undefined
     ? undefined
     : presentationState(version.spec, input.presentation);

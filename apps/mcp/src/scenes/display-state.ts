@@ -44,17 +44,23 @@ const inRange = (decl: ParamDecl, value: number): boolean =>
 function problemOf(
   decl: ParamDecl | undefined,
   entry: readonly [string, number],
-  hidden: string | undefined,
+  context: { readonly hidden: string | undefined; readonly known: readonly string[] },
 ): string | undefined {
   const [name, value] = entry;
-  if (decl === undefined) return `set.${name}: the spec's model has no param "${name}"`;
+  const { hidden, known } = context;
+  if (decl === undefined)
+    return `set.${name}: the spec's model has no param "${name}"; ${
+      known.length === 0
+        ? "it declares none, so drop set or add params with a patch"
+        : `the params are: ${known.join(", ")}`
+    }`;
   if (name === hidden)
     return (
       `set.${name}: "${name}" is the param the open question varies, so showing it moved would give the answer ` +
       "away. Record the person's prediction (aporia_record), reveal, then set it"
     );
   if (!inRange(decl, value))
-    return `set.${name}: ${String(value)} is outside the param's range [${String(decl.min)}, ${String(decl.max)}]`;
+    return `set.${name}: ${String(value)} is outside the param's range [${String(decl.min)}, ${String(decl.max)}]; set a value inside it`;
   return undefined;
 }
 
@@ -70,6 +76,6 @@ export function setProblems(
   const params = paramsOf(spec);
   const hidden = revealed ? undefined : probeParamOf(spec);
   return Object.entries(set)
-    .map((entry) => problemOf(params.get(entry[0]), entry, hidden))
+    .map((entry) => problemOf(params.get(entry[0]), entry, { hidden, known: [...params.keys()] }))
     .filter((problem): problem is string => problem !== undefined);
 }
