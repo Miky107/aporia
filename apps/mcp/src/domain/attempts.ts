@@ -1,7 +1,6 @@
 // The person's turn as it bears on the predict-then-reveal gate: a non-committal reply is not a prediction, two
 // declines open a worked example (fading), two hints without progress open the answer with its explanation, and a
 // stop ends the nudges and checks for that turn. Each rule is data plus a pure function over the project's nodes.
-import { normalize } from "./mode-signals.js";
 import { liveNodes } from "./nodes.js";
 import type { ProjectFile, StoredNode } from "./types.js";
 
@@ -26,7 +25,10 @@ const STOP = new RegExp(
 
 /** Lowercase, no diacritics, no punctuation, single spaces. */
 const bare = (text: string): string =>
-  normalize(text)
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
     .replace(/[^a-z0-9\s]/g, "")
     .replace(/\s+/g, " ")
     .trim();

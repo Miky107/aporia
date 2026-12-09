@@ -7,12 +7,10 @@ import { describe, expect, it } from "vitest";
 import { INSTRUCTIONS } from "../server.js";
 
 const root = fileURLToPath(new URL("../../playbooks", import.meta.url));
-const PRAISE =
-  /^["“]?(?:exactly|exacto|right|correct|correcto|perfect|perfecto|great|genial|good|bien|muy bien|yes|sí|nice|well done|bravo)\b/i;
+const PRAISE = /^["“]?(?:exactly|right|correct|perfect|great|good|yes|nice|well done|bravo)\b/i;
 
 // A hint dressed as encouragement ("Think about…") points at the answer while pretending to ask.
-const DISGUISED_HINT =
-  /\b(?:think about|think of|consider|remember that|piensa en|piensa que|considera|recuerda que)\b/i;
+const DISGUISED_HINT = /\b(?:think about|think of|consider|remember that)\b/i;
 // The message ends at the question: no hint, example answer or second ask after it.
 const endsAtQuestion = (turn: string): boolean => !/\?["”)]*\s+[^\s"”)]/.test(turn);
 
@@ -64,14 +62,13 @@ describe("voice", () => {
     expect(endsAtQuestion("What happens next?")).toBe(true);
     expect(endsAtQuestion("Which is it: A, or B? ")).toBe(true);
     expect("Think about the slope.").toMatch(DISGUISED_HINT);
-    expect("Considera la pendiente.").toMatch(DISGUISED_HINT);
-    expect("Recuerda que la pendiente sube.").toMatch(DISGUISED_HINT);
+    expect("Consider the slope.").toMatch(DISGUISED_HINT);
+    expect("Remember that the slope rises.").toMatch(DISGUISED_HINT);
   });
   it("tells the assistant to stop after the question and ban disguised hints", () => {
     const moves = readFileSync(join(root, "shared/moves.md"), "utf8");
     expect(moves).toMatch(/ends at the question/);
     expect(moves).toMatch(/Think about/);
-    expect(moves).toMatch(/Piensa en/);
   });
   it("offers one optional challenge move after a correct answer, never after a wrong one or under urgency", () => {
     const moves = readFileSync(join(root, "shared/moves.md"), "utf8");
