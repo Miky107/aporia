@@ -4,7 +4,7 @@ import { applyRecord, type RecordEntry } from "../domain/record.js";
 import { assertPredicted } from "./figure-version.js";
 
 const AT = "2026-01-01T00:00:00.000Z";
-const base = createProject({ slug: "p", goal: "Derivatives", mode: "learn", locale: "es" }, AT);
+const base = createProject({ slug: "p", goal: "Derivatives", mode: "learn", locale: "en" }, AT);
 const decline = (quote: string): RecordEntry => ({
   kind: "attempt",
   text: "declined",
@@ -19,7 +19,7 @@ const version = { figure: 1, version: 1, question: "what is f'(x)?" } as Paramet
 
 describe("reveal gate", () => {
   it("stays closed after one decline and opens after two: the worked example is the reveal", () => {
-    const one = applyRecord(base, [decline("no sé")], AT).project;
+    const one = applyRecord(base, [decline("I do not know")], AT).project;
     expect(() => {
       assertPredicted(one, version);
     }).toThrow(/Record the person's prediction first/);

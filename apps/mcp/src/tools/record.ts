@@ -42,8 +42,10 @@ const entry = z.object({
     .enum(RECORD_KINDS)
     .describe(
       "What the entry is. A prediction needs figure and quote; it is what opens that figure's reveal, and a " +
-        "reply that commits to nothing (they do not know, a bare question mark) is refused as one. An attempt records the turn at the " +
-        "gate: declined or stopped (the person's quote), hint (provenance aporia) or progress. A mode entry " +
+        "reply with no letters or digits (empty, a bare question mark) is refused as one; judge by meaning whether a reply commits to " +
+        "anything and never record one that does not as a prediction. An attempt records the turn at the gate: declined (the person " +
+        "does not know or gave nothing to test) or stopped (the person wants to stop), each with the person's quote, hint (provenance " +
+        "aporia) or progress. A mode entry " +
         "(mode, text: the reason, quote: the person's words) records that the turn's intent moved to another mode.",
     ),
   text: z

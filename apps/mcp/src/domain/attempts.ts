@@ -1,6 +1,7 @@
 // The person's turn as it bears on the predict-then-reveal gate: a non-committal reply is not a prediction, two
 // declines open a worked example (fading), two hints without progress open the answer with its explanation, and a
-// stop ends the nudges and checks for that turn. Each rule is data plus a pure function over the project's nodes.
+// stop ends the nudges and checks for that turn. Declines and stops are the agent's reading of the person's reply,
+// passed as the attempt status; no rule here matches words. Each rule is data plus a pure function over the nodes.
 import { liveNodes } from "./nodes.js";
 import type { ProjectFile, StoredNode } from "./types.js";
 
@@ -11,35 +12,16 @@ export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
 /** Declines or hints in a row that change the support instead of asking again. */
 export const SUPPORT_LIMIT = 2;
 
-const FILLER =
-  "(?:u+m+|h+m+|e+h+|pues|bueno|la verdad|honestly|really|sorry|perdon|lo siento|well|so)";
-const NOTHING =
-  "(?:no se|no lo se|nose|ni idea|no tengo (?:ni )?idea|no sabria(?: decir)?|no me acuerdo|idk|" +
-  "i dont know|i do not know|i have no idea|dunno|no idea|no clue|not sure|no estoy segur[oa]|paso|pass|nada)";
-const NON_COMMITTAL = new RegExp(`^(?:${FILLER} ?)*(?:${NOTHING})?(?: ?${FILLER})*$`);
-const STOP = new RegExp(
-  "^(?:(?:ok|vale|bueno|ya|please|por favor) ?)*(?:stop|i said stop|enough|basta|para|ya esta|ya basta|" +
-    "quiero dejarlo|lo dejo|dejalo|dejemoslo|dejemoslo aqui|no mas|i want to stop|lets stop|i am done|im done|" +
-    "that is enough|thats enough)(?: ?(?:please|por favor|ya|aqui|here|for now|por hoy))*$",
-);
+/** True when the quote carries no letters or digits in any script: empty, whitespace or punctuation only, such as "?". */
+const NO_CONTENT = /^[^\p{L}\p{N}]*$/u;
 
-/** Lowercase, no diacritics, no punctuation, single spaces. */
-const bare = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-/** An empty quote, a bare "?", or "no sé" / "I don't know" / "ni idea" with only filler around it. */
+/**
+ * An empty quote or one with no letters or digits ("?", "..."). This is the only reply the server judges itself, since
+ * it reads no words of any human language: a reply that says the person does not know is recorded by the agent as
+ * attempt status declined, and the person's wish to stop as attempt status stopped.
+ */
 export const isNonCommittal = (quote: string | undefined): boolean =>
-  quote === undefined || NON_COMMITTAL.test(bare(quote));
-
-/** "stop", "basta", "ya está", "quiero dejarlo", "I said stop" and the like, as the whole reply. */
-export const isStop = (quote: string | undefined): boolean =>
-  quote !== undefined && STOP.test(bare(quote));
+  quote === undefined || NO_CONTENT.test(quote);
 
 /** Declines and hints since the last progress or prediction on the same figure (or with no figure). */
 export interface SupportCount {

@@ -3,10 +3,10 @@ import { conceptKey, isSlug, slugify, uniqueSlug } from "./slug.js";
 
 describe("slugify", () => {
   it("folds accents and joins words", () => {
-    expect(slugify("Café Niño, ¡hola!")).toBe("cafe-nino-hola");
+    expect(slugify("Zoë Müller, Åre!")).toBe("zoe-muller-are");
   });
   it("never returns an empty slug", () => {
-    expect(slugify("¿??")).toBe("project");
+    expect(slugify("?!…")).toBe("project");
   });
   it("caps the length without a trailing hyphen", () => {
     expect(slugify("a".repeat(47) + " bcd").length).toBeLessThanOrEqual(48);

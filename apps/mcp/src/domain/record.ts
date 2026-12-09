@@ -1,6 +1,6 @@
 // aporia_record: turns what the person said or did into project changes. One handler per entry kind, no branching chains.
 import type { ConceptEvent, NodeKind, Provenance } from "../shared/types.js";
-import { ATTEMPT_STATUSES, isNonCommittal, isStop, stopped } from "./attempts.js";
+import { ATTEMPT_STATUSES, isNonCommittal, stopped } from "./attempts.js";
 import { confirmBridge } from "./bridges.js";
 import {
   closingMisconception,
@@ -211,7 +211,7 @@ function checkedPrediction(entry: RecordEntry): FigurePrediction {
     throw new RecordError('a prediction is the person\'s: use provenance "person"');
   if (isNonCommittal(quote))
     throw new RecordError(
-      `"${quote}" commits to nothing, so it is not a prediction and the reveal stays closed. Record it as kind ` +
+      `"${quote}" has no words, so it is not a prediction and the reveal stays closed. Record it as kind ` +
         'attempt with status "declined", the figure and the quote, then offer one anchored hint or a smaller case.',
     );
   return { figure, label: quote, ...(entry.value === undefined ? {} : { value: entry.value }) };
@@ -332,13 +332,9 @@ const HANDLERS: Readonly<Record<RecordKind, Handler>> = {
   attempt,
 };
 
-/** A batch with a stop in it ("basta", "I said stop"), recorded as such or quoted in any person entry. */
+/** A batch with a stop in it: an attempt the agent recorded with status stopped. */
 const stops = (entries: readonly RecordEntry[]): boolean =>
-  entries.some(
-    (e) =>
-      (e.kind === "attempt" && e.status === "stopped") ||
-      (e.provenance === "person" && isStop(e.quote)),
-  );
+  entries.some((e) => e.kind === "attempt" && e.status === "stopped");
 
 /** One more aporia_record call: the Skill records once per person turn, so this counts turns. */
 const counted = (project: ProjectFile): ProjectFile => ({
