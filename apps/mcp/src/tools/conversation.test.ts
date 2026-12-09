@@ -79,7 +79,7 @@ const cases = [
 it.each(cases)(
   "preserves a changing workspace and task through $mode and reconnect",
   async ({ mode, goal }) => {
-    const begun = await call("aporia_begin", { goal, locale: "en" });
+    const begun = await call("aporia_begin", { goal, locale: "en", mode });
     project = String(begun.structuredContent.project);
     expect(begun.structuredContent.mode).toBe(mode);
     // Leave an earlier synthetic exercise open, then replace the workspace.

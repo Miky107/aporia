@@ -27,7 +27,7 @@ const FIGURE_DELIVERY =
 export const ROUTING = [
   CONNECTION_RECOVERY,
   CURRENT_INTENT +
-    " Call aporia_begin with the matching project or independent goal, the person's locale and the inferred mode. Read its compact context; detail=full retrieves the full briefing. Keep runtime and loaded-skill guidance coherent; a mismatch is not a verified upgrade.",
+    " Call aporia_begin with the matching project or independent goal, the person's locale and the mode chosen from what the goal means. Read its compact context; detail=full retrieves the full briefing. Keep runtime and loaded-skill guidance coherent; a mismatch is not a verified upgrade.",
   "Choose references by the current task, not all at startup. Begin returns a compact purpose and guide pointer by default: mode.<name> for its method; moves for guided conversation; explanation for direct or complete answers; stuck for a repair; recording before writing evidence or continuation. Reuse guides already loaded at the same revision.",
   "Read figures when the visual relation changes. For 2D read authoring, scenes.<representation> and primitive.<type> together; add design and inspection for 3D, sandbox, motion or linked views. Inspect pixels and inference before showing. Update the current figure when useful. Use the Aporia card as the visual; use host HTML or another format only if the card cannot display or a separate version is requested.",
   "For Orca native chat, follow the figures guide when ORCA_CHAT_SCRATCH_DIR is set.",
@@ -42,7 +42,7 @@ export const START =
   "Read the request for three things before replying: what the person wants to end up with, what they already show they know, " +
   "and whether anything is urgent. When they mention Aporia or the goal fits, call " +
   `\`${TOOL.begin}\` first, with the goal, \`locale\` matching their preferred response language (including English), and \`mode\` ` +
-  `inferred from the goal: ${cueList()}. Without \`mode\` the server infers it from the goal's words and says which signal it used. ` +
+  `chosen from what the goal means: ${cueList()}. Without \`mode\` the project starts in learn and the briefing says so. ` +
   "Use its compact briefing; load the indicated mode guide when its procedure is needed. A new source, example or artifact for the same outcome reopens that project and records the source; " +
   "an independent purpose starts its own project. " +
   CURRENT_INTENT +
@@ -74,7 +74,7 @@ export const modeTable = (): string[] => [
 export const TOOLS: readonly (readonly [string, string])[] = [
   [
     TOOL.begin,
-    "Start or reopen a project with the mode inferred from the goal; returns a compact briefing and mode guide pointer. Call it first, before any other reply.",
+    "Start or reopen a project with the mode chosen from the goal; returns a compact briefing and mode guide pointer. Call it first, before any other reply.",
   ],
   [
     TOOL.preview,

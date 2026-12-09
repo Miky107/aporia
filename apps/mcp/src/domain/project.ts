@@ -9,7 +9,7 @@ export interface NewProject {
   readonly goal: string;
   readonly mode: Mode;
   readonly locale: string;
-  /** Why the project starts in its mode (chosen by the agent, or the signal the server inferred it from). */
+  /** Why the project starts in its mode (chosen by the agent, or the default). */
   readonly modeReason?: string;
 }
 

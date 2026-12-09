@@ -95,25 +95,21 @@ it("reopens with working context without flooding or deleting the recoverable hi
   );
 });
 
-describe("aporia_begin mode inference", () => {
-  it("infers diagnose from an error message and says which signal it used", async () => {
-    const result = await begin({ goal: "TypeError: cannot read properties of undefined" });
-    expect(result.structuredContent).toMatchObject({ mode: "diagnose", inferred: true });
-    expect(textOf(result)).toContain('Mode inferred: diagnose, from "typeerror"');
+describe("aporia_begin mode choice", () => {
+  it("uses the mode the agent passed and does not claim a default", async () => {
+    const result = await begin({ goal: "TypeError in my code", mode: "diagnose" });
+    expect(result.structuredContent).toMatchObject({ mode: "diagnose" });
+    expect(result.structuredContent?.modeDefaulted).toBeUndefined();
     expect(textOf(result)).toContain("# Mode: diagnose");
+    expect(textOf(result)).not.toContain("Mode defaulted");
   });
 
-  it("keeps the agent's mode and does not claim an inference", async () => {
-    const result = await begin({ goal: "TypeError in my code", mode: "learn" });
-    expect(result.structuredContent).toMatchObject({ mode: "learn" });
-    expect(result.structuredContent?.inferred).toBeUndefined();
-    expect(textOf(result)).not.toContain("Mode inferred");
-  });
-
-  it("falls back to learn only when nothing matches", async () => {
-    const result = await begin({ goal: "the tides" });
-    expect(result.structuredContent).toMatchObject({ mode: "learn" });
-    expect(textOf(result)).toContain("learn is the default");
+  it("starts in learn without reading the goal's words when the agent passes no mode", async () => {
+    for (const goal of ["TypeError: cannot read properties of undefined", "the tides"]) {
+      const result = await begin({ goal });
+      expect(result.structuredContent).toMatchObject({ mode: "learn", modeDefaulted: true });
+      expect(textOf(result)).toContain("Mode defaulted to learn");
+    }
   });
 });
 
@@ -146,7 +142,7 @@ it("offers recoverable record pages and rejects a cursor from outside the projec
 });
 
 it("switches the mode and returns only the new mode's delta, with the way back as Next", async () => {
-  const begun = await begin({ goal: "Why does my cache function fail?" });
+  const begun = await begin({ goal: "Why does my cache function fail?", mode: "diagnose" });
   const slug = String(begun.structuredContent?.project);
   const switched = await record(slug, [
     modeEntry("learn", "the person does not know what a closure is", "what is a closure?"),
@@ -183,7 +179,9 @@ it("notes flapping past two switches in three turns", async () => {
 });
 
 it("reports progress per mode used and the timeline in aporia_project and on reopen", async () => {
-  const slug = String((await begin({ goal: "my app crashes on save" })).structuredContent?.project);
+  const slug = String(
+    (await begin({ goal: "my app crashes on save", mode: "diagnose" })).structuredContent?.project,
+  );
   await record(slug, [
     {
       kind: "symptom",
@@ -221,7 +219,9 @@ it("records a mode set on reopen in the timeline", async () => {
 });
 
 it("confirms a provisional reopen with the recorded purpose and literal words", async () => {
-  const slug = String((await begin({ goal: "why does it fail" })).structuredContent?.project);
+  const slug = String(
+    (await begin({ goal: "why does it fail", mode: "diagnose" })).structuredContent?.project,
+  );
   await begin({ project: slug, mode: "discover" });
   await record(slug, [
     modeEntry("discover", "Explore new hypotheses", "I no longer want to diagnose"),

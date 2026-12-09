@@ -120,15 +120,16 @@ async function runGuards(client: Client, label: string, project: string): Promis
   );
 }
 
-/** Automatic mode: begin without mode infers diagnose from an error message; a kind mode record switches to learn. */
+/** Mode choice: begin with a diagnose mode starts there; a kind mode record switches to learn. */
 async function runModes(client: Client, label: string): Promise<void> {
   const begun = await call(client, label, "aporia_begin", {
     goal: "TypeError: Cannot read properties of undefined (reading 'map')",
+    mode: "diagnose",
   });
-  const started = recordOf(begun.structuredContent, `${label} begin without mode`);
+  const started = recordOf(begun.structuredContent, `${label} begin with mode`);
   check(
-    started.mode === "diagnose" && textOf(begun).includes("Mode inferred: diagnose"),
-    `${label}: begin without mode did not infer diagnose (${textOf(begun).slice(0, 200)})`,
+    started.mode === "diagnose",
+    `${label}: begin with mode diagnose did not start in it (${textOf(begun).slice(0, 200)})`,
   );
   const project = String(started.project);
   const switched = await call(client, label, "aporia_record", {

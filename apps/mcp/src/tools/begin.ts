@@ -7,7 +7,7 @@ import { z } from "zod";
 import { nextLine } from "../domain/nudges.js";
 import { nextLive } from "../domain/figures.js";
 import { isLocaleTag, localize, type LocalizationChange } from "../domain/localization.js";
-import { inferenceText, inferMode } from "../domain/mode-signals.js";
+import { DEFAULT_MODE, DEFAULT_MODE_NOTE } from "../domain/mode-signals.js";
 import { switchMode } from "../domain/modes.js";
 import { createProject } from "../domain/project.js";
 import { projectText } from "../domain/snapshot.js";
@@ -61,8 +61,8 @@ const shape = {
     .enum(MODE_NAMES)
     .optional()
     .describe(
-      "learn, discover, create, build or diagnose, inferred from the goal by the Skill's signals. Without it the " +
-        "server infers it from the goal's words and says which signal it used.",
+      "learn, discover, create, build or diagnose, chosen from what the goal means by the Skill's signals. Without it " +
+        "the project starts in learn and the briefing says so.",
     ),
   project: z
     .string()
@@ -88,11 +88,11 @@ const checkLocale = (locale: string | undefined): string => {
   return tag;
 };
 
-/** How a new project got its mode: the agent's choice, or the signal the server read in the goal. */
+/** How a new project got its mode: the agent's choice, or the default. */
 interface ModeChoice {
   readonly mode: Mode;
   readonly reason: string;
-  /** The sentence the briefing adds when the server inferred the mode. */
+  /** The sentence the briefing adds when the server used the default mode. */
   readonly note?: string;
 }
 
@@ -100,12 +100,10 @@ const MODE_CHECK =
   "Modes are internal: never name them to the person or ask which one. At every person turn, check whether its intent " +
   "still fits; when it moves, record kind mode with aporia_record.";
 
-/** The mode the agent passed, or the one the goal's words point to. */
-function chooseMode(goal: string, mode: Mode | undefined): ModeChoice {
+/** The mode the agent passed, or the default when it passed none. */
+function chooseMode(mode: Mode | undefined): ModeChoice {
   if (mode !== undefined) return { mode, reason: "chosen by the agent from the goal" };
-  const inferred = inferMode(goal);
-  const note = inferenceText(inferred);
-  return { mode: inferred.mode, reason: note, note };
+  return { mode: DEFAULT_MODE, reason: DEFAULT_MODE_NOTE, note: DEFAULT_MODE_NOTE };
 }
 
 function briefingDetails(
@@ -143,7 +141,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
     `Runtime: Aporia ${runtime.serverVersion}; guidance ${runtime.guidanceRevision}. ${compatibility.recovery}`,
     ...(project.modeHistory?.at(-1)?.provisional === true
       ? [
-          "The mode inferred on reopen is provisional. Confirm the current intent with a mode record containing the actual reason and the person's quoted words.",
+          "The mode set on reopen is provisional. Confirm the current intent with a mode record containing the actual reason and the person's quoted words.",
         ]
       : []),
     ...briefingDetails(deps, project, opening.detail),
@@ -158,7 +156,7 @@ function briefing(deps: ToolDeps, project: ProjectFile, opening: Opening): ToolR
       mode: project.mode,
       created,
       ...workingContext(project, opening.detail),
-      ...(note === undefined ? {} : { inferred: true }),
+      ...(note === undefined ? {} : { modeDefaulted: true }),
       locale: project.localization.locale,
     },
   });
@@ -253,7 +251,7 @@ export const beginTool = (deps: ToolDeps): ToolSpec<typeof shape> =>
           "aporia_begin needs goal to start a project, or project to reopen one",
         );
       }
-      const choice = chooseMode(input.goal, input.mode);
+      const choice = chooseMode(input.mode);
       return start(deps, input.goal, choice, {
         locale: checkLocale(input.locale),
         messages: input.messages,
