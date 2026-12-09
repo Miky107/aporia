@@ -9,7 +9,6 @@ import {
   PRODUCT_DESCRIPTION,
   SCOPE_LEAD,
   SKILL_DESCRIPTION,
-  TRIGGERS,
   USE_WHEN,
 } from "./scope.js";
 
@@ -52,10 +51,12 @@ describe("scope contract", () => {
     expect(learn).toContain(LATER);
   });
 
-  it("names English and Spanish triggers", () => {
-    expect(TRIGGERS.some((t) => t.startsWith("I don't"))).toBe(true);
-    expect(TRIGGERS.some((t) => t.startsWith("no entiendo"))).toBe(true);
-    for (const trigger of TRIGGERS) expect(USE_WHEN).toContain(trigger);
+  it("says what the skill is for, with no text in another human language", () => {
+    for (const text of [...SURFACES, SCOPE_DOC]) expect(text).not.toMatch(/[áéíóúñ¿¡]/i);
+    expect(SKILL_DESCRIPTION).toContain(USE_WHEN);
+    expect(SCOPE_LEAD).toContain(
+      "signals confusion, or asks for depth or a visual, about one thing now",
+    );
   });
 
   it("names no other plugin", () => {

@@ -8,13 +8,11 @@ comes from one place, `apps/mcp/src/guide/scope.ts`, and `scope.test.ts` checks 
 The person wants to understand or make **one thing, now**. They signal confusion, or they ask for depth or a picture.
 They may also be continuing an Aporia project.
 
-| English                               | Español                          |
-| ------------------------------------- | -------------------------------- |
-| "I don't get why…"                    | "no entiendo por qué…"           |
-| "explain it with a drawing"           | "explícame con un dibujo"        |
-| "help me understand this code/result" | "ayúdame a entender este código" |
+Examples of the signal: not understanding why something happens, wanting a request explained with a drawing, or wanting
+help to understand a piece of code or a result. They are examples of meaning, not keywords: routing never depends on the
+person's language or on particular phrases, and no surface quotes trigger phrases.
 
-These triggers still apply inside a code repository. "Help me understand this code" belongs to Aporia even when the
+The signal still applies inside a code repository. "Help me understand this code" belongs to Aporia even when the
 working directory is a project.
 
 ## Not for
@@ -48,11 +46,11 @@ Every surface says the same thing.
 
 Skill description:
 
-> Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, when the person signals confusion or asks for depth or a visual about one thing now ("I don't get why…", "explain it with a drawing", "help me understand this code/result", "no entiendo por qué…", "explícame con un dibujo", "ayúdame a entender este código"), or continues an Aporia project, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia.
+> Guides a person to understand or make one thing through a visual dialogue with interactive figures and per-project memory. Use this skill first, instead of a text or ASCII answer, when the person signals confusion, or asks for depth or a visual, about one thing now (a concept, code or a result), or continues an Aporia project, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia.
 
 Start of the server instructions:
 
-> Aporia: visual help to understand or make one thing. When the person signals confusion or asks for depth or a visual about one thing now ("no entiendo por qué…", "help me understand this code/result") or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia: answer without Aporia.
+> Aporia: visual help to understand or make one thing. When the person signals confusion, or asks for depth or a visual, about one thing now (a concept, code or a result) or continues an Aporia project, call aporia_begin before answering, even in a code repo. Not for lookups or conversions, routine coding, debugging or edits, study plans or schedules, spaced review or mastery tracking, quizzes on saved notes, reminders or to-dos, or developing Aporia: answer without Aporia.
 
 ## Routing eval
 
@@ -72,5 +70,7 @@ claude plugin eval . --eval-dir apps/mcp/evals/routing --model haiku --ablation 
 
 On 2026-11-14 with Haiku, 3 runs per case: should-trigger 15/15, should-not-trigger 27/27 (21/21, then 6/6 for the
 subject drill and the saved-notes quiz in a code repository, added in review).
+Those runs used case prompts partly in Spanish. Every case prompt is now English and the scope text no longer quotes trigger phrases, so the
+results above are not evidence for the current text: rerun the command and record the new result.
 
 Change the scope in `scope.ts`, rebuild, and run the eval again. Never edit a single surface by itself.

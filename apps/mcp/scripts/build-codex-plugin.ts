@@ -48,7 +48,7 @@ const manifestOf = (version: string): object => ({
         supportURL: "https://github.com/miguelcsx/aporia/issues",
         defaultPrompt: [
           "Help me understand a concept with an interactive figure.",
-          "No entiendo por qué funciona esto; explícamelo con un dibujo.",
+          "Why does this work? Explain it with a drawing.",
         ],
         brandColor: "#597E8C",
         brandColorDark: "#8EAFB4",
