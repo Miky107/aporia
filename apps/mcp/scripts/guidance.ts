@@ -61,13 +61,11 @@ export const MODE_CHECK =
   "Mode names stay internal: never say them or ask the person to choose one. A paper may start with understanding and move to hypotheses; " +
   "a design may need a diagnosis; a gap may need a short lesson that returns to the task. An explicitly changed goal is followed, not resisted.";
 
-/** The Skill's signal table: what in a message points to each mode. */
+/** The Skill's table of what each mode is for. */
 export const modeTable = (): string[] => [
-  "| Mode | Signals | Examples |",
-  "| --- | --- | --- |",
-  ...MODE_CUES.map(
-    (c) => `| ${c.mode} | ${c.cue} | ${c.examples.map((e) => `"${e}"`).join(", ")} |`,
-  ),
+  "| Mode | Used when |",
+  "| --- | --- |",
+  ...MODE_CUES.map((c) => `| ${c.mode} | ${c.cue} |`),
 ];
 
 /** The model-facing tools, with what each is for. The app-only figure_state is the view's and is not listed. */

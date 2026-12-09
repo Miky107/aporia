@@ -7,6 +7,10 @@ describe("mode signals", () => {
     expect(MODE_CUES.map((c) => c.mode).sort()).toEqual([...MODE_NAMES].sort());
   });
 
+  it("describes each mode by what it is for, with no quoted phrases", () => {
+    for (const { cue } of MODE_CUES) expect(cue).not.toMatch(/["“”]/);
+  });
+
   it("defaults to learn, the fallback the cues name, and says so", () => {
     expect(DEFAULT_MODE).toBe("learn");
     expect(DEFAULT_MODE_NOTE).toContain("defaulted to learn");

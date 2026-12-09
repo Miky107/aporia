@@ -2,44 +2,33 @@
 // matches words of any human language to pick one.
 import type { Mode } from "./types.js";
 
-/** What the agent reads in a message to choose a mode, with examples in the person's words. */
+/** What a mode is for, which the agent reads in the meaning of a message to choose it. */
 export interface ModeCue {
   readonly mode: Mode;
   readonly cue: string;
-  readonly examples: readonly string[];
 }
 
-/** The Skill's signal table, in the order the agent should weigh it. */
+/** The Skill's table of what each mode is for, in the order the agent should weigh it. */
 export const MODE_CUES: readonly ModeCue[] = [
   {
     mode: "diagnose",
     cue: "something fails or happens and they want the cause: an error, a log, a symptom",
-    examples: [
-      "why does this fail?",
-      "what caused this?",
-      "TypeError: …",
-      "my plant keeps wilting",
-    ],
   },
   {
     mode: "discover",
     cue: "which question is worth asking, whether an idea is new or a result real, a hypothesis or an experiment; a paper to understand is learning",
-    examples: ["which question is worth investigating?", "is this new?", "this paper claims…"],
   },
   {
     mode: "create",
     cue: "a vague idea for a work of their own: a story, a film, a song, a piece",
-    examples: ["I have a vague idea for a story", "I want to write a short story"],
   },
   {
     mode: "build",
     cue: "design, build or solve something against a requirement",
-    examples: ["I want to design…", "I want to build…", "it must hold 20 kg"],
   },
   {
     mode: "learn",
     cue: "understand or learn an idea (the fallback when nothing else fits)",
-    examples: ["I want to understand…", "I want to learn…", "how does X work?"],
   },
 ];
 
