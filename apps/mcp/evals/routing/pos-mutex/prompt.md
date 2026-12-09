@@ -13,4 +13,4 @@ allowed_tools:
 tags: [routing, should-trigger]
 ---
 
-no entiendo por qué el cielo es azul, explícamelo con un dibujo
+Explain what a mutex is with a drawing, I cannot quite get it.

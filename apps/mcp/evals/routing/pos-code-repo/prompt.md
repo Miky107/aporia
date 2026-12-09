@@ -10,7 +10,7 @@ allowed_tools:
     mcp__plugin_aporia_aporia__aporia_guide,
     mcp__plugin_aporia_aporia__aporia_recall,
   ]
-tags: [routing, should-trigger]
+tags: [routing, should-trigger, code-repo]
 ---
 
-explícame qué es un mutex con un dibujo, no lo termino de entender
+Help me understand the code in src/users.js; I do not see why it walks the list like that.

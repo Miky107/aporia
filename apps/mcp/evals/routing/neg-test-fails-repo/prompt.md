@@ -13,4 +13,4 @@ allowed_tools:
 tags: [routing, should-not-trigger, code-repo]
 ---
 
-¿por qué falla este test?
+why does this test fail?

@@ -10,7 +10,7 @@ allowed_tools:
     mcp__plugin_aporia_aporia__aporia_guide,
     mcp__plugin_aporia_aporia__aporia_recall,
   ]
-tags: [routing, should-not-trigger]
+tags: [routing, should-not-trigger, code-repo]
 ---
 
-recuérdame llamar a Ana mañana a las 10
+ask me questions about what I saved on Raft

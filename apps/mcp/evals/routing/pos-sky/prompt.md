@@ -10,7 +10,7 @@ allowed_tools:
     mcp__plugin_aporia_aporia__aporia_guide,
     mcp__plugin_aporia_aporia__aporia_recall,
   ]
-tags: [routing, should-not-trigger]
+tags: [routing, should-trigger]
 ---
 
-repasemos álgebra lineal
+I never understood why the sky is blue. Can you show me with a drawing?
