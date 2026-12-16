@@ -6,7 +6,7 @@ Figures expose relationships through drawings, 3D objects or simulations; the co
 
 ## Install
 
-In Claude Code: `/plugin install aporia --marketplace miguelcsx/aporia`. In Claude Desktop or claude.ai: Customize >
+In Claude Code: `/plugin install aporia --marketplace miguelcsx/aporia`. In Claude Desktop: Customize >
 Plugins > Add marketplace, enter `miguelcsx/aporia`, then install Aporia.
 
 ## Use it

@@ -10,7 +10,7 @@ language. Keep the explanation in chat.
 Call `aporia_asset` with `project`, `mimeType`, `source: {title, url?, license?,
 note?}` and exactly one of `data` (canonical base64 bytes) or `path` (an absolute
 accessible file). The server imports no URL itself. File paths work only in
-explicitly configured local asset directories; remote clients use bytes.
+explicitly configured local asset directories; otherwise send bytes.
 `APORIA_ASSET_ROOTS` is a JSON array of absolute directories for the local server.
 
 The result includes a `sha256:` reference, an MCP resource URI, dimensions,

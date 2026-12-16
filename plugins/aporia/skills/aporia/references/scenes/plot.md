@@ -46,7 +46,7 @@ Primitives (from the catalog; `?` marks an optional field):
 - `label-readout` (svg, layer 1, annotation): Monospace value in a frame corner, `label = value` for a symbol and `label: value` for a word (or a `format` template), number by locale or text by condition; ≤ 5 per scene. A bare value no control moves, or one that only repeats a control's param, is dropped unless it has a unit, format or chip.
   Props: type, id; chip: boolean; corner: top-left|top-right|bottom-left|bottom-right; format: string ≤60; label: string; precision: integer; tone: ink|accent|tension|muted; unit: string; value: string
   Minimal: {"corner":"top-right","id":"sum","label":"sum","type":"label-readout","value":"r.value"}
-- `prediction-overlay` (svg, layer 1, annotation): The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs' (ADR-029 §9). Drawn after every other primitive.
+- `prediction-overlay` (svg, layer 1, annotation): The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs'. Drawn after every other primitive.
   Props: type, id; axis: x|y; compareTo: string; kind: direction|value|order|shape; on: string; polyline: [[number] ×2]; value: value
   Drawn on: axes or number-line or table (on: "<its id>")
   Minimal: {"compareTo":"r.value","id":"po","kind":"value","on":"ax","type":"prediction-overlay","value":2.5}

@@ -16,7 +16,7 @@ Catalog metadata: property descriptions, nested schemas, bindings and examples. 
     "delta": "signed difference",
     "differs": "prediction vs truth beyond tolerance"
   },
-  "description": "The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs' (ADR-029 §9). Drawn after every other primitive.",
+  "description": "The reader's prediction as a grey dashed ghost against the truth; after the reveal a coral verdict says 'differs'. Drawn after every other primitive.",
   "example": {
     "compareTo": "r.value",
     "id": "po",

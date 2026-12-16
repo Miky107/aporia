@@ -28,8 +28,9 @@ inspect, not merely the topic. If the example changes, update its values and
 labels together before asking about it. Identify the object or relation the person must inspect and check
 whether it is actually visible in the current figure. If it is already visible
 in an inspected state, point to it without an unnecessary tool call. If the
-relation or example has changed, use aporia_update (presentation, set, focus or
-patch), or show a new figure when the question needs a different composition.
+relation or example has changed, use aporia_update (presentation, set or focus),
+patch the drawing with aporia_show figure and patch (a new card), or show a new
+figure when the question needs a different composition.
 Retrieve a saved figure before editing when its source is no longer in context.
 An old arithmetic table does not support a new geometric question merely because
 both concern the same topic. Equations and code blocks in chat may explain the
@@ -61,6 +62,24 @@ A standalone yes/no answer, a verbal review question or an urgency may need no f
 Record meaningful changes in understanding with aporia_record, including assistance and limits; do not record every reply. Add figure when the evidence concerns one.
 
 The tool results end with "Next, if it fits: …" when the project leaves something open (a question with no prediction, a reveal with no explanation, a concept with no figure). They are options, not orders.
+
+## Orca native chat
+
+When the local shell has `ORCA_CHAT_SCRATCH_DIR`, publish the saved figure
+with Orca's inline visual. After `aporia_show`, or after an update that changes
+what the learner needs to see, run the installed Aporia bundle's
+`server/launch.sh --orca-visual PROJECT FIGURE` in that shell. In a source
+checkout use `node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE`
+after building the widget and server. Use the same `APORIA_HOME` as the connected
+server. Copy the returned `::orca-visual{...}` directive on its own line
+in your reply.
+
+For native 2D figures, the file opens the saved state in the Aporia viewer
+with local controls. Reader changes stay inside the card. Preserve prediction
+withholding and publish a new card after a server-side reveal or update.
+If an external engine is required, say that this scene needs an MCP Apps host
+for interactive playback.
+If the export cannot be rendered, state that before referring to the figure.
 
 ## Authoring on demand
 
