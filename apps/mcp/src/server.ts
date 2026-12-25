@@ -31,7 +31,9 @@ import { viewLogTool } from "./tools/view-log.js";
 import { createFileLog } from "./adapters/file-log.js";
 import { requestLine } from "./log/summary.js";
 import type { RequestLog } from "./ports/request-log.js";
+import { createCardWitness, type CardWitness } from "./ui/card-seen.js";
 import { registerWidgetResources } from "./ui/index.js";
+import { RESOURCE } from "./shared/types.js";
 
 /** Read by the model at connection time: the scope first (it stands alone in the first 512 characters), then the order of work. */
 export const INSTRUCTIONS =
@@ -131,10 +133,31 @@ export function createAporiaServer(options: AporiaServerOptions): McpServer {
 /** Stateless requests get separate protocol state, but one coherent process snapshot. */
 export function createAporiaServerFactory(options: AporiaServerOptions): () => McpServer {
   const snapshot = createServerSnapshot();
-  return () => serverFromSnapshot(options, snapshot);
+  const cards = createCardWitness(options.home);
+  return () => serverFromSnapshot(options, snapshot, cards);
 }
 
-function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapshot): McpServer {
+/** The show tool, telling the witness which figure it opened a card for. */
+function witnessed<Shape extends z.ZodRawShape>(
+  spec: ToolSpec<Shape>,
+  cards: CardWitness,
+): ToolSpec<Shape> {
+  return {
+    ...spec,
+    handler: async (input) => {
+      const result = await spec.handler(input);
+      const { project, figure } = result.structuredContent ?? {};
+      if (typeof project === "string" && typeof figure === "number") cards.opened(project, figure);
+      return result;
+    },
+  };
+}
+
+function serverFromSnapshot(
+  options: AporiaServerOptions,
+  snapshot: ServerSnapshot,
+  cards: CardWitness,
+): McpServer {
   const log = options.log ?? createFileLog(join(options.home, "logs", "server.log"));
   const version = snapshot.runtime.serverVersion;
   const mcp = new McpServer({ name: "aporia", version }, { instructions: INSTRUCTIONS });
@@ -164,7 +187,7 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     );
   };
   const logged: Logged = { log, client };
-  registerProductTools(mcp, deps, logged);
+  registerProductTools(mcp, deps, logged, cards);
   registerProjectAssets(mcp, options.home);
   registerPrompts(mcp);
   registerWidgetResources(
@@ -172,6 +195,7 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
     {
       assetsBase: options.assetsBase,
       onRead: (uri) => {
+        if (uri === RESOURCE.figure) cards.drawn();
         log.write(
           requestLine({
             at: new Date().toISOString(),
@@ -187,12 +211,17 @@ function serverFromSnapshot(options: AporiaServerOptions, snapshot: ServerSnapsh
   return mcp;
 }
 
-function registerProductTools(mcp: McpServer, deps: ToolDeps, logged: Logged): void {
+function registerProductTools(
+  mcp: McpServer,
+  deps: ToolDeps,
+  logged: Logged,
+  cards: CardWitness,
+): void {
   register(mcp, beginTool(deps), logged);
   register(mcp, assetTool(deps), logged);
   register(mcp, guideTool(deps), logged);
   register(mcp, previewTool(deps), logged);
-  register(mcp, showTool(deps), logged);
+  register(mcp, witnessed(showTool(deps), cards), logged);
   register(mcp, updateTool(deps), logged);
   register(mcp, recordTool(deps), logged);
   register(mcp, projectTool(deps), logged);

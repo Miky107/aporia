@@ -17,8 +17,13 @@ After `aporia_show` or `aporia_update`, run this command in the Orca chat's
 terminal to export the current saved figure.
 
 ```sh
-node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE
+node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE [VERSION] [--copy]
 ```
+
+When Orca draws the MCP App card, the command publishes nothing and says so,
+which keeps one figure on screen. Claude Code and Codex declare no MCP Apps
+capability, so the server detects a card by the host's read of the view resource
+after `aporia_show` and notes it in `APORIA_HOME/cards`. `--copy` publishes anyway.
 
 Use the same `APORIA_HOME` as the running MCP server. For an installed bundle
 with this feature, run its `server/launch.sh` with the same arguments. The

@@ -107,8 +107,9 @@ depends on your Claude Desktop build.
 
 ### Orca
 
-Orca runs Claude Code or Codex, so install Aporia in one of them as above. In Orca's native chat the agent shows a figure as
-a static snapshot with the server's `--orca-visual` command; see [CONTRIBUTING](CONTRIBUTING.md#orca-native-chat).
+Orca runs Claude Code or Codex, so install Aporia in one of them as above. Where Orca's native chat draws the MCP Apps
+card, that card is the figure. Where it does not, the agent publishes a copy at the saved state with the server's
+`--orca-visual` command; see [CONTRIBUTING](CONTRIBUTING.md#orca-native-chat).
 
 ### Other MCP-compatible clients
 
@@ -125,7 +126,7 @@ and, after the reveal, the computed readings as text.
 | Claude Code       | `claude plugin install aporia@aporia`                           | Only if your Claude Code build renders MCP Apps | Text fallback |
 | Codex             | `codex plugin add aporia@aporia`                                | Only if your Codex build renders MCP Apps       | Text fallback |
 | Claude Desktop    | Customize → Plugins → Add marketplace, or the `.mcpb` extension | Only where your build renders MCP Apps          | Text fallback |
-| Orca              | Install in Claude Code or Codex                                 | Static snapshot in the native chat              | Text fallback |
+| Orca              | Install in Claude Code or Codex                                 | Card, or a saved-state copy in the native chat  | Text fallback |
 | Other MCP clients | stdio or HTTP server, see [the MCP README](apps/mcp/README.md)  | Only if the client supports MCP Apps            | Text fallback |
 
 **Aporia is local only.** It runs on your machine and never listens beyond loopback. Claude on the web and on mobile, and

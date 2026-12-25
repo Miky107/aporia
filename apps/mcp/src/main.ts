@@ -19,7 +19,8 @@ async function main(): Promise<void> {
   const home = env.APORIA_HOME ?? join(homedir(), ".aporia");
   const store = createFsStore(home);
   if (process.argv[2] === "--orca-visual") {
-    const directive = await orcaVisual(store, env.ORCA_CHAT_SCRATCH_DIR, process.argv.slice(3));
+    const scratch = env.ORCA_CHAT_SCRATCH_DIR;
+    const directive = await orcaVisual(store, { home, scratch }, process.argv.slice(3));
     process.stdout.write(`${directive}\n`);
     return;
   }
