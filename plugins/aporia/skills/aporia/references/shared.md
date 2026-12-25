@@ -508,20 +508,27 @@ The tool results end with "Next, if it fits: …" when the project leaves someth
 
 ## Orca native chat
 
-When the local shell has `ORCA_CHAT_SCRATCH_DIR`, publish the saved figure
-with Orca's inline visual. After `aporia_show`, or after an update that changes
-what the learner needs to see, run the installed Aporia bundle's
+One figure per `aporia_show`. Orca usually draws the Aporia card itself, so
+never add a copy of your own. When the local shell has `ORCA_CHAT_SCRATCH_DIR`,
+after `aporia_show`, or after an update that changes what the learner needs to
+see, run the installed Aporia bundle's
 `server/launch.sh --orca-visual PROJECT FIGURE` in that shell. In a source
 checkout use `node apps/mcp/dist/main.js --orca-visual PROJECT FIGURE`
 after building the widget and server. Use the same `APORIA_HOME` as the connected
-server. Copy the returned `::orca-visual{...}` directive on its own line
-in your reply.
+server. The command decides whether a copy is needed:
 
-For native 2D figures, the file opens the saved state in the Aporia viewer
-with local controls. Reader changes stay inside the card. Preserve prediction
-withholding and publish a new card after a server-side reveal or update.
-If an external engine is required, say that this scene needs an MCP Apps host
-for interactive playback.
+- It prints `::orca-visual{...}`: no card was drawn. Copy the directive on its own
+  line in your reply.
+- It prints `No copy published`: the card is on screen. Add no directive and do
+  not mention the command. If this chat has no card for the figure yet (a resumed
+  project), call `aporia_show` with `figure`. Add `--copy` only when the person
+  cannot see the card or asks for a separate copy.
+
+In a published copy, native 2D figures open at the saved state in the Aporia
+viewer with local controls. Reader changes stay inside the copy. Preserve
+prediction withholding and run the command again after a server-side reveal or
+update. If an external engine is required, say that this scene needs an MCP Apps
+host for interactive playback.
 If the export cannot be rendered, state that before referring to the figure.
 
 ## Authoring on demand

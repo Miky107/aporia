@@ -48,4 +48,4 @@ Reassess the person's intent internally every turn; read the request, not a keyw
 - `references/primitives/<type>.md`: complete catalog metadata, including nested fields and expression scopes; also available as aporia_guide primitive.<type>.
 - `references/scenes/overview.md`: how to choose a scene representation; `references/scenes/<representation>.md` gives one in detail.
 
-Guidance revision: 3f3918f3d429227410caba28d24d09e692e7bd67a9484792fb7420fb0f0b665c. Pass it as guidanceRevision to aporia_begin when that field is available. Missing runtime identity means compatibility is unverified; never assume a published update is loaded.
+Guidance revision: 589a7637e83a4b156c782210eb3bfe6e045f352af6cb1500a63d0f8038d4026c. Pass it as guidanceRevision to aporia_begin when that field is available. Missing runtime identity means compatibility is unverified; never assume a published update is loaded.
