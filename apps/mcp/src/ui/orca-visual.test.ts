@@ -5,12 +5,17 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createFsStore } from "../adapters/fs-store.js";
 import { ensureRenderers } from "../scenes/renderers.js";
 import { createAporiaServer } from "../server.js";
 import { RESOURCE } from "../shared/types.js";
 import { orcaVisual } from "./orca-visual.js";
+
+// The page embeds the built widget, which `pnpm test` does not have; `smoke --orca` covers the real export.
+vi.mock("./orca-page.js", () => ({
+  interactiveOrcaPage: () => Promise.resolve("<!doctype html>"),
+}));
 
 const DIRECTIVE = /^::orca-visual\{file="aporia-[a-f0-9-]+\.html"\}$/;
 
